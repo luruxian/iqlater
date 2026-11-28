@@ -1107,6 +1107,14 @@ type Mutation {
   bulkDisableAPIKeys(ids: [ID!]!): Boolean!
   bulkEnableAPIKeys(ids: [ID!]!): Boolean!
   bulkArchiveAPIKeys(ids: [ID!]!): Boolean!
+  """
+  Soft deletes an API key. It stops authenticating immediately and cannot be restored.
+  """
+  deleteAPIKey(id: ID!): Boolean!
+  """
+  Soft deletes API keys, all or nothing.
+  """
+  bulkDeleteAPIKeys(ids: [ID!]!): Boolean!
 
   createUser(input: CreateUserInput!): User!
   updateUser(id: ID!, input: UpdateUserInput!): User!
