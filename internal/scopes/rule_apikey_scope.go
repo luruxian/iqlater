@@ -77,8 +77,14 @@ func APIKeyProjectScopeReadRule(requiredScope ScopeSlug) privacy.QueryRule {
 
 			// Service-account API key principals must never see personal keys.
 			// Personal-key principals can see only their own personal keys.
+			// Keys whose creator does not manage the project's keys see only keys
+			// of that creator, matching what the creator sees in the console.
 			if _, isAPIKey := q.(*ent.APIKeyFilter); isAPIKey {
 				if ppf, ok := q.(PersonalKeyProjectFilter); ok {
+					if !creatorManagesProjectKeys(apiKey, requiredScope) {
+						ppf.Where(entql.FieldEQ("user_id", apiKey.UserID))
+					}
+
 					if apiKey.Type != apikey.TypePersonal {
 						ppf.Where(entql.FieldNEQ("type", "personal"))
 					} else {
@@ -142,4 +148,15 @@ func (r apiKeyProjectMutationRule) EvalMutation(ctx context.Context, m ent.Mutat
 	default:
 		return privacy.Skipf("Not a project-related mutation")
 	}
+}
+
+// creatorManagesProjectKeys reports whether the key's creator may see every key
+// in the project. It fails closed when authentication did not attach the creator.
+func creatorManagesProjectKeys(apiKey *ent.APIKey, requiredScope ScopeSlug) bool {
+	creator := apiKey.Edges.User
+	if creator == nil || creator.ID != apiKey.UserID {
+		return false
+	}
+
+	return creator.IsOwner || userIsProjectOwner(creator, apiKey.ProjectID) || HasSystemScope(creator, requiredScope)
 }

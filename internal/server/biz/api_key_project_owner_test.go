@@ -283,7 +283,17 @@ func TestServiceAccountLimitsFollowItsCreator(t *testing.T) {
 
 	profiles := objects.APIKeyProfiles{ActiveProfile: "free", Profiles: []objects.APIKeyProfile{{Name: "free"}}}
 
-	_, err = f.keys.UpdateAPIKeyProfiles(newServiceAccount(f.employee, "employee"), target.ID, profiles)
+	employeeSA := newServiceAccount(f.employee, "employee")
+
+	// An employee's key cannot see keys created by others.
+	_, err = f.keys.UpdateAPIKeyProfiles(employeeSA, target.ID, profiles)
+	require.True(t, ent.IsNotFound(err), "got %v", err)
+
+	// Even on the employee's own key, limits stay with project owners.
+	own, err := f.client.APIKey.Create().SetName("employee-own").SetKey("ah-employee-own").
+		SetUserID(f.employee.ID).SetProjectID(f.project.ID).SetType(apikey.TypeUser).Save(f.setupCtx)
+	require.NoError(t, err)
+	_, err = f.keys.UpdateAPIKeyProfiles(employeeSA, own.ID, profiles)
 	require.ErrorContains(t, err, "only project owners can change API key limits")
 
 	_, err = f.keys.UpdateAPIKeyProfiles(newServiceAccount(f.owner, "owner"), target.ID, profiles)

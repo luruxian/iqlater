@@ -1355,9 +1355,11 @@ func TestAPIKeyService_NameUniqueness(t *testing.T) {
 		_, err = apiKeyService.CreateLLMAPIKey(otherCtx, otherKey, "llm-shared")
 		require.NoError(t, err)
 
+		// The caller's creator is not a project owner, so another creator's key is
+		// invisible to it, but names stay unique across the project.
 		name := "llm-shared"
 		_, err = apiKeyService.GetForRead(ctx, nil, nil, &name)
-		require.NoError(t, err)
+		require.True(t, ent.IsNotFound(err), "keys of other creators must be invisible: %v", err)
 
 		_, err = apiKeyService.CreateLLMAPIKey(ctx, ownerAPIKey, "llm-shared")
 		require.ErrorContains(t, err, "already exists")

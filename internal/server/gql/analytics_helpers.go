@@ -13,6 +13,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
+	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/server/biz"
@@ -89,9 +90,10 @@ func (r *queryResolver) resolveFilterAPIKeyIDs(ctx context.Context, filter *Anal
 
 	if hasUserFilter {
 		userIDs := lo.Map(filter.UserIDs, func(g *objects.GUID, _ int) int { return g.ID })
+		// Include deleted keys: their historical usage still belongs to the user.
 		apiKeys, err := r.client.APIKey.Query().
 			Where(apikey.UserIDIn(userIDs...)).
-			All(ctx)
+			All(schematype.SkipSoftDelete(ctx))
 		if err != nil {
 			return nil, hasUserFilter
 		}

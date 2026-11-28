@@ -17,8 +17,9 @@ type PersonalKeyProjectFilter interface {
 }
 
 // UserPersonalAPIKeyReadRule allows users to view API keys within their project.
-// Project owners see every key of the project; other members see only the keys
-// they created, including project-level user and service account keys.
+// Project owners and holders of the scope at system level see every key of the
+// project; other members see only the keys they created, including project-level
+// user and service account keys.
 // It replaces UserProjectScopeReadRule for the APIKey schema.
 func UserPersonalAPIKeyReadRule(requiredScope ScopeSlug) privacy.QueryRule {
 	return privacy.FilterFunc(func(ctx context.Context, q privacy.Filter) error {
@@ -44,7 +45,7 @@ func UserPersonalAPIKeyReadRule(requiredScope ScopeSlug) privacy.QueryRule {
 
 		pf.WhereProjectID(entql.IntEQ(projectID))
 
-		if !userIsProjectOwner(currentUser, projectID) {
+		if !userIsProjectOwner(currentUser, projectID) && !EffectiveSystemScope(ctx, currentUser, requiredScope) {
 			pf.Where(entql.FieldEQ("user_id", currentUser.ID))
 		}
 

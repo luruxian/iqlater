@@ -152,3 +152,13 @@ func TestRemoveUserFromProject_DisablesPersonalKeysOnlyInThatProject(t *testing.
 	_, err = f.auth.AuthenticateAPIKey(f.ctx, otherKey.Key)
 	require.NoError(t, err)
 }
+
+func TestAuthenticateAPIKeyAttachesCreator(t *testing.T) {
+	f := setupCreatorAuthFixture(t)
+
+	key, err := f.auth.AuthenticateAPIKey(f.ctx, f.shared.Key)
+	require.NoError(t, err)
+	require.NotNil(t, key.Edges.User, "privacy rules need the creator to scope OpenAPI reads")
+	require.Equal(t, f.employee.ID, key.Edges.User.ID)
+	require.NotEmpty(t, key.Edges.User.Edges.ProjectUsers)
+}

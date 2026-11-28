@@ -24,10 +24,16 @@ func TestAdminGraphQLProtectsCredentialsAndRoleAssignments(t *testing.T) {
 	keyID := fmt.Sprintf("gid://axonhub/APIKey/%d", projectKey.ID)
 	query := fmt.Sprintf(`{ node(id: %q) { ... on APIKey { name key } } }`, keyID)
 
+	// The reader is not a project owner, so its key cannot see keys created by others.
 	_, payload, raw := fx.postAdmin(readerKey.Key, query)
-	require.NotContains(t, payload, "errors", raw)
-	require.Contains(t, raw, projectKey.Name)
+	require.Contains(t, payload, "errors", raw)
+	require.NotContains(t, raw, projectKey.Name)
 	require.NotContains(t, raw, projectKey.Key)
+	// Its own metadata stays readable, without the credential.
+	ownQuery := fmt.Sprintf(`{ node(id: %q) { ... on APIKey { name key } } }`, fmt.Sprintf("gid://axonhub/APIKey/%d", readerKey.ID))
+	_, payload, raw = fx.postAdmin(readerKey.Key, ownQuery)
+	require.NotContains(t, payload, "errors", raw)
+	require.Contains(t, raw, readerKey.Name)
 	_, payload, raw = fx.postAdmin(fx.ownerToken, query)
 	require.NotContains(t, payload, "errors", raw)
 	require.Contains(t, raw, projectKey.Key)

@@ -327,11 +327,14 @@ func (s *AuthService) checkAPIKeyCreator(ctx context.Context, apiKey *ent.APIKey
 	}
 
 	if creator.IsOwner {
+		apiKey.Edges.User = creator
 		return nil
 	}
 
 	for _, membership := range creator.Edges.ProjectUsers {
 		if membership.ProjectID == apiKey.ProjectID {
+			// The APIKey read rule uses the creator to scope what this key can see.
+			apiKey.Edges.User = creator
 			return nil
 		}
 	}
