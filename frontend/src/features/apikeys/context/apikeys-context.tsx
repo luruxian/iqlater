@@ -12,6 +12,7 @@ type ApiKeyDialogType =
   | 'archive'
   | 'bulkDisable'
   | 'bulkArchive'
+  | 'bulkDelete'
   | 'bulkEnable'
   | 'rotate'
   | 'issueForMember';
@@ -48,6 +49,7 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
     archive: false,
     bulkDisable: false,
     bulkArchive: false,
+    bulkDelete: false,
     bulkEnable: false,
     rotate: false,
     issueForMember: false,
@@ -74,7 +76,7 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
       if (type === 'view') {
         setOneTimeKeyNotice(false);
       }
-      if (type === 'bulkDisable' || type === 'bulkArchive' || type === 'bulkEnable') {
+      if (type === 'bulkDisable' || type === 'bulkArchive' || type === 'bulkEnable' || type === 'bulkDelete') {
         setSelectedApiKeys([]);
       }
     } else {
@@ -90,6 +92,7 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
         archive: false,
         bulkDisable: false,
         bulkArchive: false,
+        bulkDelete: false,
         bulkEnable: false,
         rotate: false,
         issueForMember: false,

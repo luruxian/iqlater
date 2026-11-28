@@ -264,5 +264,12 @@
   "apikeys.templateTransfer.saveSuccess": "模板“{{name}}”已保存到目标项目",
   "apikeys.templateTransfer.overwriteSuccess": "目标项目中的模板“{{name}}”已覆盖",
   "apikeys.templateTransfer.saveError": "保存模板失败，请确认你拥有目标项目的 API Key 管理权限。",
-  "apikeys.templateTransfer.exportSuccess": "模板“{{name}}”已导出"
+  "apikeys.templateTransfer.exportSuccess": "模板“{{name}}”已导出",
+  "apikeys.dialogs.delete.title": "删除 API Key",
+  "apikeys.dialogs.delete.description": "确定删除 API Key {{name}}？",
+  "apikeys.dialogs.delete.warning": "删除后该 Key 立即失效且无法恢复，历史调用记录会保留。",
+  "apikeys.dialogs.bulkDelete.title": "批量删除 API Key",
+  "apikeys.dialogs.bulkDelete.description": "确定删除选中的 {{count}} 个 API Key？删除后立即失效且无法恢复。",
+  "apikeys.messages.deleteSuccess": "API Key 已删除",
+  "apikeys.messages.bulkDeleteSuccess": "已删除 {{count}} 个 API Key"
 }

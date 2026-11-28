@@ -4,14 +4,15 @@ import { useApiKey, useUpdateApiKeyProfiles } from '../data/apikeys';
 import { type UpdateApiKeyProfilesInput } from '../data/schema';
 import { ApiKeysArchiveDialog } from './apikeys-archive-dialog';
 import { ApiKeysBulkArchiveDialog } from './apikeys-bulk-archive-dialog';
+import { ApiKeysBulkDeleteDialog } from './apikeys-bulk-delete-dialog';
 import { ApiKeysBulkDisableDialog } from './apikeys-bulk-disable-dialog';
 import { ApiKeysBulkEnableDialog } from './apikeys-bulk-enable-dialog';
 import { ApiKeysCreateDialog } from './apikeys-create-dialog';
+import { ApiKeysDeleteDialog } from './apikeys-delete-dialog';
 import { ApiKeysEditDialog } from './apikeys-edit-dialog';
 import { ApiKeysIssueForMemberDialog } from './apikeys-issue-for-member-dialog';
 import { ApiKeysProfileTemplatesDialog } from './apikeys-profile-templates-dialog';
 import { ApiKeyProfilesDialog } from './apikeys-profiles-dialog';
-// import { ApiKeysDeleteDialog } from './apikeys-delete-dialog'
 import { ApiKeysRotateDialog } from './apikeys-rotate-dialog';
 import { ApiKeysStatusDialog } from './apikeys-status-dialog';
 import { ApiKeysViewDialog } from './apikeys-view-dialog';
@@ -22,7 +23,7 @@ export function ApiKeysDialogs() {
       <ApiKeysCreateDialog />
       <ApiKeysIssueForMemberDialog />
       <ApiKeysEditDialog />
-      {/* <ApiKeysDeleteDialog /> */}
+      <ApiKeysDeleteDialog />
       <ApiKeysStatusDialog />
       <ApiKeysViewDialog />
       <ApiKeysArchiveDialog />
@@ -31,6 +32,7 @@ export function ApiKeysDialogs() {
       <ApiKeysBulkDisableDialog />
       <ApiKeysBulkArchiveDialog />
       <ApiKeysBulkEnableDialog />
+      <ApiKeysBulkDeleteDialog />
       <ApiKeysRotateDialog />
     </>
   );

@@ -1,7 +1,7 @@
 import React from 'react';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { Row } from '@tanstack/react-table';
-import { IconUserOff, IconUserCheck, IconEdit, IconSettings, IconArchive, IconCheck, IconRefresh } from '@tabler/icons-react';
+import { IconUserOff, IconUserCheck, IconEdit, IconSettings, IconArchive, IconCheck, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { BarChart3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores/authStore';
@@ -40,6 +40,11 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const canMutate = apiKeyPermissions.canWrite && (!isOthersPersonalKey || isProjectOwner);
   const canRotate = canMutate && !isOthersPersonalKey;
   const canEditProfiles = canMutate && apiKeyPermissions.canManageLimits;
+  // Mirrors requireAPIKeyDeleter: owners delete any non-noauth key, members only their own personal keys.
+  const canDelete =
+    apiKeyPermissions.canWrite &&
+    apiKey.type !== 'noauth' &&
+    (currentUser?.isOwner || isProjectOwner || (apiKey.type === 'personal' && apiKey.user?.id === currentUser?.id));
 
   // Don't show menu if user has no permissions
   if (!apiKeyPermissions.canRead && !apiKeyPermissions.canWrite) {
@@ -73,6 +78,11 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const handleViewChart = () => {
     setOpen(false);
     setTimeout(() => setChartOpen(true), 0);
+  };
+
+  const handleDelete = (apiKey: ApiKey) => {
+    setOpen(false);
+    setTimeout(() => openDialog('delete', apiKey), 0);
   };
 
   const handleRotate = (apiKey: ApiKey) => {
@@ -141,6 +151,15 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
                   </DropdownMenuItem>
                 </>
               )}
+            </>
+          )}
+          {canDelete && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => handleDelete(apiKey)} className='text-destructive'>
+                <IconTrash className='mr-2 h-4 w-4' />
+                {t('common.buttons.delete')}
+              </DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>
