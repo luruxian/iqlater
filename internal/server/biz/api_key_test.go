@@ -1581,7 +1581,6 @@ func TestAPIKeyService_ProjectKeysAreSharedAndPersonalCredentialsArePrivate(t *t
 		key  *ent.APIKey
 		want string
 	}{
-		{"project reader can see shared credential", creator, shared, shared.Key},
 		{"personal creator can see credential", creator, personal, personal.Key},
 		{"project owner sees only personal metadata", manager, personal, ""},
 		{"system owner sees only personal metadata", owner, personal, ""},
@@ -1596,7 +1595,11 @@ func TestAPIKeyService_ProjectKeysAreSharedAndPersonalCredentialsArePrivate(t *t
 		})
 	}
 
-	_, err := service.RotateAPIKey(contextFor(creator), shared.ID)
+	// Members only see keys they created, so a shared key from someone else is invisible.
+	_, err := client.APIKey.Query().Where(apikey.IDEQ(shared.ID)).Only(contextFor(creator))
+	require.True(t, ent.IsNotFound(err), "members must not see project keys created by others: %v", err)
+
+	_, err = service.RotateAPIKey(contextFor(creator), shared.ID)
 	require.Error(t, err)
 	rotated, err := service.RotateAPIKey(contextFor(manager), shared.ID)
 	require.NoError(t, err)
