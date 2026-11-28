@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useApiKeysContext } from '../context/apikeys-context';
+import { canDeleteApiKey } from '../data/delete-permission';
 import { ApiKey } from '../data/schema';
 import { ApiKeyTokenChartDialog } from './api-key-token-chart-dialog';
 
@@ -40,11 +41,12 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const canMutate = apiKeyPermissions.canWrite && (!isOthersPersonalKey || isProjectOwner);
   const canRotate = canMutate && !isOthersPersonalKey;
   const canEditProfiles = canMutate && apiKeyPermissions.canManageLimits;
-  // Mirrors requireAPIKeyDeleter: owners delete any non-noauth key, members only their own personal keys.
-  const canDelete =
-    apiKeyPermissions.canWrite &&
-    apiKey.type !== 'noauth' &&
-    (currentUser?.isOwner || isProjectOwner || (apiKey.type === 'personal' && apiKey.user?.id === currentUser?.id));
+  const canDelete = canDeleteApiKey(apiKey, {
+    canWrite: apiKeyPermissions.canWrite,
+    isSystemOwner: !!currentUser?.isOwner,
+    isProjectOwner,
+    currentUserId: currentUser?.id,
+  });
 
   // Don't show menu if user has no permissions
   if (!apiKeyPermissions.canRead && !apiKeyPermissions.canWrite) {

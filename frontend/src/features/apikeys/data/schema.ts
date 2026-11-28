@@ -46,6 +46,8 @@ export const apiKeySchema = z.object({
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
   user: userSchema.partial().optional().nullable(),
+  // Creator ID; always queried, unlike the user edge which needs read_users.
+  userID: z.string().optional().nullable(),
   key: z.string(),
   name: z.string(),
   type: apiKeyTypeSchema,
