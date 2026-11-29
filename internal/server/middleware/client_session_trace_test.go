@@ -1,0 +1,273 @@
+// 职责: 验证 WithThread / WithTrace 按优先级消费客户端会话识别结果。
+// 关联文件:
+//   internal/server/middleware/client_session.go
+//   internal/server/middleware/thread.go
+//   internal/server/middleware/trace.go
+
+package middleware
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/require"
+
+	"github.com/looplj/axonhub/internal/authz"
+	"github.com/looplj/axonhub/internal/contexts"
+	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/project"
+	"github.com/looplj/axonhub/internal/ent/trace"
+	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/tracing"
+	"github.com/looplj/axonhub/llm/transformer/shared"
+)
+
+const (
+	csThread  = "01a2272e-32fe-7bb1-bfc8-7b17cc7535fc"
+	csTurn1   = "01a2272e-33c3-7502-9999-03d57775e870"
+	csTurn2   = "01a22737-3df8-7942-8298-20314c1d0254"
+	csSession = "11111111-2222-4333-8444-555555555555"
+)
+
+type clientSessionHarness struct {
+	router    *gin.Engine
+	client    *ent.Client
+	ctx       *gin.Context
+	sessionID string
+}
+
+func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessionHarness {
+	t.Helper()
+
+	router, client, traceService := setupTestTraceMiddleware(t)
+	t.Cleanup(func() { _ = client.Close() })
+
+	threadService := biz.NewThreadService(client, traceService)
+
+	ctx := authz.WithTestBypass(httptest.NewRequest(http.MethodGet, "/", nil).Context())
+	ctx = ent.NewContext(ctx, client)
+
+	testProject, err := client.Project.Create().
+		SetName("test-project").
+		SetStatus(project.StatusActive).
+		Save(ctx)
+	require.NoError(t, err)
+
+	h := &clientSessionHarness{router: router, client: client}
+
+	router.Use(func(c *gin.Context) {
+		ctx := authz.WithTestBypass(c.Request.Context())
+		ctx = ent.NewContext(ctx, client)
+		ctx = contexts.WithProjectID(ctx, testProject.ID)
+		c.Request = c.Request.WithContext(ctx)
+		c.Next()
+	})
+	router.Use(WithClientSession(config), WithThread(config, threadService), WithTrace(config, traceService))
+
+	handler := func(c *gin.Context) {
+		h.sessionID, _ = shared.GetSessionID(c.Request.Context())
+		c.Status(http.StatusOK)
+	}
+	router.POST("/v1/responses", handler)
+	router.POST("/anthropic/v1/messages", handler)
+
+	return h
+}
+
+func (h *clientSessionHarness) do(t *testing.T, req *http.Request) {
+	t.Helper()
+
+	w := httptest.NewRecorder()
+	h.router.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+}
+
+func codexMetaHeader(t *testing.T, kv map[string]string) string {
+	t.Helper()
+
+	b, err := json.Marshal(kv)
+	require.NoError(t, err)
+
+	return string(b)
+}
+
+func newCodexRequest(t *testing.T, metadata map[string]string, body string) *http.Request {
+	t.Helper()
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Codex-Window-Id", csThread+":0")
+	req.Header.Set("X-Codex-Turn-Metadata", codexMetaHeader(t, metadata))
+
+	return req
+}
+
+func newClaudeCodeRequest(t *testing.T, messages string) *http.Request {
+	t.Helper()
+
+	uid, err := json.Marshal(map[string]string{"device_id": "d", "account_uuid": "a", "session_id": csSession})
+	require.NoError(t, err)
+	uidJSON, err := json.Marshal(string(uid))
+	require.NoError(t, err)
+
+	body := `{"metadata":{"user_id":` + string(uidJSON) + `},"messages":` + messages + `}`
+	req := httptest.NewRequest(http.MethodPost, "/anthropic/v1/messages", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	return req
+}
+
+func (h *clientSessionHarness) traces(t *testing.T) []*ent.Trace {
+	t.Helper()
+
+	ctx := authz.WithTestBypass(t.Context())
+	rows, err := h.client.Trace.Query().WithThread().Order(ent.Asc(trace.FieldID)).All(ctx)
+	require.NoError(t, err)
+
+	return rows
+}
+
+func (h *clientSessionHarness) threads(t *testing.T) []*ent.Thread {
+	t.Helper()
+
+	ctx := authz.WithTestBypass(t.Context())
+	rows, err := h.client.Thread.Query().All(ctx)
+	require.NoError(t, err)
+
+	return rows
+}
+
+func onOff(on bool) tracing.Config {
+	return tracing.Config{
+		TraceHeader:            "AH-Trace-Id",
+		ThreadHeader:           "AH-Thread-Id",
+		ClientSessionThreads:   on,
+		ClaudeCodeTraceEnabled: true,
+		CodexTraceEnabled:      true,
+		OpenCodeTraceEnabled:   true,
+	}
+}
+
+func TestClientSession_CodexTurnsGroupUnderOneThread(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(true))
+
+	h.do(t, newCodexRequest(t, map[string]string{"thread_id": csThread, "turn_id": csTurn1, "thread_source": "user"}, `{}`))
+	h.do(t, newCodexRequest(t, map[string]string{"thread_id": csThread, "turn_id": csTurn2, "thread_source": "user"}, `{}`))
+
+	threads := h.threads(t)
+	require.Len(t, threads, 1)
+	require.Equal(t, csThread, threads[0].ThreadID)
+
+	traces := h.traces(t)
+	require.Len(t, traces, 2)
+	require.Equal(t, csTurn1, traces[0].TraceID)
+	require.Equal(t, csTurn2, traces[1].TraceID)
+
+	for _, tr := range traces {
+		require.NotNil(t, tr.Edges.Thread)
+		require.Equal(t, threads[0].ID, tr.Edges.Thread.ID)
+		require.Equal(t, trace.KindUser, tr.Kind)
+	}
+}
+
+func TestClientSession_AuxiliaryTraceMarked(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(true))
+
+	h.do(t, newCodexRequest(t, map[string]string{
+		"thread_id":        "aux-thread",
+		"parent_thread_id": csThread,
+		"thread_source":    "thread_title",
+		"turn_id":          csTurn1,
+	}, `{}`))
+
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, csTurn1, traces[0].TraceID)
+	require.Equal(t, trace.KindAuxiliary, traces[0].Kind)
+	require.NotNil(t, traces[0].Edges.Thread)
+	require.Equal(t, csThread, traces[0].Edges.Thread.ThreadID)
+}
+
+func TestClientSession_VendorSessionIDIsClientSession(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(true))
+
+	h.do(t, newClaudeCodeRequest(t, `[{"role":"user","content":"hello"}]`))
+
+	require.Equal(t, csSession, h.sessionID)
+
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.True(t, strings.HasPrefix(traces[0].TraceID, "cc-"), traces[0].TraceID)
+	require.NotNil(t, traces[0].Edges.Thread)
+	require.Equal(t, csSession, traces[0].Edges.Thread.ThreadID)
+}
+
+func TestClientSession_ExplicitHeadersWin(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(true))
+
+	req := newCodexRequest(t, map[string]string{"thread_id": csThread, "turn_id": csTurn1, "thread_source": "user"}, `{}`)
+	req.Header.Set("AH-Thread-Id", "X")
+	req.Header.Set("AH-Trace-Id", "Y")
+	h.do(t, req)
+
+	require.Equal(t, "Y", h.sessionID)
+
+	threads := h.threads(t)
+	require.Len(t, threads, 1)
+	require.Equal(t, "X", threads[0].ThreadID)
+
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, "Y", traces[0].TraceID)
+	require.Equal(t, "X", traces[0].Edges.Thread.ThreadID)
+}
+
+func TestClientSession_ExplicitThreadKeepsRecognizedTrace(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(true))
+
+	req := newCodexRequest(t, map[string]string{"thread_id": csThread, "turn_id": csTurn1, "thread_source": "user"}, `{}`)
+	req.Header.Set("AH-Thread-Id", "X")
+	h.do(t, req)
+
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, csTurn1, traces[0].TraceID)
+	require.NotNil(t, traces[0].Edges.Thread)
+	require.Equal(t, "X", traces[0].Edges.Thread.ThreadID)
+}
+
+func TestClientSession_SwitchOffKeepsLegacyBehaviour(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(false))
+
+	h.do(t, newCodexRequest(t, map[string]string{"session_id": csThread, "thread_id": csThread, "turn_id": csTurn1, "thread_source": "user"}, `{}`))
+
+	require.Empty(t, h.threads(t))
+
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, csThread, traces[0].TraceID)
+	require.Nil(t, traces[0].Edges.Thread)
+	require.Equal(t, csThread, h.sessionID)
+}
+
+func TestClientSession_CodexWithoutTurnFallsBackToLegacyTrace(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(true))
+
+	h.do(t, newCodexRequest(t, map[string]string{"session_id": "S1", "thread_id": csThread, "thread_source": "user"}, `{}`))
+
+	threads := h.threads(t)
+	require.Len(t, threads, 1)
+	require.Equal(t, csThread, threads[0].ThreadID)
+
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, "S1", traces[0].TraceID)
+	require.NotNil(t, traces[0].Edges.Thread)
+	require.Equal(t, threads[0].ID, traces[0].Edges.Thread.ID)
+	require.Equal(t, "S1", h.sessionID)
+}

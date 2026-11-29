@@ -11,9 +11,11 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/looplj/axonhub/internal/contexts"
+	"github.com/looplj/axonhub/internal/ent/trace"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/tracing"
+	"github.com/looplj/axonhub/internal/tracing/clientsession"
 	"github.com/looplj/axonhub/llm/transformer/anthropic/claudecode"
 	"github.com/looplj/axonhub/llm/transformer/openai/codex"
 	"github.com/looplj/axonhub/llm/transformer/opencode"
@@ -78,6 +80,18 @@ func tryGetTraceIDFromBody(c *gin.Context, config tracing.Config) (string, error
 func WithTrace(config tracing.Config, traceService *biz.TraceService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		traceID := getTraceIDFromHeader(c, config)
+		if traceID == "" && config.ClientSessionThreads {
+			if result, ok := clientSessionResult(c.Request.Context()); ok {
+				// Plugin values outrank recognition; a recognized turn skips the
+				// legacy per-client readers and extra_trace_body_fields.
+				traceID = contexts.GetPluginRequestContext(c.Request.Context()).TraceID
+				if traceID == "" && result.TraceID != "" {
+					resolveAndStoreTrace(c, config, traceService, result.TraceID, result.VendorSessionID, traceKind(result.Kind))
+					return
+				}
+			}
+		}
+
 		if traceID == "" && config.OpenCodeTraceEnabled {
 			traceID = tryExtractTraceIDFromOpenCodeRequest(c)
 		}
@@ -119,61 +133,77 @@ func WithTrace(config tracing.Config, traceService *biz.TraceService) gin.Handle
 			return
 		}
 
-		// The trace middleware can resolve a more specific ID from fallback headers
-		// or request bodies. Keep the request context in sync with that final value.
-		c.Request = c.Request.WithContext(tracing.WithTraceID(c.Request.Context(), traceID))
-
-		for _, header := range config.ResponseTraceHeaders {
-			if header = strings.TrimSpace(header); header != "" {
-				c.Header(header, traceID)
-			}
-		}
-
-		// Get project ID from context
-		projectID, ok := contexts.GetProjectID(c.Request.Context())
-		if !ok {
-			c.Next()
-			return
-		}
-
-		// Tool endpoints such as embeddings carry a trace ID header from generic API
-		// clients but are not conversation turns: keep the resolved trace ID and
-		// response headers for client correlation, but never persist a trace for them.
-		if isNonMessageEndpoint(c.Request.URL.Path) {
-			c.Next()
-
-			return
-		}
-
-		// Get thread ID from context if available
-		var threadID *int
-		if thread, ok := contexts.GetThread(c.Request.Context()); ok && thread != nil {
-			threadID = &thread.ID
-		}
-
-		// Get or create trace (errors are logged but don't block the request)
-		trace, err := traceService.ResolveTraceForRequest(c.Request.Context(), projectID, traceID, threadID)
-		if err != nil {
-			log.Warn(c.Request.Context(), "Failed to get or create trace", log.Cause(err))
-			c.Next()
-
-			return
-		}
-
-		if log.DebugEnabled(c.Request.Context()) {
-			log.Debug(c.Request.Context(), "Trace created", log.Any("trace", trace))
-		}
-
-		// Stored value has only ID, ProjectID, TraceID, and ThreadID.
-		ctx := contexts.WithTrace(c.Request.Context(), trace)
-
-		// Set session ID in context if available, to let the provider use it for cache if needed.
-		ctx = shared.WithSessionID(ctx, traceID)
-
-		c.Request = c.Request.WithContext(ctx)
-
-		c.Next()
+		resolveAndStoreTrace(c, config, traceService, traceID, traceID, trace.KindUser)
 	}
+}
+
+// resolveAndStoreTrace persists the trace for traceID and stores it in the request
+// context, then calls c.Next. sessionID is passed to providers for prompt caching;
+// kind applies only when the trace is created.
+func resolveAndStoreTrace(c *gin.Context, config tracing.Config, traceService *biz.TraceService, traceID, sessionID string, kind trace.Kind) {
+	// The trace middleware can resolve a more specific ID from fallback headers
+	// or request bodies. Keep the request context in sync with that final value.
+	c.Request = c.Request.WithContext(tracing.WithTraceID(c.Request.Context(), traceID))
+
+	for _, header := range config.ResponseTraceHeaders {
+		if header = strings.TrimSpace(header); header != "" {
+			c.Header(header, traceID)
+		}
+	}
+
+	// Get project ID from context
+	projectID, ok := contexts.GetProjectID(c.Request.Context())
+	if !ok {
+		c.Next()
+		return
+	}
+
+	// Tool endpoints such as embeddings carry a trace ID header from generic API
+	// clients but are not conversation turns: keep the resolved trace ID and
+	// response headers for client correlation, but never persist a trace for them.
+	if isNonMessageEndpoint(c.Request.URL.Path) {
+		c.Next()
+
+		return
+	}
+
+	// Get thread ID from context if available
+	var threadID *int
+	if thread, ok := contexts.GetThread(c.Request.Context()); ok && thread != nil {
+		threadID = &thread.ID
+	}
+
+	// Get or create trace (errors are logged but don't block the request)
+	tr, err := traceService.ResolveTraceForRequestWithKind(c.Request.Context(), projectID, traceID, threadID, kind)
+	if err != nil {
+		log.Warn(c.Request.Context(), "Failed to get or create trace", log.Cause(err))
+		c.Next()
+
+		return
+	}
+
+	if log.DebugEnabled(c.Request.Context()) {
+		log.Debug(c.Request.Context(), "Trace created", log.Any("trace", tr))
+	}
+
+	// Stored value has only ID, ProjectID, TraceID, and ThreadID.
+	ctx := contexts.WithTrace(c.Request.Context(), tr)
+
+	// Set session ID in context if available, to let the provider use it for cache if needed.
+	ctx = shared.WithSessionID(ctx, sessionID)
+
+	c.Request = c.Request.WithContext(ctx)
+
+	c.Next()
+}
+
+// traceKind maps a recognized client-session kind to the persisted trace kind.
+func traceKind(kind clientsession.Kind) trace.Kind {
+	if kind == clientsession.KindAuxiliary {
+		return trace.KindAuxiliary
+	}
+
+	return trace.KindUser
 }
 
 // tryExtractTraceIDFromClaudeCodeRequest attempts to extract a trace ID from a Claude Code request.

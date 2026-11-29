@@ -23,6 +23,11 @@ func WithThread(config tracing.Config, threadService *biz.ThreadService) gin.Han
 		if threadID == "" {
 			threadID = contexts.GetPluginRequestContext(c.Request.Context()).ThreadID
 		}
+		if threadID == "" && config.ClientSessionThreads {
+			if result, ok := clientSessionResult(c.Request.Context()); ok {
+				threadID = result.ThreadID
+			}
+		}
 		if threadID == "" {
 			c.Next()
 			return
