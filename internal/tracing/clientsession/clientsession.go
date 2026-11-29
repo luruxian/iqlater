@@ -1,6 +1,8 @@
 // 职责: 从客户端请求中识别外部会话(thread)与轮次(turn)，纯函数、不依赖数据库或 gin。
 // 关联文件:
 //   internal/tracing/clientsession/codex.go
+//   internal/tracing/clientsession/claudecode.go
+//   internal/tracing/clientsession/opencode.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
 package clientsession
@@ -44,7 +46,13 @@ func Recognize(req Request) (Result, bool) {
 		return Result{}, false
 	}
 
-	return recognizeCodex(req)
+	for _, recognize := range []func(Request) (Result, bool){recognizeCodex, recognizeClaudeCode, recognizeOpenCode} {
+		if res, ok := recognize(req); ok {
+			return res, true
+		}
+	}
+
+	return Result{}, false
 }
 
 // deriveTurnID 返回 prefix + hex(sha256(projectID|threadID|ordinal|hex(sha256(text))))[:32]。

@@ -65,7 +65,7 @@ func recognizeCodex(req Request) (Result, bool) {
 
 	traceID := field("turn_id")
 	if traceID == "" {
-		if ordinal, text, ok := lastResponsesUserTurn(req.Body); ok {
+		if ordinal, text, ok := lastHumanTurn(req.Body); ok {
 			traceID = deriveTurnID("cx-", req.ProjectID, threadID, ordinal, text)
 		}
 	}
@@ -98,48 +98,6 @@ func codexMetadata(req Request) gjson.Result {
 	}
 
 	return gjson.Result{}
-}
-
-// lastResponsesUserTurn 在 Responses 的 input 中找最后一条用户消息，
-// 返回它在用户消息中的序号(从 1 起)与文字。
-func lastResponsesUserTurn(body []byte) (ordinal int, text string, ok bool) {
-	input := gjson.GetBytes(body, "input")
-	if !input.IsArray() {
-		return 0, "", false
-	}
-
-	input.ForEach(func(_, item gjson.Result) bool {
-		typ := item.Get("type").String()
-		if (typ != "" && typ != "message") || item.Get("role").String() != "user" {
-			return true
-		}
-
-		ordinal++
-		text = responsesItemText(item.Get("content"))
-		ok = true
-
-		return true
-	})
-
-	return ordinal, text, ok
-}
-
-func responsesItemText(content gjson.Result) string {
-	if content.Type == gjson.String {
-		return content.String()
-	}
-
-	var sb strings.Builder
-
-	content.ForEach(func(_, block gjson.Result) bool {
-		if t := block.Get("type").String(); t == "input_text" || t == "text" {
-			sb.WriteString(block.Get("text").String())
-		}
-
-		return true
-	})
-
-	return sb.String()
 }
 
 func firstNonEmpty(values ...string) string {
