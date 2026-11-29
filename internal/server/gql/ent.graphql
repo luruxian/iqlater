@@ -5099,6 +5099,19 @@ input RequestWhereInput {
   apiKeyIDIsNil: Boolean
   apiKeyIDNotNil: Boolean
   """
+  user_id field predicates
+  """
+  userID: Int
+  userIDNEQ: Int
+  userIDIn: [Int!]
+  userIDNotIn: [Int!]
+  userIDGT: Int
+  userIDGTE: Int
+  userIDLT: Int
+  userIDLTE: Int
+  userIDIsNil: Boolean
+  userIDNotNil: Boolean
+  """
   project_id field predicates
   """
   projectID: ID

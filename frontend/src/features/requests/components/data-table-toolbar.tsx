@@ -8,6 +8,8 @@ import { useSelectedProjectId } from '@/stores/projectStore';
 import type { DateTimeRangeValue } from '@/utils/date-range';
 import type { AutoRefreshInterval } from '@/hooks/use-auto-refresh-interval';
 import { useDebounce } from '@/hooks/use-debounce';
+import { usePermissions } from '@/hooks/usePermissions';
+import { formatUserName } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -20,7 +22,9 @@ import { DateRangePicker } from '@/components/date-range-picker';
 import { useApiKeyOptions, useApiKeyOptionsByIDs } from '@/features/apikeys/data';
 import { useMe } from '@/features/auth/data/auth';
 import { useAllChannelSummarys } from '@/features/channels/data/channels';
+import { useUsers } from '@/features/proejct-users/data/users';
 import { RequestStatus } from '../data/schema';
+import { EMPLOYEE_FILTER_COLUMN } from '../utils/employee-filter';
 import { DataTableViewOptions } from './data-table-view-options';
 import { MetricColorDialog } from './metric-color-dialog';
 import { MODEL_ID_COLUMN } from './requests-columns';
@@ -63,6 +67,8 @@ interface RequestFilterControlsProps {
   onLoadMoreApiKeys: () => void;
   showArchivedApiKeys: boolean;
   handleToggleShowArchivedApiKeys: (checked: boolean) => void;
+  canFilterByEmployee: boolean;
+  employeeOptions: { value: string; label: string }[];
   isMobile?: boolean;
   onCloseAfterAction?: () => void;
 }
@@ -94,6 +100,8 @@ function RequestFilterControls({
   onLoadMoreApiKeys,
   showArchivedApiKeys,
   handleToggleShowArchivedApiKeys,
+  canFilterByEmployee,
+  employeeOptions,
   isMobile = false,
   onCloseAfterAction,
 }: RequestFilterControlsProps) {
@@ -164,6 +172,13 @@ function RequestFilterControls({
           isLoadingMore={isFetchingMoreApiKeys}
           onLoadMore={onLoadMoreApiKeys}
           footer={apiKeyFooter}
+        />
+      )}
+      {canFilterByEmployee && table.getColumn(EMPLOYEE_FILTER_COLUMN) && employeeOptions.length > 0 && (
+        <DataTableFacetedFilter
+          column={table.getColumn(EMPLOYEE_FILTER_COLUMN)}
+          title={t('requests.filters.employee')}
+          options={employeeOptions}
         />
       )}
       <DateRangePicker
@@ -290,6 +305,10 @@ export function DataTableToolbar<TData>({
 
   const canViewChannels = isOwner || userScopes.includes('*') || userScopes.includes('read_channels');
   const canViewApiKeys = isOwner || userScopes.includes('*') || userScopes.includes('read_api_keys');
+  // Mirrors UserProjectScopeReadRequestsRule: other members see only their own requests.
+  const { isProjectOwner, hasSystemScope } = usePermissions();
+  const canFilterByEmployee = isProjectOwner || hasSystemScope('read_requests');
+  const { data: projectUsersData } = useUsers(undefined, { disableAutoFetch: !canFilterByEmployee });
 
   const { data: channelsData, isFetching: isFetchingChannels } = useAllChannelSummarys(selectedProjectId, {
     enabled: canViewChannels,
@@ -335,6 +354,14 @@ export function DataTableToolbar<TData>({
     }
     return Array.from(options.values());
   }, [canViewApiKeys, apiKeysData, selectedApiKeysData]);
+
+  const employeeOptions = useMemo(() => {
+    if (!canFilterByEmployee) return [];
+    return (projectUsersData?.edges ?? []).map(({ node }) => ({
+      value: node.id,
+      label: formatUserName(node.firstName, node.lastName) || node.email,
+    }));
+  }, [canFilterByEmployee, projectUsersData]);
 
   const requestStatuses = [
     {
@@ -425,6 +452,8 @@ export function DataTableToolbar<TData>({
               onApiKeySearchChange={setApiKeySearch}
               showArchivedApiKeys={showArchivedApiKeys}
               handleToggleShowArchivedApiKeys={handleToggleShowArchivedApiKeys}
+              canFilterByEmployee={canFilterByEmployee}
+              employeeOptions={employeeOptions}
               isMobile
               onCloseAfterAction={() => setSheetOpen(false)}
             />
@@ -457,6 +486,8 @@ export function DataTableToolbar<TData>({
         onApiKeySearchChange={setApiKeySearch}
         showArchivedApiKeys={showArchivedApiKeys}
         handleToggleShowArchivedApiKeys={handleToggleShowArchivedApiKeys}
+        canFilterByEmployee={canFilterByEmployee}
+        employeeOptions={employeeOptions}
       />
       <div className='hidden flex-1 sm:block' />
       <div className='flex shrink-0 flex-wrap items-center gap-2'>

@@ -26,6 +26,7 @@ import { ServerSidePagination } from '@/components/server-side-pagination';
 import { Request, RequestConnection } from '../data/schema';
 import { DataTableToolbar } from './data-table-toolbar';
 import { RequestBodyDrawer } from './request-body-drawer';
+import { EMPLOYEE_FILTER_COLUMN } from '../utils/employee-filter';
 import { DEFAULT_HIDDEN_COLUMN_IDS, DEFAULT_MOBILE_HIDDEN_COLUMN_IDS, useRequestsColumns } from './requests-columns';
 import { readColumnOrder, writeColumnOrder, reconcileColumnOrder, isReorderableColumn } from '@/lib/column-order';
 
@@ -54,6 +55,7 @@ interface RequestsTableProps {
   sourceFilter: string[];
   channelFilter: string[];
   apiKeyFilter: string[];
+  employeeFilter: string[];
   modelIDFilter: string;
   dateRange?: DateTimeRangeValue;
   queryWhere?: Record<string, any>;
@@ -76,6 +78,7 @@ export interface RequestTableFilters {
   sourceFilter: string[];
   channelFilter: string[];
   apiKeyFilter: string[];
+  employeeFilter: string[];
   modelIDFilter: string;
 }
 
@@ -99,6 +102,7 @@ export function RequestsTable({
   sourceFilter,
   channelFilter,
   apiKeyFilter,
+  employeeFilter,
   modelIDFilter,
   dateRange,
   queryWhere,
@@ -262,11 +266,14 @@ export function RequestsTable({
     if (apiKeyFilter.length > 0) {
       filters.push({ id: 'caller', value: apiKeyFilter });
     }
+    if (employeeFilter.length > 0) {
+      filters.push({ id: EMPLOYEE_FILTER_COLUMN, value: employeeFilter });
+    }
     if (modelIDFilter) {
       filters.push({ id: 'modelID', value: modelIDFilter });
     }
     return filters;
-  }, [statusFilter, sourceFilter, channelFilter, apiKeyFilter, modelIDFilter]);
+  }, [statusFilter, sourceFilter, channelFilter, apiKeyFilter, employeeFilter, modelIDFilter]);
 
   const handleColumnFiltersChange = useCallback(
     (updater: any) => {
@@ -277,6 +284,7 @@ export function RequestsTable({
         sourceFilter: getFilterArrayValue(newFilters, 'source'),
         channelFilter: getFilterArrayValue(newFilters, 'channel'),
         apiKeyFilter: getFilterArrayValue(newFilters, 'caller'),
+        employeeFilter: getFilterArrayValue(newFilters, EMPLOYEE_FILTER_COLUMN),
         modelIDFilter: getFilterStringValue(newFilters, 'modelID'),
       });
     },
@@ -301,7 +309,8 @@ export function RequestsTable({
     columns: requestsColumns,
     state: {
       sorting,
-      columnVisibility,
+      // The employee column only carries filter state and is never rendered.
+      columnVisibility: { ...columnVisibility, [EMPLOYEE_FILTER_COLUMN]: false },
       columnOrder,
       rowSelection,
       columnFilters,

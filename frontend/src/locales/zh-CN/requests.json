@@ -82,6 +82,7 @@
   "requests.filters.source": "来源",
   "requests.filters.channel": "渠道",
   "requests.filters.apiKey": "API密钥",
+  "requests.filters.employee": "员工",
   "requests.duration.firstToken": "首词元 {{duration}}",
   "requests.duration.total": "总耗时 {{duration}}",
   "requests.tooltips.inputTokens": "输入词元",

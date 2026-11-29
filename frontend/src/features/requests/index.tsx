@@ -19,12 +19,14 @@ import { PageHeader } from '@/components/layout/page-header';
 import { RequestsTable, type RequestTableFilters } from './components';
 import { RequestsProvider } from './context';
 import { useRequests } from './data';
+import { buildEmployeeWhereClause } from './utils/employee-filter';
 
 const REQUEST_FILTER_SEARCH_KEYS = {
   status: 'status',
   source: 'source',
   channel: 'channel',
   apiKey: 'apiKey',
+  employee: 'employee',
   modelID: 'modelID',
   createdAtFrom: 'createdAtFrom',
   createdAtTo: 'createdAtTo',
@@ -149,6 +151,7 @@ function parseRequestSearchFilters(search: Record<string, unknown>): RequestSear
     sourceFilter: getSearchStringArray(search[REQUEST_FILTER_SEARCH_KEYS.source]),
     channelFilter: getSearchStringArray(search[REQUEST_FILTER_SEARCH_KEYS.channel]),
     apiKeyFilter: getSearchStringArray(search[REQUEST_FILTER_SEARCH_KEYS.apiKey]),
+    employeeFilter: getSearchStringArray(search[REQUEST_FILTER_SEARCH_KEYS.employee]),
     modelIDFilter: getSearchString(search[REQUEST_FILTER_SEARCH_KEYS.modelID]),
     dateRange: hasDateRange
       ? normalizeDateTimeRangeValue({
@@ -182,7 +185,7 @@ function RequestsContent() {
     defaultPageSize: 20,
     pageSizeStorageKey: 'requests-table-page-size',
   });
-  const { statusFilter, sourceFilter, channelFilter, apiKeyFilter, modelIDFilter, dateRange } = useMemo(
+  const { statusFilter, sourceFilter, channelFilter, apiKeyFilter, employeeFilter, modelIDFilter, dateRange } = useMemo(
     () => parseRequestSearchFilters(currentSearch),
     [currentSearch]
   );
@@ -205,6 +208,10 @@ function RequestsContent() {
     }
     if (apiKeyFilter.length > 0) {
       where.apiKeyIDIn = apiKeyFilter;
+    }
+    const employeeWhere = buildEmployeeWhereClause(employeeFilter);
+    if (employeeWhere) {
+      Object.assign(where, employeeWhere);
     }
     if (debouncedModelIDFilter) {
       where.modelIDContainsFold = debouncedModelIDFilter;
@@ -273,6 +280,7 @@ function RequestsContent() {
         setSearchStringArray(draft, REQUEST_FILTER_SEARCH_KEYS.source, filters.sourceFilter);
         setSearchStringArray(draft, REQUEST_FILTER_SEARCH_KEYS.channel, filters.channelFilter);
         setSearchStringArray(draft, REQUEST_FILTER_SEARCH_KEYS.apiKey, filters.apiKeyFilter);
+        setSearchStringArray(draft, REQUEST_FILTER_SEARCH_KEYS.employee, filters.employeeFilter);
         setSearchString(draft, REQUEST_FILTER_SEARCH_KEYS.modelID, filters.modelIDFilter);
       });
     },
@@ -347,6 +355,7 @@ function RequestsContent() {
         sourceFilter={sourceFilter}
         channelFilter={channelFilter}
         apiKeyFilter={apiKeyFilter}
+        employeeFilter={employeeFilter}
         modelIDFilter={modelIDFilter}
         dateRange={dateRange}
         queryWhere={whereClause}

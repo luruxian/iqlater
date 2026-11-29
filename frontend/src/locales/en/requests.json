@@ -82,6 +82,7 @@
   "requests.filters.source": "Source",
   "requests.filters.channel": "Channel",
   "requests.filters.apiKey": "API Key",
+  "requests.filters.employee": "Employee",
   "requests.duration.firstToken": "First token {{duration}}",
   "requests.duration.total": "Total {{duration}}",
   "requests.tooltips.inputTokens": "Input tokens",

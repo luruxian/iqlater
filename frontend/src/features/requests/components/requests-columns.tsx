@@ -33,6 +33,7 @@ import {
   getTokensPerSecondValue,
   getTotalTimeTokensPerSecondValue,
 } from '../utils/tokens-per-second';
+import { EMPLOYEE_FILTER_COLUMN } from '../utils/employee-filter';
 import { getRequestModelAuditTooltip, getUpstreamModelAudit } from '../utils/upstream-model-audit';
 import { useMetricColorSettings } from '../utils/use-metric-colors';
 import { getStatusColor } from './help';
@@ -794,6 +795,18 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
         );
       },
       filterFn: (row, _id, value) => value.length === 0 || value.includes(row.original.apiKey?.id ?? ''),
+    },
+    {
+      // Filter-only column for the employee filter; requests-table keeps it hidden.
+      // The faceted filter calls getFacetedUniqueValues(), which throws on a column
+      // without an accessor, so a constant accessor is required. No header and
+      // enableHiding=false keep it out of the view and reorder menus.
+      id: EMPLOYEE_FILTER_COLUMN,
+      accessorFn: () => '',
+      enableSorting: false,
+      enableHiding: false,
+      // The server already applied this filter.
+      filterFn: () => true,
     },
     {
       accessorKey: 'createdAt',

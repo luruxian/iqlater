@@ -53,9 +53,9 @@ func (Request) Fields() []ent.Field {
 			Optional().
 			Nillable().
 			Immutable().
+			// Exposed in RequestWhereInput so the request log can filter by member.
 			Annotations(entgql.Skip(
 				entgql.SkipType,
-				entgql.SkipWhereInput,
 				entgql.SkipMutationCreateInput,
 				entgql.SkipMutationUpdateInput,
 			)).
