@@ -80,6 +80,16 @@ func IsOwner(v bool) predicate.UserProject {
 	return predicate.UserProject(sql.FieldEQ(FieldIsOwner, v))
 }
 
+// MonthlyBudget applies equality check predicate on the "monthly_budget" field. It's identical to MonthlyBudgetEQ.
+func MonthlyBudget(v float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldEQ(FieldMonthlyBudget, v))
+}
+
+// SuspendedAt applies equality check predicate on the "suspended_at" field. It's identical to SuspendedAtEQ.
+func SuspendedAt(v time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldEQ(FieldSuspendedAt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.UserProject {
 	return predicate.UserProject(sql.FieldEQ(FieldCreatedAt, v))
@@ -218,6 +228,126 @@ func ScopesIsNil() predicate.UserProject {
 // ScopesNotNil applies the NotNil predicate on the "scopes" field.
 func ScopesNotNil() predicate.UserProject {
 	return predicate.UserProject(sql.FieldNotNull(FieldScopes))
+}
+
+// MonthlyBudgetEQ applies the EQ predicate on the "monthly_budget" field.
+func MonthlyBudgetEQ(v float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldEQ(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetNEQ applies the NEQ predicate on the "monthly_budget" field.
+func MonthlyBudgetNEQ(v float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldNEQ(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetIn applies the In predicate on the "monthly_budget" field.
+func MonthlyBudgetIn(vs ...float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldIn(FieldMonthlyBudget, vs...))
+}
+
+// MonthlyBudgetNotIn applies the NotIn predicate on the "monthly_budget" field.
+func MonthlyBudgetNotIn(vs ...float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldNotIn(FieldMonthlyBudget, vs...))
+}
+
+// MonthlyBudgetGT applies the GT predicate on the "monthly_budget" field.
+func MonthlyBudgetGT(v float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldGT(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetGTE applies the GTE predicate on the "monthly_budget" field.
+func MonthlyBudgetGTE(v float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldGTE(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetLT applies the LT predicate on the "monthly_budget" field.
+func MonthlyBudgetLT(v float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldLT(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetLTE applies the LTE predicate on the "monthly_budget" field.
+func MonthlyBudgetLTE(v float64) predicate.UserProject {
+	return predicate.UserProject(sql.FieldLTE(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetIsNil applies the IsNil predicate on the "monthly_budget" field.
+func MonthlyBudgetIsNil() predicate.UserProject {
+	return predicate.UserProject(sql.FieldIsNull(FieldMonthlyBudget))
+}
+
+// MonthlyBudgetNotNil applies the NotNil predicate on the "monthly_budget" field.
+func MonthlyBudgetNotNil() predicate.UserProject {
+	return predicate.UserProject(sql.FieldNotNull(FieldMonthlyBudget))
+}
+
+// MemberStatusEQ applies the EQ predicate on the "member_status" field.
+func MemberStatusEQ(v MemberStatus) predicate.UserProject {
+	return predicate.UserProject(sql.FieldEQ(FieldMemberStatus, v))
+}
+
+// MemberStatusNEQ applies the NEQ predicate on the "member_status" field.
+func MemberStatusNEQ(v MemberStatus) predicate.UserProject {
+	return predicate.UserProject(sql.FieldNEQ(FieldMemberStatus, v))
+}
+
+// MemberStatusIn applies the In predicate on the "member_status" field.
+func MemberStatusIn(vs ...MemberStatus) predicate.UserProject {
+	return predicate.UserProject(sql.FieldIn(FieldMemberStatus, vs...))
+}
+
+// MemberStatusNotIn applies the NotIn predicate on the "member_status" field.
+func MemberStatusNotIn(vs ...MemberStatus) predicate.UserProject {
+	return predicate.UserProject(sql.FieldNotIn(FieldMemberStatus, vs...))
+}
+
+// SuspendedAtEQ applies the EQ predicate on the "suspended_at" field.
+func SuspendedAtEQ(v time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldEQ(FieldSuspendedAt, v))
+}
+
+// SuspendedAtNEQ applies the NEQ predicate on the "suspended_at" field.
+func SuspendedAtNEQ(v time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldNEQ(FieldSuspendedAt, v))
+}
+
+// SuspendedAtIn applies the In predicate on the "suspended_at" field.
+func SuspendedAtIn(vs ...time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldIn(FieldSuspendedAt, vs...))
+}
+
+// SuspendedAtNotIn applies the NotIn predicate on the "suspended_at" field.
+func SuspendedAtNotIn(vs ...time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldNotIn(FieldSuspendedAt, vs...))
+}
+
+// SuspendedAtGT applies the GT predicate on the "suspended_at" field.
+func SuspendedAtGT(v time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldGT(FieldSuspendedAt, v))
+}
+
+// SuspendedAtGTE applies the GTE predicate on the "suspended_at" field.
+func SuspendedAtGTE(v time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldGTE(FieldSuspendedAt, v))
+}
+
+// SuspendedAtLT applies the LT predicate on the "suspended_at" field.
+func SuspendedAtLT(v time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldLT(FieldSuspendedAt, v))
+}
+
+// SuspendedAtLTE applies the LTE predicate on the "suspended_at" field.
+func SuspendedAtLTE(v time.Time) predicate.UserProject {
+	return predicate.UserProject(sql.FieldLTE(FieldSuspendedAt, v))
+}
+
+// SuspendedAtIsNil applies the IsNil predicate on the "suspended_at" field.
+func SuspendedAtIsNil() predicate.UserProject {
+	return predicate.UserProject(sql.FieldIsNull(FieldSuspendedAt))
+}
+
+// SuspendedAtNotNil applies the NotNil predicate on the "suspended_at" field.
+func SuspendedAtNotNil() predicate.UserProject {
+	return predicate.UserProject(sql.FieldNotNull(FieldSuspendedAt))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.

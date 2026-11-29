@@ -1221,6 +1221,9 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "is_owner", Type: field.TypeBool, Default: false},
 		{Name: "scopes", Type: field.TypeJSON, Nullable: true},
+		{Name: "monthly_budget", Type: field.TypeFloat64, Nullable: true},
+		{Name: "member_status", Type: field.TypeEnum, Enums: []string{"active", "suspended"}, Default: "active"},
+		{Name: "suspended_at", Type: field.TypeTime, Nullable: true},
 		{Name: "user_id", Type: field.TypeInt},
 		{Name: "project_id", Type: field.TypeInt},
 	}
@@ -1232,13 +1235,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_projects_users_user",
-				Columns:    []*schema.Column{UserProjectsColumns[5]},
+				Columns:    []*schema.Column{UserProjectsColumns[8]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "user_projects_projects_project",
-				Columns:    []*schema.Column{UserProjectsColumns[6]},
+				Columns:    []*schema.Column{UserProjectsColumns[9]},
 				RefColumns: []*schema.Column{ProjectsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1247,12 +1250,12 @@ var (
 			{
 				Name:    "user_projects_by_user_id_project_id",
 				Unique:  true,
-				Columns: []*schema.Column{UserProjectsColumns[5], UserProjectsColumns[6]},
+				Columns: []*schema.Column{UserProjectsColumns[8], UserProjectsColumns[9]},
 			},
 			{
 				Name:    "user_projects_by_project_id",
 				Unique:  false,
-				Columns: []*schema.Column{UserProjectsColumns[6]},
+				Columns: []*schema.Column{UserProjectsColumns[9]},
 			},
 		},
 	}

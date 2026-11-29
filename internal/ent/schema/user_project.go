@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"entgo.io/contrib/entgql"
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
@@ -46,6 +47,15 @@ func (UserProject) Fields() []ent.Field {
 			Comment("User-specific scopes: write_channels, read_channels, add_users, read_users, etc.").
 			Default([]string{}).
 			Optional(),
+		field.Float("monthly_budget").Optional().Nillable().
+			Comment("Monthly spend budget for this member in this project, in the system currency; null means not set. Soft limit, only displayed.").
+			Annotations(entgql.Skip(entgql.SkipAll)),
+		field.Enum("member_status").Values("active", "suspended").Default("active").
+			Comment("Member status within this project only; suspended blocks the member's keys and playground in this project.").
+			Annotations(entgql.Skip(entgql.SkipAll)),
+		field.Time("suspended_at").Optional().Nillable().
+			Comment("When the member was suspended in this project.").
+			Annotations(entgql.Skip(entgql.SkipAll)),
 	}
 }
 

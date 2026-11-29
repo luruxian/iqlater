@@ -84,6 +84,48 @@ func (_c *UserProjectCreate) SetScopes(v []string) *UserProjectCreate {
 	return _c
 }
 
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (_c *UserProjectCreate) SetMonthlyBudget(v float64) *UserProjectCreate {
+	_c.mutation.SetMonthlyBudget(v)
+	return _c
+}
+
+// SetNillableMonthlyBudget sets the "monthly_budget" field if the given value is not nil.
+func (_c *UserProjectCreate) SetNillableMonthlyBudget(v *float64) *UserProjectCreate {
+	if v != nil {
+		_c.SetMonthlyBudget(*v)
+	}
+	return _c
+}
+
+// SetMemberStatus sets the "member_status" field.
+func (_c *UserProjectCreate) SetMemberStatus(v userproject.MemberStatus) *UserProjectCreate {
+	_c.mutation.SetMemberStatus(v)
+	return _c
+}
+
+// SetNillableMemberStatus sets the "member_status" field if the given value is not nil.
+func (_c *UserProjectCreate) SetNillableMemberStatus(v *userproject.MemberStatus) *UserProjectCreate {
+	if v != nil {
+		_c.SetMemberStatus(*v)
+	}
+	return _c
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (_c *UserProjectCreate) SetSuspendedAt(v time.Time) *UserProjectCreate {
+	_c.mutation.SetSuspendedAt(v)
+	return _c
+}
+
+// SetNillableSuspendedAt sets the "suspended_at" field if the given value is not nil.
+func (_c *UserProjectCreate) SetNillableSuspendedAt(v *time.Time) *UserProjectCreate {
+	if v != nil {
+		_c.SetSuspendedAt(*v)
+	}
+	return _c
+}
+
 // SetUser sets the "user" edge to the User entity.
 func (_c *UserProjectCreate) SetUser(v *User) *UserProjectCreate {
 	return _c.SetUserID(v.ID)
@@ -153,6 +195,10 @@ func (_c *UserProjectCreate) defaults() error {
 		v := userproject.DefaultScopes
 		_c.mutation.SetScopes(v)
 	}
+	if _, ok := _c.mutation.MemberStatus(); !ok {
+		v := userproject.DefaultMemberStatus
+		_c.mutation.SetMemberStatus(v)
+	}
 	return nil
 }
 
@@ -166,6 +212,14 @@ func (_c *UserProjectCreate) check() error {
 	}
 	if _, ok := _c.mutation.IsOwner(); !ok {
 		return &ValidationError{Name: "is_owner", err: errors.New(`ent: missing required field "UserProject.is_owner"`)}
+	}
+	if _, ok := _c.mutation.MemberStatus(); !ok {
+		return &ValidationError{Name: "member_status", err: errors.New(`ent: missing required field "UserProject.member_status"`)}
+	}
+	if v, ok := _c.mutation.MemberStatus(); ok {
+		if err := userproject.MemberStatusValidator(v); err != nil {
+			return &ValidationError{Name: "member_status", err: fmt.Errorf(`ent: validator failed for field "UserProject.member_status": %w`, err)}
+		}
 	}
 	if len(_c.mutation.UserIDs()) == 0 {
 		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "UserProject.user"`)}
@@ -215,6 +269,18 @@ func (_c *UserProjectCreate) createSpec() (*UserProject, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Scopes(); ok {
 		_spec.SetField(userproject.FieldScopes, field.TypeJSON, value)
 		_node.Scopes = value
+	}
+	if value, ok := _c.mutation.MonthlyBudget(); ok {
+		_spec.SetField(userproject.FieldMonthlyBudget, field.TypeFloat64, value)
+		_node.MonthlyBudget = &value
+	}
+	if value, ok := _c.mutation.MemberStatus(); ok {
+		_spec.SetField(userproject.FieldMemberStatus, field.TypeEnum, value)
+		_node.MemberStatus = value
+	}
+	if value, ok := _c.mutation.SuspendedAt(); ok {
+		_spec.SetField(userproject.FieldSuspendedAt, field.TypeTime, value)
+		_node.SuspendedAt = &value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -344,6 +410,60 @@ func (u *UserProjectUpsert) ClearScopes() *UserProjectUpsert {
 	return u
 }
 
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (u *UserProjectUpsert) SetMonthlyBudget(v float64) *UserProjectUpsert {
+	u.Set(userproject.FieldMonthlyBudget, v)
+	return u
+}
+
+// UpdateMonthlyBudget sets the "monthly_budget" field to the value that was provided on create.
+func (u *UserProjectUpsert) UpdateMonthlyBudget() *UserProjectUpsert {
+	u.SetExcluded(userproject.FieldMonthlyBudget)
+	return u
+}
+
+// AddMonthlyBudget adds v to the "monthly_budget" field.
+func (u *UserProjectUpsert) AddMonthlyBudget(v float64) *UserProjectUpsert {
+	u.Add(userproject.FieldMonthlyBudget, v)
+	return u
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (u *UserProjectUpsert) ClearMonthlyBudget() *UserProjectUpsert {
+	u.SetNull(userproject.FieldMonthlyBudget)
+	return u
+}
+
+// SetMemberStatus sets the "member_status" field.
+func (u *UserProjectUpsert) SetMemberStatus(v userproject.MemberStatus) *UserProjectUpsert {
+	u.Set(userproject.FieldMemberStatus, v)
+	return u
+}
+
+// UpdateMemberStatus sets the "member_status" field to the value that was provided on create.
+func (u *UserProjectUpsert) UpdateMemberStatus() *UserProjectUpsert {
+	u.SetExcluded(userproject.FieldMemberStatus)
+	return u
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (u *UserProjectUpsert) SetSuspendedAt(v time.Time) *UserProjectUpsert {
+	u.Set(userproject.FieldSuspendedAt, v)
+	return u
+}
+
+// UpdateSuspendedAt sets the "suspended_at" field to the value that was provided on create.
+func (u *UserProjectUpsert) UpdateSuspendedAt() *UserProjectUpsert {
+	u.SetExcluded(userproject.FieldSuspendedAt)
+	return u
+}
+
+// ClearSuspendedAt clears the value of the "suspended_at" field.
+func (u *UserProjectUpsert) ClearSuspendedAt() *UserProjectUpsert {
+	u.SetNull(userproject.FieldSuspendedAt)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
 //
@@ -441,6 +561,69 @@ func (u *UserProjectUpsertOne) UpdateScopes() *UserProjectUpsertOne {
 func (u *UserProjectUpsertOne) ClearScopes() *UserProjectUpsertOne {
 	return u.Update(func(s *UserProjectUpsert) {
 		s.ClearScopes()
+	})
+}
+
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (u *UserProjectUpsertOne) SetMonthlyBudget(v float64) *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.SetMonthlyBudget(v)
+	})
+}
+
+// AddMonthlyBudget adds v to the "monthly_budget" field.
+func (u *UserProjectUpsertOne) AddMonthlyBudget(v float64) *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.AddMonthlyBudget(v)
+	})
+}
+
+// UpdateMonthlyBudget sets the "monthly_budget" field to the value that was provided on create.
+func (u *UserProjectUpsertOne) UpdateMonthlyBudget() *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.UpdateMonthlyBudget()
+	})
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (u *UserProjectUpsertOne) ClearMonthlyBudget() *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.ClearMonthlyBudget()
+	})
+}
+
+// SetMemberStatus sets the "member_status" field.
+func (u *UserProjectUpsertOne) SetMemberStatus(v userproject.MemberStatus) *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.SetMemberStatus(v)
+	})
+}
+
+// UpdateMemberStatus sets the "member_status" field to the value that was provided on create.
+func (u *UserProjectUpsertOne) UpdateMemberStatus() *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.UpdateMemberStatus()
+	})
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (u *UserProjectUpsertOne) SetSuspendedAt(v time.Time) *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.SetSuspendedAt(v)
+	})
+}
+
+// UpdateSuspendedAt sets the "suspended_at" field to the value that was provided on create.
+func (u *UserProjectUpsertOne) UpdateSuspendedAt() *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.UpdateSuspendedAt()
+	})
+}
+
+// ClearSuspendedAt clears the value of the "suspended_at" field.
+func (u *UserProjectUpsertOne) ClearSuspendedAt() *UserProjectUpsertOne {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.ClearSuspendedAt()
 	})
 }
 
@@ -707,6 +890,69 @@ func (u *UserProjectUpsertBulk) UpdateScopes() *UserProjectUpsertBulk {
 func (u *UserProjectUpsertBulk) ClearScopes() *UserProjectUpsertBulk {
 	return u.Update(func(s *UserProjectUpsert) {
 		s.ClearScopes()
+	})
+}
+
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (u *UserProjectUpsertBulk) SetMonthlyBudget(v float64) *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.SetMonthlyBudget(v)
+	})
+}
+
+// AddMonthlyBudget adds v to the "monthly_budget" field.
+func (u *UserProjectUpsertBulk) AddMonthlyBudget(v float64) *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.AddMonthlyBudget(v)
+	})
+}
+
+// UpdateMonthlyBudget sets the "monthly_budget" field to the value that was provided on create.
+func (u *UserProjectUpsertBulk) UpdateMonthlyBudget() *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.UpdateMonthlyBudget()
+	})
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (u *UserProjectUpsertBulk) ClearMonthlyBudget() *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.ClearMonthlyBudget()
+	})
+}
+
+// SetMemberStatus sets the "member_status" field.
+func (u *UserProjectUpsertBulk) SetMemberStatus(v userproject.MemberStatus) *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.SetMemberStatus(v)
+	})
+}
+
+// UpdateMemberStatus sets the "member_status" field to the value that was provided on create.
+func (u *UserProjectUpsertBulk) UpdateMemberStatus() *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.UpdateMemberStatus()
+	})
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (u *UserProjectUpsertBulk) SetSuspendedAt(v time.Time) *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.SetSuspendedAt(v)
+	})
+}
+
+// UpdateSuspendedAt sets the "suspended_at" field to the value that was provided on create.
+func (u *UserProjectUpsertBulk) UpdateSuspendedAt() *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.UpdateSuspendedAt()
+	})
+}
+
+// ClearSuspendedAt clears the value of the "suspended_at" field.
+func (u *UserProjectUpsertBulk) ClearSuspendedAt() *UserProjectUpsertBulk {
+	return u.Update(func(s *UserProjectUpsert) {
+		s.ClearSuspendedAt()
 	})
 }
 

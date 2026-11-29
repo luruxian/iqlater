@@ -35487,22 +35487,26 @@ func (m *UserMutation) ResetEdge(name string) error {
 // UserProjectMutation represents an operation that mutates the UserProject nodes in the graph.
 type UserProjectMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *int
-	created_at     *time.Time
-	updated_at     *time.Time
-	is_owner       *bool
-	scopes         *[]string
-	appendscopes   []string
-	clearedFields  map[string]struct{}
-	user           *int
-	cleareduser    bool
-	project        *int
-	clearedproject bool
-	done           bool
-	oldValue       func(context.Context) (*UserProject, error)
-	predicates     []predicate.UserProject
+	op                Op
+	typ               string
+	id                *int
+	created_at        *time.Time
+	updated_at        *time.Time
+	is_owner          *bool
+	scopes            *[]string
+	appendscopes      []string
+	monthly_budget    *float64
+	addmonthly_budget *float64
+	member_status     *userproject.MemberStatus
+	suspended_at      *time.Time
+	clearedFields     map[string]struct{}
+	user              *int
+	cleareduser       bool
+	project           *int
+	clearedproject    bool
+	done              bool
+	oldValue          func(context.Context) (*UserProject, error)
+	predicates        []predicate.UserProject
 }
 
 var _ ent.Mutation = (*UserProjectMutation)(nil)
@@ -35848,6 +35852,161 @@ func (m *UserProjectMutation) ResetScopes() {
 	delete(m.clearedFields, userproject.FieldScopes)
 }
 
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (m *UserProjectMutation) SetMonthlyBudget(f float64) {
+	m.monthly_budget = &f
+	m.addmonthly_budget = nil
+}
+
+// MonthlyBudget returns the value of the "monthly_budget" field in the mutation.
+func (m *UserProjectMutation) MonthlyBudget() (r float64, exists bool) {
+	v := m.monthly_budget
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMonthlyBudget returns the old "monthly_budget" field's value of the UserProject entity.
+// If the UserProject object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserProjectMutation) OldMonthlyBudget(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMonthlyBudget is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMonthlyBudget requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMonthlyBudget: %w", err)
+	}
+	return oldValue.MonthlyBudget, nil
+}
+
+// AddMonthlyBudget adds f to the "monthly_budget" field.
+func (m *UserProjectMutation) AddMonthlyBudget(f float64) {
+	if m.addmonthly_budget != nil {
+		*m.addmonthly_budget += f
+	} else {
+		m.addmonthly_budget = &f
+	}
+}
+
+// AddedMonthlyBudget returns the value that was added to the "monthly_budget" field in this mutation.
+func (m *UserProjectMutation) AddedMonthlyBudget() (r float64, exists bool) {
+	v := m.addmonthly_budget
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (m *UserProjectMutation) ClearMonthlyBudget() {
+	m.monthly_budget = nil
+	m.addmonthly_budget = nil
+	m.clearedFields[userproject.FieldMonthlyBudget] = struct{}{}
+}
+
+// MonthlyBudgetCleared returns if the "monthly_budget" field was cleared in this mutation.
+func (m *UserProjectMutation) MonthlyBudgetCleared() bool {
+	_, ok := m.clearedFields[userproject.FieldMonthlyBudget]
+	return ok
+}
+
+// ResetMonthlyBudget resets all changes to the "monthly_budget" field.
+func (m *UserProjectMutation) ResetMonthlyBudget() {
+	m.monthly_budget = nil
+	m.addmonthly_budget = nil
+	delete(m.clearedFields, userproject.FieldMonthlyBudget)
+}
+
+// SetMemberStatus sets the "member_status" field.
+func (m *UserProjectMutation) SetMemberStatus(us userproject.MemberStatus) {
+	m.member_status = &us
+}
+
+// MemberStatus returns the value of the "member_status" field in the mutation.
+func (m *UserProjectMutation) MemberStatus() (r userproject.MemberStatus, exists bool) {
+	v := m.member_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMemberStatus returns the old "member_status" field's value of the UserProject entity.
+// If the UserProject object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserProjectMutation) OldMemberStatus(ctx context.Context) (v userproject.MemberStatus, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMemberStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMemberStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMemberStatus: %w", err)
+	}
+	return oldValue.MemberStatus, nil
+}
+
+// ResetMemberStatus resets all changes to the "member_status" field.
+func (m *UserProjectMutation) ResetMemberStatus() {
+	m.member_status = nil
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (m *UserProjectMutation) SetSuspendedAt(t time.Time) {
+	m.suspended_at = &t
+}
+
+// SuspendedAt returns the value of the "suspended_at" field in the mutation.
+func (m *UserProjectMutation) SuspendedAt() (r time.Time, exists bool) {
+	v := m.suspended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSuspendedAt returns the old "suspended_at" field's value of the UserProject entity.
+// If the UserProject object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserProjectMutation) OldSuspendedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSuspendedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSuspendedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSuspendedAt: %w", err)
+	}
+	return oldValue.SuspendedAt, nil
+}
+
+// ClearSuspendedAt clears the value of the "suspended_at" field.
+func (m *UserProjectMutation) ClearSuspendedAt() {
+	m.suspended_at = nil
+	m.clearedFields[userproject.FieldSuspendedAt] = struct{}{}
+}
+
+// SuspendedAtCleared returns if the "suspended_at" field was cleared in this mutation.
+func (m *UserProjectMutation) SuspendedAtCleared() bool {
+	_, ok := m.clearedFields[userproject.FieldSuspendedAt]
+	return ok
+}
+
+// ResetSuspendedAt resets all changes to the "suspended_at" field.
+func (m *UserProjectMutation) ResetSuspendedAt() {
+	m.suspended_at = nil
+	delete(m.clearedFields, userproject.FieldSuspendedAt)
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *UserProjectMutation) ClearUser() {
 	m.cleareduser = true
@@ -35936,7 +36095,7 @@ func (m *UserProjectMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserProjectMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, userproject.FieldCreatedAt)
 	}
@@ -35954,6 +36113,15 @@ func (m *UserProjectMutation) Fields() []string {
 	}
 	if m.scopes != nil {
 		fields = append(fields, userproject.FieldScopes)
+	}
+	if m.monthly_budget != nil {
+		fields = append(fields, userproject.FieldMonthlyBudget)
+	}
+	if m.member_status != nil {
+		fields = append(fields, userproject.FieldMemberStatus)
+	}
+	if m.suspended_at != nil {
+		fields = append(fields, userproject.FieldSuspendedAt)
 	}
 	return fields
 }
@@ -35975,6 +36143,12 @@ func (m *UserProjectMutation) Field(name string) (ent.Value, bool) {
 		return m.IsOwner()
 	case userproject.FieldScopes:
 		return m.Scopes()
+	case userproject.FieldMonthlyBudget:
+		return m.MonthlyBudget()
+	case userproject.FieldMemberStatus:
+		return m.MemberStatus()
+	case userproject.FieldSuspendedAt:
+		return m.SuspendedAt()
 	}
 	return nil, false
 }
@@ -35996,6 +36170,12 @@ func (m *UserProjectMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldIsOwner(ctx)
 	case userproject.FieldScopes:
 		return m.OldScopes(ctx)
+	case userproject.FieldMonthlyBudget:
+		return m.OldMonthlyBudget(ctx)
+	case userproject.FieldMemberStatus:
+		return m.OldMemberStatus(ctx)
+	case userproject.FieldSuspendedAt:
+		return m.OldSuspendedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown UserProject field %s", name)
 }
@@ -36047,6 +36227,27 @@ func (m *UserProjectMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetScopes(v)
 		return nil
+	case userproject.FieldMonthlyBudget:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMonthlyBudget(v)
+		return nil
+	case userproject.FieldMemberStatus:
+		v, ok := value.(userproject.MemberStatus)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMemberStatus(v)
+		return nil
+	case userproject.FieldSuspendedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSuspendedAt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown UserProject field %s", name)
 }
@@ -36055,6 +36256,9 @@ func (m *UserProjectMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *UserProjectMutation) AddedFields() []string {
 	var fields []string
+	if m.addmonthly_budget != nil {
+		fields = append(fields, userproject.FieldMonthlyBudget)
+	}
 	return fields
 }
 
@@ -36063,6 +36267,8 @@ func (m *UserProjectMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *UserProjectMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case userproject.FieldMonthlyBudget:
+		return m.AddedMonthlyBudget()
 	}
 	return nil, false
 }
@@ -36072,6 +36278,13 @@ func (m *UserProjectMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *UserProjectMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case userproject.FieldMonthlyBudget:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMonthlyBudget(v)
+		return nil
 	}
 	return fmt.Errorf("unknown UserProject numeric field %s", name)
 }
@@ -36082,6 +36295,12 @@ func (m *UserProjectMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(userproject.FieldScopes) {
 		fields = append(fields, userproject.FieldScopes)
+	}
+	if m.FieldCleared(userproject.FieldMonthlyBudget) {
+		fields = append(fields, userproject.FieldMonthlyBudget)
+	}
+	if m.FieldCleared(userproject.FieldSuspendedAt) {
+		fields = append(fields, userproject.FieldSuspendedAt)
 	}
 	return fields
 }
@@ -36099,6 +36318,12 @@ func (m *UserProjectMutation) ClearField(name string) error {
 	switch name {
 	case userproject.FieldScopes:
 		m.ClearScopes()
+		return nil
+	case userproject.FieldMonthlyBudget:
+		m.ClearMonthlyBudget()
+		return nil
+	case userproject.FieldSuspendedAt:
+		m.ClearSuspendedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown UserProject nullable field %s", name)
@@ -36125,6 +36350,15 @@ func (m *UserProjectMutation) ResetField(name string) error {
 		return nil
 	case userproject.FieldScopes:
 		m.ResetScopes()
+		return nil
+	case userproject.FieldMonthlyBudget:
+		m.ResetMonthlyBudget()
+		return nil
+	case userproject.FieldMemberStatus:
+		m.ResetMemberStatus()
+		return nil
+	case userproject.FieldSuspendedAt:
+		m.ResetSuspendedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown UserProject field %s", name)

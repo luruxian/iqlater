@@ -788,12 +788,15 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "UserProject",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			userproject.FieldCreatedAt: {Type: field.TypeTime, Column: userproject.FieldCreatedAt},
-			userproject.FieldUpdatedAt: {Type: field.TypeTime, Column: userproject.FieldUpdatedAt},
-			userproject.FieldUserID:    {Type: field.TypeInt, Column: userproject.FieldUserID},
-			userproject.FieldProjectID: {Type: field.TypeInt, Column: userproject.FieldProjectID},
-			userproject.FieldIsOwner:   {Type: field.TypeBool, Column: userproject.FieldIsOwner},
-			userproject.FieldScopes:    {Type: field.TypeJSON, Column: userproject.FieldScopes},
+			userproject.FieldCreatedAt:     {Type: field.TypeTime, Column: userproject.FieldCreatedAt},
+			userproject.FieldUpdatedAt:     {Type: field.TypeTime, Column: userproject.FieldUpdatedAt},
+			userproject.FieldUserID:        {Type: field.TypeInt, Column: userproject.FieldUserID},
+			userproject.FieldProjectID:     {Type: field.TypeInt, Column: userproject.FieldProjectID},
+			userproject.FieldIsOwner:       {Type: field.TypeBool, Column: userproject.FieldIsOwner},
+			userproject.FieldScopes:        {Type: field.TypeJSON, Column: userproject.FieldScopes},
+			userproject.FieldMonthlyBudget: {Type: field.TypeFloat64, Column: userproject.FieldMonthlyBudget},
+			userproject.FieldMemberStatus:  {Type: field.TypeEnum, Column: userproject.FieldMemberStatus},
+			userproject.FieldSuspendedAt:   {Type: field.TypeTime, Column: userproject.FieldSuspendedAt},
 		},
 	}
 	graph.Nodes[32] = &sqlgraph.Node{
@@ -5529,6 +5532,21 @@ func (f *UserProjectFilter) WhereIsOwner(p entql.BoolP) {
 // WhereScopes applies the entql json.RawMessage predicate on the scopes field.
 func (f *UserProjectFilter) WhereScopes(p entql.BytesP) {
 	f.Where(p.Field(userproject.FieldScopes))
+}
+
+// WhereMonthlyBudget applies the entql float64 predicate on the monthly_budget field.
+func (f *UserProjectFilter) WhereMonthlyBudget(p entql.Float64P) {
+	f.Where(p.Field(userproject.FieldMonthlyBudget))
+}
+
+// WhereMemberStatus applies the entql string predicate on the member_status field.
+func (f *UserProjectFilter) WhereMemberStatus(p entql.StringP) {
+	f.Where(p.Field(userproject.FieldMemberStatus))
+}
+
+// WhereSuspendedAt applies the entql time.Time predicate on the suspended_at field.
+func (f *UserProjectFilter) WhereSuspendedAt(p entql.TimeP) {
+	f.Where(p.Field(userproject.FieldSuspendedAt))
 }
 
 // WhereHasUser applies a predicate to check if query has an edge user.

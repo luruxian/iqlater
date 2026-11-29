@@ -68,6 +68,67 @@ func (_u *UserProjectUpdate) ClearScopes() *UserProjectUpdate {
 	return _u
 }
 
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (_u *UserProjectUpdate) SetMonthlyBudget(v float64) *UserProjectUpdate {
+	_u.mutation.ResetMonthlyBudget()
+	_u.mutation.SetMonthlyBudget(v)
+	return _u
+}
+
+// SetNillableMonthlyBudget sets the "monthly_budget" field if the given value is not nil.
+func (_u *UserProjectUpdate) SetNillableMonthlyBudget(v *float64) *UserProjectUpdate {
+	if v != nil {
+		_u.SetMonthlyBudget(*v)
+	}
+	return _u
+}
+
+// AddMonthlyBudget adds value to the "monthly_budget" field.
+func (_u *UserProjectUpdate) AddMonthlyBudget(v float64) *UserProjectUpdate {
+	_u.mutation.AddMonthlyBudget(v)
+	return _u
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (_u *UserProjectUpdate) ClearMonthlyBudget() *UserProjectUpdate {
+	_u.mutation.ClearMonthlyBudget()
+	return _u
+}
+
+// SetMemberStatus sets the "member_status" field.
+func (_u *UserProjectUpdate) SetMemberStatus(v userproject.MemberStatus) *UserProjectUpdate {
+	_u.mutation.SetMemberStatus(v)
+	return _u
+}
+
+// SetNillableMemberStatus sets the "member_status" field if the given value is not nil.
+func (_u *UserProjectUpdate) SetNillableMemberStatus(v *userproject.MemberStatus) *UserProjectUpdate {
+	if v != nil {
+		_u.SetMemberStatus(*v)
+	}
+	return _u
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (_u *UserProjectUpdate) SetSuspendedAt(v time.Time) *UserProjectUpdate {
+	_u.mutation.SetSuspendedAt(v)
+	return _u
+}
+
+// SetNillableSuspendedAt sets the "suspended_at" field if the given value is not nil.
+func (_u *UserProjectUpdate) SetNillableSuspendedAt(v *time.Time) *UserProjectUpdate {
+	if v != nil {
+		_u.SetSuspendedAt(*v)
+	}
+	return _u
+}
+
+// ClearSuspendedAt clears the value of the "suspended_at" field.
+func (_u *UserProjectUpdate) ClearSuspendedAt() *UserProjectUpdate {
+	_u.mutation.ClearSuspendedAt()
+	return _u
+}
+
 // Mutation returns the UserProjectMutation object of the builder.
 func (_u *UserProjectUpdate) Mutation() *UserProjectMutation {
 	return _u.mutation
@@ -117,6 +178,11 @@ func (_u *UserProjectUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *UserProjectUpdate) check() error {
+	if v, ok := _u.mutation.MemberStatus(); ok {
+		if err := userproject.MemberStatusValidator(v); err != nil {
+			return &ValidationError{Name: "member_status", err: fmt.Errorf(`ent: validator failed for field "UserProject.member_status": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UserProject.user"`)
 	}
@@ -160,6 +226,24 @@ func (_u *UserProjectUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.ScopesCleared() {
 		_spec.ClearField(userproject.FieldScopes, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.MonthlyBudget(); ok {
+		_spec.SetField(userproject.FieldMonthlyBudget, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedMonthlyBudget(); ok {
+		_spec.AddField(userproject.FieldMonthlyBudget, field.TypeFloat64, value)
+	}
+	if _u.mutation.MonthlyBudgetCleared() {
+		_spec.ClearField(userproject.FieldMonthlyBudget, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.MemberStatus(); ok {
+		_spec.SetField(userproject.FieldMemberStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.SuspendedAt(); ok {
+		_spec.SetField(userproject.FieldSuspendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.SuspendedAtCleared() {
+		_spec.ClearField(userproject.FieldSuspendedAt, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -218,6 +302,67 @@ func (_u *UserProjectUpdateOne) AppendScopes(v []string) *UserProjectUpdateOne {
 // ClearScopes clears the value of the "scopes" field.
 func (_u *UserProjectUpdateOne) ClearScopes() *UserProjectUpdateOne {
 	_u.mutation.ClearScopes()
+	return _u
+}
+
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (_u *UserProjectUpdateOne) SetMonthlyBudget(v float64) *UserProjectUpdateOne {
+	_u.mutation.ResetMonthlyBudget()
+	_u.mutation.SetMonthlyBudget(v)
+	return _u
+}
+
+// SetNillableMonthlyBudget sets the "monthly_budget" field if the given value is not nil.
+func (_u *UserProjectUpdateOne) SetNillableMonthlyBudget(v *float64) *UserProjectUpdateOne {
+	if v != nil {
+		_u.SetMonthlyBudget(*v)
+	}
+	return _u
+}
+
+// AddMonthlyBudget adds value to the "monthly_budget" field.
+func (_u *UserProjectUpdateOne) AddMonthlyBudget(v float64) *UserProjectUpdateOne {
+	_u.mutation.AddMonthlyBudget(v)
+	return _u
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (_u *UserProjectUpdateOne) ClearMonthlyBudget() *UserProjectUpdateOne {
+	_u.mutation.ClearMonthlyBudget()
+	return _u
+}
+
+// SetMemberStatus sets the "member_status" field.
+func (_u *UserProjectUpdateOne) SetMemberStatus(v userproject.MemberStatus) *UserProjectUpdateOne {
+	_u.mutation.SetMemberStatus(v)
+	return _u
+}
+
+// SetNillableMemberStatus sets the "member_status" field if the given value is not nil.
+func (_u *UserProjectUpdateOne) SetNillableMemberStatus(v *userproject.MemberStatus) *UserProjectUpdateOne {
+	if v != nil {
+		_u.SetMemberStatus(*v)
+	}
+	return _u
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (_u *UserProjectUpdateOne) SetSuspendedAt(v time.Time) *UserProjectUpdateOne {
+	_u.mutation.SetSuspendedAt(v)
+	return _u
+}
+
+// SetNillableSuspendedAt sets the "suspended_at" field if the given value is not nil.
+func (_u *UserProjectUpdateOne) SetNillableSuspendedAt(v *time.Time) *UserProjectUpdateOne {
+	if v != nil {
+		_u.SetSuspendedAt(*v)
+	}
+	return _u
+}
+
+// ClearSuspendedAt clears the value of the "suspended_at" field.
+func (_u *UserProjectUpdateOne) ClearSuspendedAt() *UserProjectUpdateOne {
+	_u.mutation.ClearSuspendedAt()
 	return _u
 }
 
@@ -283,6 +428,11 @@ func (_u *UserProjectUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *UserProjectUpdateOne) check() error {
+	if v, ok := _u.mutation.MemberStatus(); ok {
+		if err := userproject.MemberStatusValidator(v); err != nil {
+			return &ValidationError{Name: "member_status", err: fmt.Errorf(`ent: validator failed for field "UserProject.member_status": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UserProject.user"`)
 	}
@@ -343,6 +493,24 @@ func (_u *UserProjectUpdateOne) sqlSave(ctx context.Context) (_node *UserProject
 	}
 	if _u.mutation.ScopesCleared() {
 		_spec.ClearField(userproject.FieldScopes, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.MonthlyBudget(); ok {
+		_spec.SetField(userproject.FieldMonthlyBudget, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedMonthlyBudget(); ok {
+		_spec.AddField(userproject.FieldMonthlyBudget, field.TypeFloat64, value)
+	}
+	if _u.mutation.MonthlyBudgetCleared() {
+		_spec.ClearField(userproject.FieldMonthlyBudget, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.MemberStatus(); ok {
+		_spec.SetField(userproject.FieldMemberStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.SuspendedAt(); ok {
+		_spec.SetField(userproject.FieldSuspendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.SuspendedAtCleared() {
+		_spec.ClearField(userproject.FieldSuspendedAt, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &UserProject{config: _u.config}

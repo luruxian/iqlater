@@ -3,6 +3,9 @@
 package userproject
 
 import (
+	"fmt"
+	"io"
+	"strconv"
 	"time"
 
 	"entgo.io/ent"
@@ -27,6 +30,12 @@ const (
 	FieldIsOwner = "is_owner"
 	// FieldScopes holds the string denoting the scopes field in the database.
 	FieldScopes = "scopes"
+	// FieldMonthlyBudget holds the string denoting the monthly_budget field in the database.
+	FieldMonthlyBudget = "monthly_budget"
+	// FieldMemberStatus holds the string denoting the member_status field in the database.
+	FieldMemberStatus = "member_status"
+	// FieldSuspendedAt holds the string denoting the suspended_at field in the database.
+	FieldSuspendedAt = "suspended_at"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// EdgeProject holds the string denoting the project edge name in mutations.
@@ -58,6 +67,9 @@ var Columns = []string{
 	FieldProjectID,
 	FieldIsOwner,
 	FieldScopes,
+	FieldMonthlyBudget,
+	FieldMemberStatus,
+	FieldSuspendedAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -89,6 +101,32 @@ var (
 	// DefaultScopes holds the default value on creation for the "scopes" field.
 	DefaultScopes []string
 )
+
+// MemberStatus defines the type for the "member_status" enum field.
+type MemberStatus string
+
+// MemberStatusActive is the default value of the MemberStatus enum.
+const DefaultMemberStatus = MemberStatusActive
+
+// MemberStatus values.
+const (
+	MemberStatusActive    MemberStatus = "active"
+	MemberStatusSuspended MemberStatus = "suspended"
+)
+
+func (ms MemberStatus) String() string {
+	return string(ms)
+}
+
+// MemberStatusValidator is a validator for the "member_status" field enum values. It is called by the builders before save.
+func MemberStatusValidator(ms MemberStatus) error {
+	switch ms {
+	case MemberStatusActive, MemberStatusSuspended:
+		return nil
+	default:
+		return fmt.Errorf("userproject: invalid enum value for member_status field: %q", ms)
+	}
+}
 
 // OrderOption defines the ordering options for the UserProject queries.
 type OrderOption func(*sql.Selector)
@@ -123,6 +161,21 @@ func ByIsOwner(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsOwner, opts...).ToFunc()
 }
 
+// ByMonthlyBudget orders the results by the monthly_budget field.
+func ByMonthlyBudget(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMonthlyBudget, opts...).ToFunc()
+}
+
+// ByMemberStatus orders the results by the member_status field.
+func ByMemberStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMemberStatus, opts...).ToFunc()
+}
+
+// BySuspendedAt orders the results by the suspended_at field.
+func BySuspendedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSuspendedAt, opts...).ToFunc()
+}
+
 // ByUserField orders the results by user field.
 func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -149,4 +202,22 @@ func newProjectStep() *sqlgraph.Step {
 		sqlgraph.To(ProjectInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, ProjectTable, ProjectColumn),
 	)
+}
+
+// MarshalGQL implements graphql.Marshaler interface.
+func (e MemberStatus) MarshalGQL(w io.Writer) {
+	io.WriteString(w, strconv.Quote(e.String()))
+}
+
+// UnmarshalGQL implements graphql.Unmarshaler interface.
+func (e *MemberStatus) UnmarshalGQL(val interface{}) error {
+	str, ok := val.(string)
+	if !ok {
+		return fmt.Errorf("enum %T must be a string", val)
+	}
+	*e = MemberStatus(str)
+	if err := MemberStatusValidator(*e); err != nil {
+		return fmt.Errorf("%s is not a valid MemberStatus", str)
+	}
+	return nil
 }

@@ -32,6 +32,12 @@ type UserProject struct {
 	IsOwner bool `json:"is_owner,omitempty"`
 	// User-specific scopes: write_channels, read_channels, add_users, read_users, etc.
 	Scopes []string `json:"scopes,omitempty"`
+	// Monthly spend budget for this member in this project, in the system currency; null means not set. Soft limit, only displayed.
+	MonthlyBudget *float64 `json:"monthly_budget,omitempty"`
+	// Member status within this project only; suspended blocks the member's keys and playground in this project.
+	MemberStatus userproject.MemberStatus `json:"member_status,omitempty"`
+	// When the member was suspended in this project.
+	SuspendedAt *time.Time `json:"suspended_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserProjectQuery when eager-loading is set.
 	Edges        UserProjectEdges `json:"edges"`
@@ -82,9 +88,13 @@ func (*UserProject) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case userproject.FieldIsOwner:
 			values[i] = new(sql.NullBool)
+		case userproject.FieldMonthlyBudget:
+			values[i] = new(sql.NullFloat64)
 		case userproject.FieldID, userproject.FieldUserID, userproject.FieldProjectID:
 			values[i] = new(sql.NullInt64)
-		case userproject.FieldCreatedAt, userproject.FieldUpdatedAt:
+		case userproject.FieldMemberStatus:
+			values[i] = new(sql.NullString)
+		case userproject.FieldCreatedAt, userproject.FieldUpdatedAt, userproject.FieldSuspendedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -144,6 +154,26 @@ func (_m *UserProject) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.Scopes); err != nil {
 					return fmt.Errorf("unmarshal field scopes: %w", err)
 				}
+			}
+		case userproject.FieldMonthlyBudget:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field monthly_budget", values[i])
+			} else if value.Valid {
+				_m.MonthlyBudget = new(float64)
+				*_m.MonthlyBudget = value.Float64
+			}
+		case userproject.FieldMemberStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field member_status", values[i])
+			} else if value.Valid {
+				_m.MemberStatus = userproject.MemberStatus(value.String)
+			}
+		case userproject.FieldSuspendedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field suspended_at", values[i])
+			} else if value.Valid {
+				_m.SuspendedAt = new(time.Time)
+				*_m.SuspendedAt = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -208,6 +238,19 @@ func (_m *UserProject) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("scopes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Scopes))
+	builder.WriteString(", ")
+	if v := _m.MonthlyBudget; v != nil {
+		builder.WriteString("monthly_budget=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("member_status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MemberStatus))
+	builder.WriteString(", ")
+	if v := _m.SuspendedAt; v != nil {
+		builder.WriteString("suspended_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }
