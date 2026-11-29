@@ -9,7 +9,11 @@
 package gql
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"testing"
@@ -61,26 +65,70 @@ func TestProjectMemberBudgets_OwnerSeesAllMembers(t *testing.T) {
 	require.Contains(t, payload, "errors", raw)
 }
 
-func TestProjectMemberBudgets_NonOwnerForbidden(t *testing.T) {
-	fx := newPluginEndpointFixture(t, "member_budget_non_owner")
-	org := newCustomerOrg(t, fx, "alpha")
-	target := gid("User", org.employee.ID)
-
-	queries := map[string]string{
+// memberBudgetOps returns the three owner-only operations aimed at target.
+func memberBudgetOps(target string) map[string]string {
+	return map[string]string{
 		"list":    `{ projectMemberBudgets { userID } }`,
 		"budget":  fmt.Sprintf(`mutation { updateProjectMemberBudget(userID: %q, monthlyBudget: 1) }`, target),
 		"suspend": fmt.Sprintf(`mutation { setProjectMemberSuspended(userID: %q, suspended: true) }`, target),
 	}
-	for name, query := range queries {
-		payload, raw := postAs(t, fx, org.employeeJWT, org.project.ID, query)
-		require.Contains(t, payload, "errors", "%s: %s", name, raw)
-		require.NotContains(t, raw, `"projectMemberBudgets":[`, "%s: %s", name, raw)
-	}
+}
 
-	// The refused mutations changed nothing.
+func requireBudgetUnchanged(t *testing.T, fx *pluginEndpointFixture, org *customerOrg) {
+	t.Helper()
+
 	_, raw := postAs(t, fx, org.ownerJWT, org.project.ID, `{ projectMemberBudgets { monthlyBudget suspended } }`)
 	require.NotContains(t, raw, `"suspended":true`, raw)
 	require.NotContains(t, raw, `"monthlyBudget":1`, raw)
+}
+
+func TestProjectMemberBudgets_NonOwnerForbidden(t *testing.T) {
+	fx := newPluginEndpointFixture(t, "member_budget_non_owner")
+	org := newCustomerOrg(t, fx, "alpha")
+	other := newCustomerOrg(t, fx, "beta")
+	target := gid("User", org.employee.ID)
+
+	callers := map[string]string{
+		// A plain member holding read_users in this project.
+		"member": org.employeeJWT,
+		// The owner of a different project, aiming at this project's X-Project-ID.
+		"foreign owner": other.ownerJWT,
+	}
+	for who, token := range callers {
+		for name, query := range memberBudgetOps(target) {
+			payload, raw := postAs(t, fx, token, org.project.ID, query)
+			require.Equal(t, "FORBIDDEN", graphqlErrorCode(t, payload), "%s %s: %s", who, name, raw)
+			require.Contains(t, raw, "permission denied", "%s %s: %s", who, name, raw)
+		}
+	}
+
+	requireBudgetUnchanged(t, fx, org)
+}
+
+func TestPluginGraphqlCannotManageMemberBudgets(t *testing.T) {
+	fx := newPluginEndpointFixture(t, "member_budget_plugin")
+	require.NoError(t, fx.manager.Enable(fx.setupCtx, fx.pages.ID, []string{"read_channels"}, nil))
+	org := newCustomerOrg(t, fx, "alpha")
+	target := gid("User", org.employee.ID)
+
+	for name, query := range memberBudgetOps(target) {
+		encoded, err := json.Marshal(map[string]any{"query": query})
+		require.NoError(t, err)
+
+		req := httptest.NewRequest(http.MethodPost, "/admin/plugins/"+pluginPagesID+"/graphql", bytes.NewReader(encoded))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+org.ownerJWT)
+		req.Header.Set("X-Project-ID", gid("Project", org.project.ID))
+
+		recorder := httptest.NewRecorder()
+		fx.engine.ServeHTTP(recorder, req)
+
+		var payload map[string]any
+		_ = json.Unmarshal(recorder.Body.Bytes(), &payload)
+		require.Equal(t, "FORBIDDEN", graphqlErrorCode(t, payload), "%s: %s", name, recorder.Body.String())
+	}
+
+	requireBudgetUnchanged(t, fx, org)
 }
 
 func TestUserProjectType_DoesNotExposeBudgetFields(t *testing.T) {

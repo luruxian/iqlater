@@ -8,6 +8,7 @@
 //   .agents/rules/biz-services.md
 // 注意事项:
 //   MemberStatus 为空按正常处理，兼容缓存里升级前序列化的 User。
+//   插件以委托视图代用户调用，三个入口都要求直接登录用户，否则重载成员关系会还原真实所有者权限。
 //   部门负责人永不算停用，即使记录里写了 suspended。
 //   花费按 COALESCE(usage_logs.user_id, api_keys.user_id) 归属，兼容没有 user_id 的历史记录。
 
@@ -57,6 +58,12 @@ func memberSuspendedInProject(u *ent.User, projectID int) bool {
 
 // requireProjectOwnerCaller loads the caller and requires ownership of projectID.
 func (s *UserService) requireProjectOwnerCaller(ctx context.Context, projectID int) (*ent.User, error) {
+	// Plugins act through a delegated view of the user; reloading memberships below would
+	// otherwise restore the real owner rights for them.
+	if err := authz.RequireDirectUser(ctx); err != nil {
+		return nil, xerrors.ForbiddenError("permission denied: a signed-in user is required")
+	}
+
 	caller, err := loadCallerWithMemberships(ctx, s.entFromContext(ctx))
 	if err != nil {
 		return nil, err
