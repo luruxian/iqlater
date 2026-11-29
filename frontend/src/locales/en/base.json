@@ -215,7 +215,7 @@
   "common.pageHeader.expandDescription": "Show more",
   "common.pageHeader.collapseDescription": "Show less",
   "initialization.title": "Initialize System",
-  "initialization.description": "Welcome to AxonHub! Please set up the system by creating an owner account.",
+  "initialization.description": "Welcome to IQLater! Please set up the system by creating an owner account.",
   "initialization.form.ownerEmail": "Owner Email",
   "initialization.form.ownerPassword": "Owner Password",
   "initialization.form.ownerFirstName": "Owner First Name",

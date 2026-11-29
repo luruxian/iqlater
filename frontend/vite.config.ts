@@ -62,6 +62,11 @@ export default defineConfig({
         target: process.env.VITE_API_URL || 'http://localhost:8090',
         changeOrigin: true,
       },
+      // index.html links /favicon?v=N, which the backend serves (brand logo or the embedded default).
+      '^/favicon(\\?.*)?$': {
+        target: process.env.VITE_API_URL || 'http://localhost:8090',
+        changeOrigin: true,
+      },
     },
   },
 });

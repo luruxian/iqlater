@@ -24,7 +24,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const queryClient = useQueryClient();
   const { isMobile } = useSidebar();
-  const displayName = brandSettings?.brandName || 'AxonHub';
+  const displayName = brandSettings?.brandName || 'IQLater';
   const showProjectSwitcher = sidebarData.activeModuleId === 'project';
 
   const refreshMutation = useMutation({

@@ -91,7 +91,8 @@ func loadSPAIndex(basePath string) []byte {
 		`href="./assets/`, `href="`+assetPath,
 		`src="/assets/`, `src="`+assetPath,
 		`href="/assets/`, `href="`+assetPath,
-		`href="/favicon"`, `href="`+basePath+`/favicon"`,
+		// Prefix match so cache-busting queries (/favicon?v=N) also get the base path.
+		`href="/favicon`, `href="`+basePath+`/favicon`,
 	)
 	html := replacer.Replace(string(index))
 	if basePath != "" {

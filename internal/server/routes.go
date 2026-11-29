@@ -130,7 +130,7 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 		adminGroup.GET(
 			"/playground",
 			middleware.WithTimeout(server.Config.RequestTimeout),
-			gin.WrapH(playground.Handler("AxonHub", server.Config.BasePath+adminGroupPath+"/graphql")),
+			gin.WrapH(playground.Handler("IQLater", server.Config.BasePath+adminGroupPath+"/graphql")),
 		)
 		adminGroup.POST("/invitations", handlers.Invitation.Create)
 
@@ -217,7 +217,7 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 		})
 		openAPIGroup.GET(
 			"/v1/playground",
-			gin.WrapH(playground.Handler("AxonHub", server.Config.BasePath+openAPIGroup.BasePath()+"/v1/graphql")),
+			gin.WrapH(playground.Handler("IQLater", server.Config.BasePath+openAPIGroup.BasePath()+"/v1/graphql")),
 		)
 
 		openAPIGroup.POST("/webhook/echo", handlers.System.WebhookEcho)

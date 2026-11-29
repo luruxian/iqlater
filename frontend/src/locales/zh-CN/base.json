@@ -295,7 +295,7 @@
   "common.pageHeader.expandDescription": "展开说明",
   "common.pageHeader.collapseDescription": "收起说明",
   "initialization.title": "初始化系统",
-  "initialization.description": "欢迎使用 AxonHub！请通过创建所有者账户来设置系统。",
+  "initialization.description": "欢迎使用 IQLater！请通过创建所有者账户来设置系统。",
   "initialization.form.ownerEmail": "管理员邮箱",
   "initialization.form.ownerPassword": "管理员密码",
   "initialization.form.ownerFirstName": "管理员名",

@@ -1,10 +1,12 @@
 import type React from 'react';
 import { useTranslation } from 'react-i18next';
+import { appPath } from '@/lib/app-path';
 import RoutingPreview from './routing-preview';
 
 export interface TwoColumnAuthProps {
   title: React.ReactNode;
   description?: React.ReactNode;
+
   children: React.ReactNode;
   rightFooter?: React.ReactNode;
   rightMaxWidthClassName?: string; // e.g. 'max-w-md'
@@ -49,6 +51,7 @@ export default function TwoColumnAuth({
         }
       >
         <div id='auth-card-wrapper' data-testid='auth-card-wrapper' className={`w-full ${rightMaxWidthClassName}`}>
+          <img src={appPath('/iqlater-logo.png')} alt='IQLater' className='mb-8 h-16 w-auto' />
           <h1 className='text-[30px] leading-tight font-bold tracking-[-0.045em]'>{title}</h1>
           {description ? <p className='mt-2 text-[15px] leading-relaxed text-[#667067]'>{description}</p> : null}
           <div className='mt-9'>{children}</div>
