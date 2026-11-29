@@ -18,8 +18,10 @@ export function ApiKeysCreateDialog() {
   const { t } = useTranslation();
   const { isDialogOpen, closeDialog, openDialog, setSelectedApiKey } = useApiKeysContext();
   const createApiKey = useCreateApiKey();
-  const { hasProjectScope } = usePermissions();
+  const { hasProjectScope, hasSystemScope, isProjectOwner } = usePermissions();
   const canCreateProjectApiKey = hasProjectScope('write_users') && hasProjectScope('write_roles');
+  // Mirrors requireServiceAccountCreator; isProjectOwner already covers system owners.
+  const canCreateServiceAccount = isProjectOwner || hasSystemScope('write_api_keys');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [ipRestrictionEnabled, setIPRestrictionEnabled] = useState(false);
   const [ipInput, setIpInput] = useState('');
@@ -42,7 +44,10 @@ export function ApiKeysCreateDialog() {
     if (!canCreateProjectApiKey && form.getValues('type') === 'user') {
       form.setValue('type', 'personal');
     }
-  }, [canCreateProjectApiKey, form]);
+    if (!canCreateServiceAccount && form.getValues('type') === 'service_account') {
+      form.setValue('type', 'personal');
+    }
+  }, [canCreateProjectApiKey, canCreateServiceAccount, form]);
 
   const onSubmit = async (data: CreateApiKeyInput) => {
     setIsSubmitting(true);
@@ -123,12 +128,14 @@ export function ApiKeysCreateDialog() {
                         </FormControl>
                         <FormLabel className='font-normal'>{t('apikeys.dialogs.fields.type.personal')}</FormLabel>
                       </FormItem>
-                      <FormItem className='flex items-center space-y-0 space-x-3'>
-                        <FormControl>
-                          <RadioGroupItem value='service_account' />
-                        </FormControl>
-                        <FormLabel className='font-normal'>{t('apikeys.dialogs.fields.type.serviceAccount')}</FormLabel>
-                      </FormItem>
+                      {canCreateServiceAccount && (
+                        <FormItem className='flex items-center space-y-0 space-x-3'>
+                          <FormControl>
+                            <RadioGroupItem value='service_account' />
+                          </FormControl>
+                          <FormLabel className='font-normal'>{t('apikeys.dialogs.fields.type.serviceAccount')}</FormLabel>
+                        </FormItem>
+                      )}
                     </RadioGroup>
                   </FormControl>
                   <FormDescription>

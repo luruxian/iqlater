@@ -316,6 +316,10 @@ func (s *APIKeyService) CreateAPIKey(ctx context.Context, input ent.CreateAPIKey
 	// enforced without a project dimension, so the caller must be able to grant
 	// every requested scope at the level it is declared for.
 	if apiKeyType == apikey.TypeServiceAccount {
+		if err := requireServiceAccountCreator(ctx, s.entFromContext(ctx), input.ProjectID); err != nil {
+			return nil, err
+		}
+
 		if err := s.requireServiceAccountScopeGrant(ctx, user.ID, input.ProjectID, input.Scopes); err != nil {
 			return nil, err
 		}
