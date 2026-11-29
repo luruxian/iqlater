@@ -7,7 +7,9 @@
 //   .agents/rules/go-general.md
 // 注意事项:
 //   含 tool_result 块的 user 消息是工具回传，不算员工发言，也不计入序号。
+//   只含 <system-reminder> 且无图片等非文本块的 user 消息不算员工发言。
 //   <system-reminder> 每次请求都可能变化，必须先去除再参与轮次派生。
+
 package clientsession
 
 import (
@@ -25,6 +27,10 @@ func lastHumanTurn(body []byte) (ordinal int, text string, ok bool) {
 	if messages := gjson.GetBytes(body, "messages"); messages.IsArray() {
 		messages.ForEach(func(_, msg gjson.Result) bool {
 			if msg.Get("role").String() != "user" || hasToolResult(msg.Get("content")) {
+				return true
+			}
+
+			if isReminderOnly(msg.Get("content")) {
 				return true
 			}
 
@@ -51,6 +57,10 @@ func lastHumanTurn(body []byte) (ordinal int, text string, ok bool) {
 				return true
 			}
 
+			if isReminderOnly(item.Get("content")) {
+				return true
+			}
+
 			ordinal++
 			text = contentText(item.Get("content"))
 			ok = true
@@ -64,6 +74,30 @@ func lastHumanTurn(body []byte) (ordinal int, text string, ok bool) {
 	}
 
 	return 0, "", false
+}
+
+// isReminderOnly 判断内容去噪后文字为空且不含图片、文档等非文本块，这类消息不是员工发言。
+func isReminderOnly(content gjson.Result) bool {
+	if cleanText(contentText(content)) != "" {
+		return false
+	}
+
+	if !content.IsArray() {
+		return true
+	}
+
+	nonText := false
+
+	content.ForEach(func(_, block gjson.Result) bool {
+		if t := block.Get("type").String(); t != "text" && t != "input_text" {
+			nonText = true
+			return false
+		}
+
+		return true
+	})
+
+	return !nonText
 }
 
 func hasToolResult(content gjson.Result) bool {

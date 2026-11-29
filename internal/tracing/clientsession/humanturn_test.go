@@ -1,6 +1,7 @@
 // 职责: 验证最后一条员工发言的序号与文字提取。
 // 关联文件:
 //   internal/tracing/clientsession/humanturn.go
+
 package clientsession
 
 import (
@@ -62,4 +63,15 @@ func TestLastHumanTurn_ResponsesInput(t *testing.T) {
 func TestLastHumanTurn_NoHumanMessage(t *testing.T) {
 	_, _, ok := lastHumanTurn([]byte(`{"messages":[{"role":"assistant","content":"x"}]}`))
 	require.False(t, ok)
+}
+
+func TestLastHumanTurn_ReminderOnlyMessageIgnored(t *testing.T) {
+	body := `{"messages":[
+		{"role":"user","content":"改登录页"},
+		{"role":"assistant","content":"ok"},
+		{"role":"user","content":[{"type":"text","text":"<system-reminder>x</system-reminder>"}]}]}`
+	n, text, ok := lastHumanTurn([]byte(body))
+	require.True(t, ok)
+	require.Equal(t, 1, n)
+	require.Equal(t, "改登录页", text)
 }

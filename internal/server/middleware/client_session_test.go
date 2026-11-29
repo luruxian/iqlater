@@ -1,7 +1,13 @@
+// 职责: 验证 WithClientSession 在开关、请求体和内容类型各种情况下的识别与请求体恢复。
+// 关联文件:
+//   internal/server/middleware/client_session.go
+//   internal/tracing/clientsession/clientsession.go
+
 package middleware
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -90,7 +96,6 @@ func TestWithClientSession_MalformedBodyPassesThrough(t *testing.T) {
 	require.Equal(t, "{not json", raw)
 }
 
-
 func TestWithClientSession_SkipsNonJSONContentType(t *testing.T) {
 	headers := map[string]string{
 		"X-Codex-Window-Id":     "w1",
@@ -107,4 +112,60 @@ b
 	require.Equal(t, http.StatusOK, code)
 	require.False(t, found)
 	require.Equal(t, body, raw)
+}
+
+type failingBody struct {
+	data []byte
+	read bool
+	err  error
+}
+
+func (b *failingBody) Read(p []byte) (int, error) {
+	if b.read {
+		return 0, b.err
+	}
+
+	b.read = true
+
+	return copy(p, b.data), nil
+}
+
+func (b *failingBody) Close() error { return nil }
+
+func TestWithClientSession_BodyReadErrorPropagatesDownstream(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	readErr := errors.New("boom")
+
+	var (
+		found   bool
+		rawBody string
+		gotErr  error
+	)
+
+	router := gin.New()
+	router.Use(func(c *gin.Context) {
+		c.Request = c.Request.WithContext(contexts.WithProjectID(c.Request.Context(), 1))
+		c.Next()
+	})
+	router.Use(WithClientSession(tracing.Config{ClientSessionThreads: true}))
+	router.POST("/v1/responses", func(c *gin.Context) {
+		_, found = clientSessionResult(c.Request.Context())
+		b, err := io.ReadAll(c.Request.Body)
+		rawBody, gotErr = string(b), err
+		c.Status(http.StatusOK)
+	})
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
+	req.Body = &failingBody{data: []byte(`{"a":`), err: readErr}
+	req.Header.Set("Content-Type", "application/json")
+	for k, v := range codexHeaders {
+		req.Header.Set(k, v)
+	}
+
+	router.ServeHTTP(httptest.NewRecorder(), req)
+
+	require.False(t, found)
+	require.Equal(t, `{"a":`, rawBody)
+	require.ErrorIs(t, gotErr, readErr)
 }

@@ -5,6 +5,7 @@
 //   llm/transformer/anthropic/claudecode/userid.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
+
 package clientsession
 
 import (

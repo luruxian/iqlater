@@ -7,6 +7,7 @@
 // 注意事项:
 //   元数据按 请求体 client_metadata.x-codex-turn-metadata、client_metadata、请求头 的顺序取第一个可解析的 JSON 对象。
 //   缺少 turn_id 时由 input 中最后一条用户消息派生，追加工具调用输出不改变结果。
+
 package clientsession
 
 import (
@@ -38,8 +39,10 @@ func recognizeCodex(req Request) (Result, bool) {
 		sessionID,
 		vendorSession,
 		strings.TrimSpace(h.Get(codex.ThreadIDHeader)),
-		strings.TrimSpace(gjson.GetBytes(req.Body, "prompt_cache_key").String()),
 	)
+	if ownThread == "" {
+		ownThread = strings.TrimSpace(gjson.GetBytes(req.Body, "prompt_cache_key").String())
+	}
 
 	if ownThread == "" {
 		return Result{}, false

@@ -224,6 +224,7 @@ func TestClientSession_ExplicitHeadersWin(t *testing.T) {
 	traces := h.traces(t)
 	require.Len(t, traces, 1)
 	require.Equal(t, "Y", traces[0].TraceID)
+	require.NotNil(t, traces[0].Edges.Thread)
 	require.Equal(t, "X", traces[0].Edges.Thread.ThreadID)
 }
 
@@ -270,4 +271,47 @@ func TestClientSession_CodexWithoutTurnFallsBackToLegacyTrace(t *testing.T) {
 	require.NotNil(t, traces[0].Edges.Thread)
 	require.Equal(t, threads[0].ID, traces[0].Edges.Thread.ID)
 	require.Equal(t, "S1", h.sessionID)
+}
+
+func TestClientSession_PluginTraceAndThreadBeatRecognition(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(true))
+
+	req := newCodexRequest(t, map[string]string{"thread_id": "T1", "turn_id": "U1", "session_id": "T1", "thread_source": "user"}, `{}`)
+	req = req.WithContext(contexts.WithPluginRequestContext(req.Context(), contexts.PluginRequestContext{ThreadID: "P-thread", TraceID: "P-trace"}))
+	h.do(t, req)
+
+	threads := h.threads(t)
+	require.Len(t, threads, 1)
+	require.Equal(t, "P-thread", threads[0].ThreadID)
+
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, "P-trace", traces[0].TraceID)
+	require.Equal(t, "P-trace", h.sessionID)
+}
+
+func TestClientSession_ResponseTraceHeaderIsTurnID(t *testing.T) {
+	config := onOff(true)
+	config.ResponseTraceHeaders = []string{"AH-Trace-Id"}
+	h := setupClientSessionHarness(t, config)
+
+	req := newCodexRequest(t, map[string]string{"thread_id": csThread, "turn_id": csTurn1, "thread_source": "user"}, `{}`)
+	w := httptest.NewRecorder()
+	h.router.ServeHTTP(w, req)
+
+	require.Equal(t, http.StatusOK, w.Code)
+	require.Equal(t, csTurn1, w.Header().Get("AH-Trace-Id"))
+}
+
+func TestClientSession_SwitchOffClaudeCodeKeepsLegacyBehaviour(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(false))
+
+	h.do(t, newClaudeCodeRequest(t, `[{"role":"user","content":"hi"}]`))
+
+	require.Empty(t, h.threads(t))
+
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, csSession, traces[0].TraceID)
+	require.Nil(t, traces[0].Edges.Thread)
 }

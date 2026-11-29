@@ -2,6 +2,7 @@
 // 关联文件:
 //   internal/tracing/clientsession/claudecode.go
 //   internal/tracing/clientsession/clientsession.go
+
 package clientsession
 
 import (
@@ -86,4 +87,13 @@ func TestClaudeCode_RejectsOtherPath(t *testing.T) {
 	req.Path = "/v1/chat/completions"
 	_, ok := recognizeClaudeCode(req)
 	require.False(t, ok)
+}
+
+func TestClaudeCode_ReminderOnlyMessageDoesNotChangeTurn(t *testing.T) {
+	base := ccRecognize(t, 1, `[{"role":"user","content":"改登录页"},{"role":"assistant","content":"ok"}]`)
+	with := ccRecognize(t, 1, `[{"role":"user","content":"改登录页"},{"role":"assistant","content":"ok"},
+		{"role":"user","content":[{"type":"text","text":"<system-reminder>x</system-reminder>"}]}]`)
+
+	require.NotEmpty(t, base.TraceID)
+	require.Equal(t, base.TraceID, with.TraceID)
 }

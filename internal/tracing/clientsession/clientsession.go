@@ -5,6 +5,7 @@
 //   internal/tracing/clientsession/opencode.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
+
 package clientsession
 
 import (
@@ -40,10 +41,18 @@ type Result struct {
 }
 
 // Recognize 依次尝试各客户端，返回第一个命中的结果。
-// 方法不是 POST、请求体为空或不是 JSON 时返回 false。
+// 方法不是 POST 或请求体为空时返回 false。
+// 请求体不是合法 JSON（例如被压缩）时，只有 Codex 能凭请求头识别，其余客户端返回 false。
 func Recognize(req Request) (Result, bool) {
-	if req.Method != http.MethodPost || len(req.Body) == 0 || !gjson.ValidBytes(req.Body) {
+	if req.Method != http.MethodPost || len(req.Body) == 0 {
 		return Result{}, false
+	}
+
+	if !gjson.ValidBytes(req.Body) {
+		headerOnly := req
+		headerOnly.Body = nil
+
+		return recognizeCodex(headerOnly)
 	}
 
 	for _, recognize := range []func(Request) (Result, bool){recognizeCodex, recognizeClaudeCode, recognizeOpenCode} {

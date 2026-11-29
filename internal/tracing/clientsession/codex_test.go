@@ -2,6 +2,7 @@
 // 关联文件:
 //   internal/tracing/clientsession/codex.go
 //   internal/tracing/clientsession/clientsession.go
+
 package clientsession
 
 import (
@@ -94,6 +95,7 @@ func TestCodex_AuxiliaryAttachesToParent(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "P", got.ThreadID)
 	require.Equal(t, KindAuxiliary, got.Kind)
+	require.Equal(t, "P", got.VendorSessionID)
 }
 
 func TestCodex_CollabSpawnSubagentAttachesToRootSession(t *testing.T) {
@@ -151,9 +153,19 @@ func TestRecognize_SkipsNonPostAndNonJSON(t *testing.T) {
 	_, ok := Recognize(req)
 	require.False(t, ok)
 
-	_, ok = Recognize(codexReq(m, "not json"))
-	require.False(t, ok)
-
 	_, ok = Recognize(codexReq(m, ""))
+	require.False(t, ok)
+}
+
+func TestRecognize_CodexHeaderOnlyWhenBodyNotJSON(t *testing.T) {
+	m := meta(t, map[string]string{"thread_id": "T1", "turn_id": "U1", "session_id": "T1"})
+	got, ok := Recognize(codexReq(m, "\x1f\x8bnot json"))
+	require.True(t, ok)
+	require.Equal(t, "T1", got.ThreadID)
+	require.Equal(t, "U1", got.TraceID)
+
+	req := ccReq(t, 1, `[{"role":"user","content":"hi"}]`)
+	req.Body = []byte("\x1f\x8bnot json")
+	_, ok = Recognize(req)
 	require.False(t, ok)
 }
