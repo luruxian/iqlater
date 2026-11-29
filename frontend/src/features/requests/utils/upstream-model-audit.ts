@@ -30,6 +30,15 @@ interface ModelAuditSummary {
   comparedCount: number;
 }
 
+// Exact comparison, except that an upstream may strip the channel's namespace
+// prefix: channel `sub2api-openai/gpt-5.6-sol` reporting `gpt-5.6-sol` is the
+// same model. Case, version suffixes, and prefixes added upstream still differ.
+function isSameModel(channelModel: string, reportedModel: string) {
+  if (channelModel === reportedModel) return true;
+  const slash = channelModel.lastIndexOf('/');
+  return slash >= 0 && channelModel.slice(slash + 1) === reportedModel;
+}
+
 // Compares the upstream-reported name with the channel model used for routing
 // and pricing. Provider transformations can legitimately change the wire model.
 // The list only sees the first 10 executions; executions outside that window
@@ -48,7 +57,7 @@ export function getUpstreamModelAudit(executions: readonly ModelAuditExecution[]
       if (execution.status !== 'failed' && execution.status !== 'canceled') hasBlockingUnknown = true;
       continue;
     }
-    if (reportedModel !== channelModel) {
+    if (!isSameModel(channelModel, reportedModel)) {
       mismatchedModelIds.add(reportedModel);
     } else if (execution.status === 'completed') {
       matchedUpstreamIds.add(reportedModel);
@@ -109,7 +118,7 @@ export function getExecutionModelAuditVerdict(
     return { tone: 'pending', message: t('requests.tooltips.upstreamModelRequestProcessing') };
   }
 
-  if (canCompare && channelModel !== reportedModel) {
+  if (canCompare && !isSameModel(channelModel, reportedModel)) {
     return {
       tone: 'danger',
       message: t('requests.detail.upstreamModelMismatch', { model: reportedModel }),

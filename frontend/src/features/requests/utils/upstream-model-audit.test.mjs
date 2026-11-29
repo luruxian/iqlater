@@ -274,3 +274,28 @@ test('each execution yields exactly one verdict and one locale key per tone', ()
     }
   }
 });
+
+test('treats an upstream that strips the channel namespace prefix as matched', () => {
+  for (const execution of [
+    { status: 'completed', modelID: 'sub2api-openai/gpt-5.6-sol', upstreamModelID: 'gpt-5.6-sol' },
+    { status: 'completed', modelID: 'sub2api-claude/claude-opus-5-5', upstreamModelID: 'claude-opus-5-5' },
+  ]) {
+    const audit = getUpstreamModelAudit([execution]);
+    assert.equal(audit.status, 'matched');
+    assert.deepEqual(audit.matchedUpstreamIds, [execution.upstreamModelID]);
+    assert.equal(getExecutionModelAuditVerdict(execution, i18n.getFixedT('zh-CN')).tone, 'success');
+  }
+});
+
+test('still flags prefixed channel models whose reported name differs beyond the prefix', () => {
+  for (const upstreamModelID of ['gpt-5.6-terra', 'GPT-5.6-SOL', 'gpt-5.6-sol-2026-09-19', 'other/gpt-5.6-sol', 'sol']) {
+    const execution = { status: 'completed', modelID: 'sub2api-openai/gpt-5.6-sol', upstreamModelID };
+    assert.equal(getUpstreamModelAudit([execution]).status, 'mismatched', upstreamModelID);
+    assert.equal(getExecutionModelAuditVerdict(execution, i18n.getFixedT('zh-CN')).tone, 'danger', upstreamModelID);
+  }
+});
+
+test('does not treat a prefix added by the upstream as matched', () => {
+  const audit = getUpstreamModelAudit([{ status: 'completed', modelID: 'gpt-5.6-sol', upstreamModelID: 'openai/gpt-5.6-sol' }]);
+  assert.equal(audit.status, 'mismatched');
+});
