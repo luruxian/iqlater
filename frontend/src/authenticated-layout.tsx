@@ -4,7 +4,6 @@ import { Outlet, useLocation } from '@tanstack/react-router';
 import { resolveNavModule } from '@/config/nav-items';
 import { useSidebarPrefsStore } from '@/stores/sidebarPrefsStore';
 import { cn } from '@/lib/utils';
-import { useVersionCheck } from '@/hooks/use-version-check';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppHeader } from '@/components/layout/app-header';
 import { AppSidebar } from '@/components/layout/app-sidebar';
@@ -32,9 +31,6 @@ export function AuthenticatedLayout({ children }: Props) {
       recordModuleVisit(moduleId, location.href);
     }
   }, [location.pathname, location.href, recordModuleVisit]);
-
-  // Check for new version on mount (only for owners)
-  useVersionCheck();
 
   return (
     <SidebarProvider defaultOpen={defaultOpen} className='fixed inset-0 min-h-0 flex-col overflow-hidden'>

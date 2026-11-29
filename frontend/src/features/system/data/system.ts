@@ -22,17 +22,6 @@ const SYSTEM_VERSION_QUERY = `
   }
 `;
 
-export const CHECK_FOR_UPDATE_QUERY = `
-  query CheckForUpdate($includeBeta: Boolean! = false) {
-    checkForUpdate(includeBeta: $includeBeta) {
-      currentVersion
-      latestVersion
-      hasUpdate
-      releaseUrl
-    }
-  }
-`;
-
 const GET_CACHE_DIAGNOSTICS_QUERY = `
   query GetCacheDiagnostics($input: GetCacheDiagnosticsInput) {
     getCacheDiagnostics(input: $input) {
@@ -429,13 +418,6 @@ export interface SystemVersion {
   uptime: string;
 }
 
-export interface VersionCheck {
-  currentVersion: string;
-  latestVersion: string;
-  hasUpdate: boolean;
-  releaseUrl: string;
-}
-
 export type DiagnosticsTarget = 'CHANNEL_CACHE';
 
 export interface GetCacheDiagnosticsPayload {
@@ -746,18 +728,6 @@ export function useSystemVersion() {
       const data = await graphqlRequest<{ systemVersion: SystemVersion }>(SYSTEM_VERSION_QUERY);
       return data.systemVersion;
     },
-  });
-}
-
-export function useCheckForUpdate(includeBeta = false) {
-  return useQuery({
-    queryKey: ['checkForUpdate', includeBeta],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ checkForUpdate: VersionCheck }>(CHECK_FOR_UPDATE_QUERY, { includeBeta });
-      return data.checkForUpdate;
-    },
-    retry: false,
-    staleTime: 60 * 60 * 1000, // 1 hour
   });
 }
 
