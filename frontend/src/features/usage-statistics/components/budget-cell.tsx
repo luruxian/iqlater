@@ -29,6 +29,7 @@ export function BudgetCell({ userId, monthlyBudget, editable, formatCurrency }: 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const skipCommit = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   if (!editable) {
     return <span className='text-muted-foreground'>—</span>;
@@ -42,6 +43,11 @@ export function BudgetCell({ userId, monthlyBudget, editable, formatCurrency }: 
 
   const commit = () => {
     if (skipCommit.current) return;
+    // type=number reports unparseable input (e.g. "1e", "-") as an empty value.
+    if (inputRef.current?.validity.badInput) {
+      toast.error(t('usageStats.budget.invalid'));
+      return;
+    }
     skipCommit.current = true;
     const text = draft.trim();
     let next: number | null = null;
@@ -62,6 +68,7 @@ export function BudgetCell({ userId, monthlyBudget, editable, formatCurrency }: 
   if (editing) {
     return (
       <Input
+        ref={inputRef}
         autoFocus
         type='number'
         min={0}

@@ -28,6 +28,7 @@ import { BudgetCell } from './components/budget-cell';
 import { MemberStatusAction } from './components/member-status-action';
 import { useAuthStore } from '@/stores/authStore';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -70,7 +71,7 @@ export default function UsageStatisticsPage() {
   }, [dateRange]);
 
   const { data, isLoading, isFetching, error } = useUsageStatsByUser(timeWindowParam);
-  const { data: budgets, isLoading: isBudgetsLoading } = useProjectMemberBudgets();
+  const { data: budgets, isLoading: isBudgetsLoading, error: budgetsError } = useProjectMemberBudgets();
   const currentUserId = useAuthStore((state) => state.auth.user?.id);
   const { data: generalSettings, isLoading: isSettingsLoading } = useGeneralSettings();
 
@@ -145,6 +146,12 @@ export default function UsageStatisticsPage() {
             )}
           </div>
         </div>
+
+        {budgetsError && (
+          <Alert>
+            <AlertDescription>{t('usageStats.budget.loadError')}</AlertDescription>
+          </Alert>
+        )}
 
         <div className='shadow-soft relative flex-1 overflow-auto overflow-x-hidden rounded-2xl border border-[var(--table-border)]'>
           {filteredData.length === 0 ? (

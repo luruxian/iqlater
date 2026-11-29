@@ -1,4 +1,4 @@
-// 职责: 验证 abortIfMemberSuspended 把停用成员映射为 403，并放过其他错误。
+// 职责: 验证 abortIfMemberSuspended 把停用成员映射为 403 并放过其他错误，以及 WithAPIKeyConfig 在 noauth 回退下仍拒绝停用成员。
 // 关联文件:
 //   internal/server/middleware/member_suspended.go
 //   internal/server/biz/project_member_budget.go

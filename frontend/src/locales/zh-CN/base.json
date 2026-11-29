@@ -38,6 +38,7 @@
   "usageStats.budget.saved": "预算已保存",
   "usageStats.budget.statusUpdated": "状态已更新",
   "usageStats.budget.invalid": "请输入不小于 0 的金额",
+  "usageStats.budget.loadError": "预算数据加载失败，预算相关列暂不可用。",
   "sidebar.items.playground": "测试场",
   "sidebar.items.system": "系统设置",
   "sidebar.items.projects": "项目",

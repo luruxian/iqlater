@@ -50,7 +50,12 @@ type ProjectMemberBudget struct {
 }
 
 // memberSuspendedInProject reports whether u is a suspended, non-owner member of projectID.
+// System owners are never suspended, consistent with API key auth.
 func memberSuspendedInProject(u *ent.User, projectID int) bool {
+	if u.IsOwner {
+		return false
+	}
+
 	return lo.ContainsBy(u.Edges.ProjectUsers, func(m *ent.UserProject) bool {
 		return m.ProjectID == projectID && !m.IsOwner && m.MemberStatus == userproject.MemberStatusSuspended
 	})
@@ -154,6 +159,19 @@ func (s *UserService) SetProjectMemberSuspended(ctx context.Context, projectID, 
 		if member.IsOwner {
 			return xerrors.ValidationError("cannot suspend a project owner")
 		}
+
+		hostClient := s.entFromContext(ctx)
+
+		target, err := authz.RunAsHost(ctx, hostClient, "project-member-user-lookup", func(hostCtx context.Context) (*ent.User, error) {
+			return hostClient.User.Get(hostCtx, userID)
+		})
+		if err != nil {
+			return fmt.Errorf("failed to load member user: %w", err)
+		}
+
+		if target.IsOwner {
+			return xerrors.ValidationError("cannot suspend a system owner")
+		}
 	}
 
 	client := s.entFromContext(ctx)
@@ -256,6 +274,12 @@ func (s *UserService) listProjectMemberBudgetsAt(ctx context.Context, projectID 
 			IsOwner:       m.IsOwner,
 			MonthlyBudget: m.MonthlyBudget,
 			Suspended:     !m.IsOwner && m.MemberStatus == userproject.MemberStatusSuspended,
+		}
+
+		// System owners cannot be suspended; report them as owners so the UI hides the action.
+		if u := m.Edges.User; u != nil && u.IsOwner {
+			row.IsOwner = true
+			row.Suspended = false
 		}
 
 		if u := m.Edges.User; u != nil {

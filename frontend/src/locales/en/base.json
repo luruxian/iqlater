@@ -38,6 +38,7 @@
   "usageStats.budget.saved": "Budget saved",
   "usageStats.budget.statusUpdated": "Status updated",
   "usageStats.budget.invalid": "Enter an amount of 0 or more",
+  "usageStats.budget.loadError": "Failed to load budget data; budget columns are unavailable.",
   "sidebar.items.playground": "Playground",
   "sidebar.items.system": "System Settings",
   "sidebar.items.projects": "Projects",

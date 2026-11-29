@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
@@ -186,6 +187,39 @@ func TestSetProjectMemberSuspended_RejectsSelfAndOwnerTarget(t *testing.T) {
 	requireCode(t, err, xerrors.ErrCodeValidationFailed)
 }
 
+func TestSetProjectMemberSuspended_RejectsSystemOwnerTarget(t *testing.T) {
+	f := setupMemberBudgetFixture(t)
+
+	_, err := f.client.User.UpdateOneID(f.peer.ID).SetIsOwner(true).Save(f.ctx)
+	require.NoError(t, err)
+
+	err = f.svc.SetProjectMemberSuspended(f.callerCtx(t, f.owner), f.projectA.ID, f.peer.ID, true)
+	requireCode(t, err, xerrors.ErrCodeValidationFailed)
+}
+
+func TestListProjectMemberBudgets_SystemOwnerMemberReportedAsOwner(t *testing.T) {
+	f := setupMemberBudgetFixture(t)
+
+	_, err := f.client.User.UpdateOneID(f.peer.ID).SetIsOwner(true).Save(f.ctx)
+	require.NoError(t, err)
+	_, err = f.client.UserProject.Update().
+		Where(userproject.UserIDEQ(f.peer.ID), userproject.ProjectIDEQ(f.projectA.ID)).
+		SetMemberStatus(userproject.MemberStatusSuspended).Save(f.ctx)
+	require.NoError(t, err)
+
+	rows, err := f.svc.ListProjectMemberBudgets(f.callerCtx(t, f.owner), f.projectA.ID, time.UTC)
+	require.NoError(t, err)
+
+	byID := lo.KeyBy(rows, func(r ProjectMemberBudget) int { return r.UserID })
+	require.True(t, byID[f.peer.ID].IsOwner)
+	require.False(t, byID[f.peer.ID].Suspended)
+}
+
+func TestMemberSuspendedInProject_SystemOwnerIsNeverSuspended(t *testing.T) {
+	u := &ent.User{IsOwner: true, Edges: ent.UserEdges{ProjectUsers: []*ent.UserProject{{ProjectID: 1, MemberStatus: userproject.MemberStatusSuspended}}}}
+	require.False(t, memberSuspendedInProject(u, 1))
+}
+
 func TestSetProjectMemberSuspended_NonMemberNotFound(t *testing.T) {
 	f := setupMemberBudgetFixture(t)
 
@@ -260,11 +294,10 @@ func TestListProjectMemberBudgets_MonthWindowUsesSystemTimezone(t *testing.T) {
 	rows, err := f.svc.listProjectMemberBudgetsAt(f.callerCtx(t, f.owner), f.projectA.ID, now, loc)
 	require.NoError(t, err)
 
-	for _, r := range rows {
-		if r.UserID == f.emp.ID {
-			require.InDelta(t, 2.0, r.MonthSpent, 1e-9)
-		}
-	}
+	byID := lo.KeyBy(rows, func(r ProjectMemberBudget) int { return r.UserID })
+	got, ok := byID[f.emp.ID]
+	require.True(t, ok, "employee row missing")
+	require.InDelta(t, 2.0, got.MonthSpent, 1e-9)
 }
 
 func TestListProjectMemberBudgets_AttributesLegacyRowsByKeyCreator(t *testing.T) {
@@ -276,11 +309,10 @@ func TestListProjectMemberBudgets_AttributesLegacyRowsByKeyCreator(t *testing.T)
 	rows, err := f.svc.listProjectMemberBudgetsAt(f.callerCtx(t, f.owner), f.projectA.ID, now, time.UTC)
 	require.NoError(t, err)
 
-	for _, r := range rows {
-		if r.UserID == f.emp.ID {
-			require.InDelta(t, 4.0, r.MonthSpent, 1e-9)
-		}
-	}
+	byID := lo.KeyBy(rows, func(r ProjectMemberBudget) int { return r.UserID })
+	got, ok := byID[f.emp.ID]
+	require.True(t, ok, "employee row missing")
+	require.InDelta(t, 4.0, got.MonthSpent, 1e-9)
 }
 
 func (f *memberBudgetFixture) keyService() *APIKeyService {
