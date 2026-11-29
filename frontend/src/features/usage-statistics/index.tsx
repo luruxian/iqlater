@@ -28,6 +28,7 @@ import { BudgetCell } from './components/budget-cell';
 import { MemberStatusAction } from './components/member-status-action';
 import { useAuthStore } from '@/stores/authStore';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import {
@@ -45,15 +46,20 @@ function RatioCell({ status }: { status: ReturnType<typeof budgetStatus> }) {
     return <span className='text-muted-foreground'>{t('usageStats.budget.unset')}</span>;
   }
   const percent = status.ratio === null ? null : `${Math.round(status.ratio * 100)}%`;
-  if (status.kind === 'over') {
-    return (
-      <span className='inline-flex items-center justify-end gap-2 text-red-600'>
-        {percent}
-        <Badge variant='destructive'>{t('usageStats.budget.over')}</Badge>
-      </span>
-    );
-  }
-  return <span>{percent}</span>;
+  const over = status.kind === 'over';
+  // 超额时进度条填满并改用 destructive 色；比例本身可能超过 100%，只在文字里体现。
+  const barValue = over ? 100 : Math.min(100, (status.ratio ?? 0) * 100);
+  return (
+    <div className='flex items-center justify-end gap-2'>
+      <Progress
+        value={barValue}
+        aria-label={percent ?? t('usageStats.budget.over')}
+        className={over ? 'bg-destructive/20 w-24 [&_[data-slot=progress-indicator]]:bg-destructive' : 'w-24'}
+      />
+      {percent && <span className={over ? 'text-destructive w-12 text-right' : 'w-12 text-right'}>{percent}</span>}
+      {over && <Badge variant='destructive'>{t('usageStats.budget.over')}</Badge>}
+    </div>
+  );
 }
 
 export default function UsageStatisticsPage() {
