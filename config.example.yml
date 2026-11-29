@@ -157,7 +157,7 @@ cache:
 
 # Logging configuration
 log:
-  name: "axonhub"               # Logger name (env: AXONHUB_LOG_NAME)
+  name: "iqlater"               # Logger name (env: AXONHUB_LOG_NAME)
   debug: false                  # Enable debug logging (env: AXONHUB_LOG_DEBUG)
   level: "info"                 # Log level: debug, info, warn, error, panic, fatal (env: AXONHUB_LOG_LEVEL)
   level_key: "level"            # Key name for log level field (env: AXONHUB_LOG_LEVEL_KEY)

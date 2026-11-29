@@ -337,7 +337,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("db.read_replica.read_max_idle_conns", 0)
 
 	// Log defaults
-	v.SetDefault("log.name", "axonhub")
+	v.SetDefault("log.name", "iqlater")
 	v.SetDefault("log.debug", false)
 	v.SetDefault("log.skip_level", 1)
 	v.SetDefault("log.level", "info")
