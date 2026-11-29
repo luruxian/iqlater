@@ -90,3 +90,21 @@ func TestWithClientSession_MalformedBodyPassesThrough(t *testing.T) {
 	require.Equal(t, "{not json", raw)
 }
 
+
+func TestWithClientSession_SkipsNonJSONContentType(t *testing.T) {
+	headers := map[string]string{
+		"X-Codex-Window-Id":     "w1",
+		"X-Codex-Turn-Metadata": `{"thread_id":"T1","turn_id":"U1","session_id":"T1"}`,
+		"Content-Type":          "multipart/form-data; boundary=x",
+	}
+	body := `--x
+Content-Disposition: form-data; name="a"
+
+b
+--x--
+`
+	_, found, raw, code := runClientSession(t, true, "/v1/responses", headers, body)
+	require.Equal(t, http.StatusOK, code)
+	require.False(t, found)
+	require.Equal(t, body, raw)
+}

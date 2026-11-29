@@ -15,7 +15,9 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"mime"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -29,7 +31,7 @@ type clientSessionContextKey struct{}
 // WithClientSession 在开关打开时识别客户端会话，命中则把结果存入请求 context。
 func WithClientSession(config tracing.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if !config.ClientSessionThreads || c.Request.Method != http.MethodPost || isNonMessageEndpoint(c.Request.URL.Path) {
+		if !config.ClientSessionThreads || c.Request.Method != http.MethodPost || isNonMessageEndpoint(c.Request.URL.Path) || !isJSONContentType(c.Request.Header.Get("Content-Type")) {
 			c.Next()
 			return
 		}
@@ -68,4 +70,14 @@ func withClientSessionResult(ctx context.Context, r clientsession.Result) contex
 func clientSessionResult(ctx context.Context) (clientsession.Result, bool) {
 	r, ok := ctx.Value(clientSessionContextKey{}).(clientsession.Result)
 	return r, ok
+}
+
+// isJSONContentType 仅放行 JSON 请求体，避免把 multipart 等大请求整体读入内存。
+func isJSONContentType(contentType string) bool {
+	mediaType, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		return false
+	}
+
+	return mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")
 }
