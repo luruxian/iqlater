@@ -333,6 +333,10 @@ func (s *AuthService) checkAPIKeyCreator(ctx context.Context, apiKey *ent.APIKey
 
 	for _, membership := range creator.Edges.ProjectUsers {
 		if membership.ProjectID == apiKey.ProjectID {
+			if memberSuspendedInProject(creator, apiKey.ProjectID) {
+				return fmt.Errorf("api key creator: %w", ErrMemberSuspended)
+			}
+
 			// The APIKey read rule uses the creator to scope what this key can see.
 			apiKey.Edges.User = creator
 			return nil

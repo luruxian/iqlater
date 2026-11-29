@@ -10,6 +10,7 @@ package biz
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -31,6 +32,10 @@ type creatorAuthFixture struct {
 	employee *ent.User
 	shared   *ent.APIKey
 	personal *ent.APIKey
+	// projectB, keyB and deptOwner cover project-scoped suspension.
+	projectB  *ent.Project
+	keyB      *ent.APIKey
+	deptOwner *ent.User
 }
 
 func setupCreatorAuthFixture(t *testing.T) *creatorAuthFixture {
@@ -62,14 +67,31 @@ func setupCreatorAuthFixture(t *testing.T) *creatorAuthFixture {
 		return k
 	}
 
+	projB, err := client.Project.Create().SetName("customer-b").SetStatus(project.StatusActive).Save(ctx)
+	require.NoError(t, err)
+	_, err = client.UserProject.Create().SetUserID(employee.ID).SetProjectID(projB.ID).Save(ctx)
+	require.NoError(t, err)
+	keyB, err := client.APIKey.Create().SetKey("ah-creator-b").SetName("b").SetType(apikey.TypeUser).
+		SetUser(employee).SetProject(projB).Save(ctx)
+	require.NoError(t, err)
+
+	deptOwner, err := client.User.Create().SetEmail("dept-owner@customer.test").SetPassword("x").
+		SetStatus(user.StatusActivated).Save(ctx)
+	require.NoError(t, err)
+	_, err = client.UserProject.Create().SetUserID(deptOwner.ID).SetProjectID(proj.ID).SetIsOwner(true).Save(ctx)
+	require.NoError(t, err)
+
 	return &creatorAuthFixture{
-		auth:     authService,
-		client:   client,
-		ctx:      ctx,
-		project:  proj,
-		employee: employee,
-		shared:   newKey("ah-creator-shared", apikey.TypeUser),
-		personal: newKey("ah-creator-personal", apikey.TypePersonal),
+		projectB:  projB,
+		keyB:      keyB,
+		deptOwner: deptOwner,
+		auth:      authService,
+		client:    client,
+		ctx:       ctx,
+		project:   proj,
+		employee:  employee,
+		shared:    newKey("ah-creator-shared", apikey.TypeUser),
+		personal:  newKey("ah-creator-personal", apikey.TypePersonal),
 	}
 }
 
@@ -161,4 +183,46 @@ func TestAuthenticateAPIKeyAttachesCreator(t *testing.T) {
 	require.NotNil(t, key.Edges.User, "privacy rules need the creator to scope OpenAPI reads")
 	require.Equal(t, f.employee.ID, key.Edges.User.ID)
 	require.NotEmpty(t, key.Edges.User.Edges.ProjectUsers)
+}
+
+// ownerCtx builds the signed-in context of the department owner.
+func (f *creatorAuthFixture) ownerCtx(t *testing.T) context.Context {
+	t.Helper()
+
+	loaded, err := f.client.User.Query().Where(user.IDEQ(f.deptOwner.ID)).WithRoles().WithProjectUsers().Only(f.ctx)
+	require.NoError(t, err)
+
+	ctx := authz.NewUserContext(ent.NewContext(context.Background(), f.client), loaded.ID)
+
+	return contexts.WithUser(ctx, loaded)
+}
+
+func TestAuthenticateAPIKey_RejectsKeysOfSuspendedMember(t *testing.T) {
+	f := setupCreatorAuthFixture(t)
+
+	// Warm the user cache so the test also covers its invalidation.
+	_, err := f.auth.AuthenticateAPIKey(f.ctx, f.shared.Key)
+	require.NoError(t, err)
+
+	require.NoError(t, f.auth.UserService.SetProjectMemberSuspended(f.ownerCtx(t), f.project.ID, f.employee.ID, true))
+
+	for _, key := range []string{f.shared.Key, f.personal.Key} {
+		_, err = f.auth.AuthenticateAPIKey(f.ctx, key)
+		require.ErrorIs(t, err, ErrMemberSuspended)
+		require.False(t, errors.Is(err, ErrInvalidAPIKey))
+	}
+
+	require.NoError(t, f.auth.UserService.SetProjectMemberSuspended(f.ownerCtx(t), f.project.ID, f.employee.ID, false))
+
+	_, err = f.auth.AuthenticateAPIKey(f.ctx, f.shared.Key)
+	require.NoError(t, err)
+}
+
+func TestAuthenticateAPIKey_SuspensionOnlyAffectsThatProject(t *testing.T) {
+	f := setupCreatorAuthFixture(t)
+
+	require.NoError(t, f.auth.UserService.SetProjectMemberSuspended(f.ownerCtx(t), f.project.ID, f.employee.ID, true))
+
+	_, err := f.auth.AuthenticateAPIKey(f.ctx, f.keyB.Key)
+	require.NoError(t, err)
 }

@@ -312,6 +312,17 @@ func (s *APIKeyService) CreateAPIKey(ctx context.Context, input ent.CreateAPIKey
 		}
 	}
 
+	if apiKeyType == apikey.TypePersonal {
+		loaded, err := loadUserWithMemberships(ctx, s.entFromContext(ctx), user.ID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load caller: %w", err)
+		}
+
+		if memberSuspendedInProject(loaded, input.ProjectID) {
+			return nil, xerrors.ForbiddenError("permission denied: you are suspended in this project")
+		}
+	}
+
 	// Service-account keys carry caller-supplied scopes. API key scopes are
 	// enforced without a project dimension, so the caller must be able to grant
 	// every requested scope at the level it is declared for.

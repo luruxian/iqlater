@@ -53,6 +53,10 @@ func withAPIKeyConfig(auth *biz.AuthService, config *APIKeyConfig, allowNoAuth b
 			apiKey, err = auth.AuthenticateNoAuth(c.Request.Context())
 		}
 		if err != nil {
+			if abortIfMemberSuspended(c, err) {
+				return
+			}
+
 			if ent.IsNotFound(err) || errors.Is(err, biz.ErrInvalidAPIKey) {
 				AbortWithError(c, http.StatusUnauthorized, errors.New("Invalid API key"))
 			} else {
@@ -148,6 +152,10 @@ func WithOpenAPIAuth(auth *biz.AuthService) gin.HandlerFunc {
 
 		apiKey, err := auth.AuthenticateAPIKey(c.Request.Context(), key)
 		if err != nil {
+			if abortIfMemberSuspended(c, err) {
+				return
+			}
+
 			if ent.IsNotFound(err) || errors.Is(err, biz.ErrInvalidAPIKey) {
 				AbortWithError(c, http.StatusUnauthorized, errors.New("Invalid API key"))
 			} else {
@@ -231,6 +239,10 @@ func WithAdminGraphqlAuth(auth *biz.AuthService) gin.HandlerFunc {
 
 		apiKey, keyErr := auth.AuthenticateAPIKey(c.Request.Context(), token)
 		if keyErr != nil {
+			if abortIfMemberSuspended(c, keyErr) {
+				return
+			}
+
 			if ent.IsNotFound(keyErr) || errors.Is(keyErr, biz.ErrInvalidAPIKey) {
 				AbortWithError(c, http.StatusUnauthorized, errors.New("Invalid token"))
 			} else {
@@ -288,6 +300,10 @@ func WithGeminiKeyAuth(auth *biz.AuthService) gin.HandlerFunc {
 
 		apiKey, err := auth.AuthenticateAPIKey(c.Request.Context(), key)
 		if err != nil {
+			if abortIfMemberSuspended(c, err) {
+				return
+			}
+
 			if ent.IsNotFound(err) || errors.Is(err, biz.ErrInvalidAPIKey) {
 				AbortWithError(c, http.StatusUnauthorized, biz.ErrInvalidAPIKey)
 			} else {

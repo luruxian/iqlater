@@ -63,6 +63,22 @@ func FilterChannelsByProjectProfile(channels []*ent.Channel, projectProfile *obj
 	})
 }
 
+// callerSuspendedInProject reports whether the signed-in caller is suspended in projectID.
+// Callers without a user in ctx are never suspended.
+func (svc *ChannelService) callerSuspendedInProject(ctx context.Context, projectID int) (bool, error) {
+	ctxUser, ok := contexts.GetUser(ctx)
+	if !ok {
+		return false, nil
+	}
+
+	loaded, err := loadUserWithMemberships(ctx, svc.entFromContext(ctx), ctxUser.ID)
+	if err != nil {
+		return false, fmt.Errorf("failed to load caller: %w", err)
+	}
+
+	return memberSuspendedInProject(loaded, projectID), nil
+}
+
 // AuthorizePlayground checks that the caller may use the playground in the project
 // selected in ctx and, when channelID is non-zero, that the channel is usable there.
 func (svc *ChannelService) AuthorizePlayground(ctx context.Context, channelID int) (*PlaygroundAccess, error) {
@@ -75,6 +91,12 @@ func (svc *ChannelService) AuthorizePlayground(ctx context.Context, channelID in
 		}
 
 		return &PlaygroundAccess{}, nil
+	}
+
+	if suspended, err := svc.callerSuspendedInProject(ctx, projectID); err != nil {
+		return nil, err
+	} else if suspended {
+		return nil, xerrors.ForbiddenError("permission denied: you are suspended in this project")
 	}
 
 	if canReadChannels {

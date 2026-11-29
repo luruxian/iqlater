@@ -19,6 +19,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/ent/user"
+	"github.com/looplj/axonhub/internal/ent/userproject"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
 )
@@ -183,4 +184,29 @@ func TestAuthorizePlayground_SystemChannelReaderIsUnrestricted(t *testing.T) {
 	access, err = f.svc.AuthorizePlayground(f.callerCtx(t, f.sysAdmin, f.projectB.ID), f.other.ID)
 	require.NoError(t, err)
 	require.Nil(t, access.ProjectProfile)
+}
+
+func TestAuthorizePlayground_RejectsSuspendedMember(t *testing.T) {
+	f := setupPlaygroundFixture(t)
+
+	require.NoError(t, f.client.UserProject.Update().
+		Where(userproject.UserIDEQ(f.memberA.ID), userproject.ProjectIDEQ(f.projectA.ID)).
+		SetMemberStatus(userproject.MemberStatusSuspended).Exec(f.ctx))
+
+	_, err := f.svc.AuthorizePlayground(f.callerCtx(t, f.memberA, f.projectA.ID), 0)
+	requireForbidden(t, err)
+}
+
+func TestAuthorizePlayground_SuspendedOnlyInThatProject(t *testing.T) {
+	f := setupPlaygroundFixture(t)
+
+	_, err := f.client.UserProject.Create().SetUserID(f.memberA.ID).SetProjectID(f.projectB.ID).
+		SetScopes([]string{"write_requests"}).Save(f.ctx)
+	require.NoError(t, err)
+	require.NoError(t, f.client.UserProject.Update().
+		Where(userproject.UserIDEQ(f.memberA.ID), userproject.ProjectIDEQ(f.projectA.ID)).
+		SetMemberStatus(userproject.MemberStatusSuspended).Exec(f.ctx))
+
+	_, err = f.svc.AuthorizePlayground(f.callerCtx(t, f.memberA, f.projectB.ID), 0)
+	require.NoError(t, err)
 }

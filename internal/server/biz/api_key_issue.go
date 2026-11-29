@@ -109,6 +109,9 @@ func (s *APIKeyService) CreatePersonalAPIKeyForUser(ctx context.Context, project
 		if !lo.ContainsBy(target.Edges.ProjectUsers, func(m *ent.UserProject) bool { return m.ProjectID == projectID }) {
 			return xerrors.ValidationError("the user is not a member of this project")
 		}
+		if memberSuspendedInProject(target, projectID) {
+			return xerrors.ValidationError("the member is suspended in this project")
+		}
 
 		if err := s.lockProjectForAPIKeyName(ctx, projectID); err != nil {
 			return err

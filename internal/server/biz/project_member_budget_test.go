@@ -22,6 +22,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/ent/userproject"
+	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
 )
 
@@ -280,4 +281,45 @@ func TestListProjectMemberBudgets_AttributesLegacyRowsByKeyCreator(t *testing.T)
 			require.InDelta(t, 4.0, r.MonthSpent, 1e-9)
 		}
 	}
+}
+
+func (f *memberBudgetFixture) keyService() *APIKeyService {
+	return NewAPIKeyService(APIKeyServiceParams{
+		CacheConfig:    xcache.Config{Mode: xcache.ModeMemory},
+		Ent:            f.client,
+		ProjectService: &ProjectService{ProjectCache: xcache.NewFromConfig[xcache.Entry[ent.Project]](xcache.Config{Mode: xcache.ModeMemory})},
+		KeyPrefix:      "ah",
+	})
+}
+
+func TestCreatePersonalAPIKey_RejectsSuspendedMember(t *testing.T) {
+	f := setupMemberBudgetFixture(t)
+	keys := f.keyService()
+	t.Cleanup(keys.Stop)
+
+	require.NoError(t, f.svc.SetProjectMemberSuspended(f.callerCtx(t, f.owner), f.projectA.ID, f.emp.ID, true))
+
+	require.NoError(t, f.client.UserProject.Update().
+		Where(userproject.UserIDEQ(f.emp.ID), userproject.ProjectIDEQ(f.projectB.ID)).
+		SetScopes([]string{"read_api_keys", "write_api_keys"}).Exec(f.ctx))
+
+	personal := apikey.TypePersonal
+	_, err := keys.CreateAPIKey(contexts.WithProjectID(f.callerCtx(t, f.emp), f.projectA.ID),
+		ent.CreateAPIKeyInput{Name: "mine", ProjectID: f.projectA.ID, Type: &personal})
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+
+	_, err = keys.CreateAPIKey(contexts.WithProjectID(f.callerCtx(t, f.emp), f.projectB.ID),
+		ent.CreateAPIKeyInput{Name: "mine", ProjectID: f.projectB.ID, Type: &personal})
+	require.NoError(t, err)
+}
+
+func TestCreatePersonalAPIKeyForUser_RejectsSuspendedTarget(t *testing.T) {
+	f := setupMemberBudgetFixture(t)
+	keys := f.keyService()
+	t.Cleanup(keys.Stop)
+
+	require.NoError(t, f.svc.SetProjectMemberSuspended(f.callerCtx(t, f.owner), f.projectA.ID, f.emp.ID, true))
+
+	_, err := keys.CreatePersonalAPIKeyForUser(f.callerCtx(t, f.owner), f.projectA.ID, f.emp.ID, "laptop")
+	requireCode(t, err, xerrors.ErrCodeValidationFailed)
 }
