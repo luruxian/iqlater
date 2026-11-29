@@ -127,6 +127,9 @@ func (s *ThreadService) FirstText(ctx context.Context, id int) (*string, error) 
 func (s *ThreadService) Archive(ctx context.Context, id int) error {
 	return s.RunInTransaction(ctx, func(txCtx context.Context) error {
 		tx := ent.FromContext(txCtx)
+		if err := ensureThreadVisible(txCtx, tx, id); err != nil {
+			return err
+		}
 		_, err := tx.Thread.UpdateOneID(id).
 			Where(thread.StatusEQ(thread.StatusActive)).
 			SetStatus(thread.StatusArchived).
@@ -151,6 +154,9 @@ func (s *ThreadService) Archive(ctx context.Context, id int) error {
 func (s *ThreadService) Unarchive(ctx context.Context, id int) error {
 	return s.RunInTransaction(ctx, func(txCtx context.Context) error {
 		tx := ent.FromContext(txCtx)
+		if err := ensureThreadVisible(txCtx, tx, id); err != nil {
+			return err
+		}
 		_, err := tx.Thread.UpdateOneID(id).
 			Where(thread.StatusEQ(thread.StatusArchived)).
 			SetStatus(thread.StatusActive).
@@ -175,6 +181,9 @@ func (s *ThreadService) Unarchive(ctx context.Context, id int) error {
 func (s *ThreadService) Retain(ctx context.Context, id int) error {
 	return s.RunInTransaction(ctx, func(txCtx context.Context) error {
 		tx := ent.FromContext(txCtx)
+		if err := ensureThreadVisible(txCtx, tx, id); err != nil {
+			return err
+		}
 		_, err := tx.Thread.UpdateOneID(id).
 			Where(thread.StatusEQ(thread.StatusActive)).
 			SetStatus(thread.StatusRetained).
@@ -199,6 +208,9 @@ func (s *ThreadService) Retain(ctx context.Context, id int) error {
 func (s *ThreadService) Unretain(ctx context.Context, id int) error {
 	return s.RunInTransaction(ctx, func(txCtx context.Context) error {
 		tx := ent.FromContext(txCtx)
+		if err := ensureThreadVisible(txCtx, tx, id); err != nil {
+			return err
+		}
 		_, err := tx.Thread.UpdateOneID(id).
 			Where(thread.StatusEQ(thread.StatusRetained)).
 			SetStatus(thread.StatusActive).

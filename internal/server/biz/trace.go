@@ -183,6 +183,9 @@ func (s *TraceService) GetFirstText(ctx context.Context, traceID int) (*string, 
 // Archive sets the trace status to archived. Current status must be active.
 func (s *TraceService) Archive(ctx context.Context, id int) error {
 	client := s.entFromContext(ctx)
+	if err := ensureTraceVisible(ctx, client, id); err != nil {
+		return err
+	}
 	_, err := client.Trace.UpdateOneID(id).
 		Where(trace.StatusEQ(trace.StatusActive)).
 		SetStatus(trace.StatusArchived).
@@ -199,6 +202,9 @@ func (s *TraceService) Archive(ctx context.Context, id int) error {
 // Unarchive sets the trace status to active. Current status must be archived.
 func (s *TraceService) Unarchive(ctx context.Context, id int) error {
 	client := s.entFromContext(ctx)
+	if err := ensureTraceVisible(ctx, client, id); err != nil {
+		return err
+	}
 	_, err := client.Trace.UpdateOneID(id).
 		Where(trace.StatusEQ(trace.StatusArchived)).
 		SetStatus(trace.StatusActive).
@@ -215,6 +221,9 @@ func (s *TraceService) Unarchive(ctx context.Context, id int) error {
 // Retain sets the trace status to retained. Current status must be active.
 func (s *TraceService) Retain(ctx context.Context, id int) error {
 	client := s.entFromContext(ctx)
+	if err := ensureTraceVisible(ctx, client, id); err != nil {
+		return err
+	}
 	_, err := client.Trace.UpdateOneID(id).
 		Where(trace.StatusEQ(trace.StatusActive)).
 		SetStatus(trace.StatusRetained).
@@ -231,6 +240,9 @@ func (s *TraceService) Retain(ctx context.Context, id int) error {
 // Unretain sets the trace status to active. Current status must be retained.
 func (s *TraceService) Unretain(ctx context.Context, id int) error {
 	client := s.entFromContext(ctx)
+	if err := ensureTraceVisible(ctx, client, id); err != nil {
+		return err
+	}
 	_, err := client.Trace.UpdateOneID(id).
 		Where(trace.StatusEQ(trace.StatusRetained)).
 		SetStatus(trace.StatusActive).

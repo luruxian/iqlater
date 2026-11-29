@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/index"
 
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/scopes"
 )
 
 type RequestExecution struct {
@@ -177,5 +178,24 @@ func (RequestExecution) Edges() []ent.Edge {
 func (RequestExecution) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entgql.RelayConnection(),
+	}
+}
+
+// Policy mirrors Request: an execution holds the same upstream request and response
+// bodies, so members see only executions of their own requests.
+func (RequestExecution) Policy() ent.Policy {
+	return scopes.Policy{
+		Query: scopes.QueryPolicy{
+			scopes.APIKeyProjectScopeReadRule(scopes.ScopeWriteRequests),
+			scopes.UserProjectScopeReadRequestsRule(scopes.ScopeReadRequests),
+			scopes.OwnerRule(),
+			scopes.UserReadScopeRule(scopes.ScopeReadRequests),
+		},
+		Mutation: scopes.MutationPolicy{
+			scopes.APIKeyProjectScopeWriteRule(scopes.ScopeWriteRequests),
+			scopes.UserProjectScopeWriteRule(scopes.ScopeWriteRequests),
+			scopes.OwnerRule(),
+			scopes.UserWriteScopeRule(scopes.ScopeWriteRequests),
+		},
 	}
 }
