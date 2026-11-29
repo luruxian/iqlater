@@ -64,6 +64,12 @@ type TraceService struct {
 // GetOrCreateTrace retrieves an existing trace by trace_id and project_id,
 // or creates a new one if it doesn't exist.
 func (s *TraceService) GetOrCreateTrace(ctx context.Context, projectID int, traceID string, threadID *int) (*ent.Trace, error) {
+	return s.GetOrCreateTraceWithKind(ctx, projectID, traceID, threadID, trace.KindUser)
+}
+
+// GetOrCreateTraceWithKind is GetOrCreateTrace with an explicit turn kind.
+// The kind only applies when the trace is created; an existing trace keeps its first kind.
+func (s *TraceService) GetOrCreateTraceWithKind(ctx context.Context, projectID int, traceID string, threadID *int, kind trace.Kind) (*ent.Trace, error) {
 	client := s.entFromContext(ctx)
 	if client == nil {
 		return nil, fmt.Errorf("ent client not found in context")
@@ -91,6 +97,7 @@ func (s *TraceService) GetOrCreateTrace(ctx context.Context, projectID int, trac
 		SetTraceID(traceID).
 		SetProjectID(projectID).
 		SetNillableThreadID(threadID).
+		SetKind(kind).
 		Save(ctx)
 	if err != nil {
 		if ent.IsConstraintError(err) {

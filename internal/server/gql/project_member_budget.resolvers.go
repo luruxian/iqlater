@@ -74,17 +74,3 @@ func (r *Resolver) ProjectMemberBudget() ProjectMemberBudgetResolver {
 }
 
 type projectMemberBudgetResolver struct{ *Resolver }
-
-// projectMemberTarget resolves the current project and the member's user ID for a mutation.
-func projectMemberTarget(ctx context.Context, userID objects.GUID) (int, int, error) {
-	projectID, ok := contexts.GetProjectID(ctx)
-	if !ok {
-		return 0, 0, xerrors.ValidationError("project is required")
-	}
-
-	if userID.Type != ent.TypeUser {
-		return 0, 0, xerrors.ValidationError("userID must be a user ID")
-	}
-
-	return projectID, userID.ID, nil
-}

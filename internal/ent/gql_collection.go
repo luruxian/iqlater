@@ -4907,6 +4907,11 @@ func (_q *TraceQuery) collectField(ctx context.Context, oneNode bool, opCtx *gra
 				selectedFields = append(selectedFields, trace.FieldLastRequestAt)
 				fieldSeen[trace.FieldLastRequestAt] = struct{}{}
 			}
+		case "kind":
+			if _, ok := fieldSeen[trace.FieldKind]; !ok {
+				selectedFields = append(selectedFields, trace.FieldKind)
+				fieldSeen[trace.FieldKind] = struct{}{}
+			}
 		case "id":
 		case "__typename":
 		default:

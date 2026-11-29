@@ -107,6 +107,20 @@ func (_c *TraceCreate) SetNillableLastRequestAt(v *time.Time) *TraceCreate {
 	return _c
 }
 
+// SetKind sets the "kind" field.
+func (_c *TraceCreate) SetKind(v trace.Kind) *TraceCreate {
+	_c.mutation.SetKind(v)
+	return _c
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_c *TraceCreate) SetNillableKind(v *trace.Kind) *TraceCreate {
+	if v != nil {
+		_c.SetKind(*v)
+	}
+	return _c
+}
+
 // SetProject sets the "project" edge to the Project entity.
 func (_c *TraceCreate) SetProject(v *Project) *TraceCreate {
 	return _c.SetProjectID(v.ID)
@@ -194,6 +208,10 @@ func (_c *TraceCreate) defaults() error {
 		v := trace.DefaultLastRequestAt()
 		_c.mutation.SetLastRequestAt(v)
 	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		v := trace.DefaultKind
+		_c.mutation.SetKind(v)
+	}
 	return nil
 }
 
@@ -211,6 +229,14 @@ func (_c *TraceCreate) check() error {
 	if v, ok := _c.mutation.Status(); ok {
 		if err := trace.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Trace.status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "Trace.kind"`)}
+	}
+	if v, ok := _c.mutation.Kind(); ok {
+		if err := trace.KindValidator(v); err != nil {
+			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Trace.kind": %w`, err)}
 		}
 	}
 	if len(_c.mutation.ProjectIDs()) == 0 {
@@ -262,6 +288,10 @@ func (_c *TraceCreate) createSpec() (*Trace, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.LastRequestAt(); ok {
 		_spec.SetField(trace.FieldLastRequestAt, field.TypeTime, value)
 		_node.LastRequestAt = value
+	}
+	if value, ok := _c.mutation.Kind(); ok {
+		_spec.SetField(trace.FieldKind, field.TypeEnum, value)
+		_node.Kind = value
 	}
 	if nodes := _c.mutation.ProjectIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -432,6 +462,9 @@ func (u *TraceUpsertOne) UpdateNewValues() *TraceUpsertOne {
 		}
 		if _, exists := u.create.mutation.ThreadID(); exists {
 			s.SetIgnore(trace.FieldThreadID)
+		}
+		if _, exists := u.create.mutation.Kind(); exists {
+			s.SetIgnore(trace.FieldKind)
 		}
 	}))
 	return u
@@ -704,6 +737,9 @@ func (u *TraceUpsertBulk) UpdateNewValues() *TraceUpsertBulk {
 			}
 			if _, exists := b.mutation.ThreadID(); exists {
 				s.SetIgnore(trace.FieldThreadID)
+			}
+			if _, exists := b.mutation.Kind(); exists {
+				s.SetIgnore(trace.FieldKind)
 			}
 		}
 	}))

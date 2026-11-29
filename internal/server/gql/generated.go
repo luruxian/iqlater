@@ -2272,6 +2272,7 @@ type ComplexityRoot struct {
 		FirstText      func(childComplexity int) int
 		FirstUserQuery func(childComplexity int) int
 		ID             func(childComplexity int) int
+		Kind           func(childComplexity int) int
 		LastRequestAt  func(childComplexity int) int
 		Project        func(childComplexity int) int
 		ProjectID      func(childComplexity int) int
@@ -12748,6 +12749,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Trace.ID(childComplexity), true
+	case "Trace.kind":
+		if e.complexity.Trace.Kind == nil {
+			break
+		}
+
+		return e.complexity.Trace.Kind(childComplexity), true
 	case "Trace.lastRequestAt":
 		if e.complexity.Trace.LastRequestAt == nil {
 			break
@@ -60007,6 +60014,8 @@ func (ec *executionContext) fieldContext_Request_trace(_ context.Context, field 
 				return ec.fieldContext_Trace_status(ctx, field)
 			case "lastRequestAt":
 				return ec.fieldContext_Trace_lastRequestAt(ctx, field)
+			case "kind":
+				return ec.fieldContext_Trace_kind(ctx, field)
 			case "project":
 				return ec.fieldContext_Trace_project(ctx, field)
 			case "thread":
@@ -68249,6 +68258,35 @@ func (ec *executionContext) fieldContext_Trace_lastRequestAt(_ context.Context, 
 	return fc, nil
 }
 
+func (ec *executionContext) _Trace_kind(ctx context.Context, field graphql.CollectedField, obj *ent.Trace) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Trace_kind,
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		ec.marshalNTraceKind2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Trace_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Trace",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type TraceKind does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Trace_project(ctx context.Context, field graphql.CollectedField, obj *ent.Trace) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -68740,6 +68778,8 @@ func (ec *executionContext) fieldContext_TraceEdge_node(_ context.Context, field
 				return ec.fieldContext_Trace_status(ctx, field)
 			case "lastRequestAt":
 				return ec.fieldContext_Trace_lastRequestAt(ctx, field)
+			case "kind":
+				return ec.fieldContext_Trace_kind(ctx, field)
 			case "project":
 				return ec.fieldContext_Trace_project(ctx, field)
 			case "thread":
@@ -95434,7 +95474,7 @@ func (ec *executionContext) unmarshalInputTraceWhereInput(ctx context.Context, o
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "createdAt", "createdAtNEQ", "createdAtIn", "createdAtNotIn", "createdAtGT", "createdAtGTE", "createdAtLT", "createdAtLTE", "updatedAt", "updatedAtNEQ", "updatedAtIn", "updatedAtNotIn", "updatedAtGT", "updatedAtGTE", "updatedAtLT", "updatedAtLTE", "projectID", "projectIDNEQ", "projectIDIn", "projectIDNotIn", "traceID", "traceIDNEQ", "traceIDIn", "traceIDNotIn", "traceIDGT", "traceIDGTE", "traceIDLT", "traceIDLTE", "traceIDContains", "traceIDHasPrefix", "traceIDHasSuffix", "traceIDEqualFold", "traceIDContainsFold", "threadID", "threadIDNEQ", "threadIDIn", "threadIDNotIn", "threadIDIsNil", "threadIDNotNil", "status", "statusNEQ", "statusIn", "statusNotIn", "lastRequestAt", "lastRequestAtNEQ", "lastRequestAtIn", "lastRequestAtNotIn", "lastRequestAtGT", "lastRequestAtGTE", "lastRequestAtLT", "lastRequestAtLTE", "hasProject", "hasProjectWith", "hasThread", "hasThreadWith", "hasRequests", "hasRequestsWith"}
+	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "createdAt", "createdAtNEQ", "createdAtIn", "createdAtNotIn", "createdAtGT", "createdAtGTE", "createdAtLT", "createdAtLTE", "updatedAt", "updatedAtNEQ", "updatedAtIn", "updatedAtNotIn", "updatedAtGT", "updatedAtGTE", "updatedAtLT", "updatedAtLTE", "projectID", "projectIDNEQ", "projectIDIn", "projectIDNotIn", "traceID", "traceIDNEQ", "traceIDIn", "traceIDNotIn", "traceIDGT", "traceIDGTE", "traceIDLT", "traceIDLTE", "traceIDContains", "traceIDHasPrefix", "traceIDHasSuffix", "traceIDEqualFold", "traceIDContainsFold", "threadID", "threadIDNEQ", "threadIDIn", "threadIDNotIn", "threadIDIsNil", "threadIDNotNil", "status", "statusNEQ", "statusIn", "statusNotIn", "lastRequestAt", "lastRequestAtNEQ", "lastRequestAtIn", "lastRequestAtNotIn", "lastRequestAtGT", "lastRequestAtGTE", "lastRequestAtLT", "lastRequestAtLTE", "kind", "kindNEQ", "kindIn", "kindNotIn", "hasProject", "hasProjectWith", "hasThread", "hasThreadWith", "hasRequests", "hasRequestsWith"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -95939,6 +95979,34 @@ func (ec *executionContext) unmarshalInputTraceWhereInput(ctx context.Context, o
 				return it, err
 			}
 			it.LastRequestAtLTE = data
+		case "kind":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("kind"))
+			data, err := ec.unmarshalOTraceKind2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Kind = data
+		case "kindNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("kindNEQ"))
+			data, err := ec.unmarshalOTraceKind2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.KindNEQ = data
+		case "kindIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("kindIn"))
+			data, err := ec.unmarshalOTraceKind2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKindᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.KindIn = data
+		case "kindNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("kindNotIn"))
+			data, err := ec.unmarshalOTraceKind2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKindᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.KindNotIn = data
 		case "hasProject":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hasProject"))
 			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
@@ -122922,6 +122990,11 @@ func (ec *executionContext) _Trace(ctx context.Context, sel ast.SelectionSet, ob
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "kind":
+			out.Values[i] = ec._Trace_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
 		case "project":
 			field := field
 
@@ -132859,6 +132932,16 @@ func (ec *executionContext) marshalNTraceConnection2ᚖgithubᚗcomᚋloopljᚋa
 	return ec._TraceConnection(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNTraceKind2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind(ctx context.Context, v any) (trace.Kind, error) {
+	var res trace.Kind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNTraceKind2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind(ctx context.Context, sel ast.SelectionSet, v trace.Kind) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) unmarshalNTraceOrderField2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐTraceOrderField(ctx context.Context, v any) (*ent.TraceOrderField, error) {
 	var res = new(ent.TraceOrderField)
 	err := res.UnmarshalGQL(v)
@@ -139962,6 +140045,87 @@ func (ec *executionContext) marshalOTraceEdge2ᚖgithubᚗcomᚋloopljᚋaxonhub
 		return graphql.Null
 	}
 	return ec._TraceEdge(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOTraceKind2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKindᚄ(ctx context.Context, v any) ([]trace.Kind, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]trace.Kind, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNTraceKind2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalOTraceKind2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKindᚄ(ctx context.Context, sel ast.SelectionSet, v []trace.Kind) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNTraceKind2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) unmarshalOTraceKind2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind(ctx context.Context, v any) (*trace.Kind, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(trace.Kind)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOTraceKind2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind(ctx context.Context, sel ast.SelectionSet, v *trace.Kind) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) unmarshalOTraceOrder2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐTraceOrder(ctx context.Context, v any) (*ent.TraceOrder, error) {

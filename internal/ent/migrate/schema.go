@@ -1043,6 +1043,7 @@ var (
 		{Name: "trace_id", Type: field.TypeString, Unique: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "archived", "retained"}, Default: "active"},
 		{Name: "last_request_at", Type: field.TypeTime, Default: schema.Expr("'1970-01-02 00:00:00'")},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"user", "auxiliary"}, Default: "user"},
 		{Name: "project_id", Type: field.TypeInt},
 		{Name: "thread_id", Type: field.TypeInt, Nullable: true},
 	}
@@ -1054,13 +1055,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "traces_projects_traces",
-				Columns:    []*schema.Column{TracesColumns[6]},
+				Columns:    []*schema.Column{TracesColumns[7]},
 				RefColumns: []*schema.Column{ProjectsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "traces_threads_traces",
-				Columns:    []*schema.Column{TracesColumns[7]},
+				Columns:    []*schema.Column{TracesColumns[8]},
 				RefColumns: []*schema.Column{ThreadsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1069,7 +1070,7 @@ var (
 			{
 				Name:    "traces_by_project_id",
 				Unique:  false,
-				Columns: []*schema.Column{TracesColumns[6]},
+				Columns: []*schema.Column{TracesColumns[7]},
 			},
 			{
 				Name:    "traces_by_trace_id",
@@ -1079,17 +1080,17 @@ var (
 			{
 				Name:    "traces_by_thread_id",
 				Unique:  false,
-				Columns: []*schema.Column{TracesColumns[7]},
+				Columns: []*schema.Column{TracesColumns[8]},
 			},
 			{
 				Name:    "traces_by_project_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{TracesColumns[6], TracesColumns[4]},
+				Columns: []*schema.Column{TracesColumns[7], TracesColumns[4]},
 			},
 			{
 				Name:    "traces_by_project_id_last_request_at",
 				Unique:  false,
-				Columns: []*schema.Column{TracesColumns[6], TracesColumns[5]},
+				Columns: []*schema.Column{TracesColumns[7], TracesColumns[5]},
 			},
 		},
 	}

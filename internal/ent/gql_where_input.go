@@ -9419,6 +9419,12 @@ type TraceWhereInput struct {
 	LastRequestAtLT    *time.Time  `json:"lastRequestAtLT,omitempty"`
 	LastRequestAtLTE   *time.Time  `json:"lastRequestAtLTE,omitempty"`
 
+	// "kind" field predicates.
+	Kind      *trace.Kind  `json:"kind,omitempty"`
+	KindNEQ   *trace.Kind  `json:"kindNEQ,omitempty"`
+	KindIn    []trace.Kind `json:"kindIn,omitempty"`
+	KindNotIn []trace.Kind `json:"kindNotIn,omitempty"`
+
 	// "project" edge predicates.
 	HasProject     *bool                `json:"hasProject,omitempty"`
 	HasProjectWith []*ProjectWhereInput `json:"hasProjectWith,omitempty"`
@@ -9679,6 +9685,18 @@ func (i *TraceWhereInput) P() (predicate.Trace, error) {
 	}
 	if i.LastRequestAtLTE != nil {
 		predicates = append(predicates, trace.LastRequestAtLTE(*i.LastRequestAtLTE))
+	}
+	if i.Kind != nil {
+		predicates = append(predicates, trace.KindEQ(*i.Kind))
+	}
+	if i.KindNEQ != nil {
+		predicates = append(predicates, trace.KindNEQ(*i.KindNEQ))
+	}
+	if len(i.KindIn) > 0 {
+		predicates = append(predicates, trace.KindIn(i.KindIn...))
+	}
+	if len(i.KindNotIn) > 0 {
+		predicates = append(predicates, trace.KindNotIn(i.KindNotIn...))
 	}
 
 	if i.HasProject != nil {

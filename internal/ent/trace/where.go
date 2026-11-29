@@ -340,6 +340,26 @@ func LastRequestAtLTE(v time.Time) predicate.Trace {
 	return predicate.Trace(sql.FieldLTE(FieldLastRequestAt, v))
 }
 
+// KindEQ applies the EQ predicate on the "kind" field.
+func KindEQ(v Kind) predicate.Trace {
+	return predicate.Trace(sql.FieldEQ(FieldKind, v))
+}
+
+// KindNEQ applies the NEQ predicate on the "kind" field.
+func KindNEQ(v Kind) predicate.Trace {
+	return predicate.Trace(sql.FieldNEQ(FieldKind, v))
+}
+
+// KindIn applies the In predicate on the "kind" field.
+func KindIn(vs ...Kind) predicate.Trace {
+	return predicate.Trace(sql.FieldIn(FieldKind, vs...))
+}
+
+// KindNotIn applies the NotIn predicate on the "kind" field.
+func KindNotIn(vs ...Kind) predicate.Trace {
+	return predicate.Trace(sql.FieldNotIn(FieldKind, vs...))
+}
+
 // HasProject applies the HasEdge predicate on the "project" edge.
 func HasProject() predicate.Trace {
 	return predicate.Trace(func(s *sql.Selector) {

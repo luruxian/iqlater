@@ -32,6 +32,8 @@ const (
 	FieldStatus = "status"
 	// FieldLastRequestAt holds the string denoting the last_request_at field in the database.
 	FieldLastRequestAt = "last_request_at"
+	// FieldKind holds the string denoting the kind field in the database.
+	FieldKind = "kind"
 	// EdgeProject holds the string denoting the project edge name in mutations.
 	EdgeProject = "project"
 	// EdgeThread holds the string denoting the thread edge name in mutations.
@@ -73,6 +75,7 @@ var Columns = []string{
 	FieldThreadID,
 	FieldStatus,
 	FieldLastRequestAt,
+	FieldKind,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -130,6 +133,32 @@ func StatusValidator(s Status) error {
 	}
 }
 
+// Kind defines the type for the "kind" enum field.
+type Kind string
+
+// KindUser is the default value of the Kind enum.
+const DefaultKind = KindUser
+
+// Kind values.
+const (
+	KindUser      Kind = "user"
+	KindAuxiliary Kind = "auxiliary"
+)
+
+func (k Kind) String() string {
+	return string(k)
+}
+
+// KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
+func KindValidator(k Kind) error {
+	switch k {
+	case KindUser, KindAuxiliary:
+		return nil
+	default:
+		return fmt.Errorf("trace: invalid enum value for kind field: %q", k)
+	}
+}
+
 // OrderOption defines the ordering options for the Trace queries.
 type OrderOption func(*sql.Selector)
 
@@ -171,6 +200,11 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByLastRequestAt orders the results by the last_request_at field.
 func ByLastRequestAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastRequestAt, opts...).ToFunc()
+}
+
+// ByKind orders the results by the kind field.
+func ByKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKind, opts...).ToFunc()
 }
 
 // ByProjectField orders the results by project field.
@@ -236,6 +270,24 @@ func (e *Status) UnmarshalGQL(val interface{}) error {
 	*e = Status(str)
 	if err := StatusValidator(*e); err != nil {
 		return fmt.Errorf("%s is not a valid Status", str)
+	}
+	return nil
+}
+
+// MarshalGQL implements graphql.Marshaler interface.
+func (e Kind) MarshalGQL(w io.Writer) {
+	io.WriteString(w, strconv.Quote(e.String()))
+}
+
+// UnmarshalGQL implements graphql.Unmarshaler interface.
+func (e *Kind) UnmarshalGQL(val interface{}) error {
+	str, ok := val.(string)
+	if !ok {
+		return fmt.Errorf("enum %T must be a string", val)
+	}
+	*e = Kind(str)
+	if err := KindValidator(*e); err != nil {
+		return fmt.Errorf("%s is not a valid Kind", str)
 	}
 	return nil
 }

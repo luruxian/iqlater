@@ -30447,6 +30447,7 @@ type TraceMutation struct {
 	trace_id        *string
 	status          *trace.Status
 	last_request_at *time.Time
+	kind            *trace.Kind
 	clearedFields   map[string]struct{}
 	project         *int
 	clearedproject  bool
@@ -30823,6 +30824,42 @@ func (m *TraceMutation) ResetLastRequestAt() {
 	m.last_request_at = nil
 }
 
+// SetKind sets the "kind" field.
+func (m *TraceMutation) SetKind(t trace.Kind) {
+	m.kind = &t
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *TraceMutation) Kind() (r trace.Kind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the Trace entity.
+// If the Trace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TraceMutation) OldKind(ctx context.Context) (v trace.Kind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *TraceMutation) ResetKind() {
+	m.kind = nil
+}
+
 // ClearProject clears the "project" edge to the Project entity.
 func (m *TraceMutation) ClearProject() {
 	m.clearedproject = true
@@ -30965,7 +31002,7 @@ func (m *TraceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TraceMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, trace.FieldCreatedAt)
 	}
@@ -30986,6 +31023,9 @@ func (m *TraceMutation) Fields() []string {
 	}
 	if m.last_request_at != nil {
 		fields = append(fields, trace.FieldLastRequestAt)
+	}
+	if m.kind != nil {
+		fields = append(fields, trace.FieldKind)
 	}
 	return fields
 }
@@ -31009,6 +31049,8 @@ func (m *TraceMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case trace.FieldLastRequestAt:
 		return m.LastRequestAt()
+	case trace.FieldKind:
+		return m.Kind()
 	}
 	return nil, false
 }
@@ -31032,6 +31074,8 @@ func (m *TraceMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldStatus(ctx)
 	case trace.FieldLastRequestAt:
 		return m.OldLastRequestAt(ctx)
+	case trace.FieldKind:
+		return m.OldKind(ctx)
 	}
 	return nil, fmt.Errorf("unknown Trace field %s", name)
 }
@@ -31089,6 +31133,13 @@ func (m *TraceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetLastRequestAt(v)
+		return nil
+	case trace.FieldKind:
+		v, ok := value.(trace.Kind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Trace field %s", name)
@@ -31171,6 +31222,9 @@ func (m *TraceMutation) ResetField(name string) error {
 		return nil
 	case trace.FieldLastRequestAt:
 		m.ResetLastRequestAt()
+		return nil
+	case trace.FieldKind:
+		m.ResetKind()
 		return nil
 	}
 	return fmt.Errorf("unknown Trace field %s", name)

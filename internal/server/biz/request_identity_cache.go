@@ -30,6 +30,7 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/trace"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/pkg/watcher"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
@@ -160,13 +161,19 @@ func (c *requestIdentityCache) resolve(ctx context.Context, client *ent.Client, 
 // Status, timestamps, and edges are zero, including the value stored in the
 // request context. Entity readers keep using GetOrCreateTrace.
 func (s *TraceService) ResolveTraceForRequest(ctx context.Context, projectID int, externalID string, threadID *int) (*ent.Trace, error) {
+	return s.ResolveTraceForRequestWithKind(ctx, projectID, externalID, threadID, trace.KindUser)
+}
+
+// ResolveTraceForRequestWithKind is ResolveTraceForRequest with an explicit turn
+// kind used when the trace is created. The identity cache key is kind-agnostic.
+func (s *TraceService) ResolveTraceForRequestWithKind(ctx context.Context, projectID int, externalID string, threadID *int, kind trace.Kind) (*ent.Trace, error) {
 	if project, ok := contexts.GetProjectID(ctx); !ok || project != projectID {
 		return nil, fmt.Errorf("trace project does not match request")
 	}
 	client := s.entFromContext(ctx)
 	value, err := s.identities.resolve(ctx, client, requestIdentityKey{"trace", projectID, externalID}, func() (requestIdentity, error) {
 		return authz.RunAsHost(ctx, client, "request-trace-identity", func(hostCtx context.Context) (requestIdentity, error) {
-			row, err := s.GetOrCreateTrace(hostCtx, projectID, externalID, threadID)
+			row, err := s.GetOrCreateTraceWithKind(hostCtx, projectID, externalID, threadID, kind)
 			if err != nil {
 				return requestIdentity{}, err
 			}

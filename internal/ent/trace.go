@@ -33,6 +33,8 @@ type Trace struct {
 	Status trace.Status `json:"status,omitempty"`
 	// Time of the last request recorded for this trace
 	LastRequestAt time.Time `json:"last_request_at,omitempty"`
+	// Turn kind: user (an employee prompt) or auxiliary (client background call or sub-agent)
+	Kind trace.Kind `json:"kind,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TraceQuery when eager-loading is set.
 	Edges        TraceEdges `json:"edges"`
@@ -94,7 +96,7 @@ func (*Trace) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case trace.FieldID, trace.FieldProjectID, trace.FieldThreadID:
 			values[i] = new(sql.NullInt64)
-		case trace.FieldTraceID, trace.FieldStatus:
+		case trace.FieldTraceID, trace.FieldStatus, trace.FieldKind:
 			values[i] = new(sql.NullString)
 		case trace.FieldCreatedAt, trace.FieldUpdatedAt, trace.FieldLastRequestAt:
 			values[i] = new(sql.NullTime)
@@ -160,6 +162,12 @@ func (_m *Trace) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field last_request_at", values[i])
 			} else if value.Valid {
 				_m.LastRequestAt = value.Time
+			}
+		case trace.FieldKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field kind", values[i])
+			} else if value.Valid {
+				_m.Kind = trace.Kind(value.String)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -232,6 +240,9 @@ func (_m *Trace) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("last_request_at=")
 	builder.WriteString(_m.LastRequestAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("kind=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Kind))
 	builder.WriteByte(')')
 	return builder.String()
 }

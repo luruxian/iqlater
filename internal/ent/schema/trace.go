@@ -71,6 +71,12 @@ func (Trace) Fields() []ent.Field {
 				// 00:00:00 once the session time zone is applied.
 				entsql.DefaultExpr("'1970-01-02 00:00:00'"),
 			),
+		field.Enum("kind").
+			Values("user", "auxiliary").
+			Default("user").
+			Immutable().
+			Comment("Turn kind: user (an employee prompt) or auxiliary (client background call or sub-agent)").
+			Annotations(entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput)),
 	}
 }
 

@@ -2306,7 +2306,7 @@ func (_m *Trace) Node(ctx context.Context) (node *Node, err error) {
 	node = &Node{
 		ID:     _m.ID,
 		Type:   "Trace",
-		Fields: make([]*Field, 7),
+		Fields: make([]*Field, 8),
 		Edges:  make([]*Edge, 3),
 	}
 	var buf []byte
@@ -2364,6 +2364,14 @@ func (_m *Trace) Node(ctx context.Context) (node *Node, err error) {
 	node.Fields[6] = &Field{
 		Type:  "time.Time",
 		Name:  "last_request_at",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Kind); err != nil {
+		return nil, err
+	}
+	node.Fields[7] = &Field{
+		Type:  "trace.Kind",
+		Name:  "kind",
 		Value: string(buf),
 	}
 	node.Edges[0] = &Edge{

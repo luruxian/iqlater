@@ -5802,6 +5802,10 @@ type Trace implements Node {
   Time of the last request recorded for this trace
   """
   lastRequestAt: Time!
+  """
+  Turn kind: user (an employee prompt) or auxiliary (client background call or sub-agent)
+  """
+  kind: TraceKind!
   project: Project!
   thread: Thread
   requests(
@@ -5865,6 +5869,13 @@ type TraceEdge {
   A cursor for use in pagination.
   """
   cursor: Cursor!
+}
+"""
+TraceKind is enum for the field kind
+"""
+enum TraceKind @goModel(model: "github.com/looplj/axonhub/internal/ent/trace.Kind") {
+  user
+  auxiliary
 }
 """
 Ordering options for Trace connections
@@ -5986,6 +5997,13 @@ input TraceWhereInput {
   lastRequestAtGTE: Time
   lastRequestAtLT: Time
   lastRequestAtLTE: Time
+  """
+  kind field predicates
+  """
+  kind: TraceKind
+  kindNEQ: TraceKind
+  kindIn: [TraceKind!]
+  kindNotIn: [TraceKind!]
   """
   project edge predicates
   """

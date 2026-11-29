@@ -712,6 +712,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			trace.FieldThreadID:      {Type: field.TypeInt, Column: trace.FieldThreadID},
 			trace.FieldStatus:        {Type: field.TypeEnum, Column: trace.FieldStatus},
 			trace.FieldLastRequestAt: {Type: field.TypeTime, Column: trace.FieldLastRequestAt},
+			trace.FieldKind:          {Type: field.TypeEnum, Column: trace.FieldKind},
 		},
 	}
 	graph.Nodes[29] = &sqlgraph.Node{
@@ -5015,6 +5016,11 @@ func (f *TraceFilter) WhereStatus(p entql.StringP) {
 // WhereLastRequestAt applies the entql time.Time predicate on the last_request_at field.
 func (f *TraceFilter) WhereLastRequestAt(p entql.TimeP) {
 	f.Where(p.Field(trace.FieldLastRequestAt))
+}
+
+// WhereKind applies the entql string predicate on the kind field.
+func (f *TraceFilter) WhereKind(p entql.StringP) {
+	f.Where(p.Field(trace.FieldKind))
 }
 
 // WhereHasProject applies a predicate to check if query has an edge project.
