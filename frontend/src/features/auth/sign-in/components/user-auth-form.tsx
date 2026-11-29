@@ -50,24 +50,24 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
   return (
     <Form {...form}>
       {!isPasswordLoginDisabled && (
-        <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-6', className)} {...props}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-5', className)} {...props}>
           <FormField
             control={form.control}
             name='email'
             render={({ field }) => (
               <FormItem>
-                <FormLabel className='text-sm font-medium text-slate-700'>{t('auth.signIn.form.email.label')}</FormLabel>
+                <FormLabel className='text-[13px] font-semibold text-[#242b27]'>{t('auth.signIn.form.email.label')}</FormLabel>
                 <FormControl>
                   <Input
                     type='email'
                     autoComplete='username'
                     placeholder={t('auth.signIn.form.email.placeholder')}
-                    className='border-slate-300 !bg-white text-slate-800 transition-all duration-300 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white'
+                    className='h-11 rounded-[7px] border-[#d5d8ce] !bg-white text-[15px] text-[#242b27] shadow-none transition-colors placeholder:text-[#9aa197] focus-visible:border-[#bf4826] focus-visible:ring-[3px] focus-visible:ring-[#bf4826]/15'
                     data-testid='sign-in-email'
                     {...field}
                   />
                 </FormControl>
-                <FormMessage className='text-red-600' />
+                <FormMessage className='text-[13px] text-[#b3261e]' />
               </FormItem>
             )}
           />
@@ -77,17 +77,17 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
             name='password'
             render={({ field }) => (
               <FormItem className='relative'>
-                <FormLabel className='text-sm font-medium text-slate-700'>{t('auth.signIn.form.password.label')}</FormLabel>
+                <FormLabel className='text-[13px] font-semibold text-[#242b27]'>{t('auth.signIn.form.password.label')}</FormLabel>
                 <FormControl>
                   <PasswordInput
                     autoComplete='current-password'
                     placeholder={t('auth.signIn.form.password.placeholder')}
-                    className='border-slate-300 bg-white text-slate-800 backdrop-blur-sm transition-all duration-300 placeholder:text-slate-400 focus:border-[#A8844E] focus:bg-white'
+                    className='rounded-[7px] [&_button]:right-2 [&_input]:h-11 [&_input]:rounded-[7px] [&_input]:border-[#d5d8ce] [&_input]:bg-white [&_input]:pr-10 [&_input]:text-[15px] [&_input]:text-[#242b27] [&_input]:shadow-none [&_input]:placeholder:text-[#9aa197] [&_input]:focus-visible:border-[#bf4826] [&_input]:focus-visible:ring-[3px] [&_input]:focus-visible:ring-[#bf4826]/15 [&_input]:focus-visible:outline-none'
                     data-testid='sign-in-password'
                     {...field}
                   />
                 </FormControl>
-                <FormMessage className='text-red-600' />
+                <FormMessage className='text-[13px] text-[#b3261e]' />
               </FormItem>
             )}
           />
@@ -95,7 +95,7 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
           {/* Submit Button */}
           <Button
             type='submit'
-            className='mt-2 w-full rounded-lg bg-[#1A2023] px-6 py-3 font-medium text-white shadow-lg transition-all duration-300 hover:bg-[#2A3138] hover:shadow-xl focus:ring-2 focus:ring-[#A8844E] focus:ring-offset-2 disabled:opacity-50'
+            className='mt-1 h-12 w-full rounded-[7px] bg-[#242b27] px-6 text-[14px] font-bold text-white transition-colors hover:bg-[#414c42] disabled:opacity-60'
             disabled={signInMutation.isPending}
             data-testid='sign-in-submit'
           >
@@ -116,10 +116,10 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
             {!isPasswordLoginDisabled && (
               <div className='relative'>
                 <div className='absolute inset-0 flex items-center'>
-                  <span className='w-full border-t border-slate-300' />
+                  <span className='w-full border-t border-[#dedfd7]' />
                 </div>
-                <div className='relative flex justify-center text-xs uppercase'>
-                  <span className='bg-white px-2 text-slate-500'>{t('auth.signIn.oidc.divider')}</span>
+                <div className='relative flex justify-start text-[13px]'>
+                  <span className='bg-white pr-3 text-[#667067]'>{t('auth.signIn.oidc.divider')}</span>
                 </div>
               </div>
             )}
@@ -136,7 +136,7 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
                     type='button'
                     variant='outline'
                     className={cn(
-                      'h-auto w-full border-slate-300 py-3 disabled:opacity-50',
+                      'h-auto w-full rounded-[7px] border-[#d5d8ce] py-3 font-semibold text-[#242b27] hover:bg-[#f6f5f0] disabled:opacity-50',
                       isInactive && 'border-2 border-destructive'
                     )}
                     style={

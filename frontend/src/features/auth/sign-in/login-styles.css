@@ -1,39 +1,51 @@
-/* ===== AUTH PAGE STYLES ===== */
+/* ===== AUTH PAGE STYLES (IQLater) ===== */
 
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
+/* Faint dot grid behind the brand panel, borrowed from iqlater.com's hero. */
+.auth-dot-field::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#c9cfc0 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(ellipse at 70% 60%, black 20%, transparent 70%);
+  pointer-events: none;
+}
+
+.auth-shell .auth-focus:focus-visible,
+.auth-shell button:focus-visible,
+.auth-shell a:focus-visible {
+  outline: 3px solid #bf4826;
+  outline-offset: 4px;
+}
+
+/* One-time routing sequence: each step lights up in order, then holds. */
+@keyframes route-dot-on {
   to {
-    opacity: 1;
-    transform: translateY(0);
+    background-color: #bf4826;
+    border-color: #bf4826;
   }
 }
 
-.animate-fade-in-up {
-  animation: fade-in-up 0.8s ease-out;
+@keyframes route-line-on {
+  to {
+    background-color: #bf4826;
+  }
 }
 
-/* Staggered delays for the background data-flow lines */
-.animation-delay-1000 {
-  animation-delay: 1s;
+.route-step .route-dot {
+  animation: route-dot-on 0.3s ease-out forwards;
+  animation-delay: calc(0.5s + var(--step) * 0.55s);
 }
 
-.animation-delay-2000 {
-  animation-delay: 2s;
+.route-step .route-line {
+  animation: route-line-on 0.3s ease-out forwards;
+  animation-delay: calc(0.75s + var(--step) * 0.55s);
 }
 
-.animation-delay-3000 {
-  animation-delay: 3s;
-}
-
-/* Respect the OS "reduce motion" setting across all auth pages */
 @media (prefers-reduced-motion: reduce) {
-  .tech *,
-  .tech *::before,
-  .tech *::after {
-    animation: none !important;
-    transition: none !important;
+  .route-step .route-dot,
+  .route-step .route-line {
+    animation-duration: 0s;
+    animation-delay: 0s;
   }
 }
