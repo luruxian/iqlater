@@ -81,6 +81,7 @@ type ResolverRoot interface {
 	Mutation() MutationResolver
 	OIDCIdentity() OIDCIdentityResolver
 	Project() ProjectResolver
+	ProjectMemberBudget() ProjectMemberBudgetResolver
 	Prompt() PromptResolver
 	PromptProtectionRule() PromptProtectionRuleResolver
 	ProviderQuotaCollectionSettings() ProviderQuotaCollectionSettingsResolver
@@ -1213,6 +1214,7 @@ type ComplexityRoot struct {
 		SaveChannelModelPrices                func(childComplexity int, channelID objects.GUID, input []*biz.SaveChannelModelPriceInput) int
 		SaveProxyPreset                       func(childComplexity int, input biz.ProxyPreset) int
 		SetPluginKv                           func(childComplexity int, namespace *string, key string, value string, ttlSeconds *int) int
+		SetProjectMemberSuspended             func(childComplexity int, userID objects.GUID, suspended bool) int
 		SyncChannelModels                     func(childComplexity int, channelID objects.GUID, pattern *string) int
 		TestChannel                           func(childComplexity int, input TestChannelInput) int
 		TestChannelAPIKey                     func(childComplexity int, channelID objects.GUID, key string, modelID *string) int
@@ -1248,6 +1250,7 @@ type ComplexityRoot struct {
 		UpdatePluginSettings                  func(childComplexity int, id objects.GUID, priority int, config map[string]any) int
 		UpdatePluginTask                      func(childComplexity int, id objects.GUID, key string, paused bool, cron *string, timezone *string) int
 		UpdateProject                         func(childComplexity int, id objects.GUID, input ent.UpdateProjectInput) int
+		UpdateProjectMemberBudget             func(childComplexity int, userID objects.GUID, monthlyBudget *float64) int
 		UpdateProjectProfiles                 func(childComplexity int, id objects.GUID, input objects.ProjectProfiles) int
 		UpdateProjectStatus                   func(childComplexity int, id objects.GUID, status project.Status) int
 		UpdateProjectUser                     func(childComplexity int, input UpdateProjectUserInput) int
@@ -1561,6 +1564,16 @@ type ComplexityRoot struct {
 		Node   func(childComplexity int) int
 	}
 
+	ProjectMemberBudget struct {
+		IsOwner            func(childComplexity int) int
+		MonthSpent         func(childComplexity int) int
+		MonthUnpricedCount func(childComplexity int) int
+		MonthlyBudget      func(childComplexity int) int
+		Suspended          func(childComplexity int) int
+		UserID             func(childComplexity int) int
+		UserName           func(childComplexity int) int
+	}
+
 	ProjectProfile struct {
 		ChannelIDs           func(childComplexity int) int
 		ChannelTags          func(childComplexity int) int
@@ -1761,6 +1774,7 @@ type ComplexityRoot struct {
 		Plugins                         func(childComplexity int) int
 		PreviewChannelModelEntries      func(childComplexity int, input ChannelModelPreviewInput) int
 		PreviewGcCleanup                func(childComplexity int, input gc.TriggerGcCleanupInput) int
+		ProjectMemberBudgets            func(childComplexity int) int
 		Projects                        func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.ProjectOrder, where *ent.ProjectWhereInput) int
 		PromptProtectionRules           func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.PromptProtectionRuleOrder, where *ent.PromptProtectionRuleWhereInput) int
 		Prompts                         func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.PromptOrder, where *ent.PromptWhereInput) int
@@ -2720,6 +2734,8 @@ type MutationResolver interface {
 	PluginTableOperation(ctx context.Context, table string, operation PluginTableCommand, args []objects.JSONRawMessage) (objects.JSONRawMessage, error)
 	CreatePluginUISession(ctx context.Context, pluginID string, entry string) (*plugin.UISession, error)
 	CreatePersonalAPIKeyForUser(ctx context.Context, input CreatePersonalAPIKeyForUserInput) (*IssuedAPIKeyPayload, error)
+	UpdateProjectMemberBudget(ctx context.Context, userID objects.GUID, monthlyBudget *float64) (bool, error)
+	SetProjectMemberSuspended(ctx context.Context, userID objects.GUID, suspended bool) (bool, error)
 }
 type OIDCIdentityResolver interface {
 	ID(ctx context.Context, obj *ent.OIDCIdentity) (*objects.GUID, error)
@@ -2730,6 +2746,9 @@ type ProjectResolver interface {
 	ID(ctx context.Context, obj *ent.Project) (*objects.GUID, error)
 
 	ProjectUsers(ctx context.Context, obj *ent.Project) ([]*ent.UserProject, error)
+}
+type ProjectMemberBudgetResolver interface {
+	UserID(ctx context.Context, obj *biz.ProjectMemberBudget) (*objects.GUID, error)
 }
 type PromptResolver interface {
 	ID(ctx context.Context, obj *ent.Prompt) (*objects.GUID, error)
@@ -2843,6 +2862,7 @@ type QueryResolver interface {
 	PluginKv(ctx context.Context, namespace *string, key string) (*plugin.KVEntry, error)
 	PluginKVList(ctx context.Context, namespace *string, prefix *string, first *int, after *string) (*plugin.KVPage, error)
 	PluginUIEntries(ctx context.Context) (*plugin.UIEntries, error)
+	ProjectMemberBudgets(ctx context.Context) ([]*biz.ProjectMemberBudget, error)
 }
 type RequestResolver interface {
 	ID(ctx context.Context, obj *ent.Request) (*objects.GUID, error)
@@ -7766,6 +7786,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.SetPluginKv(childComplexity, args["namespace"].(*string), args["key"].(string), args["value"].(string), args["ttlSeconds"].(*int)), true
+	case "Mutation.setProjectMemberSuspended":
+		if e.complexity.Mutation.SetProjectMemberSuspended == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setProjectMemberSuspended_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.SetProjectMemberSuspended(childComplexity, args["userID"].(objects.GUID), args["suspended"].(bool)), true
 	case "Mutation.syncChannelModels":
 		if e.complexity.Mutation.SyncChannelModels == nil {
 			break
@@ -8146,6 +8177,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.UpdateProject(childComplexity, args["id"].(objects.GUID), args["input"].(ent.UpdateProjectInput)), true
+	case "Mutation.updateProjectMemberBudget":
+		if e.complexity.Mutation.UpdateProjectMemberBudget == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateProjectMemberBudget_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.UpdateProjectMemberBudget(childComplexity, args["userID"].(objects.GUID), args["monthlyBudget"].(*float64)), true
 	case "Mutation.updateProjectProfiles":
 		if e.complexity.Mutation.UpdateProjectProfiles == nil {
 			break
@@ -9539,6 +9581,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.ProjectEdge.Node(childComplexity), true
 
+	case "ProjectMemberBudget.isOwner":
+		if e.complexity.ProjectMemberBudget.IsOwner == nil {
+			break
+		}
+
+		return e.complexity.ProjectMemberBudget.IsOwner(childComplexity), true
+	case "ProjectMemberBudget.monthSpent":
+		if e.complexity.ProjectMemberBudget.MonthSpent == nil {
+			break
+		}
+
+		return e.complexity.ProjectMemberBudget.MonthSpent(childComplexity), true
+	case "ProjectMemberBudget.monthUnpricedCount":
+		if e.complexity.ProjectMemberBudget.MonthUnpricedCount == nil {
+			break
+		}
+
+		return e.complexity.ProjectMemberBudget.MonthUnpricedCount(childComplexity), true
+	case "ProjectMemberBudget.monthlyBudget":
+		if e.complexity.ProjectMemberBudget.MonthlyBudget == nil {
+			break
+		}
+
+		return e.complexity.ProjectMemberBudget.MonthlyBudget(childComplexity), true
+	case "ProjectMemberBudget.suspended":
+		if e.complexity.ProjectMemberBudget.Suspended == nil {
+			break
+		}
+
+		return e.complexity.ProjectMemberBudget.Suspended(childComplexity), true
+	case "ProjectMemberBudget.userID":
+		if e.complexity.ProjectMemberBudget.UserID == nil {
+			break
+		}
+
+		return e.complexity.ProjectMemberBudget.UserID(childComplexity), true
+	case "ProjectMemberBudget.userName":
+		if e.complexity.ProjectMemberBudget.UserName == nil {
+			break
+		}
+
+		return e.complexity.ProjectMemberBudget.UserName(childComplexity), true
+
 	case "ProjectProfile.channelIDs":
 		if e.complexity.ProjectProfile.ChannelIDs == nil {
 			break
@@ -10541,6 +10626,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.PreviewGcCleanup(childComplexity, args["input"].(gc.TriggerGcCleanupInput)), true
+	case "Query.projectMemberBudgets":
+		if e.complexity.Query.ProjectMemberBudgets == nil {
+			break
+		}
+
+		return e.complexity.Query.ProjectMemberBudgets(childComplexity), true
 	case "Query.projects":
 		if e.complexity.Query.Projects == nil {
 			break
@@ -13983,7 +14074,7 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 	return introspection.WrapTypeFromDef(ec.Schema(), ec.Schema().Types[name]), nil
 }
 
-//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql" "project_members.graphql"
+//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql" "project_members.graphql" "project_member_budget.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -14012,6 +14103,7 @@ var sources = []*ast.Source{
 	{Name: "analytics.graphql", Input: sourceData("analytics.graphql"), BuiltIn: false},
 	{Name: "plugin.graphql", Input: sourceData("plugin.graphql"), BuiltIn: false},
 	{Name: "project_members.graphql", Input: sourceData("project_members.graphql"), BuiltIn: false},
+	{Name: "project_member_budget.graphql", Input: sourceData("project_member_budget.graphql"), BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -15385,6 +15477,22 @@ func (ec *executionContext) field_Mutation_setPluginKV_args(ctx context.Context,
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_setProjectMemberSuspended_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "userID", ec.unmarshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID)
+	if err != nil {
+		return nil, err
+	}
+	args["userID"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "suspended", ec.unmarshalNBoolean2bool)
+	if err != nil {
+		return nil, err
+	}
+	args["suspended"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_syncChannelModels_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -15865,6 +15973,22 @@ func (ec *executionContext) field_Mutation_updatePluginTask_args(ctx context.Con
 		return nil, err
 	}
 	args["timezone"] = arg4
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateProjectMemberBudget_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "userID", ec.unmarshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID)
+	if err != nil {
+		return nil, err
+	}
+	args["userID"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "monthlyBudget", ec.unmarshalOFloat2ᚖfloat64)
+	if err != nil {
+		return nil, err
+	}
+	args["monthlyBudget"] = arg1
 	return args, nil
 }
 
@@ -45608,6 +45732,88 @@ func (ec *executionContext) fieldContext_Mutation_createPersonalAPIKeyForUser(ct
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_updateProjectMemberBudget(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_updateProjectMemberBudget,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().UpdateProjectMemberBudget(ctx, fc.Args["userID"].(objects.GUID), fc.Args["monthlyBudget"].(*float64))
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_updateProjectMemberBudget(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateProjectMemberBudget_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setProjectMemberSuspended(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_setProjectMemberSuspended,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().SetProjectMemberSuspended(ctx, fc.Args["userID"].(objects.GUID), fc.Args["suspended"].(bool))
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_setProjectMemberSuspended(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setProjectMemberSuspended_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _OAuthCredentials_accessToken(ctx context.Context, field graphql.CollectedField, obj *oauth.OAuthCredentials) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -51309,6 +51515,209 @@ func (ec *executionContext) fieldContext_ProjectEdge_cursor(_ context.Context, f
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Cursor does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ProjectMemberBudget_userID(ctx context.Context, field graphql.CollectedField, obj *biz.ProjectMemberBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ProjectMemberBudget_userID,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.ProjectMemberBudget().UserID(ctx, obj)
+		},
+		nil,
+		ec.marshalNID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ProjectMemberBudget_userID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProjectMemberBudget",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ProjectMemberBudget_userName(ctx context.Context, field graphql.CollectedField, obj *biz.ProjectMemberBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ProjectMemberBudget_userName,
+		func(ctx context.Context) (any, error) {
+			return obj.UserName, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ProjectMemberBudget_userName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProjectMemberBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ProjectMemberBudget_isOwner(ctx context.Context, field graphql.CollectedField, obj *biz.ProjectMemberBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ProjectMemberBudget_isOwner,
+		func(ctx context.Context) (any, error) {
+			return obj.IsOwner, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ProjectMemberBudget_isOwner(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProjectMemberBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ProjectMemberBudget_monthlyBudget(ctx context.Context, field graphql.CollectedField, obj *biz.ProjectMemberBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ProjectMemberBudget_monthlyBudget,
+		func(ctx context.Context) (any, error) {
+			return obj.MonthlyBudget, nil
+		},
+		nil,
+		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ProjectMemberBudget_monthlyBudget(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProjectMemberBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ProjectMemberBudget_monthSpent(ctx context.Context, field graphql.CollectedField, obj *biz.ProjectMemberBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ProjectMemberBudget_monthSpent,
+		func(ctx context.Context) (any, error) {
+			return obj.MonthSpent, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ProjectMemberBudget_monthSpent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProjectMemberBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ProjectMemberBudget_monthUnpricedCount(ctx context.Context, field graphql.CollectedField, obj *biz.ProjectMemberBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ProjectMemberBudget_monthUnpricedCount,
+		func(ctx context.Context) (any, error) {
+			return obj.MonthUnpricedCount, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ProjectMemberBudget_monthUnpricedCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProjectMemberBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ProjectMemberBudget_suspended(ctx context.Context, field graphql.CollectedField, obj *biz.ProjectMemberBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ProjectMemberBudget_suspended,
+		func(ctx context.Context) (any, error) {
+			return obj.Suspended, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ProjectMemberBudget_suspended(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProjectMemberBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
 		},
 	}
 	return fc, nil
@@ -58280,6 +58689,51 @@ func (ec *executionContext) fieldContext_Query_pluginUIEntries(_ context.Context
 				return ec.fieldContext_PluginUIEntries_actions(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type PluginUIEntries", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_projectMemberBudgets(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_projectMemberBudgets,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().ProjectMemberBudgets(ctx)
+		},
+		nil,
+		ec.marshalNProjectMemberBudget2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐProjectMemberBudgetᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_projectMemberBudgets(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "userID":
+				return ec.fieldContext_ProjectMemberBudget_userID(ctx, field)
+			case "userName":
+				return ec.fieldContext_ProjectMemberBudget_userName(ctx, field)
+			case "isOwner":
+				return ec.fieldContext_ProjectMemberBudget_isOwner(ctx, field)
+			case "monthlyBudget":
+				return ec.fieldContext_ProjectMemberBudget_monthlyBudget(ctx, field)
+			case "monthSpent":
+				return ec.fieldContext_ProjectMemberBudget_monthSpent(ctx, field)
+			case "monthUnpricedCount":
+				return ec.fieldContext_ProjectMemberBudget_monthUnpricedCount(ctx, field)
+			case "suspended":
+				return ec.fieldContext_ProjectMemberBudget_suspended(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ProjectMemberBudget", field.Name)
 		},
 	}
 	return fc, nil
@@ -111929,6 +112383,20 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "updateProjectMemberBudget":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateProjectMemberBudget(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setProjectMemberSuspended":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setProjectMemberSuspended(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -114363,6 +114831,103 @@ func (ec *executionContext) _ProjectEdge(ctx context.Context, sel ast.SelectionS
 			out.Values[i] = ec._ProjectEdge_cursor(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var projectMemberBudgetImplementors = []string{"ProjectMemberBudget"}
+
+func (ec *executionContext) _ProjectMemberBudget(ctx context.Context, sel ast.SelectionSet, obj *biz.ProjectMemberBudget) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, projectMemberBudgetImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ProjectMemberBudget")
+		case "userID":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._ProjectMemberBudget_userID(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "userName":
+			out.Values[i] = ec._ProjectMemberBudget_userName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "isOwner":
+			out.Values[i] = ec._ProjectMemberBudget_isOwner(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "monthlyBudget":
+			out.Values[i] = ec._ProjectMemberBudget_monthlyBudget(ctx, field, obj)
+		case "monthSpent":
+			out.Values[i] = ec._ProjectMemberBudget_monthSpent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "monthUnpricedCount":
+			out.Values[i] = ec._ProjectMemberBudget_monthUnpricedCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "suspended":
+			out.Values[i] = ec._ProjectMemberBudget_suspended(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -117762,6 +118327,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_pluginUIEntries(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "projectMemberBudgets":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_projectMemberBudgets(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -130479,6 +131066,60 @@ func (ec *executionContext) marshalNProjectConnection2ᚖgithubᚗcomᚋlooplj�
 		return graphql.Null
 	}
 	return ec._ProjectConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNProjectMemberBudget2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐProjectMemberBudgetᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.ProjectMemberBudget) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNProjectMemberBudget2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐProjectMemberBudget(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNProjectMemberBudget2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐProjectMemberBudget(ctx context.Context, sel ast.SelectionSet, v *biz.ProjectMemberBudget) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ProjectMemberBudget(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNProjectOrderField2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐProjectOrderField(ctx context.Context, v any) (*ent.ProjectOrderField, error) {

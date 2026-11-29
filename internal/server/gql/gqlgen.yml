@@ -19,6 +19,7 @@ schema:
   - analytics.graphql
   - plugin.graphql
   - project_members.graphql
+  - project_member_budget.graphql
 
 omit_gqlgen_version_in_file_notice: true
 

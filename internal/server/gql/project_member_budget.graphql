@@ -1,0 +1,23 @@
+# Project owners manage per-member monthly budgets and project-level suspension.
+
+type ProjectMemberBudget {
+  userID: ID!
+  userName: String!
+  isOwner: Boolean!
+  monthlyBudget: Float
+  monthSpent: Float!
+  monthUnpricedCount: Int!
+  suspended: Boolean!
+}
+
+extend type Query {
+  """Members of the current project (X-Project-ID) with budget and this month's spend. Project owners only."""
+  projectMemberBudgets: [ProjectMemberBudget!]!
+}
+
+extend type Mutation {
+  """Set or clear (null) a member's monthly budget in the current project. Project owners only."""
+  updateProjectMemberBudget(userID: ID!, monthlyBudget: Float): Boolean!
+  """Suspend or restore a member in the current project only. Project owners only."""
+  setProjectMemberSuspended(userID: ID!, suspended: Boolean!): Boolean!
+}
