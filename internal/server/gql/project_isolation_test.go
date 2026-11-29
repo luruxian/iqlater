@@ -211,3 +211,34 @@ func TestCustomerOwnerManagesOwnEmployees(t *testing.T) {
 		gid("Project", b.project.ID), gid("User", b.owner.ID)))
 	require.Contains(t, payload, "errors", raw)
 }
+
+// The project members page loads members through node(Project).projectUsers.
+func TestCustomerOwnerOpensOwnMembersPageOnly(t *testing.T) {
+	fx := newPluginEndpointFixture(t, "customer_org_members_page")
+	a := newCustomerOrg(t, fx, "alpha")
+	b := newCustomerOrg(t, fx, "beta")
+
+	membersOf := func(o *customerOrg) string {
+		return fmt.Sprintf(`{ node(id: %q) { ... on Project { id name projectUsers { userID isOwner user { email } } } } }`,
+			gid("Project", o.project.ID))
+	}
+
+	payload, raw := postAs(t, fx, a.ownerJWT, a.project.ID, membersOf(a))
+	require.NotContains(t, payload, "errors", raw)
+	require.Contains(t, raw, a.employee.Email)
+	require.Contains(t, raw, a.owner.Email)
+
+	// Neither the other customer's project nor a project listing leaks through the owner rule.
+	for _, projectID := range []int{a.project.ID, b.project.ID} {
+		for _, query := range []string{membersOf(b), `{ projects(first: 50) { edges { node { id name } } } }`} {
+			_, raw := postAs(t, fx, a.ownerJWT, projectID, query)
+			require.NotContains(t, raw, b.employee.Email, raw)
+			require.NotContains(t, raw, gid("Project", b.project.ID), raw)
+		}
+	}
+
+	// Members who are not owners still cannot read the project itself.
+	payload, raw = postAs(t, fx, a.employeeJWT, a.project.ID, membersOf(a))
+	require.Contains(t, payload, "errors", raw)
+	require.NotContains(t, raw, a.owner.Email, raw)
+}

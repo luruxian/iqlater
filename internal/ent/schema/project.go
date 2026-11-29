@@ -123,6 +123,7 @@ func (Project) Policy() ent.Policy {
 	return scopes.Policy{
 		Query: scopes.QueryPolicy{
 			scopes.UserProjectScopeReadRule(scopes.ScopeReadProjects),
+			scopes.ProjectOwnerReadProjectRule(), // read_projects is system-only; owners still need their own project
 			scopes.OwnerRule(),
 			scopes.UserReadScopeRule(scopes.ScopeReadProjects),
 		},

@@ -176,7 +176,10 @@ export function useMyProjects() {
         return projects;
       } catch (error) {
         handleError(error, t('projects.errors.loadMyProjectsFailed'));
-        return [];
+        // Rethrow instead of returning []: a cached empty list (e.g. from the 401
+        // fired while signing out) would make the next sign-in in the same tab
+        // believe the user has no projects and clear the selected project.
+        throw error;
       }
     },
   });
