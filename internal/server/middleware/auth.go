@@ -49,7 +49,8 @@ func withAPIKeyConfig(auth *biz.AuthService, config *APIKeyConfig, allowNoAuth b
 		if err == nil {
 			apiKey, err = auth.AuthenticateAPIKey(c.Request.Context(), key)
 		}
-		if err != nil && allowNoAuth {
+		// A suspension must never fall back to the noauth key.
+		if err != nil && allowNoAuth && !errors.Is(err, biz.ErrMemberSuspended) {
 			apiKey, err = auth.AuthenticateNoAuth(c.Request.Context())
 		}
 		if err != nil {
