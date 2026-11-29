@@ -119,7 +119,10 @@ func (s *UserService) SetProjectMemberBudget(ctx context.Context, projectID, use
 		return fmt.Errorf("failed to update member budget: %w", err)
 	}
 
-	s.invalidateUserCache(ctx, userID)
+	// Mutations run inside a GraphQL transaction; invalidate only after it commits.
+	runAfterCommit(ctx, func(ctx context.Context) {
+		s.invalidateUserCache(ctx, userID)
+	})
 
 	return nil
 }
@@ -162,7 +165,10 @@ func (s *UserService) SetProjectMemberSuspended(ctx context.Context, projectID, 
 		return fmt.Errorf("failed to update member status: %w", err)
 	}
 
-	s.invalidateUserCache(ctx, userID)
+	// Mutations run inside a GraphQL transaction; invalidate only after it commits.
+	runAfterCommit(ctx, func(ctx context.Context) {
+		s.invalidateUserCache(ctx, userID)
+	})
 
 	return nil
 }
