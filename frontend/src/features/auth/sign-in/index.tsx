@@ -13,7 +13,7 @@ export default function SignIn() {
       <TwoColumnAuth
         title={t('auth.signIn.title')}
         description={t('auth.signIn.subtitle')}
-        rightFooter={<p className='text-[13px] leading-relaxed text-[#667067]'>{t('auth.signIn.footer.agreement')}</p>}
+        rightFooter={<p className='text-muted-foreground text-[13px] leading-relaxed'>{t('auth.signIn.footer.agreement')}</p>}
       >
         <UserAuthForm redirect={redirect} />
       </TwoColumnAuth>

@@ -1,11 +1,11 @@
 /* ===== AUTH PAGE STYLES (IQLater) ===== */
 
-/* Faint dot grid behind the brand panel, borrowed from iqlater.com's hero. */
+/* Faint dot grid behind the brand panel; colours follow the active theme tokens. */
 .auth-dot-field::before {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(#c9cfc0 0.8px, transparent 0.8px);
+  background-image: radial-gradient(var(--border) 0.8px, transparent 0.8px);
   background-size: 18px 18px;
   mask-image: radial-gradient(ellipse at 70% 60%, black 20%, transparent 70%);
   pointer-events: none;
@@ -14,21 +14,21 @@
 .auth-shell .auth-focus:focus-visible,
 .auth-shell button:focus-visible,
 .auth-shell a:focus-visible {
-  outline: 3px solid #bf4826;
+  outline: 2px solid var(--ring);
   outline-offset: 4px;
 }
 
 /* One-time routing sequence: each step lights up in order, then holds. */
 @keyframes route-dot-on {
   to {
-    background-color: #bf4826;
-    border-color: #bf4826;
+    background-color: var(--primary);
+    border-color: var(--primary);
   }
 }
 
 @keyframes route-line-on {
   to {
-    background-color: #bf4826;
+    background-color: var(--primary);
   }
 }
 

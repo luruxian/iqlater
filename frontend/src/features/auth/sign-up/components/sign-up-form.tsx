@@ -5,10 +5,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import { authApi } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
 import { useProjectStore } from '@/stores/projectStore';
+import { authApi } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -76,17 +76,17 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
   };
 
   if (isLoadingInvitation) {
-    return <p className='rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600'>{t('common.buttons.processing')}</p>;
+    return <p className='bg-muted text-muted-foreground rounded-lg border px-4 py-3 text-sm'>{t('common.buttons.processing')}</p>;
   }
 
   if (invitationError) {
-    return <p className='rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive'>{invitationError}</p>;
+    return <p className='border-destructive/20 bg-destructive/5 text-destructive rounded-lg border px-4 py-3 text-sm'>{invitationError}</p>;
   }
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-4', className)} {...props}>
-        <p className='rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-600'>
+        <p className='bg-muted text-muted-foreground rounded-lg border px-4 py-3 text-sm font-medium'>
           {t('users.invitation.joinProject', { projectName })}
         </p>
         <FormField
@@ -96,7 +96,7 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
             <FormItem>
               <FormLabel>{t('users.form.email')}</FormLabel>
               <FormControl>
-                <Input type='email' placeholder='name@example.com' className='border-slate-300 !bg-white text-slate-800 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white focus:ring-2 focus:ring-slate-200' {...field} />
+                <Input type='email' placeholder='name@example.com' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -110,7 +110,7 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
               <FormItem>
                 <FormLabel>{t('users.form.firstName')}</FormLabel>
                 <FormControl>
-                  <Input className='border-slate-300 !bg-white text-slate-800 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white focus:ring-2 focus:ring-slate-200' {...field} />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -123,7 +123,7 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
               <FormItem>
                 <FormLabel>{t('users.form.lastName')}</FormLabel>
                 <FormControl>
-                  <Input className='border-slate-300 !bg-white text-slate-800 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white focus:ring-2 focus:ring-slate-200' {...field} />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -137,7 +137,7 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
             <FormItem>
               <FormLabel>{t('users.form.password')}</FormLabel>
               <FormControl>
-                <PasswordInput placeholder='********' className='border-slate-300 !bg-white text-slate-800 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white focus:ring-2 focus:ring-slate-200' {...field} />
+                <PasswordInput placeholder='********' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -150,16 +150,13 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
             <FormItem>
               <FormLabel>{t('users.form.confirmPassword')}</FormLabel>
               <FormControl>
-                <PasswordInput placeholder='********' className='border-slate-300 !bg-white text-slate-800 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white focus:ring-2 focus:ring-slate-200' {...field} />
+                <PasswordInput placeholder='********' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button
-          className='mt-2 w-full rounded-lg bg-[#1A2023] px-6 py-3 font-medium text-white shadow-lg transition-all duration-300 hover:bg-[#2A3138] hover:shadow-xl focus:ring-2 focus:ring-[#A8844E] focus:ring-offset-2 disabled:opacity-50'
-          disabled={form.formState.isSubmitting}
-        >
+        <Button className='mt-2 w-full' disabled={form.formState.isSubmitting}>
           {t('users.buttons.completeRegistration')}
         </Button>
       </form>

@@ -3,13 +3,13 @@ import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
+import i18n from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/password-input';
 import { useInitializeSystem } from '@/features/auth/data/initialization';
-import i18n from '@/lib/i18n';
 
 type InitializationFormProps = HTMLAttributes<HTMLFormElement>;
 
@@ -73,7 +73,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.ownerFirstName')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('initialization.form.placeholders.ownerFirstName')} className='border-slate-300 !bg-white text-slate-800 transition-all duration-300 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white' {...field} />
+                <Input placeholder={t('initialization.form.placeholders.ownerFirstName')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -86,7 +86,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.ownerLastName')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('initialization.form.placeholders.ownerLastName')} className='border-slate-300 !bg-white text-slate-800 transition-all duration-300 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white' {...field} />
+                <Input placeholder={t('initialization.form.placeholders.ownerLastName')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -99,7 +99,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.ownerEmail')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('initialization.form.placeholders.ownerEmail')} className='border-slate-300 !bg-white text-slate-800 transition-all duration-300 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white' {...field} />
+                <Input placeholder={t('initialization.form.placeholders.ownerEmail')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -112,7 +112,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.ownerPassword')}</FormLabel>
               <FormControl>
-                <PasswordInput placeholder={t('initialization.form.placeholders.ownerPassword')} className='border-slate-300 bg-white text-slate-800 backdrop-blur-sm transition-all duration-300 placeholder:text-slate-400 focus:border-[#A8844E] focus:bg-white' {...field} />
+                <PasswordInput placeholder={t('initialization.form.placeholders.ownerPassword')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -125,17 +125,13 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.brandName')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('initialization.form.placeholders.brandName')} className='border-slate-300 !bg-white text-slate-800 transition-all duration-300 placeholder:text-slate-400 focus:border-[#A8844E] focus:!bg-white' {...field} />
+                <Input placeholder={t('initialization.form.placeholders.brandName')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button
-          type='submit'
-          className='mt-6 w-full rounded-lg bg-[#1A2023] px-6 py-3 font-medium text-white shadow-lg transition-all duration-300 hover:bg-[#2A3138] hover:shadow-xl focus:ring-2 focus:ring-[#A8844E] focus:ring-offset-2 disabled:opacity-50'
-          disabled={initializeSystemMutation.isPending}
-        >
+        <Button type='submit' className='mt-6 w-full' disabled={initializeSystemMutation.isPending}>
           {initializeSystemMutation.isPending ? t('initialization.form.submitting') : t('initialization.form.submit')}
         </Button>
       </form>

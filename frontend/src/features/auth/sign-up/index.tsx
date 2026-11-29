@@ -15,19 +15,19 @@ export default function SignUp() {
         description={
           <>
             {t('users.invitation.registrationDescription')}{' '}
-            <Link to='/sign-in' className='font-medium text-slate-700 underline underline-offset-4 hover:text-slate-950'>
+            <Link to='/sign-in' className='text-foreground hover:text-primary font-medium underline underline-offset-4'>
               {t('users.invitation.signIn')}
             </Link>
           </>
         }
         rightFooter={
-          <p className='text-sm leading-relaxed text-slate-500'>
+          <p className='text-muted-foreground text-sm leading-relaxed'>
             {t('users.invitation.termsPrefix')}{' '}
-            <a href={appPath('/terms')} className='font-medium text-slate-600 underline underline-offset-4 hover:text-slate-950'>
+            <a href={appPath('/terms')} className='text-foreground hover:text-primary font-medium underline underline-offset-4'>
               {t('users.invitation.terms')}
             </a>{' '}
             {t('users.invitation.termsAnd')}{' '}
-            <a href={appPath('/privacy')} className='font-medium text-slate-600 underline underline-offset-4 hover:text-slate-950'>
+            <a href={appPath('/privacy')} className='text-foreground hover:text-primary font-medium underline underline-offset-4'>
               {t('users.invitation.privacy')}
             </a>
             .

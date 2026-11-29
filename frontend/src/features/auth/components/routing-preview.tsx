@@ -6,7 +6,6 @@
 //   frontend/src/locales/zh-CN/base.json
 // 注意事项:
 //   步骤依次点亮的动画只在页面加载时播放一次，prefers-reduced-motion 下由 login-styles.css 关闭。
-
 import { useTranslation } from 'react-i18next';
 
 const STEPS = ['classify', 'policy', 'route'] as const;
@@ -15,18 +14,18 @@ export default function RoutingPreview() {
   const { t } = useTranslation();
 
   return (
-    <figure className='routing-preview rounded-[12px] border border-[#cfd9c2] bg-[#e9eddf] p-6'>
-      <figcaption className='text-[13px] text-[#536943]'>{t('auth.brand.route.caption')}</figcaption>
+    <figure className='routing-preview bg-muted/60 rounded-xl border p-6'>
+      <figcaption className='text-muted-foreground text-[13px]'>{t('auth.brand.route.caption')}</figcaption>
       <p className='mt-2 text-[17px] leading-snug font-semibold tracking-[-0.02em]'>“{t('auth.brand.route.request')}”</p>
 
       <ol className='mt-6 grid grid-cols-3 gap-3'>
         {STEPS.map((step, index) => (
           <li key={step} className='route-step relative' style={{ '--step': index } as React.CSSProperties}>
             <div className='flex items-center'>
-              <span className='route-dot relative z-10 size-3 shrink-0 rounded-full border-2 border-[#8a9c74] bg-[#e9eddf]' />
-              {index < STEPS.length - 1 ? <span className='route-line ml-1 h-px flex-1 bg-[#bfcbb0]' /> : null}
+              <span className='route-dot border-muted-foreground/60 bg-muted relative z-10 size-3 shrink-0 rounded-full border-2' />
+              {index < STEPS.length - 1 ? <span className='route-line bg-border ml-1 h-px flex-1' /> : null}
             </div>
-            <p className='mt-3 text-[12px] text-[#5f714b]'>{t(`auth.brand.route.${step}.label`)}</p>
+            <p className='text-muted-foreground mt-3 text-[12px]'>{t(`auth.brand.route.${step}.label`)}</p>
             <p className='route-value mt-0.5 text-[13px] leading-snug font-semibold'>{t(`auth.brand.route.${step}.value`)}</p>
           </li>
         ))}
