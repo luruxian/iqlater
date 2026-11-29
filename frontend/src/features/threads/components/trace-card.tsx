@@ -37,6 +37,11 @@ export function TraceCard({ trace, onViewTrace, index }: TraceCardProps) {
                   #{index + 1}
                 </Badge>
               )}
+              {trace.kind === 'auxiliary' && (
+                <Badge variant='secondary' className='text-xs'>
+                  {t('threads.detail.auxiliary')}
+                </Badge>
+              )}
               <div className='flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1'>
                 <span className='font-mono text-xs text-muted-foreground'>
                   {trace.traceID}

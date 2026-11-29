@@ -29,6 +29,7 @@ export const traceSchema = z.object({
   requests: traceRequestsSummarySchema,
   firstUserQuery: z.string().nullable().optional(),
   firstText: z.string().nullable().optional(),
+  kind: z.enum(['user', 'auxiliary']).optional().default('user'),
   status: traceStatusSchema.optional().default('active'),
 });
 

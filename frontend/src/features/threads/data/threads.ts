@@ -104,6 +104,7 @@ function buildThreadDetailQuery() {
                 }
                 firstUserQuery
                 firstText
+                kind
               }
               cursor
             }

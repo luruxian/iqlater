@@ -12,6 +12,7 @@
   "threads.detail.title": "线程详情",
   "threads.detail.notFound": "未找到线程",
   "threads.detail.noTraces": "暂无追踪记录",
+  "threads.detail.auxiliary": "辅助",
   "threads.detail.viewTrace": "查看追踪",
   "threads.errors.notFound": "未找到线程",
   "threads.detail.showArchived": "显示已归档 ({{count}})",

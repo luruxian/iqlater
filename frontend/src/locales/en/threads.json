@@ -12,6 +12,7 @@
   "threads.detail.title": "Thread Details",
   "threads.detail.notFound": "Thread not found",
   "threads.detail.noTraces": "No traces found",
+  "threads.detail.auxiliary": "Auxiliary",
   "threads.detail.viewTrace": "View trace",
   "threads.errors.notFound": "Thread not found",
   "threads.detail.showArchived": "Show archived ({{count}})",
