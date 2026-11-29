@@ -232,6 +232,7 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 		middleware.WithAPIKeyConfig(services.AuthService, nil),
 		serverPluginMiddleware,
 		middleware.WithSource(request.SourceAPI),
+		middleware.WithClientSession(server.Config.Trace),
 		middleware.WithThread(server.Config.Trace, services.ThreadService),
 		middleware.WithTrace(server.Config.Trace, services.TraceService),
 	}

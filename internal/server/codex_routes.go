@@ -15,6 +15,7 @@ func registerCodexRoutes(server *Server, handlers Handlers, services Services) {
 		middleware.WithStrictAPIKeyConfig(services.AuthService, nil),
 		middleware.WithServerPluginMiddleware(services.PluginManager),
 		middleware.WithSource(request.SourceAPI),
+		middleware.WithClientSession(server.Config.Trace),
 		middleware.WithThread(server.Config.Trace, services.ThreadService),
 		middleware.WithTrace(server.Config.Trace, services.TraceService),
 	}

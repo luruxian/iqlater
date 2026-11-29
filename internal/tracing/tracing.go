@@ -49,6 +49,10 @@ type Config struct {
 	// OpenCodeTraceEnabled enables extracting trace IDs from OpenCode request headers.
 	// Default to true.
 	OpenCodeTraceEnabled bool `conf:"opencode_trace_enabled" yaml:"opencode_trace_enabled" json:"opencode_trace_enabled"`
+
+	// ClientSessionThreads enables deriving threads and traces from client session metadata
+	// (Codex, Claude Code, OpenCode). Default to false.
+	ClientSessionThreads bool `conf:"client_session_threads" yaml:"client_session_threads" json:"client_session_threads"`
 }
 
 // GenerateTraceID generate trace id, format as at-{{uuid}}.
