@@ -51,13 +51,16 @@ function loadSorting(): SortingState {
 
 function ApiKeysContent() {
   const { t } = useTranslation();
-  const { user, apiKeyPermissions, userPermissions } = usePermissions();
+  const { user, isProjectOwner, hasSystemScope, apiKeyPermissions, userPermissions } = usePermissions();
   const { startCursor, endCursor, cursorHistory, pageSize, setCursors, setPageSize, resetCursor, paginationArgs } = usePaginationSearch({
     defaultPageSize: 20,
     pageSizeStorageKey: 'apikeys-table-page-size',
   });
 
-  const [activeTab, setActiveTab] = useState<ApiKeyTabKey>('all');
+  const [selectedTab, setSelectedTab] = useState<ApiKeyTabKey>('all');
+  // 与后端 UserPersonalAPIKeyReadRule 保持一致：非项目 Owner 且无系统级 read_api_keys 时只能读到自己的 Key，不展示分类 Tab。
+  const showTabs = isProjectOwner || hasSystemScope('read_api_keys');
+  const activeTab: ApiKeyTabKey = showTabs ? selectedTab : 'mine';
   const [sorting, setSorting] = useState<SortingState>(loadSorting);
   const [sortingCursorResetPending, setSortingCursorResetPending] = useState(false);
 
@@ -169,7 +172,7 @@ function ApiKeysContent() {
 
   const handleTabChange = (value: string) => {
     const nextTab = value as ApiKeyTabKey;
-    setActiveTab(nextTab);
+    setSelectedTab(nextTab);
     if (nextTab === 'mine') {
       setUserFilter([]);
     }
@@ -177,7 +180,7 @@ function ApiKeysContent() {
 
   const handleUserFilterChange = (value: string[]) => {
     if (activeTab === 'mine' && value.length > 0) {
-      setActiveTab('all');
+      setSelectedTab('all');
     }
     setUserFilter(value);
   };
@@ -207,26 +210,28 @@ function ApiKeysContent() {
 
   return (
     <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
-      <Tabs value={activeTab} onValueChange={handleTabChange} className='w-full'>
-        <TabsList className='shadow-soft border-border bg-background grid w-full grid-cols-5 rounded-2xl border'>
-          <TabsTrigger value='all' data-value='all'>
-            {t('apikeys.tabs.all')}
-          </TabsTrigger>
-          <TabsTrigger value='mine' data-value='mine'>
-            {t('apikeys.tabs.mine')}
-          </TabsTrigger>
-          <TabsTrigger value='user' data-value='user'>
-            {t('apikeys.type.user')}
-          </TabsTrigger>
-          <TabsTrigger value='personal' data-value='personal'>
-            {t('apikeys.type.personal')}
-          </TabsTrigger>
-          <TabsTrigger value='service_account' data-value='service_account'>
-            {t('apikeys.type.service_account')}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-      <div className='mt-6 flex min-h-0 flex-1 flex-col overflow-hidden'>
+      {showTabs && (
+        <Tabs value={activeTab} onValueChange={handleTabChange} className='w-full'>
+          <TabsList className='shadow-soft border-border bg-background grid w-full grid-cols-5 rounded-2xl border'>
+            <TabsTrigger value='all' data-value='all'>
+              {t('apikeys.tabs.all')}
+            </TabsTrigger>
+            <TabsTrigger value='mine' data-value='mine'>
+              {t('apikeys.tabs.mine')}
+            </TabsTrigger>
+            <TabsTrigger value='user' data-value='user'>
+              {t('apikeys.type.user')}
+            </TabsTrigger>
+            <TabsTrigger value='personal' data-value='personal'>
+              {t('apikeys.type.personal')}
+            </TabsTrigger>
+            <TabsTrigger value='service_account' data-value='service_account'>
+              {t('apikeys.type.service_account')}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+      <div className={showTabs ? 'mt-6 flex min-h-0 flex-1 flex-col overflow-hidden' : 'flex min-h-0 flex-1 flex-col overflow-hidden'}>
         <ApiKeysTable
           data={tableData}
           loading={isLoading}
