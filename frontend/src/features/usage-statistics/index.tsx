@@ -1,3 +1,15 @@
+// 职责: 项目用量统计页，按成员展示所选时间范围的用量，并内联本月预算、超额标记与部门内停用操作。
+// 关联文件:
+//   frontend/src/features/usage-statistics/data/member-budget-rows.ts
+//   frontend/src/features/usage-statistics/components/budget-cell.tsx
+//   frontend/src/features/usage-statistics/components/member-status-action.tsx
+//   frontend/src/locales/en/base.json
+//   frontend/src/locales/zh-CN/base.json
+// 遵循的 Rules:
+//   .agents/rules/frontend-general.md
+// 注意事项:
+//   用量列跟随日期范围，预算相关列始终是当前自然月。
+
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, Loader2 } from 'lucide-react';
@@ -10,6 +22,12 @@ import { buildDateRangeWhereClause } from '@/utils/date-range';
 import { formatNumber } from '@/utils/format-number';
 import { useGeneralSettings } from '@/features/system/data/system';
 import { useUsageStatsByUser } from './data/usage-stats';
+import { useProjectMemberBudgets } from './data/member-budgets';
+import { budgetStatus, mergeMemberUsageRows } from './data/member-budget-rows';
+import { BudgetCell } from './components/budget-cell';
+import { MemberStatusAction } from './components/member-status-action';
+import { useAuthStore } from '@/stores/authStore';
+import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -19,6 +37,23 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+
+function RatioCell({ status }: { status: ReturnType<typeof budgetStatus> }) {
+  const { t } = useTranslation();
+  if (status.kind === 'unset') {
+    return <span className='text-muted-foreground'>{t('usageStats.budget.unset')}</span>;
+  }
+  const percent = status.ratio === null ? null : `${Math.round(status.ratio * 100)}%`;
+  if (status.kind === 'over') {
+    return (
+      <span className='inline-flex items-center justify-end gap-2 text-red-600'>
+        {percent}
+        <Badge variant='destructive'>{t('usageStats.budget.over')}</Badge>
+      </span>
+    );
+  }
+  return <span>{percent}</span>;
+}
 
 export default function UsageStatisticsPage() {
   const { t, i18n } = useTranslation();
@@ -35,6 +70,8 @@ export default function UsageStatisticsPage() {
   }, [dateRange]);
 
   const { data, isLoading, isFetching, error } = useUsageStatsByUser(timeWindowParam);
+  const { data: budgets, isLoading: isBudgetsLoading } = useProjectMemberBudgets();
+  const currentUserId = useAuthStore((state) => state.auth.user?.id);
   const { data: generalSettings, isLoading: isSettingsLoading } = useGeneralSettings();
 
   const currencyCode = generalSettings?.currencyCode || 'USD';
@@ -50,9 +87,8 @@ export default function UsageStatisticsPage() {
     });
 
   const allData = useMemo(() => {
-    if (!data) return [];
-    return [...data].sort((a, b) => b.requestCount - a.requestCount);
-  }, [data]);
+    return mergeMemberUsageRows(data ?? [], budgets ?? []);
+  }, [data, budgets]);
 
   const filteredData = useMemo(() => {
     if (!allData) return [];
@@ -62,7 +98,7 @@ export default function UsageStatisticsPage() {
     );
   }, [allData, searchTerm]);
 
-  if (isLoading || isSettingsLoading) {
+  if (isLoading || isSettingsLoading || isBudgetsLoading) {
     return (
       <div className='flex-1 space-y-4 p-8 pt-6'>
         <Skeleton className='h-8 w-[200px]' />
@@ -126,6 +162,10 @@ export default function UsageStatisticsPage() {
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.requestCount')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.tokenCount')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.userCost')}</TableHead>
+                  <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.budget')}</TableHead>
+                  <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.monthSpent')}</TableHead>
+                  <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.ratio')}</TableHead>
+                  <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className='space-y-1 !bg-[var(--table-background)] p-2'>
@@ -135,10 +175,49 @@ export default function UsageStatisticsPage() {
                     className='group/row table-row-hover rounded-xl border-0 !bg-[var(--table-background)] transition-all duration-200 ease-in-out'
                   >
                     <TableCell className='text-muted-foreground text-center text-xs border-0 bg-inherit px-4 py-3'>{index + 1}</TableCell>
-                    <TableCell className='font-medium border-0 bg-inherit px-4 py-3'>{item.userName}</TableCell>
+                    <TableCell className='font-medium border-0 bg-inherit px-4 py-3'>
+                      {item.userName}
+                      {item.budget?.suspended && (
+                        <Badge variant='secondary' className='ml-2'>{t('usageStats.budget.suspended')}</Badge>
+                      )}
+                    </TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatNumber(item.requestCount)}</TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatNumber(item.totalTokens)}</TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatCurrency(item.totalCost)}</TableCell>
+                    <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>
+                      <BudgetCell
+                        userId={item.userId}
+                        monthlyBudget={item.budget?.monthlyBudget ?? null}
+                        editable={item.budget !== null}
+                        formatCurrency={formatCurrency}
+                      />
+                    </TableCell>
+                    <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>
+                      {item.budget && (
+                        <>
+                          {formatCurrency(item.budget.monthSpent)}
+                          {item.budget.monthUnpricedCount > 0 && (
+                            <span className='text-muted-foreground ml-1 text-xs'>
+                              {t('usageStats.budget.unpriced', { count: item.budget.monthUnpricedCount })}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </TableCell>
+                    <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>
+                      {item.budget && <RatioCell status={budgetStatus(item.budget.monthSpent, item.budget.monthlyBudget)} />}
+                    </TableCell>
+                    <TableCell className='text-right border-0 bg-inherit px-4 py-3'>
+                      {item.budget && (
+                        <MemberStatusAction
+                          userId={item.userId}
+                          userName={item.userName}
+                          suspended={item.budget.suspended}
+                          isOwner={item.budget.isOwner}
+                          isSelf={item.userId === currentUserId}
+                        />
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
