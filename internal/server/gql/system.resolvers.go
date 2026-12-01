@@ -569,7 +569,8 @@ func (r *queryResolver) BrandSettings(ctx context.Context) (*BrandSettings, erro
 
 // StoragePolicy is the resolver for the storagePolicy field.
 func (r *queryResolver) StoragePolicy(ctx context.Context) (*biz.StoragePolicy, error) {
-	if err := authz.RequireScope(ctx, scopes.ScopeReadSettings); err != nil {
+	// The request detail page reads live_preview; the policy holds no secrets.
+	if err := requireSettingsReadOr(ctx, scopes.ScopeReadRequests); err != nil {
 		return nil, err
 	}
 
@@ -699,7 +700,8 @@ func (r *queryResolver) SystemChannelSettings(ctx context.Context) (*biz.SystemC
 
 // SystemGeneralSettings is the resolver for the systemGeneralSettings field.
 func (r *queryResolver) SystemGeneralSettings(ctx context.Context) (*biz.SystemGeneralSettings, error) {
-	if err := authz.RequireScope(ctx, scopes.ScopeReadSettings); err != nil {
+	// Currency and timezone format every page, so any signed-in user may read them.
+	if err := requireDisplaySettingsReader(ctx); err != nil {
 		return nil, err
 	}
 
@@ -717,7 +719,8 @@ func (r *queryResolver) VideoStorageSettings(ctx context.Context) (*biz.VideoSto
 
 // QuotaRoutingSettings is the resolver for the quotaRoutingSettings field.
 func (r *queryResolver) QuotaRoutingSettings(ctx context.Context) (*biz.QuotaRoutingSettings, error) {
-	if err := authz.RequireScope(ctx, scopes.ScopeReadSettings); err != nil {
+	// Channel pages show the default quota routing mode.
+	if err := requireSettingsReadOr(ctx, scopes.ScopeReadChannels); err != nil {
 		return nil, err
 	}
 
@@ -758,7 +761,8 @@ func (r *queryResolver) ProxyPresets(ctx context.Context) ([]*biz.ProxyPreset, e
 
 // UserAgentPassThroughSettings is the resolver for the userAgentPassThroughSettings field.
 func (r *queryResolver) UserAgentPassThroughSettings(ctx context.Context) (*UserAgentPassThroughSettings, error) {
-	if err := authz.RequireScope(ctx, scopes.ScopeReadSettings); err != nil {
+	// The channel dialog shows the global default.
+	if err := requireSettingsReadOr(ctx, scopes.ScopeReadChannels); err != nil {
 		return nil, err
 	}
 
@@ -774,7 +778,8 @@ func (r *queryResolver) UserAgentPassThroughSettings(ctx context.Context) (*User
 
 // PassThroughSettings is the resolver for the passThroughSettings field.
 func (r *queryResolver) PassThroughSettings(ctx context.Context) (*PassThroughSettings, error) {
-	if err := authz.RequireScope(ctx, scopes.ScopeReadSettings); err != nil {
+	// The channel dialog shows the global default.
+	if err := requireSettingsReadOr(ctx, scopes.ScopeReadChannels); err != nil {
 		return nil, err
 	}
 
