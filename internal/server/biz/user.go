@@ -298,7 +298,8 @@ func (s *UserService) UpdateUserStatus(ctx context.Context, id int, status user.
 func (s *UserService) GetUserByID(ctx context.Context, id int) (*ent.User, error) {
 	// Try cache first
 	cacheKey := buildUserCacheKey(id)
-	if user, err := s.UserCache.Get(ctx, cacheKey); err == nil {
+	// Entries cached before company tenancy carry no company; treat them as a miss and reload.
+	if user, err := s.UserCache.Get(ctx, cacheKey); err == nil && user.CompanyID != 0 && user.Edges.Company != nil {
 		return &user, nil
 	}
 
@@ -314,6 +315,7 @@ func (s *UserService) GetUserByID(ctx context.Context, id int) (*ent.User, error
 		WithProjects().
 		WithProjectUsers().
 		WithOidcIdentities().
+		WithCompany().
 		Only(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user: %w", err)

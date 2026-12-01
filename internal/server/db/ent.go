@@ -84,6 +84,10 @@ func NewEntClient(cfg Config) *ent.Client {
 		if err := migrator.Run(context.Background()); err != nil {
 			panic(err)
 		}
+
+		if err := EnsureCompanyBootstrap(context.Background(), client); err != nil {
+			panic(err)
+		}
 	}
 
 	return client

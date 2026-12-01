@@ -723,6 +723,9 @@ type InitializeSystemParams struct {
 	PreferLanguage string
 }
 
+// DefaultCompanyFallbackName is the platform company name when no brand name is set.
+const DefaultCompanyFallbackName = "Default"
+
 // Initialize initializes the system with a secret key and sets the initialized flag.
 func (s *SystemService) Initialize(ctx context.Context, params *InitializeSystemParams) (err error) {
 	ctx = authz.WithSystemBypass(ctx, "system-initialize")
@@ -764,6 +767,20 @@ func (s *SystemService) Initialize(ctx context.Context, params *InitializeSystem
 		return fmt.Errorf("failed to hash password: %w", err)
 	}
 
+	// The platform company must exist before the owner and the default project that belong to it.
+	companyName := strings.TrimSpace(params.BrandName)
+	if companyName == "" {
+		companyName = DefaultCompanyFallbackName
+	}
+
+	platformCompany, err := tx.Company.Create().
+		SetName(companyName).
+		SetIsPlatform(true).
+		Save(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to create platform company: %w", err)
+	}
+
 	// Create owner user.
 	preferLanguage := params.PreferLanguage
 	if preferLanguage == "" {
@@ -776,6 +793,8 @@ func (s *SystemService) Initialize(ctx context.Context, params *InitializeSystem
 		SetLastName(params.OwnerLastName).
 		SetPreferLanguage(preferLanguage).
 		SetIsOwner(true).
+		SetIsPlatformAdmin(true).
+		SetCompanyID(platformCompany.ID).
 		SetScopes([]string{"*"}). // Give owner all scopes
 		Save(ctx)
 	if err != nil {
@@ -793,7 +812,11 @@ func (s *SystemService) Initialize(ctx context.Context, params *InitializeSystem
 		Description: lo.ToPtr("Default project"),
 	}
 
-	_, err = projectService.CreateProject(ctx, projectInput)
+	// Scope the default project and its preset roles to the platform company.
+	_, err = projectService.CreateProject(
+		contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: platformCompany.ID}),
+		projectInput,
+	)
 	if err != nil {
 		return fmt.Errorf("failed to create default project: %w", err)
 	}
