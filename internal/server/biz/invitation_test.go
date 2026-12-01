@@ -230,3 +230,43 @@ func TestInvitationService_ProjectOwnerInvitesEmployee(t *testing.T) {
 	_, err = service.CreateInvitation(asUser(otherOwner), customer.ID, projectRole.ID, nil, 1)
 	require.Error(t, err)
 }
+
+func TestInvitationService_GetInvitationWithoutProject(t *testing.T) {
+	service, client, ctx := setupInvitationService(t)
+	defer client.Close()
+
+	t.Run("nil project_id", func(t *testing.T) {
+		token := "no-project-token"
+		_, err := client.Invitation.Create().
+			SetTokenHash(hashInvitationToken(token)).
+			SetGrantsCompanyOwner(true).
+			Save(ctx)
+		require.NoError(t, err)
+
+		var info *InvitationInfo
+		require.NotPanics(t, func() {
+			info, err = service.GetInvitation(ctx, token)
+		})
+		require.NoError(t, err)
+		require.Empty(t, info.ProjectName)
+	})
+
+	t.Run("soft-deleted project", func(t *testing.T) {
+		project, err := client.Project.Create().SetName("deleted-project").Save(ctx)
+		require.NoError(t, err)
+		token := "deleted-project-token"
+		_, err = client.Invitation.Create().
+			SetTokenHash(hashInvitationToken(token)).
+			SetProjectID(project.ID).
+			Save(ctx)
+		require.NoError(t, err)
+		require.NoError(t, client.Project.DeleteOneID(project.ID).Exec(ctx))
+
+		var info *InvitationInfo
+		require.NotPanics(t, func() {
+			info, err = service.GetInvitation(ctx, token)
+		})
+		require.NoError(t, err)
+		require.Empty(t, info.ProjectName)
+	})
+}

@@ -138,7 +138,13 @@ func (s *InvitationService) GetInvitation(ctx context.Context, token string) (*I
 		return nil, fmt.Errorf("invitation is no longer valid")
 	}
 
-	info := invitationInfo(row, row.Edges.Project.Name)
+	// Company admin invitations have no project, and a soft-deleted project is not loaded.
+	projectName := ""
+	if row.ProjectID != nil && row.Edges.Project != nil {
+		projectName = row.Edges.Project.Name
+	}
+
+	info := invitationInfo(row, projectName)
 	return &info, nil
 }
 
