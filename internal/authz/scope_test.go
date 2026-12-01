@@ -33,9 +33,11 @@ func TestHasScope_NoPrincipal(t *testing.T) {
 
 func TestHasScope_UserPrincipal_Owner(t *testing.T) {
 	ctx := NewUserContext(context.Background(), 1)
+	// Platform scopes such as write_settings need the platform company.
 	ctx = contexts.WithUser(ctx, &ent.User{
 		ID:      1,
 		IsOwner: true,
+		Edges:   ent.UserEdges{Company: &ent.Company{ID: 1, IsPlatform: true}},
 	})
 
 	if !HasScope(ctx, scopes.ScopeReadChannels) {

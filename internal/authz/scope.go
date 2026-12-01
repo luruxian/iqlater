@@ -108,6 +108,11 @@ func userHasScope(ctx context.Context, requiredScope scopes.ScopeSlug) bool {
 		return false
 	}
 
+	// Platform scopes apply only inside the platform company, owners included.
+	if scopes.IsPlatformScope(requiredScope) && !scopes.IsPlatformCompanyUser(user) {
+		return false
+	}
+
 	if user.IsOwner {
 		return true
 	}
@@ -172,6 +177,10 @@ func userHasScope(ctx context.Context, requiredScope scopes.ScopeSlug) bool {
 func apiKeyHasScope(ctx context.Context, requiredScope scopes.ScopeSlug) bool {
 	apiKey, ok := contexts.GetAPIKey(ctx)
 	if !ok || apiKey == nil {
+		return false
+	}
+
+	if scopes.IsPlatformScope(requiredScope) && !scopes.IsPlatformCompanyAPIKey(apiKey) {
 		return false
 	}
 

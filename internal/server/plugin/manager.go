@@ -752,7 +752,8 @@ func (m *Manager) Disable(ctx context.Context, id int) error {
 // UpdateSettings validates config against the stored schema and saves priority and config.
 // An enabled plugin must keep every required field set; a disabled one may save partial config.
 func (m *Manager) UpdateSettings(ctx context.Context, id int, priority int, config map[string]any) error {
-	isOwner := scopes.IsDirectOwner(ctx)
+	// sql access is approved by the platform admin, so only they may reconfigure it.
+	isOwner := scopes.IsDirectPlatformAdmin(ctx)
 	ctx = authz.WithSystemBypass(ctx, pluginBypassReason)
 	err := m.runInTx(ctx, func(txCtx context.Context) error {
 		row, err := m.oneRecord(txCtx, id)

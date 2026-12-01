@@ -38,6 +38,7 @@ func setupBackupTest(t *testing.T) (*ent.Client, *BackupService, context.Context
 		SetEmail("test@example.com").
 		SetPassword("password").
 		SetIsOwner(true).
+		SetIsPlatformAdmin(true).
 		Save(ctx)
 	require.NoError(t, err)
 

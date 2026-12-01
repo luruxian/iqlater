@@ -62,7 +62,7 @@ func TestMutationResolver_TriggerGcCleanupUsesFreshTransactions(t *testing.T) {
 		requestID = old.ID
 
 		// Reproduce the context the background job sees after GraphQL commits.
-		callerCtx := contexts.WithUser(ctx, &ent.User{ID: 1, IsOwner: true})
+		callerCtx := contexts.WithUser(ctx, asPlatformUser(&ent.User{ID: 1, IsOwner: true}))
 		txCtx, tx, err := client.OpenTx(callerCtx)
 		require.NoError(t, err)
 		require.NoError(t, tx.Commit())

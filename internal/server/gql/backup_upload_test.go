@@ -66,6 +66,7 @@ func TestAdminGraphqlRestoreAcceptsLargeMultipartUpload(t *testing.T) {
 		SetLastName("User").
 		SetStatus(user.StatusActivated).
 		SetIsOwner(true).
+		SetIsPlatformAdmin(true). // restore is reserved for platform admins
 		SaveX(setupCtx)
 
 	handler := NewGraphqlHandlers(Dependencies{

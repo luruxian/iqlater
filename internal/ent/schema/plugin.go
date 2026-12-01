@@ -106,11 +106,13 @@ func (Plugin) Annotations() []schema.Annotation {
 func (Plugin) Policy() ent.Policy {
 	return scopes.Policy{
 		Query: scopes.QueryPolicy{
-			scopes.OwnerRule(), // owner 用户可以访问所有插件
+			scopes.PlatformCompanyRule(),                      // 插件只对平台公司开放
+			scopes.OwnerRule(),                                // owner 用户可以访问所有插件
 			scopes.UserReadScopeRule(scopes.ScopeReadPlugins), // 需要 plugins 读取权限
 		},
 		Mutation: scopes.MutationPolicy{
-			scopes.OwnerRule(), // owner 用户可以修改所有插件
+			scopes.PlatformCompanyRule(),                        // 插件只对平台公司开放
+			scopes.OwnerRule(),                                  // owner 用户可以修改所有插件
 			scopes.UserWriteScopeRule(scopes.ScopeWritePlugins), // 需要 plugins 写入权限
 		},
 	}

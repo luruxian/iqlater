@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/looplj/axonhub/internal/contexts"
+	"github.com/looplj/axonhub/internal/scopes"
 	"github.com/looplj/axonhub/internal/server/plugin"
 )
 
@@ -33,6 +34,10 @@ func (h *pluginFetchHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	user, ok := contexts.GetUser(r.Context())
 	if !ok || user == nil {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if !scopes.IsPlatformCompanyUser(user) {
+		writeFetchCode(w, http.StatusForbidden, "FORBIDDEN", "permission denied")
 		return
 	}
 	row := activePluginUI(h.manager, manifestID)

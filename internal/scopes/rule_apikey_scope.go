@@ -27,11 +27,21 @@ func (r apiKeyQueryRule) EvalQuery(ctx context.Context, q ent.Query) error {
 		return err
 	}
 
-	if hasScope(apiKey.Scopes, string(r.requiredScope)) {
+	if apiKeyHasSystemScope(apiKey, r.requiredScope) {
 		return privacy.Allow
 	}
 
 	return privacy.Denyf("API key does not have required scope: %s", r.requiredScope)
+}
+
+// apiKeyHasSystemScope checks a key scope; platform scopes such as read_data_storages
+// apply only to keys of the platform company.
+func apiKeyHasSystemScope(apiKey *ent.APIKey, requiredScope ScopeSlug) bool {
+	if IsPlatformScope(requiredScope) && !IsPlatformCompanyAPIKey(apiKey) {
+		return false
+	}
+
+	return hasScope(apiKey.Scopes, string(requiredScope))
 }
 
 // APIKeyScopeMutationRule checks API Key write permissions.
@@ -42,7 +52,7 @@ func APIKeyScopeMutationRule(requiredScope ScopeSlug) privacy.MutationRule {
 			return err
 		}
 
-		if hasScope(apiKey.Scopes, string(requiredScope)) {
+		if apiKeyHasSystemScope(apiKey, requiredScope) {
 			return privacy.Allow
 		}
 

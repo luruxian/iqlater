@@ -93,10 +93,10 @@ func TestPluginGraphQL(t *testing.T) {
 		require.NoError(t, manager.Stop(context.Background()))
 	})
 
-	owner := &ent.User{ID: 1, IsOwner: true}
-	reader := &ent.User{ID: 2, Scopes: []string{"read_plugins"}}
-	writer := &ent.User{ID: 3, Scopes: []string{"write_plugins"}}
-	neither := &ent.User{ID: 4, Scopes: []string{"read_settings"}}
+	owner := asPlatformUser(&ent.User{ID: 1, IsOwner: true})
+	reader := asPlatformUser(&ent.User{ID: 2, Scopes: []string{"read_plugins"}})
+	writer := asPlatformUser(&ent.User{ID: 3, Scopes: []string{"write_plugins"}})
+	neither := asPlatformUser(&ent.User{ID: 4, Scopes: []string{"read_settings"}})
 	current := owner
 
 	handler := NewGraphqlHandlers(Dependencies{Ent: db, PluginManager: manager})
@@ -442,9 +442,9 @@ func TestPluginMarket(t *testing.T) {
 	})
 	manager.SetMarketClock(func() time.Time { return time.Date(2026, 11, 7, 0, 0, 0, 0, time.UTC) })
 
-	reader := &ent.User{ID: 2, Scopes: []string{"read_plugins"}}
-	writer := &ent.User{ID: 3, Scopes: []string{"write_plugins"}}
-	neither := &ent.User{ID: 4, Scopes: []string{"read_settings"}}
+	reader := asPlatformUser(&ent.User{ID: 2, Scopes: []string{"read_plugins"}})
+	writer := asPlatformUser(&ent.User{ID: 3, Scopes: []string{"write_plugins"}})
+	neither := asPlatformUser(&ent.User{ID: 4, Scopes: []string{"read_settings"}})
 	current := reader
 
 	handler := NewGraphqlHandlers(Dependencies{Ent: db, PluginManager: manager})

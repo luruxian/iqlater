@@ -46,6 +46,10 @@ func (h *pluginGraphqlHTTPHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	if !scopes.IsPlatformCompanyUser(user) {
+		http.Error(w, "permission denied", http.StatusForbidden)
+		return
+	}
 
 	row := activePluginUI(h.manager, manifestID)
 	if row == nil {
@@ -207,6 +211,10 @@ func (w *cappedResponseWriter) finish() {
 func pluginCallFromContext(ctx context.Context) (plugin.Call, error) {
 	call, ok := plugin.CallFromContext(ctx)
 	if !ok || call.InstallationID <= 0 {
+		return plugin.Call{}, xerrors.ForbiddenError("permission denied")
+	}
+	// Plugin KV belongs to the platform; the endpoint already checks this before delegation.
+	if user, ok := contexts.GetUser(ctx); !ok || !scopes.IsPlatformCompanyUser(user) {
 		return plugin.Call{}, xerrors.ForbiddenError("permission denied")
 	}
 	return call, nil

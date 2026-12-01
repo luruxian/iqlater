@@ -51,7 +51,7 @@ func (r *mutationResolver) Restore(ctx context.Context, file graphql.Upload, inp
 // UpdateAutoBackupSettings is the resolver for the updateAutoBackupSettings field.
 func (r *mutationResolver) UpdateAutoBackupSettings(ctx context.Context, input UpdateAutoBackupSettingsInput) (bool, error) {
 	user, ok := contexts.GetUser(ctx)
-	if !ok || user == nil || !scopes.IsDirectOwner(ctx) {
+	if !ok || user == nil || !scopes.IsDirectPlatformAdmin(ctx) {
 		return false, ErrNotOwner
 	}
 
@@ -116,7 +116,7 @@ func (r *mutationResolver) UpdateAutoBackupSettings(ctx context.Context, input U
 // TriggerAutoBackup is the resolver for the triggerAutoBackup field.
 func (r *mutationResolver) TriggerAutoBackup(ctx context.Context) (*TriggerBackupPayload, error) {
 	user, ok := contexts.GetUser(ctx)
-	if !ok || user == nil || !scopes.IsDirectOwner(ctx) {
+	if !ok || user == nil || !scopes.IsDirectPlatformAdmin(ctx) {
 		return nil, ErrNotOwner
 	}
 

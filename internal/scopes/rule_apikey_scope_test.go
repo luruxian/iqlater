@@ -210,7 +210,8 @@ func TestAPIKeyDataStorageRequiresSystemScope(t *testing.T) {
 	ctx := context.Background()
 	client := openScopesTestClient(t)
 
-	seedCtx := contexts.WithUser(ctx, &ent.User{ID: 999, IsOwner: true})
+	platform := &ent.Company{ID: 1, IsPlatform: true}
+	seedCtx := contexts.WithUser(ctx, &ent.User{ID: 999, IsOwner: true, Edges: ent.UserEdges{Company: platform}})
 
 	dir := t.TempDir()
 	client.DataStorage.Create().
@@ -230,11 +231,14 @@ func TestAPIKeyDataStorageRequiresSystemScope(t *testing.T) {
 		t.Fatal("expected a key without read_data_storages to be denied")
 	}
 
+	// read_data_storages is a platform scope: the key's creator must be in the platform company.
 	readStoragesCtx := contexts.WithAPIKey(ctx, &ent.APIKey{
 		ID:        2,
 		ProjectID: 1,
+		UserID:    5,
 		Type:      apikey.TypeServiceAccount,
 		Scopes:    []string{string(ScopeReadDataStorages)},
+		Edges:     ent.APIKeyEdges{User: &ent.User{ID: 5, Edges: ent.UserEdges{Company: platform}}},
 	})
 
 	got, err := client.DataStorage.Query().All(readStoragesCtx)

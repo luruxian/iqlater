@@ -386,6 +386,7 @@ type pluginEndpointFixture struct {
 	channelID      int
 	pages          *ent.Plugin
 	other          *ent.Plugin
+	platformID     int
 }
 
 func newPluginEndpointFixture(t *testing.T, name string) *pluginEndpointFixture {
@@ -410,6 +411,8 @@ func newPluginEndpointFixture(t *testing.T, name string) *pluginEndpointFixture 
 
 	hashed, err := biz.HashPassword("test-password")
 	require.NoError(t, err)
+	// Plugins are open only to the platform company, so fixture users belong to it.
+	platform := db.Company.Create().SetName("Platform").SetIsPlatform(true).SaveX(setupCtx)
 	makeUser := func(email, first string, owner bool, scopes []string) *ent.User {
 		t.Helper()
 		create := db.User.Create().
@@ -418,7 +421,9 @@ func newPluginEndpointFixture(t *testing.T, name string) *pluginEndpointFixture 
 			SetFirstName(first).
 			SetLastName("User").
 			SetStatus(user.StatusActivated).
-			SetIsOwner(owner)
+			SetCompanyID(platform.ID).
+			SetIsOwner(owner).
+			SetIsPlatformAdmin(owner)
 		if scopes != nil {
 			create.SetScopes(scopes)
 		}
@@ -531,6 +536,7 @@ func newPluginEndpointFixture(t *testing.T, name string) *pluginEndpointFixture 
 		channelID:      ch.ID,
 		pages:          pages,
 		other:          other,
+		platformID:     platform.ID,
 	}
 }
 

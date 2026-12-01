@@ -104,6 +104,10 @@ func (v *PermissionValidator) CanGrantScopes(ctx context.Context, scopesToGrant 
 		return fmt.Errorf("user not found in context")
 	}
 
+	if err := checkPlatformScopeGrant(ctx, currentUser, scopesToGrant); err != nil {
+		return err
+	}
+
 	if identity.IsPlugin(ctx) {
 		for _, scope := range scopesToGrant {
 			allowed := scopes.EffectiveSystemScope(ctx, currentUser, scopes.ScopeSlug(scope))

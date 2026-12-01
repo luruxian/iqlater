@@ -24,6 +24,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/scopes"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
@@ -35,8 +36,9 @@ func (svc *BackupService) Restore(ctx context.Context, data io.Reader, opts Rest
 		return fmt.Errorf("user not found in context")
 	}
 
-	if !user.IsOwner {
-		return fmt.Errorf("only owners can perform restore operations")
+	// Restores overwrite data of every company, so only a platform admin may run one.
+	if err := scopes.RequirePlatformAdmin(ctx); err != nil {
+		return fmt.Errorf("only platform admins can perform restore operations: %w", err)
 	}
 
 	var backupData BackupData

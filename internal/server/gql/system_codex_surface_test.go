@@ -42,7 +42,7 @@ func TestCodexGraphQLSurface(t *testing.T) {
 	graphql := handler.NewDefaultServer(NewExecutableSchema(Config{Resolvers: resolver}))
 	surface := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := authz.NewUserContext(ent.NewContext(r.Context(), db), 123)
-		ctx = contexts.WithUser(ctx, &ent.User{ID: 123, Scopes: []string{"read_settings", "write_settings", "read_channels"}})
+		ctx = contexts.WithUser(ctx, asPlatformUser(&ent.User{ID: 123, Scopes: []string{"read_settings", "write_settings", "read_channels"}}))
 		graphql.ServeHTTP(w, r.WithContext(ctx))
 	}))
 	defer surface.Close()
@@ -71,7 +71,7 @@ func TestCodexGraphQLSurface(t *testing.T) {
 	require.Len(t, options, 3)
 	for _, scopes := range [][]string{{"read_settings"}, {"read_channels"}, nil} {
 		ctx := authz.NewUserContext(ent.NewContext(t.Context(), db), 123)
-		ctx = contexts.WithUser(ctx, &ent.User{ID: 123, Scopes: scopes})
+		ctx = contexts.WithUser(ctx, asPlatformUser(&ent.User{ID: 123, Scopes: scopes}))
 		_, err := resolver.Query().CodexCatalogChannels(ctx)
 		require.Error(t, err)
 	}
@@ -89,7 +89,7 @@ func TestCodexCompatibilityEnabledProjectUserSurface(t *testing.T) {
 	graphql := handler.NewDefaultServer(NewExecutableSchema(Config{Resolvers: resolver}))
 	surface := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := authz.NewUserContext(ent.NewContext(r.Context(), db), 123)
-		ctx = contexts.WithUser(ctx, &ent.User{ID: 123, Edges: ent.UserEdges{ProjectUsers: []*ent.UserProject{projectUser}}})
+		ctx = contexts.WithUser(ctx, asPlatformUser(&ent.User{ID: 123, Edges: ent.UserEdges{ProjectUsers: []*ent.UserProject{projectUser}}}))
 		ctx = contexts.WithProjectID(ctx, projectEntity.ID)
 		graphql.ServeHTTP(w, r.WithContext(ctx))
 	}))

@@ -57,7 +57,7 @@ func addColleague(t *testing.T, fx *pluginEndpointFixture, org *customerOrg, lab
 
 	ctx := fx.setupCtx
 	u := fx.db.User.Create().SetEmail(label + "@colleague.test").SetPassword("x").SetFirstName(label).
-		SetStatus(user.StatusActivated).SaveX(ctx)
+		SetStatus(user.StatusActivated).SetCompanyID(fx.platformID).SaveX(ctx)
 	fx.db.UserProject.Create().SetUserID(u.ID).SetProjectID(org.project.ID).
 		SetScopes([]string{"read_requests", "write_requests"}).SaveX(ctx)
 	key := fx.db.APIKey.Create().SetName(label).SetKey("ah-" + label).SetUserID(u.ID).

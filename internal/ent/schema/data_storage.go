@@ -92,11 +92,15 @@ func (DataStorage) Policy() ent.Policy {
 			// passwords), so only keys explicitly granted the system-level data
 			// storage scope may read them. Internal lookups by request go through
 			// DataStorageService, which bypasses this policy.
+			// Data storages are platform-level: users outside the platform company are
+			// denied before OwnerRule can allow their company owner.
+			scopes.PlatformCompanyRule(),
 			scopes.APIKeyScopeQueryRule(scopes.ScopeReadDataStorages),
 			scopes.UserReadScopeRule(scopes.ScopeReadDataStorages),
 			scopes.OwnerRule(),
 		},
 		Mutation: scopes.MutationPolicy{
+			scopes.PlatformCompanyRule(),
 			scopes.UserWriteScopeRule(scopes.ScopeWriteDataStorages),
 			scopes.OwnerRule(),
 		},

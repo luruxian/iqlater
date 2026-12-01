@@ -28,7 +28,7 @@ func TestClaudeCodeSafeguardsGraphQLSurface(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/admin/graphql", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
 		ctx := authz.NewUserContext(ent.NewContext(req.Context(), db), 123)
-		ctx = contexts.WithUser(ctx, &ent.User{ID: 123, Scopes: scopes})
+		ctx = contexts.WithUser(ctx, asPlatformUser(&ent.User{ID: 123, Scopes: scopes}))
 		recorder := httptest.NewRecorder()
 		server.ServeHTTP(recorder, req.WithContext(ctx))
 		var result map[string]any

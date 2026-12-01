@@ -34,7 +34,7 @@ func TestCodexCompatibilitySettingsAuthorization(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := authz.NewUserContext(ent.NewContext(t.Context(), db), 123)
-			ctx = contexts.WithUser(ctx, &ent.User{ID: 123, Scopes: tc.scopes})
+			ctx = contexts.WithUser(ctx, asPlatformUser(&ent.User{ID: 123, Scopes: tc.scopes}))
 			ok, err := r.Mutation().UpdateCodexCompatibilitySettings(ctx, biz.CodexCompatibilitySettings{Enabled: true, ChannelID: &source.ID})
 			if tc.allowed {
 				require.NoError(t, err)
@@ -71,7 +71,7 @@ func TestCodexCatalogTestAuthorization(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := authz.NewUserContext(ent.NewContext(t.Context(), db), 123)
-			ctx = contexts.WithUser(ctx, &ent.User{ID: 123, Scopes: tc.scopes})
+			ctx = contexts.WithUser(ctx, asPlatformUser(&ent.User{ID: 123, Scopes: tc.scopes}))
 			result, err := r.Mutation().TestCodexCatalog(ctx, source.ID)
 			if tc.allowed {
 				require.NoError(t, err)

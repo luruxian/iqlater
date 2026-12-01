@@ -129,7 +129,8 @@ func TestClaudeCodeSafeguardsValidationAndPermissions(t *testing.T) {
 	}
 	for _, scopes := range [][]string{nil, {"read_settings"}, {"write_settings"}} {
 		userCtx := authz.NewUserContext(ent.NewContext(t.Context(), db), 123)
-		userCtx = contexts.WithUser(userCtx, &ent.User{ID: 123, Scopes: scopes})
+		// Settings scopes only apply inside the platform company.
+		userCtx = contexts.WithUser(userCtx, &ent.User{ID: 123, Scopes: scopes, Edges: ent.UserEdges{Company: &ent.Company{ID: 1, IsPlatform: true}}})
 		_, readErr := s.ClaudeCodeSafeguardsSettings(userCtx)
 		writeErr := s.SetClaudeCodeSafeguardsSettings(userCtx, settings.Config)
 		resetErr := s.ResetClaudeCodeSafeguardsSettings(userCtx)

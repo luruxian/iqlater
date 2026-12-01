@@ -285,9 +285,9 @@ func newPluginUIFixture(t *testing.T, name string) *pluginUIFixture {
 	})
 
 	fx := &pluginUIFixture{
-		owner:  &ent.User{ID: 1, IsOwner: true},
-		writer: &ent.User{ID: 2, Scopes: []string{"write_plugins"}},
-		member: &ent.User{ID: 3, Scopes: []string{"read_settings"}},
+		owner:  asPlatformUser(&ent.User{ID: 1, IsOwner: true}),
+		writer: asPlatformUser(&ent.User{ID: 2, Scopes: []string{"write_plugins"}}),
+		member: asPlatformUser(&ent.User{ID: 3, Scopes: []string{"read_settings"}}),
 	}
 	serve := func(t *testing.T, req *http.Request) (map[string]any, string) {
 		t.Helper()

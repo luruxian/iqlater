@@ -18,6 +18,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/system"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
+	"github.com/looplj/axonhub/internal/scopes"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
@@ -29,8 +30,9 @@ func (svc *BackupService) Backup(ctx context.Context, opts BackupOptions) ([]byt
 		return nil, fmt.Errorf("user not found in context")
 	}
 
-	if !user.IsOwner {
-		return nil, fmt.Errorf("only owners can perform backup operations")
+	// Backups span every company, so only a platform admin may take one.
+	if err := scopes.RequirePlatformAdmin(ctx); err != nil {
+		return nil, fmt.Errorf("only platform admins can perform backup operations: %w", err)
 	}
 
 	return svc.doBackup(ctx, opts)

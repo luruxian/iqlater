@@ -45,7 +45,12 @@ func hasSystemRoleScope(user *ent.User, requiredScope ScopeSlug) bool {
 }
 
 // HasSystemScope checks if a user has the required scope either directly or through roles.
+// Platform scopes apply only to platform-company users, owners included.
 func HasSystemScope(user *ent.User, requiredScope ScopeSlug) bool {
+	if IsPlatformScope(requiredScope) && !IsPlatformCompanyUser(user) {
+		return false
+	}
+
 	// Owner has all permissions
 	if user.IsOwner {
 		return true

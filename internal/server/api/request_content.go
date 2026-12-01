@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/fx"
 
+	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
@@ -83,7 +85,11 @@ func (h *RequestContentHandlers) DownloadRequestContent(c *gin.Context) {
 		return
 	}
 
-	ds, err := h.DataStorageService.GetDataStorageByID(ctx, *req.ContentStorageID)
+	// Data storages are platform-level and hidden from other companies, so the storage
+	// is a host read once the caller has been authorized for the request itself.
+	ds, err := authz.RunAsHost(ctx, ent.FromContext(ctx), "request-content-datastorage", func(hostCtx context.Context) (*ent.DataStorage, error) {
+		return h.DataStorageService.GetDataStorageByID(hostCtx, *req.ContentStorageID)
+	})
 	if err != nil {
 		if ent.IsNotFound(err) {
 			JSONError(c, http.StatusNotFound, errors.New("Content storage not found"))

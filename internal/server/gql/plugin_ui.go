@@ -63,6 +63,10 @@ func loggedInPluginUser(ctx context.Context) (*ent.User, error) {
 	if err := authz.RequireDirectUser(ctx); err != nil {
 		return nil, xerrors.ForbiddenError("direct user required")
 	}
+	// Plugin pages are a platform operations tool.
+	if !scopes.IsPlatformCompanyUser(user) {
+		return nil, xerrors.ForbiddenError("permission denied")
+	}
 	return user, nil
 }
 

@@ -10,7 +10,8 @@ import (
 // project scopes are the effective scopes intersected with grants. The caller struct
 // is not modified.
 //
-// The view is not a system owner and its roles edge is nil. Project memberships keep
+// The view is not a system owner or platform admin and its roles edge is nil; it keeps
+// the company edge so platform-company checks still apply. Project memberships keep
 // their length, are not owners, and carry the project scopes that were on the
 // membership or on a role for that project. Code that reads IsOwner or roles directly
 // therefore cannot hand owner authority to a delegated caller.
@@ -21,6 +22,7 @@ func DelegatedUserView(user *ent.User, grants []string) *ent.User {
 
 	copied := *user
 	copied.IsOwner = false
+	copied.IsPlatformAdmin = false
 	copied.Scopes = intersectGrants(effectiveSystemScopes(user), grants)
 	copied.Edges.Roles = nil
 	copied.Edges.ProjectUsers = delegatedProjectUsers(user, grants)

@@ -49,7 +49,7 @@ func newCustomerOrg(t *testing.T, fx *pluginEndpointFixture, name string) *custo
 
 	newUser := func(email string, owner bool, scopes []string) *ent.User {
 		u := fx.db.User.Create().SetEmail(email).SetPassword("x").SetFirstName(email).
-			SetStatus(user.StatusActivated).SaveX(ctx)
+			SetStatus(user.StatusActivated).SetCompanyID(fx.platformID).SaveX(ctx)
 		fx.db.UserProject.Create().SetUserID(u.ID).SetProjectID(org.project.ID).
 			SetIsOwner(owner).SetScopes(scopes).SaveX(ctx)
 

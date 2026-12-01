@@ -398,7 +398,7 @@ func (r *mutationResolver) UpdateCatalogSettings(ctx context.Context, input Upda
 // ClearCache is the resolver for the clearCache field.
 func (r *mutationResolver) ClearCache(ctx context.Context, input ClearCacheInput) (*ClearCachePayload, error) {
 	user, ok := contexts.GetUser(ctx)
-	if !ok || user == nil || !scopes.IsDirectOwner(ctx) {
+	if !ok || user == nil || !scopes.IsDirectPlatformAdmin(ctx) {
 		return nil, ErrNotOwner
 	}
 
@@ -807,7 +807,7 @@ func (r *queryResolver) UsageCostInjectionSettings(ctx context.Context) (*UsageC
 // GetCacheDiagnostics is the resolver for the getCacheDiagnostics field.
 func (r *queryResolver) GetCacheDiagnostics(ctx context.Context, input *GetCacheDiagnosticsInput) (*GetCacheDiagnosticsPayload, error) {
 	user, ok := contexts.GetUser(ctx)
-	if !ok || user == nil || !scopes.IsDirectOwner(ctx) {
+	if !ok || user == nil || !scopes.IsDirectPlatformAdmin(ctx) {
 		return nil, ErrNotOwner
 	}
 

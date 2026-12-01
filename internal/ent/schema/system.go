@@ -49,11 +49,13 @@ func (System) Annotations() []schema.Annotation {
 func (System) Policy() ent.Policy {
 	return scopes.Policy{
 		Query: scopes.QueryPolicy{
-			scopes.OwnerRule(), // owner 用户可以访问所有系统设置
+			scopes.PlatformCompanyRule(),                       // 平台级设置：非平台公司用户（含其 owner）一律拒绝
+			scopes.OwnerRule(),                                 // owner 用户可以访问所有系统设置
 			scopes.UserReadScopeRule(scopes.ScopeReadSettings), // 需要 settings 读取权限
 		},
 		Mutation: scopes.MutationPolicy{
-			scopes.OwnerRule(), // owner 用户可以修改所有系统设置
+			scopes.PlatformCompanyRule(),                         // 平台级设置：非平台公司用户（含其 owner）一律拒绝
+			scopes.OwnerRule(),                                   // owner 用户可以修改所有系统设置
 			scopes.UserWriteScopeRule(scopes.ScopeWriteSettings), // 需要 settings 写入权限
 		},
 	}
