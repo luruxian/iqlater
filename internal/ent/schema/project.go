@@ -22,6 +22,7 @@ func (Project) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		TimeMixin{},
 		schematype.SoftDeleteMixin{},
+		schematype.CompanyOwnedMixin{},
 	}
 }
 

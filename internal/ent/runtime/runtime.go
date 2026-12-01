@@ -12,6 +12,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelprice"
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
+	"github.com/looplj/axonhub/internal/ent/channelprobe"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
@@ -61,10 +62,17 @@ func init() {
 		})
 	}
 	apikeyMixinHooks1 := apikeyMixin[1].Hooks()
+	apikeyMixinHooks2 := apikeyMixin[2].Hooks()
 
 	apikey.Hooks[1] = apikeyMixinHooks1[0]
+
+	apikey.Hooks[2] = apikeyMixinHooks2[0]
+
+	apikey.Hooks[3] = apikeyMixinHooks2[1]
 	apikeyMixinInters1 := apikeyMixin[1].Interceptors()
+	apikeyMixinInters2 := apikeyMixin[2].Interceptors()
 	apikey.Interceptors[0] = apikeyMixinInters1[0]
+	apikey.Interceptors[1] = apikeyMixinInters2[0]
 	apikeyMixinFields0 := apikeyMixin[0].Fields()
 	_ = apikeyMixinFields0
 	apikeyMixinFields1 := apikeyMixin[1].Fields()
@@ -112,10 +120,17 @@ func init() {
 		})
 	}
 	apikeyprofiletemplateMixinHooks1 := apikeyprofiletemplateMixin[1].Hooks()
+	apikeyprofiletemplateMixinHooks2 := apikeyprofiletemplateMixin[2].Hooks()
 
 	apikeyprofiletemplate.Hooks[1] = apikeyprofiletemplateMixinHooks1[0]
+
+	apikeyprofiletemplate.Hooks[2] = apikeyprofiletemplateMixinHooks2[0]
+
+	apikeyprofiletemplate.Hooks[3] = apikeyprofiletemplateMixinHooks2[1]
 	apikeyprofiletemplateMixinInters1 := apikeyprofiletemplateMixin[1].Interceptors()
+	apikeyprofiletemplateMixinInters2 := apikeyprofiletemplateMixin[2].Interceptors()
 	apikeyprofiletemplate.Interceptors[0] = apikeyprofiletemplateMixinInters1[0]
+	apikeyprofiletemplate.Interceptors[1] = apikeyprofiletemplateMixinInters2[0]
 	apikeyprofiletemplateMixinFields0 := apikeyprofiletemplateMixin[0].Fields()
 	_ = apikeyprofiletemplateMixinFields0
 	apikeyprofiletemplateMixinFields1 := apikeyprofiletemplateMixin[1].Fields()
@@ -159,10 +174,17 @@ func init() {
 		})
 	}
 	channelMixinHooks1 := channelMixin[1].Hooks()
+	channelMixinHooks2 := channelMixin[2].Hooks()
 
 	channel.Hooks[1] = channelMixinHooks1[0]
+
+	channel.Hooks[2] = channelMixinHooks2[0]
+
+	channel.Hooks[3] = channelMixinHooks2[1]
 	channelMixinInters1 := channelMixin[1].Interceptors()
+	channelMixinInters2 := channelMixin[2].Interceptors()
 	channel.Interceptors[0] = channelMixinInters1[0]
+	channel.Interceptors[1] = channelMixinInters2[0]
 	channelMixinFields0 := channelMixin[0].Fields()
 	_ = channelMixinFields0
 	channelMixinFields1 := channelMixin[1].Fields()
@@ -230,10 +252,17 @@ func init() {
 		})
 	}
 	channelmodelpriceMixinHooks1 := channelmodelpriceMixin[1].Hooks()
+	channelmodelpriceMixinHooks2 := channelmodelpriceMixin[2].Hooks()
 
 	channelmodelprice.Hooks[1] = channelmodelpriceMixinHooks1[0]
+
+	channelmodelprice.Hooks[2] = channelmodelpriceMixinHooks2[0]
+
+	channelmodelprice.Hooks[3] = channelmodelpriceMixinHooks2[1]
 	channelmodelpriceMixinInters1 := channelmodelpriceMixin[1].Interceptors()
+	channelmodelpriceMixinInters2 := channelmodelpriceMixin[2].Interceptors()
 	channelmodelprice.Interceptors[0] = channelmodelpriceMixinInters1[0]
+	channelmodelprice.Interceptors[1] = channelmodelpriceMixinInters2[0]
 	channelmodelpriceMixinFields0 := channelmodelpriceMixin[0].Fields()
 	_ = channelmodelpriceMixinFields0
 	channelmodelpriceMixinFields1 := channelmodelpriceMixin[1].Fields()
@@ -264,6 +293,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	channelmodelpriceversionMixinHooks1 := channelmodelpriceversionMixin[1].Hooks()
+
+	channelmodelpriceversion.Hooks[1] = channelmodelpriceversionMixinHooks1[0]
+
+	channelmodelpriceversion.Hooks[2] = channelmodelpriceversionMixinHooks1[1]
+	channelmodelpriceversionMixinInters1 := channelmodelpriceversionMixin[1].Interceptors()
+	channelmodelpriceversion.Interceptors[0] = channelmodelpriceversionMixinInters1[0]
 	channelmodelpriceversionMixinFields0 := channelmodelpriceversionMixin[0].Fields()
 	_ = channelmodelpriceversionMixinFields0
 	channelmodelpriceversionFields := schema.ChannelModelPriceVersion{}.Fields()
@@ -289,10 +325,17 @@ func init() {
 		})
 	}
 	channeloverridetemplateMixinHooks1 := channeloverridetemplateMixin[1].Hooks()
+	channeloverridetemplateMixinHooks2 := channeloverridetemplateMixin[2].Hooks()
 
 	channeloverridetemplate.Hooks[1] = channeloverridetemplateMixinHooks1[0]
+
+	channeloverridetemplate.Hooks[2] = channeloverridetemplateMixinHooks2[0]
+
+	channeloverridetemplate.Hooks[3] = channeloverridetemplateMixinHooks2[1]
 	channeloverridetemplateMixinInters1 := channeloverridetemplateMixin[1].Interceptors()
+	channeloverridetemplateMixinInters2 := channeloverridetemplateMixin[2].Interceptors()
 	channeloverridetemplate.Interceptors[0] = channeloverridetemplateMixinInters1[0]
+	channeloverridetemplate.Interceptors[1] = channeloverridetemplateMixinInters2[0]
 	channeloverridetemplateMixinFields0 := channeloverridetemplateMixin[0].Fields()
 	_ = channeloverridetemplateMixinFields0
 	channeloverridetemplateMixinFields1 := channeloverridetemplateMixin[1].Fields()
@@ -333,6 +376,12 @@ func init() {
 	channeloverridetemplateDescBodyOverrideOperations := channeloverridetemplateFields[6].Descriptor()
 	// channeloverridetemplate.DefaultBodyOverrideOperations holds the default value on creation for the body_override_operations field.
 	channeloverridetemplate.DefaultBodyOverrideOperations = channeloverridetemplateDescBodyOverrideOperations.Default.([]objects.OverrideOperation)
+	channelprobeMixin := schema.ChannelProbe{}.Mixin()
+	channelprobeMixinHooks0 := channelprobeMixin[0].Hooks()
+	channelprobe.Hooks[0] = channelprobeMixinHooks0[0]
+	channelprobe.Hooks[1] = channelprobeMixinHooks0[1]
+	channelprobeMixinInters0 := channelprobeMixin[0].Interceptors()
+	channelprobe.Interceptors[0] = channelprobeMixinInters0[0]
 	companyMixin := schema.Company{}.Mixin()
 	company.Policy = privacy.NewPolicies(schema.Company{})
 	company.Hooks[0] = func(next ent.Mutator) ent.Mutator {
@@ -426,10 +475,17 @@ func init() {
 		})
 	}
 	invitationMixinHooks1 := invitationMixin[1].Hooks()
+	invitationMixinHooks2 := invitationMixin[2].Hooks()
 
 	invitation.Hooks[1] = invitationMixinHooks1[0]
+
+	invitation.Hooks[2] = invitationMixinHooks2[0]
+
+	invitation.Hooks[3] = invitationMixinHooks2[1]
 	invitationMixinInters1 := invitationMixin[1].Interceptors()
+	invitationMixinInters2 := invitationMixin[2].Interceptors()
 	invitation.Interceptors[0] = invitationMixinInters1[0]
+	invitation.Interceptors[1] = invitationMixinInters2[0]
 	invitationMixinFields0 := invitationMixin[0].Fields()
 	_ = invitationMixinFields0
 	invitationMixinFields1 := invitationMixin[1].Fields()
@@ -473,10 +529,17 @@ func init() {
 		})
 	}
 	modelMixinHooks1 := modelMixin[1].Hooks()
+	modelMixinHooks2 := modelMixin[2].Hooks()
 
 	model.Hooks[1] = modelMixinHooks1[0]
+
+	model.Hooks[2] = modelMixinHooks2[0]
+
+	model.Hooks[3] = modelMixinHooks2[1]
 	modelMixinInters1 := modelMixin[1].Interceptors()
+	modelMixinInters2 := modelMixin[2].Interceptors()
 	model.Interceptors[0] = modelMixinInters1[0]
+	model.Interceptors[1] = modelMixinInters2[0]
 	modelMixinFields0 := modelMixin[0].Fields()
 	_ = modelMixinFields0
 	modelMixinFields1 := modelMixin[1].Fields()
@@ -508,10 +571,17 @@ func init() {
 		})
 	}
 	oidcidentityMixinHooks1 := oidcidentityMixin[1].Hooks()
+	oidcidentityMixinHooks2 := oidcidentityMixin[2].Hooks()
 
 	oidcidentity.Hooks[1] = oidcidentityMixinHooks1[0]
+
+	oidcidentity.Hooks[2] = oidcidentityMixinHooks2[0]
+
+	oidcidentity.Hooks[3] = oidcidentityMixinHooks2[1]
 	oidcidentityMixinInters1 := oidcidentityMixin[1].Interceptors()
+	oidcidentityMixinInters2 := oidcidentityMixin[2].Interceptors()
 	oidcidentity.Interceptors[0] = oidcidentityMixinInters1[0]
+	oidcidentity.Interceptors[1] = oidcidentityMixinInters2[0]
 	oidcidentityMixinFields0 := oidcidentityMixin[0].Fields()
 	_ = oidcidentityMixinFields0
 	oidcidentityMixinFields1 := oidcidentityMixin[1].Fields()
@@ -892,10 +962,17 @@ func init() {
 		})
 	}
 	projectMixinHooks1 := projectMixin[1].Hooks()
+	projectMixinHooks2 := projectMixin[2].Hooks()
 
 	project.Hooks[1] = projectMixinHooks1[0]
+
+	project.Hooks[2] = projectMixinHooks2[0]
+
+	project.Hooks[3] = projectMixinHooks2[1]
 	projectMixinInters1 := projectMixin[1].Interceptors()
+	projectMixinInters2 := projectMixin[2].Interceptors()
 	project.Interceptors[0] = projectMixinInters1[0]
+	project.Interceptors[1] = projectMixinInters2[0]
 	projectMixinFields0 := projectMixin[0].Fields()
 	_ = projectMixinFields0
 	projectMixinFields1 := projectMixin[1].Fields()
@@ -935,10 +1012,17 @@ func init() {
 		})
 	}
 	promptMixinHooks1 := promptMixin[1].Hooks()
+	promptMixinHooks2 := promptMixin[2].Hooks()
 
 	prompt.Hooks[1] = promptMixinHooks1[0]
+
+	prompt.Hooks[2] = promptMixinHooks2[0]
+
+	prompt.Hooks[3] = promptMixinHooks2[1]
 	promptMixinInters1 := promptMixin[1].Interceptors()
+	promptMixinInters2 := promptMixin[2].Interceptors()
 	prompt.Interceptors[0] = promptMixinInters1[0]
+	prompt.Interceptors[1] = promptMixinInters2[0]
 	promptMixinFields0 := promptMixin[0].Fields()
 	_ = promptMixinFields0
 	promptMixinFields1 := promptMixin[1].Fields()
@@ -978,10 +1062,17 @@ func init() {
 		})
 	}
 	promptprotectionruleMixinHooks1 := promptprotectionruleMixin[1].Hooks()
+	promptprotectionruleMixinHooks2 := promptprotectionruleMixin[2].Hooks()
 
 	promptprotectionrule.Hooks[1] = promptprotectionruleMixinHooks1[0]
+
+	promptprotectionrule.Hooks[2] = promptprotectionruleMixinHooks2[0]
+
+	promptprotectionrule.Hooks[3] = promptprotectionruleMixinHooks2[1]
 	promptprotectionruleMixinInters1 := promptprotectionruleMixin[1].Interceptors()
+	promptprotectionruleMixinInters2 := promptprotectionruleMixin[2].Interceptors()
 	promptprotectionrule.Interceptors[0] = promptprotectionruleMixinInters1[0]
+	promptprotectionrule.Interceptors[1] = promptprotectionruleMixinInters2[0]
 	promptprotectionruleMixinFields0 := promptprotectionruleMixin[0].Fields()
 	_ = promptprotectionruleMixinFields0
 	promptprotectionruleMixinFields1 := promptprotectionruleMixin[1].Fields()
@@ -1008,9 +1099,14 @@ func init() {
 	promptprotectionrule.DefaultDescription = promptprotectionruleDescDescription.Default.(string)
 	providerquotastatusMixin := schema.ProviderQuotaStatus{}.Mixin()
 	providerquotastatusMixinHooks1 := providerquotastatusMixin[1].Hooks()
+	providerquotastatusMixinHooks2 := providerquotastatusMixin[2].Hooks()
 	providerquotastatus.Hooks[0] = providerquotastatusMixinHooks1[0]
+	providerquotastatus.Hooks[1] = providerquotastatusMixinHooks2[0]
+	providerquotastatus.Hooks[2] = providerquotastatusMixinHooks2[1]
 	providerquotastatusMixinInters1 := providerquotastatusMixin[1].Interceptors()
+	providerquotastatusMixinInters2 := providerquotastatusMixin[2].Interceptors()
 	providerquotastatus.Interceptors[0] = providerquotastatusMixinInters1[0]
+	providerquotastatus.Interceptors[1] = providerquotastatusMixinInters2[0]
 	providerquotastatusMixinFields0 := providerquotastatusMixin[0].Fields()
 	_ = providerquotastatusMixinFields0
 	providerquotastatusMixinFields1 := providerquotastatusMixin[1].Fields()
@@ -1049,6 +1145,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	requestMixinHooks1 := requestMixin[1].Hooks()
+
+	request.Hooks[1] = requestMixinHooks1[0]
+
+	request.Hooks[2] = requestMixinHooks1[1]
+	requestMixinInters1 := requestMixin[1].Interceptors()
+	request.Interceptors[0] = requestMixinInters1[0]
 	requestMixinFields0 := requestMixin[0].Fields()
 	_ = requestMixinFields0
 	requestFields := schema.Request{}.Fields()
@@ -1095,6 +1198,7 @@ func init() {
 	requestDescContentSaved := requestFields[24].Descriptor()
 	// request.DefaultContentSaved holds the default value on creation for the content_saved field.
 	request.DefaultContentSaved = requestDescContentSaved.Default.(bool)
+	requestbodychunkMixin := schema.RequestBodyChunk{}.Mixin()
 	requestbodychunk.Policy = privacy.NewPolicies(schema.RequestBodyChunk{})
 	requestbodychunk.Hooks[0] = func(next ent.Mutator) ent.Mutator {
 		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
@@ -1104,6 +1208,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	requestbodychunkMixinHooks0 := requestbodychunkMixin[0].Hooks()
+
+	requestbodychunk.Hooks[1] = requestbodychunkMixinHooks0[0]
+
+	requestbodychunk.Hooks[2] = requestbodychunkMixinHooks0[1]
+	requestbodychunkMixinInters0 := requestbodychunkMixin[0].Interceptors()
+	requestbodychunk.Interceptors[0] = requestbodychunkMixinInters0[0]
 	requestbodychunkFields := schema.RequestBodyChunk{}.Fields()
 	_ = requestbodychunkFields
 	// requestbodychunkDescHash is the schema descriptor for hash field.
@@ -1153,6 +1264,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	requestexecutionMixinHooks1 := requestexecutionMixin[1].Hooks()
+
+	requestexecution.Hooks[1] = requestexecutionMixinHooks1[0]
+
+	requestexecution.Hooks[2] = requestexecutionMixinHooks1[1]
+	requestexecutionMixinInters1 := requestexecutionMixin[1].Interceptors()
+	requestexecution.Interceptors[0] = requestexecutionMixinInters1[0]
 	requestexecutionMixinFields0 := requestexecutionMixin[0].Fields()
 	_ = requestexecutionMixinFields0
 	requestexecutionFields := schema.RequestExecution{}.Fields()
@@ -1206,10 +1324,17 @@ func init() {
 		})
 	}
 	roleMixinHooks1 := roleMixin[1].Hooks()
+	roleMixinHooks2 := roleMixin[2].Hooks()
 
 	role.Hooks[1] = roleMixinHooks1[0]
+
+	role.Hooks[2] = roleMixinHooks2[0]
+
+	role.Hooks[3] = roleMixinHooks2[1]
 	roleMixinInters1 := roleMixin[1].Interceptors()
+	roleMixinInters2 := roleMixin[2].Interceptors()
 	role.Interceptors[0] = roleMixinInters1[0]
+	role.Interceptors[1] = roleMixinInters2[0]
 	roleMixinFields0 := roleMixin[0].Fields()
 	_ = roleMixinFields0
 	roleMixinFields1 := roleMixin[1].Fields()
@@ -1283,6 +1408,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	threadMixinHooks1 := threadMixin[1].Hooks()
+
+	thread.Hooks[1] = threadMixinHooks1[0]
+
+	thread.Hooks[2] = threadMixinHooks1[1]
+	threadMixinInters1 := threadMixin[1].Interceptors()
+	thread.Interceptors[0] = threadMixinInters1[0]
 	threadMixinFields0 := threadMixin[0].Fields()
 	_ = threadMixinFields0
 	threadFields := schema.Thread{}.Fields()
@@ -1307,6 +1439,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	traceMixinHooks1 := traceMixin[1].Hooks()
+
+	trace.Hooks[1] = traceMixinHooks1[0]
+
+	trace.Hooks[2] = traceMixinHooks1[1]
+	traceMixinInters1 := traceMixin[1].Interceptors()
+	trace.Interceptors[0] = traceMixinInters1[0]
 	traceMixinFields0 := traceMixin[0].Fields()
 	_ = traceMixinFields0
 	traceFields := schema.Trace{}.Fields()
@@ -1335,6 +1474,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	usagelogMixinHooks1 := usagelogMixin[1].Hooks()
+
+	usagelog.Hooks[1] = usagelogMixinHooks1[0]
+
+	usagelog.Hooks[2] = usagelogMixinHooks1[1]
+	usagelogMixinInters1 := usagelogMixin[1].Interceptors()
+	usagelog.Interceptors[0] = usagelogMixinInters1[0]
 	usagelogMixinFields0 := usagelogMixin[0].Fields()
 	_ = usagelogMixinFields0
 	usagelogFields := schema.UsageLog{}.Fields()
@@ -1420,10 +1566,17 @@ func init() {
 		})
 	}
 	userMixinHooks1 := userMixin[1].Hooks()
+	userMixinHooks2 := userMixin[2].Hooks()
 
 	user.Hooks[1] = userMixinHooks1[0]
+
+	user.Hooks[2] = userMixinHooks2[0]
+
+	user.Hooks[3] = userMixinHooks2[1]
 	userMixinInters1 := userMixin[1].Interceptors()
+	userMixinInters2 := userMixin[2].Interceptors()
 	user.Interceptors[0] = userMixinInters1[0]
+	user.Interceptors[1] = userMixinInters2[0]
 	userMixinFields0 := userMixin[0].Fields()
 	_ = userMixinFields0
 	userMixinFields1 := userMixin[1].Fields()
@@ -1478,6 +1631,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	userprojectMixinHooks1 := userprojectMixin[1].Hooks()
+
+	userproject.Hooks[1] = userprojectMixinHooks1[0]
+
+	userproject.Hooks[2] = userprojectMixinHooks1[1]
+	userprojectMixinInters1 := userprojectMixin[1].Interceptors()
+	userproject.Interceptors[0] = userprojectMixinInters1[0]
 	userprojectMixinFields0 := userprojectMixin[0].Fields()
 	_ = userprojectMixinFields0
 	userprojectFields := schema.UserProject{}.Fields()
@@ -1500,6 +1660,7 @@ func init() {
 	userprojectDescScopes := userprojectFields[3].Descriptor()
 	// userproject.DefaultScopes holds the default value on creation for the scopes field.
 	userproject.DefaultScopes = userprojectDescScopes.Default.([]string)
+	userroleMixin := schema.UserRole{}.Mixin()
 	userrole.Policy = privacy.NewPolicies(schema.UserRole{})
 	userrole.Hooks[0] = func(next ent.Mutator) ent.Mutator {
 		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
@@ -1509,6 +1670,13 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	userroleMixinHooks0 := userroleMixin[0].Hooks()
+
+	userrole.Hooks[1] = userroleMixinHooks0[0]
+
+	userrole.Hooks[2] = userroleMixinHooks0[1]
+	userroleMixinInters0 := userroleMixin[0].Interceptors()
+	userrole.Interceptors[0] = userroleMixinInters0[0]
 	userroleFields := schema.UserRole{}.Fields()
 	_ = userroleFields
 	// userroleDescCreatedAt is the schema descriptor for created_at field.

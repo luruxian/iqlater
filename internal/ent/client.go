@@ -1365,7 +1365,8 @@ func (c *ChannelModelPriceVersionClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *ChannelModelPriceVersionClient) Interceptors() []Interceptor {
-	return c.inters.ChannelModelPriceVersion
+	inters := c.inters.ChannelModelPriceVersion
+	return append(inters[:len(inters):len(inters)], channelmodelpriceversion.Interceptors[:]...)
 }
 
 func (c *ChannelModelPriceVersionClient) mutate(ctx context.Context, m *ChannelModelPriceVersionMutation) (Value, error) {
@@ -1660,12 +1661,14 @@ func (c *ChannelProbeClient) QueryChannel(_m *ChannelProbe) *ChannelQuery {
 
 // Hooks returns the client hooks.
 func (c *ChannelProbeClient) Hooks() []Hook {
-	return c.hooks.ChannelProbe
+	hooks := c.hooks.ChannelProbe
+	return append(hooks[:len(hooks):len(hooks)], channelprobe.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
 func (c *ChannelProbeClient) Interceptors() []Interceptor {
-	return c.inters.ChannelProbe
+	inters := c.inters.ChannelProbe
+	return append(inters[:len(inters):len(inters)], channelprobe.Interceptors[:]...)
 }
 
 func (c *ChannelProbeClient) mutate(ctx context.Context, m *ChannelProbeMutation) (Value, error) {
@@ -4395,7 +4398,8 @@ func (c *RequestClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *RequestClient) Interceptors() []Interceptor {
-	return c.inters.Request
+	inters := c.inters.Request
+	return append(inters[:len(inters):len(inters)], request.Interceptors[:]...)
 }
 
 func (c *RequestClient) mutate(ctx context.Context, m *RequestMutation) (Value, error) {
@@ -4545,7 +4549,8 @@ func (c *RequestBodyChunkClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *RequestBodyChunkClient) Interceptors() []Interceptor {
-	return c.inters.RequestBodyChunk
+	inters := c.inters.RequestBodyChunk
+	return append(inters[:len(inters):len(inters)], requestbodychunk.Interceptors[:]...)
 }
 
 func (c *RequestBodyChunkClient) mutate(ctx context.Context, m *RequestBodyChunkMutation) (Value, error) {
@@ -4925,7 +4930,8 @@ func (c *RequestExecutionClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *RequestExecutionClient) Interceptors() []Interceptor {
-	return c.inters.RequestExecution
+	inters := c.inters.RequestExecution
+	return append(inters[:len(inters):len(inters)], requestexecution.Interceptors[:]...)
 }
 
 func (c *RequestExecutionClient) mutate(ctx context.Context, m *RequestExecutionMutation) (Value, error) {
@@ -5425,7 +5431,8 @@ func (c *ThreadClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *ThreadClient) Interceptors() []Interceptor {
-	return c.inters.Thread
+	inters := c.inters.Thread
+	return append(inters[:len(inters):len(inters)], thread.Interceptors[:]...)
 }
 
 func (c *ThreadClient) mutate(ctx context.Context, m *ThreadMutation) (Value, error) {
@@ -5607,7 +5614,8 @@ func (c *TraceClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *TraceClient) Interceptors() []Interceptor {
-	return c.inters.Trace
+	inters := c.inters.Trace
+	return append(inters[:len(inters):len(inters)], trace.Interceptors[:]...)
 }
 
 func (c *TraceClient) mutate(ctx context.Context, m *TraceMutation) (Value, error) {
@@ -5789,7 +5797,8 @@ func (c *UsageLogClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *UsageLogClient) Interceptors() []Interceptor {
-	return c.inters.UsageLog
+	inters := c.inters.UsageLog
+	return append(inters[:len(inters):len(inters)], usagelog.Interceptors[:]...)
 }
 
 func (c *UsageLogClient) mutate(ctx context.Context, m *UsageLogMutation) (Value, error) {
@@ -6218,7 +6227,8 @@ func (c *UserProjectClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *UserProjectClient) Interceptors() []Interceptor {
-	return c.inters.UserProject
+	inters := c.inters.UserProject
+	return append(inters[:len(inters):len(inters)], userproject.Interceptors[:]...)
 }
 
 func (c *UserProjectClient) mutate(ctx context.Context, m *UserProjectMutation) (Value, error) {
@@ -6384,7 +6394,8 @@ func (c *UserRoleClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *UserRoleClient) Interceptors() []Interceptor {
-	return c.inters.UserRole
+	inters := c.inters.UserRole
+	return append(inters[:len(inters):len(inters)], userrole.Interceptors[:]...)
 }
 
 func (c *UserRoleClient) mutate(ctx context.Context, m *UserRoleMutation) (Value, error) {

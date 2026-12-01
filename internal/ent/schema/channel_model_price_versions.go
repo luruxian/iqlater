@@ -7,6 +7,7 @@ import (
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 
+	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/scopes"
 )
@@ -18,6 +19,7 @@ type ChannelModelPriceVersion struct {
 func (ChannelModelPriceVersion) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		TimeMixin{},
+		schematype.ChannelOwnedCompanyMixin{},
 	}
 }
 

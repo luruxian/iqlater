@@ -21,6 +21,7 @@ func (APIKeyProfileTemplate) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		TimeMixin{},
 		schematype.SoftDeleteMixin{},
+		schematype.ProjectOwnedCompanyMixin{},
 	}
 }
 

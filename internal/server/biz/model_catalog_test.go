@@ -49,6 +49,9 @@ type importFixture struct {
 func catalogFixture(t *testing.T) *importFixture {
 	t.Helper()
 	ctx, sys, catalog := newCatalogTestService(t)
+	// Models are unique per company; without a company their NULL company_id never conflicts.
+	company := ent.FromContext(ctx).Company.Create().SetName("catalog").SaveX(ctx)
+	ctx = contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: company.ID})
 	f := &importFixture{ctx: ctx, db: ent.FromContext(ctx)}
 	f.svc = NewModelService(ModelServiceParams{Ent: f.db, Catalog: catalog, SystemService: sys})
 	f.body.Store(testCatalog)

@@ -21,6 +21,7 @@ func (Model) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		TimeMixin{},
 		schematype.SoftDeleteMixin{},
+		schematype.CompanyOwnedMixin{},
 	}
 }
 

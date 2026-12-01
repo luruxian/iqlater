@@ -22,6 +22,7 @@ func (OIDCIdentity) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		TimeMixin{},
 		schematype.SoftDeleteMixin{},
+		schematype.UserOwnedCompanyMixin{},
 	}
 }
 

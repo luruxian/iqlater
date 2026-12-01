@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/looplj/axonhub/internal/ent/privacy"
+	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/pkg/xtime"
 	"github.com/looplj/axonhub/internal/scopes"
 )
@@ -22,7 +23,9 @@ func (UserRole) Policy() ent.Policy {
 }
 
 func (UserRole) Mixin() []ent.Mixin {
-	return []ent.Mixin{}
+	return []ent.Mixin{
+		schematype.UserOwnedCompanyMixin{},
+	}
 }
 
 func (UserRole) Indexes() []ent.Index {

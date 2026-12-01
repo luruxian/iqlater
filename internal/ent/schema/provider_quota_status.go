@@ -17,6 +17,7 @@ func (ProviderQuotaStatus) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		TimeMixin{},                  // Provides created_at, updated_at
 		schematype.SoftDeleteMixin{}, // Provides deleted_at for soft delete
+		schematype.ChannelOwnedCompanyMixin{},
 	}
 }
 

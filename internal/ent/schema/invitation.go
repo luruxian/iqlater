@@ -18,7 +18,7 @@ type Invitation struct {
 }
 
 func (Invitation) Mixin() []ent.Mixin {
-	return []ent.Mixin{TimeMixin{}, schematype.SoftDeleteMixin{}}
+	return []ent.Mixin{TimeMixin{}, schematype.SoftDeleteMixin{}, schematype.CompanyOwnedMixin{}}
 }
 
 func (Invitation) Indexes() []ent.Index {

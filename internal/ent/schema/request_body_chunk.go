@@ -19,9 +19,15 @@ import (
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
+
+	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 )
 
 type RequestBodyChunk struct{ ent.Schema }
+
+func (RequestBodyChunk) Mixin() []ent.Mixin {
+	return []ent.Mixin{schematype.ProjectOwnedCompanyMixin{}}
+}
 
 func (RequestBodyChunk) Fields() []ent.Field {
 	return []ent.Field{

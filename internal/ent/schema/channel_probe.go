@@ -5,6 +5,8 @@ import (
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
+
+	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 )
 
 type ChannelProbe struct {
@@ -12,7 +14,9 @@ type ChannelProbe struct {
 }
 
 func (ChannelProbe) Mixin() []ent.Mixin {
-	return []ent.Mixin{}
+	return []ent.Mixin{
+		schematype.ChannelOwnedCompanyMixin{},
+	}
 }
 
 func (ChannelProbe) Indexes() []ent.Index {
