@@ -133,7 +133,11 @@ func (r *queryResolver) Me(ctx context.Context) (*objects.UserInfo, error) {
 		if !identity.ValidPlugin(ctx, userCtx.ID) {
 			return nil, fmt.Errorf("invalid plugin identity")
 		}
-		return &objects.UserInfo{ID: objects.GUID{Type: ent.TypeUser, ID: userCtx.ID}, Email: userCtx.Email, FirstName: userCtx.FirstName, LastName: userCtx.LastName, PreferLanguage: userCtx.PreferLanguage, Avatar: &userCtx.Avatar, Scopes: []string{}, Roles: []objects.RoleInfo{}, Projects: []objects.UserProjectInfo{}, OIDCIdentities: []objects.OIDCIdentityInfo{}}, nil
+		info := &objects.UserInfo{ID: objects.GUID{Type: ent.TypeUser, ID: userCtx.ID}, Email: userCtx.Email, FirstName: userCtx.FirstName, LastName: userCtx.LastName, PreferLanguage: userCtx.PreferLanguage, Avatar: &userCtx.Avatar, Scopes: []string{}, Roles: []objects.RoleInfo{}, Projects: []objects.UserProjectInfo{}, OIDCIdentities: []objects.OIDCIdentityInfo{}}
+		biz.FillUserInfoCompany(info, userCtx)
+		// A plugin-delegated view never acts as a platform admin.
+		info.IsPlatformAdmin = false
+		return info, nil
 	}
 	// Fetch the full user model with all preloaded edges
 	user, err := r.userService.GetUserByID(ctx, userCtx.ID)

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -23,6 +24,10 @@ import (
 )
 
 const defaultInvitationLifetime = 7 * 24 * time.Hour
+
+// ErrEmailBelongsToOtherCompany is returned when an invitation is accepted with an email
+// that already belongs to a user of another company (a user belongs to exactly one company).
+var ErrEmailBelongsToOtherCompany = errors.New("this email already belongs to another company")
 
 // InvitationServiceParams contains dependencies for the invitation service.
 type InvitationServiceParams struct {
@@ -48,7 +53,9 @@ func NewInvitationService(params InvitationServiceParams) *InvitationService {
 
 // InvitationInfo describes the current state of an invitation.
 type InvitationInfo struct {
-	ProjectName   string
+	ProjectName string
+	// CompanyName is set for company admin invitations, which have no project.
+	CompanyName   string
 	ExpiresAt     *time.Time
 	MaxUses       int
 	UsedCount     int
@@ -104,9 +111,15 @@ func (s *InvitationService) CreateInvitation(ctx context.Context, projectID, rol
 	}
 
 	created, err := authz.RunAsHost(ctx, s.entFromContext(ctx), "invitation-create", func(ctx context.Context) (*ent.Invitation, error) {
-		return s.entFromContext(ctx).Invitation.Create().
+		create := s.entFromContext(ctx).Invitation.Create().
 			SetTokenHash(hashInvitationToken(token)).
-			SetProjectID(projectID).
+			SetProjectID(projectID)
+		// RunAsHost drops the current company, so the company write hook cannot fill company_id here.
+		if projectRow.CompanyID != 0 {
+			create.SetCompanyID(projectRow.CompanyID)
+		}
+
+		return create.
 			SetRoleID(roleID).
 			SetNillableExpiresAt(expiresAt).
 			SetMaxUses(maxUses).
@@ -128,6 +141,7 @@ func (s *InvitationService) GetInvitation(ctx context.Context, token string) (*I
 		return s.entFromContext(ctx).Invitation.Query().
 			Where(invitation.TokenHashEQ(hashInvitationToken(token))).
 			WithProject().
+			WithCompany().
 			Only(ctx)
 	})
 	if err != nil {
@@ -145,6 +159,10 @@ func (s *InvitationService) GetInvitation(ctx context.Context, token string) (*I
 	}
 
 	info := invitationInfo(row, projectName)
+	if row.GrantsCompanyOwner && row.Edges.Company != nil {
+		info.CompanyName = row.Edges.Company.Name
+	}
+
 	return &info, nil
 }
 
@@ -171,26 +189,12 @@ func (s *InvitationService) RegisterInvitation(ctx context.Context, token, email
 			if invitationIsExpired(invitationRow, time.Now()) || (invitationRow.MaxUses > 0 && invitationRow.UsedCount >= invitationRow.MaxUses) {
 				return fmt.Errorf("invitation is no longer valid")
 			}
-			roleID := invitationRow.RoleID
-			if roleID == nil {
-				return fmt.Errorf("invitation role is required")
-			}
-			if invitationRow.ProjectID == nil {
-				return fmt.Errorf("invitation project is required")
-			}
-			projectID := *invitationRow.ProjectID
-			if _, err := client.Role.Query().Where(
-				role.IDEQ(*roleID),
-				role.ProjectIDEQ(projectID),
-			).Only(ctx); err != nil {
-				return fmt.Errorf("invitation role is no longer available")
-			}
-			exists, err := client.User.Query().Where(user.EmailEQ(email)).Exist(ctx)
+			target, err := resolveInvitationTarget(ctx, client, invitationRow)
 			if err != nil {
-				return fmt.Errorf("failed to check existing user: %w", err)
+				return err
 			}
-			if exists {
-				return fmt.Errorf("a user with this email already exists")
+			if err := checkInvitationEmail(ctx, client, email, target.companyID); err != nil {
+				return err
 			}
 
 			now := time.Now()
@@ -234,20 +238,31 @@ func (s *InvitationService) RegisterInvitation(ctx context.Context, token, email
 			if err != nil {
 				return err
 			}
-			createdUser, err = client.User.Create().
+			userCreate := client.User.Create().
 				SetEmail(email).
 				SetPassword(hashedPassword).
 				SetFirstName(strings.TrimSpace(firstName)).
-				SetLastName(strings.TrimSpace(lastName)).
-				Save(ctx)
+				SetLastName(strings.TrimSpace(lastName))
+			if target.companyID != 0 {
+				userCreate.SetCompanyID(target.companyID)
+			}
+			if invitationRow.GrantsCompanyOwner {
+				// A company admin invitation never grants is_platform_admin and joins no project.
+				userCreate.SetIsOwner(true)
+			}
+			createdUser, err = userCreate.Save(ctx)
 			if err != nil {
 				return fmt.Errorf("failed to create user: %w", err)
 			}
 
-			if _, err := client.UserProject.Create().SetUserID(createdUser.ID).SetProjectID(projectID).Save(ctx); err != nil {
+			if invitationRow.GrantsCompanyOwner {
+				return nil
+			}
+
+			if _, err := client.UserProject.Create().SetUserID(createdUser.ID).SetProjectID(target.projectID).Save(ctx); err != nil {
 				return fmt.Errorf("failed to add user to project: %w", err)
 			}
-			if err := client.User.UpdateOneID(createdUser.ID).AddRoleIDs(*roleID).Exec(ctx); err != nil {
+			if err := client.User.UpdateOneID(createdUser.ID).AddRoleIDs(target.roleID).Exec(ctx); err != nil {
 				return fmt.Errorf("failed to assign invitation role: %w", err)
 			}
 

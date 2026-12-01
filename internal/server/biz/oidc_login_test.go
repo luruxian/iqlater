@@ -29,6 +29,10 @@ func setupTestOIDCService(t *testing.T) (*OIDCService, *ent.Client) {
 		lastCheck:       make(map[string]int64),
 	}
 
+	// OIDC providers without a company bind JIT users to the platform company.
+	client.Company.Create().SetName("Platform").SetIsPlatform(true).
+		SaveX(authz.WithTestBypass(ent.NewContext(context.Background(), client)))
+
 	return svc, client
 }
 
@@ -171,12 +175,14 @@ func TestOIDC_ApplyRoleMappings_SyncStrategies(t *testing.T) {
 	ctx = ent.NewContext(ctx, client)
 	ctx = authz.WithTestBypass(ctx)
 
+	co := client.Company.Query().OnlyX(ctx)
+
 	// Create system roles
-	rAdmin, err := client.Role.Create().SetName("admin").SetLevel(role.LevelSystem).Save(ctx)
+	rAdmin, err := client.Role.Create().SetName("admin").SetLevel(role.LevelSystem).SetCompanyID(co.ID).Save(ctx)
 	require.NoError(t, err)
-	rUser, err := client.Role.Create().SetName("user").SetLevel(role.LevelSystem).Save(ctx)
+	rUser, err := client.Role.Create().SetName("user").SetLevel(role.LevelSystem).SetCompanyID(co.ID).Save(ctx)
 	require.NoError(t, err)
-	rOps, err := client.Role.Create().SetName("ops").SetLevel(role.LevelSystem).Save(ctx)
+	rOps, err := client.Role.Create().SetName("ops").SetLevel(role.LevelSystem).SetCompanyID(co.ID).Save(ctx)
 	require.NoError(t, err)
 
 	// Create user
@@ -195,7 +201,7 @@ func TestOIDC_ApplyRoleMappings_SyncStrategies(t *testing.T) {
 	// 1. merge
 	cfg.SyncRoleStrategy = "merge"
 	u1 := u.Update()
-	err = svc.applyRoleMappings(ctx, u1.Mutation(), []string{"admin-ops-team"}, cfg, false)
+	err = svc.applyRoleMappings(ctx, u1.Mutation(), []string{"admin-ops-team"}, cfg, false, co)
 	require.NoError(t, err)
 
 	uUpdated1, _ := u1.Save(ctx)
@@ -205,7 +211,7 @@ func TestOIDC_ApplyRoleMappings_SyncStrategies(t *testing.T) {
 
 	// 2. merge again (additive)
 	u2 := uUpdated1.Update()
-	err = svc.applyRoleMappings(ctx, u2.Mutation(), []string{"user"}, cfg, false)
+	err = svc.applyRoleMappings(ctx, u2.Mutation(), []string{"user"}, cfg, false, co)
 	require.NoError(t, err)
 
 	uUpdated2, _ := u2.Save(ctx)
@@ -226,7 +232,7 @@ func TestOIDC_ApplyRoleMappings_SyncStrategies(t *testing.T) {
 	// 3. always (clear and replace)
 	cfg.SyncRoleStrategy = "always"
 	u3 := uUpdated2.Update()
-	err = svc.applyRoleMappings(ctx, u3.Mutation(), []string{"ops"}, cfg, false)
+	err = svc.applyRoleMappings(ctx, u3.Mutation(), []string{"ops"}, cfg, false, co)
 	require.NoError(t, err)
 
 	uUpdated3, _ := u3.Save(ctx)
@@ -236,7 +242,7 @@ func TestOIDC_ApplyRoleMappings_SyncStrategies(t *testing.T) {
 
 	// 4. owner assignment
 	u4 := uUpdated3.Update()
-	err = svc.applyRoleMappings(ctx, u4.Mutation(), []string{"owner"}, cfg, false)
+	err = svc.applyRoleMappings(ctx, u4.Mutation(), []string{"owner"}, cfg, false, co)
 	require.NoError(t, err)
 
 	uUpdated4, _ := u4.Save(ctx)
@@ -245,7 +251,7 @@ func TestOIDC_ApplyRoleMappings_SyncStrategies(t *testing.T) {
 	// 5. precedence
 	cfg.RolePrecedenceMode = "highest"
 	u5 := uUpdated4.Update()
-	err = svc.applyRoleMappings(ctx, u5.Mutation(), []string{"admin-ops", "user"}, cfg, false) // admin uses "admin-*"
+	err = svc.applyRoleMappings(ctx, u5.Mutation(), []string{"admin-ops", "user"}, cfg, false, co) // admin uses "admin-*"
 	require.NoError(t, err)
 
 	uUpdated5, _ := u5.Save(ctx)
@@ -256,7 +262,7 @@ func TestOIDC_ApplyRoleMappings_SyncStrategies(t *testing.T) {
 	// 6. create_only
 	cfg.SyncRoleStrategy = "create_only"
 	u6 := uUpdated5.Update()
-	err = svc.applyRoleMappings(ctx, u6.Mutation(), []string{"ops"}, cfg, false) // should skip since it's not creation
+	err = svc.applyRoleMappings(ctx, u6.Mutation(), []string{"ops"}, cfg, false, co) // should skip since it's not creation
 	require.NoError(t, err)
 
 	uUpdated6, _ := u6.Save(ctx)
@@ -267,7 +273,7 @@ func TestOIDC_ApplyRoleMappings_SyncStrategies(t *testing.T) {
 	// 7. manual_first
 	cfg.SyncRoleStrategy = "manual_first"
 	u7 := uUpdated6.Update()
-	err = svc.applyRoleMappings(ctx, u7.Mutation(), []string{"user"}, cfg, false) // should skip since user already has roles
+	err = svc.applyRoleMappings(ctx, u7.Mutation(), []string{"user"}, cfg, false, co) // should skip since user already has roles
 	require.NoError(t, err)
 
 	uUpdated7, _ := u7.Save(ctx)
@@ -285,9 +291,11 @@ func TestOIDC_ApplyRoleMappings_DefaultsAndRegex(t *testing.T) {
 	ctx = ent.NewContext(ctx, client)
 	ctx = authz.WithTestBypass(ctx)
 
+	co := client.Company.Query().OnlyX(ctx)
+
 	// Create roles
-	rDefault, _ := client.Role.Create().SetName("default-role").SetLevel(role.LevelSystem).Save(ctx)
-	rRegex, _ := client.Role.Create().SetName("regex-role").SetLevel(role.LevelSystem).Save(ctx)
+	rDefault, _ := client.Role.Create().SetName("default-role").SetLevel(role.LevelSystem).SetCompanyID(co.ID).Save(ctx)
+	rRegex, _ := client.Role.Create().SetName("regex-role").SetLevel(role.LevelSystem).SetCompanyID(co.ID).Save(ctx)
 
 	cfg := OIDCProvider{
 		DefaultRoles:  []string{"default-role"},
@@ -300,7 +308,7 @@ func TestOIDC_ApplyRoleMappings_DefaultsAndRegex(t *testing.T) {
 	// 1. Defaults (no groups match or provided)
 	u1, _ := client.User.Create().SetEmail("default@test.com").SetPassword("pw").Save(ctx)
 	upd1 := u1.Update()
-	err := svc.applyRoleMappings(ctx, upd1.Mutation(), nil, cfg, true)
+	err := svc.applyRoleMappings(ctx, upd1.Mutation(), nil, cfg, true, co)
 	require.NoError(t, err)
 	_, err = upd1.Save(ctx)
 	require.NoError(t, err)
@@ -314,7 +322,7 @@ func TestOIDC_ApplyRoleMappings_DefaultsAndRegex(t *testing.T) {
 	// 2. Regex match
 	u2, _ := client.User.Create().SetEmail("regex@test.com").SetPassword("pw").Save(ctx)
 	upd2 := u2.Update()
-	err = svc.applyRoleMappings(ctx, upd2.Mutation(), []string{"dev-backend"}, cfg, true)
+	err = svc.applyRoleMappings(ctx, upd2.Mutation(), []string{"dev-backend"}, cfg, true, co)
 	require.NoError(t, err)
 	_, err = upd2.Save(ctx)
 	require.NoError(t, err)

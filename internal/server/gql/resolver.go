@@ -56,6 +56,7 @@ type Resolver struct {
 	videoWorker                    *video_storage.Worker
 	catalogService                 *biz.CatalogService
 	pluginManager                  *plugin.Manager
+	companyService                 *biz.CompanyService
 }
 
 // NewSchema creates a graphql executable schema.
@@ -91,6 +92,7 @@ func NewSchema(
 	videoWorker *video_storage.Worker,
 	catalogService *biz.CatalogService,
 	pluginManager *plugin.Manager,
+	companyService *biz.CompanyService,
 ) graphql.ExecutableSchema {
 	modelFetcher := biz.NewModelFetcher(httpClient, channelService)
 
@@ -127,6 +129,7 @@ func NewSchema(
 			videoWorker:                    videoWorker,
 			catalogService:                 catalogService,
 			pluginManager:                  pluginManager,
+			companyService:                 companyService,
 		},
 	})
 }

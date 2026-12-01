@@ -1,0 +1,37 @@
+# Platform admins manage companies (tenants): list, create, suspend/restore, and invite each company's first admin.
+# These operations also work while a platform admin views another company read-only.
+
+type CompanySummary {
+  company: Company!
+  userCount: Int!
+}
+
+type InvitationInfo {
+  """Department name for employee invitations; empty for company admin invitations."""
+  projectName: String!
+  """Company name for company admin invitations; empty otherwise."""
+  companyName: String!
+  expiresAt: Time
+  maxUses: Int!
+  usedCount: Int!
+  remainingUses: Int!
+}
+
+type CreatedInvitation {
+  token: String!
+  info: InvitationInfo!
+}
+
+extend type Query {
+  """All companies with their user counts. Platform admins only."""
+  companies: [CompanySummary!]!
+}
+
+extend type Mutation {
+  """Create an active, non-platform company. Platform admins only."""
+  createCompany(name: String!): Company!
+  """Suspend or restore a company; the platform company cannot be suspended. Platform admins only."""
+  setCompanyStatus(id: ID!, status: CompanyStatus!): Boolean!
+  """Create a single-use invitation that makes the registrant the company's admin. Platform admins only."""
+  createCompanyAdminInvitation(companyID: ID!, expiresInHours: Int): CreatedInvitation!
+}

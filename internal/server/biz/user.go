@@ -440,7 +440,7 @@ func ConvertUserToUserInfo(ctx context.Context, u *ent.User) *objects.UserInfo {
 		})
 	}
 
-	return &objects.UserInfo{
+	info := &objects.UserInfo{
 		ID:             objects.GUID{Type: ent.TypeUser, ID: u.ID},
 		Email:          u.Email,
 		FirstName:      u.FirstName,
@@ -454,6 +454,9 @@ func ConvertUserToUserInfo(ctx context.Context, u *ent.User) *objects.UserInfo {
 		OIDCIdentities: oidcIdentities,
 		HasPassword:    u.Password != OIDC_ONLY_PLACEHOLDER,
 	}
+	FillUserInfoCompany(info, u)
+
+	return info
 }
 
 // AddUserToProject adds a user to a project with optional owner status, scopes, and roles.

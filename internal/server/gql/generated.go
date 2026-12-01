@@ -785,6 +785,11 @@ type ComplexityRoot struct {
 		UpdatedAt   func(childComplexity int) int
 	}
 
+	CompanySummary struct {
+		Company   func(childComplexity int) int
+		UserCount func(childComplexity int) int
+	}
+
 	CostItem struct {
 		ItemCode      func(childComplexity int) int
 		Quantity      func(childComplexity int) int
@@ -806,6 +811,11 @@ type ComplexityRoot struct {
 	CostStatsByModel struct {
 		Cost    func(childComplexity int) int
 		ModelID func(childComplexity int) int
+	}
+
+	CreatedInvitation struct {
+		Info  func(childComplexity int) int
+		Token func(childComplexity int) int
 	}
 
 	DailyRequestStats struct {
@@ -978,6 +988,15 @@ type ComplexityRoot struct {
 		Success func(childComplexity int) int
 		Token   func(childComplexity int) int
 		User    func(childComplexity int) int
+	}
+
+	InvitationInfo struct {
+		CompanyName   func(childComplexity int) int
+		ExpiresAt     func(childComplexity int) int
+		MaxUses       func(childComplexity int) int
+		ProjectName   func(childComplexity int) int
+		RemainingUses func(childComplexity int) int
+		UsedCount     func(childComplexity int) int
 	}
 
 	IssuedAPIKeyPayload struct {
@@ -1182,6 +1201,8 @@ type ComplexityRoot struct {
 		CreateAPIKeyProfileTemplate           func(childComplexity int, input ent.CreateAPIKeyProfileTemplateInput, profile objects.APIKeyProfile) int
 		CreateChannel                         func(childComplexity int, input ent.CreateChannelInput) int
 		CreateChannelOverrideTemplate         func(childComplexity int, input ent.CreateChannelOverrideTemplateInput) int
+		CreateCompany                         func(childComplexity int, name string) int
+		CreateCompanyAdminInvitation          func(childComplexity int, companyID objects.GUID, expiresInHours *int) int
 		CreateDataStorage                     func(childComplexity int, input ent.CreateDataStorageInput) int
 		CreateModel                           func(childComplexity int, input ent.CreateModelInput, editedPrices []*biz.ManualPriceEdit) int
 		CreatePersonalAPIKeyForUser           func(childComplexity int, input CreatePersonalAPIKeyForUserInput) int
@@ -1229,6 +1250,7 @@ type ComplexityRoot struct {
 		SaveChannelEndpoints                  func(childComplexity int, input biz.SaveChannelEndpointsInput) int
 		SaveChannelModelPrices                func(childComplexity int, channelID objects.GUID, input []*biz.SaveChannelModelPriceInput) int
 		SaveProxyPreset                       func(childComplexity int, input biz.ProxyPreset) int
+		SetCompanyStatus                      func(childComplexity int, id objects.GUID, status company.Status) int
 		SetPluginKv                           func(childComplexity int, namespace *string, key string, value string, ttlSeconds *int) int
 		SetProjectMemberSuspended             func(childComplexity int, userID objects.GUID, suspended bool) int
 		SyncChannelModels                     func(childComplexity int, channelID objects.GUID, pattern *string) int
@@ -1763,6 +1785,7 @@ type ComplexityRoot struct {
 		CodexCatalogChannels            func(childComplexity int) int
 		CodexCompatibilityEnabled       func(childComplexity int) int
 		CodexCompatibilitySettings      func(childComplexity int) int
+		Companies                       func(childComplexity int) int
 		CostStatsByAPIKey               func(childComplexity int, timeWindow *string) int
 		CostStatsByChannel              func(childComplexity int, timeWindow *string) int
 		CostStatsByModel                func(childComplexity int, timeWindow *string) int
@@ -2446,18 +2469,22 @@ type ComplexityRoot struct {
 	}
 
 	UserInfo struct {
-		Avatar         func(childComplexity int) int
-		Email          func(childComplexity int) int
-		FirstName      func(childComplexity int) int
-		HasPassword    func(childComplexity int) int
-		ID             func(childComplexity int) int
-		IsOwner        func(childComplexity int) int
-		LastName       func(childComplexity int) int
-		OidcIdentities func(childComplexity int) int
-		PreferLanguage func(childComplexity int) int
-		Projects       func(childComplexity int) int
-		Roles          func(childComplexity int) int
-		Scopes         func(childComplexity int) int
+		Avatar            func(childComplexity int) int
+		CompanyID         func(childComplexity int) int
+		CompanyIsPlatform func(childComplexity int) int
+		CompanyName       func(childComplexity int) int
+		Email             func(childComplexity int) int
+		FirstName         func(childComplexity int) int
+		HasPassword       func(childComplexity int) int
+		ID                func(childComplexity int) int
+		IsOwner           func(childComplexity int) int
+		IsPlatformAdmin   func(childComplexity int) int
+		LastName          func(childComplexity int) int
+		OidcIdentities    func(childComplexity int) int
+		PreferLanguage    func(childComplexity int) int
+		Projects          func(childComplexity int) int
+		Roles             func(childComplexity int) int
+		Scopes            func(childComplexity int) int
 	}
 
 	UserProject struct {
@@ -2769,6 +2796,9 @@ type MutationResolver interface {
 	CreatePersonalAPIKeyForUser(ctx context.Context, input CreatePersonalAPIKeyForUserInput) (*IssuedAPIKeyPayload, error)
 	UpdateProjectMemberBudget(ctx context.Context, userID objects.GUID, monthlyBudget *float64) (bool, error)
 	SetProjectMemberSuspended(ctx context.Context, userID objects.GUID, suspended bool) (bool, error)
+	CreateCompany(ctx context.Context, name string) (*ent.Company, error)
+	SetCompanyStatus(ctx context.Context, id objects.GUID, status company.Status) (bool, error)
+	CreateCompanyAdminInvitation(ctx context.Context, companyID objects.GUID, expiresInHours *int) (*biz.CreatedInvitation, error)
 }
 type OIDCIdentityResolver interface {
 	ID(ctx context.Context, obj *ent.OIDCIdentity) (*objects.GUID, error)
@@ -2900,6 +2930,7 @@ type QueryResolver interface {
 	PluginKVList(ctx context.Context, namespace *string, prefix *string, first *int, after *string) (*plugin.KVPage, error)
 	PluginUIEntries(ctx context.Context) (*plugin.UIEntries, error)
 	ProjectMemberBudgets(ctx context.Context) ([]*biz.ProjectMemberBudget, error)
+	Companies(ctx context.Context) ([]*biz.CompanySummary, error)
 }
 type RequestResolver interface {
 	ID(ctx context.Context, obj *ent.Request) (*objects.GUID, error)
@@ -5637,6 +5668,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Company.UpdatedAt(childComplexity), true
 
+	case "CompanySummary.company":
+		if e.complexity.CompanySummary.Company == nil {
+			break
+		}
+
+		return e.complexity.CompanySummary.Company(childComplexity), true
+	case "CompanySummary.userCount":
+		if e.complexity.CompanySummary.UserCount == nil {
+			break
+		}
+
+		return e.complexity.CompanySummary.UserCount(childComplexity), true
+
 	case "CostItem.itemCode":
 		if e.complexity.CostItem.ItemCode == nil {
 			break
@@ -5706,6 +5750,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.CostStatsByModel.ModelID(childComplexity), true
+
+	case "CreatedInvitation.info":
+		if e.complexity.CreatedInvitation.Info == nil {
+			break
+		}
+
+		return e.complexity.CreatedInvitation.Info(childComplexity), true
+	case "CreatedInvitation.token":
+		if e.complexity.CreatedInvitation.Token == nil {
+			break
+		}
+
+		return e.complexity.CreatedInvitation.Token(childComplexity), true
 
 	case "DailyRequestStats.cost":
 		if e.complexity.DailyRequestStats.Cost == nil {
@@ -6323,6 +6380,43 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.InitializeSystemPayload.User(childComplexity), true
+
+	case "InvitationInfo.companyName":
+		if e.complexity.InvitationInfo.CompanyName == nil {
+			break
+		}
+
+		return e.complexity.InvitationInfo.CompanyName(childComplexity), true
+	case "InvitationInfo.expiresAt":
+		if e.complexity.InvitationInfo.ExpiresAt == nil {
+			break
+		}
+
+		return e.complexity.InvitationInfo.ExpiresAt(childComplexity), true
+	case "InvitationInfo.maxUses":
+		if e.complexity.InvitationInfo.MaxUses == nil {
+			break
+		}
+
+		return e.complexity.InvitationInfo.MaxUses(childComplexity), true
+	case "InvitationInfo.projectName":
+		if e.complexity.InvitationInfo.ProjectName == nil {
+			break
+		}
+
+		return e.complexity.InvitationInfo.ProjectName(childComplexity), true
+	case "InvitationInfo.remainingUses":
+		if e.complexity.InvitationInfo.RemainingUses == nil {
+			break
+		}
+
+		return e.complexity.InvitationInfo.RemainingUses(childComplexity), true
+	case "InvitationInfo.usedCount":
+		if e.complexity.InvitationInfo.UsedCount == nil {
+			break
+		}
+
+		return e.complexity.InvitationInfo.UsedCount(childComplexity), true
 
 	case "IssuedAPIKeyPayload.apiKey":
 		if e.complexity.IssuedAPIKeyPayload.APIKey == nil {
@@ -7371,6 +7465,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.CreateChannelOverrideTemplate(childComplexity, args["input"].(ent.CreateChannelOverrideTemplateInput)), true
+	case "Mutation.createCompany":
+		if e.complexity.Mutation.CreateCompany == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createCompany_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.CreateCompany(childComplexity, args["name"].(string)), true
+	case "Mutation.createCompanyAdminInvitation":
+		if e.complexity.Mutation.CreateCompanyAdminInvitation == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createCompanyAdminInvitation_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.CreateCompanyAdminInvitation(childComplexity, args["companyID"].(objects.GUID), args["expiresInHours"].(*int)), true
 	case "Mutation.createDataStorage":
 		if e.complexity.Mutation.CreateDataStorage == nil {
 			break
@@ -7883,6 +7999,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.SaveProxyPreset(childComplexity, args["input"].(biz.ProxyPreset)), true
+	case "Mutation.setCompanyStatus":
+		if e.complexity.Mutation.SetCompanyStatus == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setCompanyStatus_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.SetCompanyStatus(childComplexity, args["id"].(objects.GUID), args["status"].(company.Status)), true
 	case "Mutation.setPluginKV":
 		if e.complexity.Mutation.SetPluginKv == nil {
 			break
@@ -10482,6 +10609,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.CodexCompatibilitySettings(childComplexity), true
+	case "Query.companies":
+		if e.complexity.Query.Companies == nil {
+			break
+		}
+
+		return e.complexity.Query.Companies(childComplexity), true
 	case "Query.costStatsByAPIKey":
 		if e.complexity.Query.CostStatsByAPIKey == nil {
 			break
@@ -13551,6 +13684,24 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.UserInfo.Avatar(childComplexity), true
+	case "UserInfo.companyID":
+		if e.complexity.UserInfo.CompanyID == nil {
+			break
+		}
+
+		return e.complexity.UserInfo.CompanyID(childComplexity), true
+	case "UserInfo.companyIsPlatform":
+		if e.complexity.UserInfo.CompanyIsPlatform == nil {
+			break
+		}
+
+		return e.complexity.UserInfo.CompanyIsPlatform(childComplexity), true
+	case "UserInfo.companyName":
+		if e.complexity.UserInfo.CompanyName == nil {
+			break
+		}
+
+		return e.complexity.UserInfo.CompanyName(childComplexity), true
 	case "UserInfo.email":
 		if e.complexity.UserInfo.Email == nil {
 			break
@@ -13581,6 +13732,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.UserInfo.IsOwner(childComplexity), true
+	case "UserInfo.isPlatformAdmin":
+		if e.complexity.UserInfo.IsPlatformAdmin == nil {
+			break
+		}
+
+		return e.complexity.UserInfo.IsPlatformAdmin(childComplexity), true
 	case "UserInfo.lastName":
 		if e.complexity.UserInfo.LastName == nil {
 			break
@@ -14244,7 +14401,7 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 	return introspection.WrapTypeFromDef(ec.Schema(), ec.Schema().Types[name]), nil
 }
 
-//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql" "project_members.graphql" "project_member_budget.graphql"
+//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql" "project_members.graphql" "project_member_budget.graphql" "company.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -14274,6 +14431,7 @@ var sources = []*ast.Source{
 	{Name: "plugin.graphql", Input: sourceData("plugin.graphql"), BuiltIn: false},
 	{Name: "project_members.graphql", Input: sourceData("project_members.graphql"), BuiltIn: false},
 	{Name: "project_member_budget.graphql", Input: sourceData("project_member_budget.graphql"), BuiltIn: false},
+	{Name: "company.graphql", Input: sourceData("company.graphql"), BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -15005,6 +15163,33 @@ func (ec *executionContext) field_Mutation_createChannel_args(ctx context.Contex
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_createCompanyAdminInvitation_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "companyID", ec.unmarshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID)
+	if err != nil {
+		return nil, err
+	}
+	args["companyID"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "expiresInHours", ec.unmarshalOInt2ᚖint)
+	if err != nil {
+		return nil, err
+	}
+	args["expiresInHours"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_createCompany_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "name", ec.unmarshalNString2string)
+	if err != nil {
+		return nil, err
+	}
+	args["name"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_createDataStorage_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -15618,6 +15803,22 @@ func (ec *executionContext) field_Mutation_saveProxyPreset_args(ctx context.Cont
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setCompanyStatus_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "status", ec.unmarshalNCompanyStatus2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋcompanyᚐStatus)
+	if err != nil {
+		return nil, err
+	}
+	args["status"] = arg1
 	return args, nil
 }
 
@@ -32141,6 +32342,80 @@ func (ec *executionContext) fieldContext_Company_isPlatform(_ context.Context, f
 	return fc, nil
 }
 
+func (ec *executionContext) _CompanySummary_company(ctx context.Context, field graphql.CollectedField, obj *biz.CompanySummary) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CompanySummary_company,
+		func(ctx context.Context) (any, error) {
+			return obj.Company, nil
+		},
+		nil,
+		ec.marshalNCompany2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐCompany,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CompanySummary_company(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CompanySummary",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Company_id(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_Company_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_Company_updatedAt(ctx, field)
+			case "name":
+				return ec.fieldContext_Company_name(ctx, field)
+			case "status":
+				return ec.fieldContext_Company_status(ctx, field)
+			case "suspendedAt":
+				return ec.fieldContext_Company_suspendedAt(ctx, field)
+			case "isPlatform":
+				return ec.fieldContext_Company_isPlatform(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Company", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CompanySummary_userCount(ctx context.Context, field graphql.CollectedField, obj *biz.CompanySummary) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CompanySummary_userCount,
+		func(ctx context.Context) (any, error) {
+			return obj.UserCount, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CompanySummary_userCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CompanySummary",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _CostItem_itemCode(ctx context.Context, field graphql.CollectedField, obj *objects.CostItem) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -32463,6 +32738,78 @@ func (ec *executionContext) fieldContext_CostStatsByModel_cost(_ context.Context
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CreatedInvitation_token(ctx context.Context, field graphql.CollectedField, obj *biz.CreatedInvitation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CreatedInvitation_token,
+		func(ctx context.Context) (any, error) {
+			return obj.Token, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CreatedInvitation_token(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CreatedInvitation",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CreatedInvitation_info(ctx context.Context, field graphql.CollectedField, obj *biz.CreatedInvitation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CreatedInvitation_info,
+		func(ctx context.Context) (any, error) {
+			return obj.Info, nil
+		},
+		nil,
+		ec.marshalNInvitationInfo2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐInvitationInfo,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CreatedInvitation_info(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CreatedInvitation",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "projectName":
+				return ec.fieldContext_InvitationInfo_projectName(ctx, field)
+			case "companyName":
+				return ec.fieldContext_InvitationInfo_companyName(ctx, field)
+			case "expiresAt":
+				return ec.fieldContext_InvitationInfo_expiresAt(ctx, field)
+			case "maxUses":
+				return ec.fieldContext_InvitationInfo_maxUses(ctx, field)
+			case "usedCount":
+				return ec.fieldContext_InvitationInfo_usedCount(ctx, field)
+			case "remainingUses":
+				return ec.fieldContext_InvitationInfo_remainingUses(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type InvitationInfo", field.Name)
 		},
 	}
 	return fc, nil
@@ -35506,6 +35853,180 @@ func (ec *executionContext) fieldContext_InitializeSystemPayload_token(_ context
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _InvitationInfo_projectName(ctx context.Context, field graphql.CollectedField, obj *biz.InvitationInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_InvitationInfo_projectName,
+		func(ctx context.Context) (any, error) {
+			return obj.ProjectName, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_InvitationInfo_projectName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "InvitationInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _InvitationInfo_companyName(ctx context.Context, field graphql.CollectedField, obj *biz.InvitationInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_InvitationInfo_companyName,
+		func(ctx context.Context) (any, error) {
+			return obj.CompanyName, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_InvitationInfo_companyName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "InvitationInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _InvitationInfo_expiresAt(ctx context.Context, field graphql.CollectedField, obj *biz.InvitationInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_InvitationInfo_expiresAt,
+		func(ctx context.Context) (any, error) {
+			return obj.ExpiresAt, nil
+		},
+		nil,
+		ec.marshalOTime2ᚖtimeᚐTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_InvitationInfo_expiresAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "InvitationInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _InvitationInfo_maxUses(ctx context.Context, field graphql.CollectedField, obj *biz.InvitationInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_InvitationInfo_maxUses,
+		func(ctx context.Context) (any, error) {
+			return obj.MaxUses, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_InvitationInfo_maxUses(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "InvitationInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _InvitationInfo_usedCount(ctx context.Context, field graphql.CollectedField, obj *biz.InvitationInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_InvitationInfo_usedCount,
+		func(ctx context.Context) (any, error) {
+			return obj.UsedCount, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_InvitationInfo_usedCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "InvitationInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _InvitationInfo_remainingUses(ctx context.Context, field graphql.CollectedField, obj *biz.InvitationInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_InvitationInfo_remainingUses,
+		func(ctx context.Context) (any, error) {
+			return obj.RemainingUses, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_InvitationInfo_remainingUses(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "InvitationInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -46497,6 +47018,151 @@ func (ec *executionContext) fieldContext_Mutation_setProjectMemberSuspended(ctx 
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_createCompany(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_createCompany,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().CreateCompany(ctx, fc.Args["name"].(string))
+		},
+		nil,
+		ec.marshalNCompany2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐCompany,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_createCompany(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Company_id(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_Company_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_Company_updatedAt(ctx, field)
+			case "name":
+				return ec.fieldContext_Company_name(ctx, field)
+			case "status":
+				return ec.fieldContext_Company_status(ctx, field)
+			case "suspendedAt":
+				return ec.fieldContext_Company_suspendedAt(ctx, field)
+			case "isPlatform":
+				return ec.fieldContext_Company_isPlatform(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Company", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createCompany_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setCompanyStatus(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_setCompanyStatus,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().SetCompanyStatus(ctx, fc.Args["id"].(objects.GUID), fc.Args["status"].(company.Status))
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_setCompanyStatus(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setCompanyStatus_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_createCompanyAdminInvitation(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_createCompanyAdminInvitation,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().CreateCompanyAdminInvitation(ctx, fc.Args["companyID"].(objects.GUID), fc.Args["expiresInHours"].(*int))
+		},
+		nil,
+		ec.marshalNCreatedInvitation2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCreatedInvitation,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_createCompanyAdminInvitation(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "token":
+				return ec.fieldContext_CreatedInvitation_token(ctx, field)
+			case "info":
+				return ec.fieldContext_CreatedInvitation_info(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CreatedInvitation", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createCompanyAdminInvitation_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _OAuthCredentials_accessToken(ctx context.Context, field graphql.CollectedField, obj *oauth.OAuthCredentials) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -57417,6 +58083,14 @@ func (ec *executionContext) fieldContext_Query_me(_ context.Context, field graph
 				return ec.fieldContext_UserInfo_oidcIdentities(ctx, field)
 			case "hasPassword":
 				return ec.fieldContext_UserInfo_hasPassword(ctx, field)
+			case "companyID":
+				return ec.fieldContext_UserInfo_companyID(ctx, field)
+			case "companyName":
+				return ec.fieldContext_UserInfo_companyName(ctx, field)
+			case "isPlatformAdmin":
+				return ec.fieldContext_UserInfo_isPlatformAdmin(ctx, field)
+			case "companyIsPlatform":
+				return ec.fieldContext_UserInfo_companyIsPlatform(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type UserInfo", field.Name)
 		},
@@ -59595,6 +60269,41 @@ func (ec *executionContext) fieldContext_Query_projectMemberBudgets(_ context.Co
 				return ec.fieldContext_ProjectMemberBudget_suspended(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type ProjectMemberBudget", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_companies(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_companies,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().Companies(ctx)
+		},
+		nil,
+		ec.marshalNCompanySummary2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanySummaryᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_companies(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "company":
+				return ec.fieldContext_CompanySummary_company(ctx, field)
+			case "userCount":
+				return ec.fieldContext_CompanySummary_userCount(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CompanySummary", field.Name)
 		},
 	}
 	return fc, nil
@@ -73129,6 +73838,122 @@ func (ec *executionContext) _UserInfo_hasPassword(ctx context.Context, field gra
 }
 
 func (ec *executionContext) fieldContext_UserInfo_hasPassword(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UserInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UserInfo_companyID(ctx context.Context, field graphql.CollectedField, obj *objects.UserInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UserInfo_companyID,
+		func(ctx context.Context) (any, error) {
+			return obj.CompanyID, nil
+		},
+		nil,
+		ec.marshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UserInfo_companyID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UserInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UserInfo_companyName(ctx context.Context, field graphql.CollectedField, obj *objects.UserInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UserInfo_companyName,
+		func(ctx context.Context) (any, error) {
+			return obj.CompanyName, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UserInfo_companyName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UserInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UserInfo_isPlatformAdmin(ctx context.Context, field graphql.CollectedField, obj *objects.UserInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UserInfo_isPlatformAdmin,
+		func(ctx context.Context) (any, error) {
+			return obj.IsPlatformAdmin, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UserInfo_isPlatformAdmin(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UserInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UserInfo_companyIsPlatform(ctx context.Context, field graphql.CollectedField, obj *objects.UserInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UserInfo_companyIsPlatform,
+		func(ctx context.Context) (any, error) {
+			return obj.CompanyIsPlatform, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UserInfo_companyIsPlatform(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "UserInfo",
 		Field:      field,
@@ -110808,6 +111633,50 @@ func (ec *executionContext) _Company(ctx context.Context, sel ast.SelectionSet, 
 	return out
 }
 
+var companySummaryImplementors = []string{"CompanySummary"}
+
+func (ec *executionContext) _CompanySummary(ctx context.Context, sel ast.SelectionSet, obj *biz.CompanySummary) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, companySummaryImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("CompanySummary")
+		case "company":
+			out.Values[i] = ec._CompanySummary_company(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "userCount":
+			out.Values[i] = ec._CompanySummary_userCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var costItemImplementors = []string{"CostItem"}
 
 func (ec *executionContext) _CostItem(ctx context.Context, sel ast.SelectionSet, obj *objects.CostItem) graphql.Marshaler {
@@ -110970,6 +111839,50 @@ func (ec *executionContext) _CostStatsByModel(ctx context.Context, sel ast.Selec
 			}
 		case "cost":
 			out.Values[i] = ec._CostStatsByModel_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var createdInvitationImplementors = []string{"CreatedInvitation"}
+
+func (ec *executionContext) _CreatedInvitation(ctx context.Context, sel ast.SelectionSet, obj *biz.CreatedInvitation) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, createdInvitationImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("CreatedInvitation")
+		case "token":
+			out.Values[i] = ec._CreatedInvitation_token(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "info":
+			out.Values[i] = ec._CreatedInvitation_info(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -112323,6 +113236,67 @@ func (ec *executionContext) _InitializeSystemPayload(ctx context.Context, sel as
 			out.Values[i] = ec._InitializeSystemPayload_user(ctx, field, obj)
 		case "token":
 			out.Values[i] = ec._InitializeSystemPayload_token(ctx, field, obj)
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var invitationInfoImplementors = []string{"InvitationInfo"}
+
+func (ec *executionContext) _InvitationInfo(ctx context.Context, sel ast.SelectionSet, obj *biz.InvitationInfo) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, invitationInfoImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("InvitationInfo")
+		case "projectName":
+			out.Values[i] = ec._InvitationInfo_projectName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "companyName":
+			out.Values[i] = ec._InvitationInfo_companyName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "expiresAt":
+			out.Values[i] = ec._InvitationInfo_expiresAt(ctx, field, obj)
+		case "maxUses":
+			out.Values[i] = ec._InvitationInfo_maxUses(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "usedCount":
+			out.Values[i] = ec._InvitationInfo_usedCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "remainingUses":
+			out.Values[i] = ec._InvitationInfo_remainingUses(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -114732,6 +115706,27 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "setProjectMemberSuspended":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_setProjectMemberSuspended(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "createCompany":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createCompany(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setCompanyStatus":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setCompanyStatus(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "createCompanyAdminInvitation":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createCompanyAdminInvitation(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -120820,6 +121815,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_projectMemberBudgets(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "companies":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_companies(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -127280,6 +128297,26 @@ func (ec *executionContext) _UserInfo(ctx context.Context, sel ast.SelectionSet,
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "companyID":
+			out.Values[i] = ec._UserInfo_companyID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "companyName":
+			out.Values[i] = ec._UserInfo_companyName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "isPlatformAdmin":
+			out.Values[i] = ec._UserInfo_isPlatformAdmin(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "companyIsPlatform":
+			out.Values[i] = ec._UserInfo_companyIsPlatform(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -130844,6 +131881,20 @@ func (ec *executionContext) marshalNCodexCompatibilitySettings2ᚖgithubᚗcom�
 	return ec._CodexCompatibilitySettings(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNCompany2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐCompany(ctx context.Context, sel ast.SelectionSet, v ent.Company) graphql.Marshaler {
+	return ec._Company(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNCompany2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐCompany(ctx context.Context, sel ast.SelectionSet, v *ent.Company) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._Company(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNCompanyOrderField2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐCompanyOrderField(ctx context.Context, v any) (*ent.CompanyOrderField, error) {
 	var res = new(ent.CompanyOrderField)
 	err := res.UnmarshalGQL(v)
@@ -130868,6 +131919,60 @@ func (ec *executionContext) unmarshalNCompanyStatus2githubᚗcomᚋloopljᚋaxon
 
 func (ec *executionContext) marshalNCompanyStatus2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋcompanyᚐStatus(ctx context.Context, sel ast.SelectionSet, v company.Status) graphql.Marshaler {
 	return v
+}
+
+func (ec *executionContext) marshalNCompanySummary2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanySummaryᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.CompanySummary) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNCompanySummary2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanySummary(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNCompanySummary2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanySummary(ctx context.Context, sel ast.SelectionSet, v *biz.CompanySummary) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._CompanySummary(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNCompanyWhereInput2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐCompanyWhereInput(ctx context.Context, v any) (*ent.CompanyWhereInput, error) {
@@ -131144,6 +132249,20 @@ func (ec *executionContext) unmarshalNCreateRoleInput2githubᚗcomᚋloopljᚋax
 func (ec *executionContext) unmarshalNCreateUserInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐCreateUserInput(ctx context.Context, v any) (ent.CreateUserInput, error) {
 	res, err := ec.unmarshalInputCreateUserInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNCreatedInvitation2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCreatedInvitation(ctx context.Context, sel ast.SelectionSet, v biz.CreatedInvitation) graphql.Marshaler {
+	return ec._CreatedInvitation(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNCreatedInvitation2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCreatedInvitation(ctx context.Context, sel ast.SelectionSet, v *biz.CreatedInvitation) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._CreatedInvitation(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNCursor2entgoᚗioᚋcontribᚋentgqlᚐCursor(ctx context.Context, v any) (entgql.Cursor[int], error) {
@@ -131950,6 +133069,10 @@ func (ec *executionContext) marshalNInt2int64(ctx context.Context, sel ast.Selec
 		}
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNInvitationInfo2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐInvitationInfo(ctx context.Context, sel ast.SelectionSet, v biz.InvitationInfo) graphql.Marshaler {
+	return ec._InvitationInfo(ctx, sel, &v)
 }
 
 func (ec *executionContext) marshalNIssuedAPIKeyPayload2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚐIssuedAPIKeyPayload(ctx context.Context, sel ast.SelectionSet, v IssuedAPIKeyPayload) graphql.Marshaler {

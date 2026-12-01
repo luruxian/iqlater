@@ -46,6 +46,7 @@ type CreateInvitationRequest struct {
 type InvitationResponse struct {
 	Token         string     `json:"token,omitempty"`
 	ProjectName   string     `json:"projectName"`
+	CompanyName   string     `json:"companyName"`
 	ExpiresAt     *time.Time `json:"expiresAt"`
 	MaxUses       int        `json:"maxUses"`
 	UsedCount     int        `json:"usedCount"`
@@ -130,6 +131,7 @@ func invitationResponse(token string, info biz.InvitationInfo) InvitationRespons
 	return InvitationResponse{
 		Token:         token,
 		ProjectName:   info.ProjectName,
+		CompanyName:   info.CompanyName,
 		ExpiresAt:     info.ExpiresAt,
 		MaxUses:       info.MaxUses,
 		UsedCount:     info.UsedCount,

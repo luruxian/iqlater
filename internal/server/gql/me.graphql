@@ -12,6 +12,11 @@ type UserInfo {
   projects: [UserProjectInfo!]!
   oidcIdentities: [OIDCIdentityInfo!]!
   hasPassword: Boolean!
+  companyID: ID!
+  companyName: String!
+  """Platform operator; only users of the platform company can be platform admins."""
+  isPlatformAdmin: Boolean!
+  companyIsPlatform: Boolean!
 }
 
 type OIDCIdentityInfo {

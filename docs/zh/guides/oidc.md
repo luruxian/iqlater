@@ -52,6 +52,7 @@ oidc:
 | `icon_url` | 登录页显示的图标 URL 或本地路径（支持 base64）。 |
 | `default_roles` | 分配给新 JIT 用户的默认角色列表（例如 `["Viewer"]`）。 |
 | `oidc_login_only` | 如果为 true，将强制该提供商的用户仅能通过 SSO 登录。 |
+| `company` | （可选）公司 ID：JIT 创建的用户归属这家公司，`role_mappings` 中的角色名也在这家公司内解析。不填时为平台公司。按邮箱自动关联时拒绝其他公司的用户。 |
 
 ## 高级配置
 
@@ -85,6 +86,8 @@ oidc:
 | `is_regex` | 是否将 `match_group` 视为正则表达式。 |
 | `db_role` | 目标角色名（如 `Viewer`）或以 `scope:` 开头的作用域（如 `scope:chat:create`）。 |
 | `priority` | 优先级，当命中多条规则且 `role_precedence_mode` 为 `highest` 时起作用。 |
+
+`system:owner` 只会让用户成为该提供商所属公司的公司管理员（`is_owner`），角色映射永远不会授予平台管理员。提供商绑定非平台公司时，平台级作用域（系统设置、数据存储、插件）会被忽略。
 
 ## 设置示例
 

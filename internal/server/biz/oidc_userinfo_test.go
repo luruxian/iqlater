@@ -105,8 +105,9 @@ func TestOIDCCallbackUserInfo(t *testing.T) {
 			svc, client := setupTestOIDCService(t)
 			defer client.Close()
 			ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
+			platform := client.Company.Query().OnlyX(ctx)
 			for _, email := range []string{"attacker@example.test", "victim@example.test"} {
-				_, err := client.User.Create().SetEmail(email).SetPassword("unused").Save(ctx)
+				_, err := client.User.Create().SetEmail(email).SetPassword("unused").SetCompanyID(platform.ID).Save(ctx)
 				require.NoError(t, err)
 			}
 

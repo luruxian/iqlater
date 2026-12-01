@@ -10,6 +10,8 @@
 //   systems / data_storages / plugins 不按公司过滤，PlatformCompanyRule 必须排在 OwnerRule 之前，
 //   否则其他公司的 is_owner 会被 OwnerRule 直接放行。
 //   插件委托视图保留 Edges.Company 但清除 IsPlatformAdmin，RequirePlatformAdmin 还会显式拒绝插件委托。
+//   RequireCompanyManagementAdmin 只给公司管理操作用：它在别家公司只读视图里也放行（spec 第 11 节例外），
+//   其他平台操作必须继续用 RequirePlatformAdmin。
 
 package scopes
 
@@ -94,4 +96,20 @@ func IsDirectPlatformAdmin(ctx context.Context) bool {
 	user, ok := contexts.GetUser(ctx)
 
 	return ok && user != nil && user.IsPlatformAdmin
+}
+
+// RequireCompanyManagementAdmin allows a direct (non-plugin) platform admin, including
+// while viewing another company read-only. Only company management (list, create,
+// suspend/restore companies, invite a company's first admin) may use it.
+func RequireCompanyManagementAdmin(ctx context.Context) error {
+	if identity.IsPlugin(ctx) {
+		return xerrors.ForbiddenError("permission denied")
+	}
+
+	user, ok := contexts.GetUser(ctx)
+	if !ok || user == nil || !user.IsPlatformAdmin {
+		return xerrors.ForbiddenError("permission denied")
+	}
+
+	return nil
 }

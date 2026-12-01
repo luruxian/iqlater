@@ -96,6 +96,10 @@ func TestPluginGraphql(t *testing.T) {
 
 	for _, mutation := range []string{
 		`mutation { applyCatalogImport(scope:{channels:true,providers:[],ignorePrefix:false},revision:"",selections:[]){status} }`,
+		// Company management is never delegated to plugins, even for a platform admin.
+		`mutation { createCompany(name: "from-plugin") { id } }`,
+		`mutation { setCompanyStatus(id: "gid://axonhub/Company/1", status: suspended) }`,
+		`mutation { createCompanyAdminInvitation(companyID: "gid://axonhub/Company/1") { token } }`,
 	} {
 		code, payload, raw = fx.postPlugin(fx.ownerToken, pluginPagesID, mutation)
 		require.Equal(t, http.StatusOK, code, raw)
@@ -705,6 +709,8 @@ var pluginMutationFieldSnapshot = []string{
 	"createApiKeyProfileTemplate",
 	"createChannel",
 	"createChannelOverrideTemplate",
+	"createCompany",
+	"createCompanyAdminInvitation",
 	"createDataStorage",
 	"createModel",
 	"createPersonalAPIKeyForUser",
@@ -752,6 +758,7 @@ var pluginMutationFieldSnapshot = []string{
 	"saveChannelEndpoints",
 	"saveChannelModelPrices",
 	"saveProxyPreset",
+	"setCompanyStatus",
 	"setPluginKV",
 	"setProjectMemberSuspended",
 	"syncChannelModels",

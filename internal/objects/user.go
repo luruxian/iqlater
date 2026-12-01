@@ -14,6 +14,11 @@ type UserInfo struct {
 	Projects       []UserProjectInfo  `json:"projects"`
 	OIDCIdentities []OIDCIdentityInfo `json:"oidcIdentities"`
 	HasPassword    bool               `json:"hasPassword"`
+
+	CompanyID         GUID   `json:"companyID"`
+	CompanyName       string `json:"companyName"`
+	IsPlatformAdmin   bool   `json:"isPlatformAdmin"`
+	CompanyIsPlatform bool   `json:"companyIsPlatform"`
 }
 
 // OIDCIdentityInfo contains an identity provider association.

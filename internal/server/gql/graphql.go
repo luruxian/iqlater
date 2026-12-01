@@ -82,6 +82,7 @@ type Dependencies struct {
 	VideoWorker                    *video_storage.Worker
 	CatalogService                 *biz.CatalogService
 	PluginManager                  *plugin.Manager
+	CompanyService                 *biz.CompanyService
 }
 
 type GraphqlHandler struct {
@@ -179,6 +180,7 @@ func newSchemaFromDeps(deps Dependencies) graphql.ExecutableSchema {
 		deps.VideoWorker,
 		deps.CatalogService,
 		deps.PluginManager,
+		deps.CompanyService,
 	)
 }
 

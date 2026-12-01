@@ -52,6 +52,7 @@ For a deployment with `server.base_path: /axonhub`, the callback registered with
 | `icon_url` | Icon URL or local path for the login button (supports base64). |
 | `default_roles` | List of roles to assign to new JIT users (e.g., `["Viewer"]`). |
 | `oidc_login_only` | If true, forces users of this provider to only use SSO login. |
+| `company` | (Optional) ID of the company that JIT-created users join and in which `role_mappings` role names are resolved. Defaults to the platform company. Auto-linking by email refuses users of other companies. |
 
 ## Advanced Configuration
 
@@ -85,6 +86,8 @@ oidc:
 | `is_regex` | Whether to treat `match_group` as a regular expression. |
 | `db_role` | Target role name (e.g., `Viewer`) or scope prefixed with `scope:` (e.g., `scope:chat:create`). |
 | `priority` | Priority used when multiple rules match and `role_precedence_mode` is set to `highest`. |
+
+`system:owner` makes the user an admin of the provider's company (`is_owner`); role mappings never grant platform admin. Platform-level scopes (settings, data storages, plugins) are dropped for providers bound to a non-platform company.
 
 ## Setup Examples
 

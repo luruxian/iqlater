@@ -82,6 +82,8 @@ type OIDCProvider struct {
 	DefaultScopes      []string          `conf:"default_scopes" yaml:"default_scopes" json:"default_scopes"`
 	SyncRoleStrategy   string            `conf:"sync_role_strategy" yaml:"sync_role_strategy" json:"sync_role_strategy"`       // "always", "create_only", "merge", "manual_first"
 	RolePrecedenceMode string            `conf:"role_precedence_mode" yaml:"role_precedence_mode" json:"role_precedence_mode"` // "merge", "highest"
+	// Company is the ID of the company JIT users join and role_mappings resolve in; 0 means the platform company.
+	Company int `conf:"company" yaml:"company" json:"company"`
 }
 
 type RoleMappingRule struct {
@@ -926,6 +928,11 @@ func parseGroups(v any) []string {
 }
 
 func (s *OIDCService) resolveUser(ctx context.Context, p *oidcProvider, subject, email string, emailVerified bool, name, givenName, familyName, picture string, groups []string) (*ent.User, error) {
+	targetCompany, err := s.providerCompany(ctx, p.config)
+	if err != nil {
+		return nil, err
+	}
+
 	// 1. Try to find existing OIDC identity by issuer and subject
 	identity, err := s.entFromContext(ctx).OIDCIdentity.Query().
 		Where(
@@ -940,7 +947,7 @@ func (s *OIDCService) resolveUser(ctx context.Context, p *oidcProvider, subject,
 
 		// Sync user info if enabled
 		if p.config.SyncUserInfo && identity.Edges.User != nil {
-			updatedUser, err := s.syncUserInfo(ctx, identity.Edges.User, name, givenName, familyName, picture, groups, p.config)
+			updatedUser, err := s.syncUserInfo(ctx, identity.Edges.User, name, givenName, familyName, picture, groups, p.config, targetCompany)
 			if err != nil {
 				log.Warn(ctx, "Failed to sync user info during OIDC login", zap.Error(err), log.Int("user_id", identity.UserID))
 			} else {
@@ -962,6 +969,10 @@ func (s *OIDCService) resolveUser(ctx context.Context, p *oidcProvider, subject,
 	if p.config.AutoLinkByEmail && email != "" && emailVerified {
 		existingUser, err := s.entFromContext(ctx).User.Query().Where(user.Email(email)).Only(ctx)
 		if err == nil {
+			if existingUser.CompanyID != targetCompany.ID {
+				return nil, ErrEmailBelongsToOtherCompany
+			}
+
 			// Found user by email, link this OIDC identity to them.
 			err = s.createIdentity(ctx, existingUser.ID, p.config.issuer(), subject, email, p.config.Name)
 			if err != nil {
@@ -970,7 +981,7 @@ func (s *OIDCService) resolveUser(ctx context.Context, p *oidcProvider, subject,
 
 			// Sync user info if enabled
 			if p.config.SyncUserInfo {
-				updatedUser, err := s.syncUserInfo(ctx, existingUser, name, givenName, familyName, picture, groups, p.config)
+				updatedUser, err := s.syncUserInfo(ctx, existingUser, name, givenName, familyName, picture, groups, p.config, targetCompany)
 				if err != nil {
 					log.Warn(ctx, "Failed to sync user info during OIDC link", zap.Error(err), log.Int("user_id", existingUser.ID))
 				} else {
@@ -1023,14 +1034,15 @@ func (s *OIDCService) resolveUser(ctx context.Context, p *oidcProvider, subject,
 			SetEmail(email).
 			SetFirstName(firstName).
 			SetLastName(lastName).
-			SetPassword(password)
+			SetPassword(password).
+			SetCompanyID(targetCompany.ID)
 
 		if picture != "" {
 			userCreate.SetAvatar(picture)
 		}
 
 		// Apply role mappings to new user
-		if err := s.applyRoleMappings(ctx, userCreate.Mutation(), groups, p.config, true); err != nil {
+		if err := s.applyRoleMappings(ctx, userCreate.Mutation(), groups, p.config, true, targetCompany); err != nil {
 			return fmt.Errorf("failed to apply role mappings: %w", err)
 		}
 
@@ -1061,7 +1073,7 @@ func (s *OIDCService) resolveUser(ctx context.Context, p *oidcProvider, subject,
 	return createdUser, nil
 }
 
-func (s *OIDCService) syncUserInfo(ctx context.Context, u *ent.User, name, givenName, familyName, picture string, groups []string, cfg OIDCProvider) (*ent.User, error) {
+func (s *OIDCService) syncUserInfo(ctx context.Context, u *ent.User, name, givenName, familyName, picture string, groups []string, cfg OIDCProvider, targetCompany *ent.Company) (*ent.User, error) {
 	firstName := givenName
 	lastName := familyName
 
@@ -1084,9 +1096,9 @@ func (s *OIDCService) syncUserInfo(ctx context.Context, u *ent.User, name, given
 		update.SetAvatar(picture)
 	}
 
-	// Sync roles/scopes
-	if cfg.SyncRoleStrategy != "create_only" {
-		if err := s.applyRoleMappings(ctx, update.Mutation(), groups, cfg, false); err != nil {
+	// Sync roles/scopes, only for users of the provider's company.
+	if cfg.SyncRoleStrategy != "create_only" && u.CompanyID == targetCompany.ID {
+		if err := s.applyRoleMappings(ctx, update.Mutation(), groups, cfg, false, targetCompany); err != nil {
 			return nil, fmt.Errorf("failed to apply role mappings: %w", err)
 		}
 	}
@@ -1094,7 +1106,9 @@ func (s *OIDCService) syncUserInfo(ctx context.Context, u *ent.User, name, given
 	return update.Save(ctx)
 }
 
-func (s *OIDCService) applyRoleMappings(ctx context.Context, m ent.Mutation, groups []string, cfg OIDCProvider, isCreate bool) error {
+// applyRoleMappings maps IdP groups onto the user. Role names resolve within co, platform
+// scopes are dropped outside the platform company, and is_platform_admin is never set.
+func (s *OIDCService) applyRoleMappings(ctx context.Context, m ent.Mutation, groups []string, cfg OIDCProvider, isCreate bool, co *ent.Company) error {
 	um, ok := m.(*ent.UserMutation)
 	if !ok {
 		return fmt.Errorf("expected UserMutation")
@@ -1172,6 +1186,8 @@ func (s *OIDCService) applyRoleMappings(ctx context.Context, m ent.Mutation, gro
 		um.SetIsOwner(false)
 	}
 
+	scopes = filterOIDCPlatformScopes(ctx, co, scopes)
+
 	if len(scopes) > 0 {
 		um.SetScopes(scopes)
 	} else if len(cfg.RoleMappingRules) > 0 || len(cfg.DefaultScopes) > 0 {
@@ -1183,7 +1199,7 @@ func (s *OIDCService) applyRoleMappings(ctx context.Context, m ent.Mutation, gro
 	if len(dbRolesToCompile) > 0 {
 		client := s.entFromContext(ctx)
 
-		roleEntities, err := client.Role.Query().Where(role.NameIn(dbRolesToCompile...)).All(ctx)
+		roleEntities, err := client.Role.Query().Where(role.NameIn(dbRolesToCompile...), role.CompanyIDEQ(co.ID)).All(ctx)
 		if err == nil && len(roleEntities) > 0 {
 			var roleIDs []int
 			for _, r := range roleEntities {
