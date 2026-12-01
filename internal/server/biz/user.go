@@ -315,10 +315,22 @@ func (s *UserService) GetUserByID(ctx context.Context, id int) (*ent.User, error
 		WithProjects().
 		WithProjectUsers().
 		WithOidcIdentities().
-		WithCompany().
 		Only(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user: %w", err)
+	}
+
+	// The company policy denies callers without a company scope, so load the user's own
+	// company as a fixed host read instead of eager-loading under the caller's context.
+	if user.CompanyID != 0 {
+		co, err := authz.RunAsHost(ctx, client, "load-user-company", func(hostCtx context.Context) (*ent.Company, error) {
+			return client.Company.Get(hostCtx, user.CompanyID)
+		})
+		if err != nil {
+			return nil, fmt.Errorf("failed to get user company: %w", err)
+		}
+
+		user.Edges.Company = co
 	}
 
 	// Cache the user

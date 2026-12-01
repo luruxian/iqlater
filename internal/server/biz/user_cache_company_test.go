@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
+	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/company"
 )
@@ -40,4 +41,22 @@ func TestGetUserByIDReloadsLegacyCacheEntry(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, c.ID, cached.CompanyID)
 	require.NotNil(t, cached.Edges.Company)
+}
+
+func TestGetUserByIDLoadsCompanyForNonAdminCaller(t *testing.T) {
+	userService, client := setupTestUserService(t)
+	defer client.Close()
+
+	seed := authz.WithTestBypass(ent.NewContext(t.Context(), client))
+	c := client.Company.Create().SetName("Acme").SetStatus(company.StatusActive).SaveX(seed)
+	u := client.User.Create().SetEmail("plain@example.com").SetPassword("x").
+		SetFirstName("P").SetLastName("U").SetIsOwner(true).SetCompanyID(c.ID).SaveX(seed)
+
+	// No bypass, no company in ctx, and the user is not a platform admin.
+	ctx := contexts.WithUser(authz.NewTestContext(ent.NewContext(t.Context(), client)), u)
+
+	got, err := userService.GetUserByID(ctx, u.ID)
+	require.NoError(t, err)
+	require.NotNil(t, got.Edges.Company)
+	require.Equal(t, c.ID, got.Edges.Company.ID)
 }
