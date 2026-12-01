@@ -89,8 +89,11 @@ func (svc *ChannelService) FetchCodexCatalog(ctx context.Context, channelID int,
 	result := svc.codexCatalogSF.DoChan(fmt.Sprintf("%d:%s", channelID, flightVersion), func() (any, error) {
 		fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
-		fetchCtx = ent.NewContext(fetchCtx, svc.db)
-		return svc.fetchCodexCatalog(fetchCtx, channelID, version)
+		// The source channel is a platform setting and the catalog is model metadata,
+		// so read it as host: callers of any company share one result and never see the channel.
+		return authz.RunAsHost(fetchCtx, svc.db, "codex-catalog-source", func(hostCtx context.Context) (*CodexCatalog, error) {
+			return svc.fetchCodexCatalog(hostCtx, channelID, version)
+		})
 	})
 	select {
 	case <-ctx.Done():

@@ -9,7 +9,8 @@
 //
 //	精确模型优先于去后缀模型；归档模型不参与价格回退。
 //	请求内价格复用保持费用注入与 usage 记录一致，查询错误不缓存。
-//	价格回退只查当前公司的模型库；上下文没有公司时不回退。
+//	价格回退只查一家公司的模型库：计费按路由渠道的公司，渠道没有公司时不回退；
+//	RunAsHost 会丢掉上下文里的公司，所以公司 ID 必须显式传入。
 
 package biz
 
@@ -243,19 +244,32 @@ func (m *modelLibraryPriceMemo) set(modelID string, price *objects.ModelPrice, f
 // Only enabled and disabled models are considered, mirroring the
 // auto-configuration eligibility rules. It returns false when no priceable
 // model library entry exists.
+// The library is the one of the context's current company; without one there is none.
 func (svc *ChannelService) resolveModelLibraryPrice(ctx context.Context, modelID string) (*objects.ModelPrice, bool) {
+	companyID, ok := contexts.GetCompanyID(ctx)
+	if !ok {
+		return nil, false
+	}
+
+	return svc.resolveModelLibraryPriceForCompany(ctx, companyID, modelID)
+}
+
+// resolveModelLibraryPriceForCompany is resolveModelLibraryPrice in the given
+// company's library, for billing that knows the routed channel's company.
+func (svc *ChannelService) resolveModelLibraryPriceForCompany(ctx context.Context, companyID int, modelID string) (*objects.ModelPrice, bool) {
 	if modelID == "" {
 		return nil, false
 	}
 
 	memo := modelLibraryPriceMemoFromContext(ctx)
+	memoKey := modelCacheKey(companyID, modelID)
 	if memo != nil {
-		if price, found, cached := memo.get(modelID); cached {
+		if price, found, cached := memo.get(memoKey); cached {
 			return price, found
 		}
 	}
 
-	price, found, err := svc.lookupModelLibraryPrice(ctx, modelID)
+	price, found, err := svc.lookupModelLibraryPrice(ctx, companyID, modelID)
 	if err != nil {
 		// The lookup failed (e.g. canceled context or a transient database
 		// error). Do not cache the result: a later calculation with a healthy
@@ -265,7 +279,7 @@ func (svc *ChannelService) resolveModelLibraryPrice(ctx context.Context, modelID
 	}
 
 	if memo != nil {
-		memo.set(modelID, price, found)
+		memo.set(memoKey, price, found)
 	}
 
 	return price, found
@@ -275,14 +289,8 @@ func (svc *ChannelService) resolveModelLibraryPrice(ctx context.Context, modelID
 // Transactional callers read their own database state without publishing it. The returned
 // error separates a genuine miss (nil error, found=false) from a failed lookup
 // (non-nil error), so callers can avoid caching results affected by an error.
-func (svc *ChannelService) lookupModelLibraryPrice(ctx context.Context, modelID string) (*objects.ModelPrice, bool, error) {
+func (svc *ChannelService) lookupModelLibraryPrice(ctx context.Context, companyID int, modelID string) (*objects.ModelPrice, bool, error) {
 	db := svc.entFromContext(ctx)
-
-	// RunAsHost drops the request company, so resolve it first; without one there is no library.
-	companyID, ok := contexts.GetCompanyID(ctx)
-	if !ok {
-		return nil, false, nil
-	}
 
 	var lookupErr error
 

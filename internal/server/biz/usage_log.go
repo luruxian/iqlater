@@ -73,7 +73,12 @@ func (s *UsageLogService) computeUsageCost(ctx context.Context, channelID int, m
 	// the model library price configured under the Models menu. This keeps cost
 	// working when auto-configuration could not snapshot the price, for example
 	// when the model library price was added after the channel was created.
-	if price, ok := s.ChannelService.resolveModelLibraryPrice(ctx, modelID); ok {
+	// Bill against the routed channel's company library, not whatever company ctx carries.
+	if ch.CompanyID == nil {
+		return nil, nil, ""
+	}
+
+	if price, ok := s.ChannelService.resolveModelLibraryPriceForCompany(ctx, *ch.CompanyID, modelID); ok {
 		items, total := ComputeUsageCost(usage, *price, time.Now())
 		totalCost := total.InexactFloat64()
 

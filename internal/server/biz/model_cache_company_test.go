@@ -20,6 +20,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/llm"
 )
 
 // withTestCompany puts a fresh company into ctx; rows created with it belong to that company.
@@ -147,4 +148,48 @@ func TestListModelsScopedToCompany(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, got)
 	})
+}
+
+// The routed channel decides whose model library prices a usage: a context that
+// lost its company must not leave the cost empty.
+func TestUsageCostLibraryFallbackUsesChannelCompany(t *testing.T) {
+	client := enttest.NewEntClient(t, "sqlite3", "file:usage-cost-channel-company?mode=memory&_fk=0")
+	defer client.Close()
+
+	seed := authz.WithTestBypass(ent.NewContext(context.Background(), client))
+	coA := client.Company.Create().SetName("A").SaveX(seed)
+	coB := client.Company.Create().SetName("B").SaveX(seed)
+	ctxA := contexts.WithCompany(seed, contexts.CompanyScope{CompanyID: coA.ID})
+	createModelLibraryPriceEntry(t, ctxA, client, "m-company", model.StatusEnabled, objects.ModelCardCost{Input: 1, Output: 2})
+
+	newChannel := func(name string, companyID *int) *Channel {
+		create := client.Channel.Create().SetType(channel.TypeOpenaiFake).SetName(name).
+			SetSupportedModels([]string{"m-company"}).SetDefaultTestModel("m-company").
+			SetStatus(channel.StatusEnabled).SetCredentials(objects.ChannelCredentials{})
+		if companyID != nil {
+			create.SetCompanyID(*companyID)
+		}
+		return &Channel{Channel: create.SaveX(seed)}
+	}
+	chA := newChannel("a", &coA.ID)
+	chB := newChannel("b", &coB.ID)
+	chNone := newChannel("none", nil)
+
+	channelService := NewChannelServiceForTest(client)
+	channelService.SetEnabledChannelsForTest([]*Channel{chA, chB, chNone})
+	usageLogService := NewUsageLogService(client, NewSystemService(SystemServiceParams{Ent: client}), channelService)
+	usage := &llm.Usage{PromptTokens: 100, CompletionTokens: 200, TotalTokens: 300}
+
+	// seed carries no company.
+	_, total, ref := usageLogService.computeUsageCost(WithModelLibraryPriceMemo(seed), chA.ID, "m-company", usage)
+	require.NotNil(t, total)
+	require.InDelta(t, 0.0005, *total, 1e-12)
+	require.Equal(t, modelLibraryPriceReferenceID("m-company"), ref)
+
+	// Another company's channel must not bill with A's library, even under A's context.
+	_, total, _ = usageLogService.computeUsageCost(WithModelLibraryPriceMemo(ctxA), chB.ID, "m-company", usage)
+	require.Nil(t, total)
+
+	_, total, _ = usageLogService.computeUsageCost(WithModelLibraryPriceMemo(ctxA), chNone.ID, "m-company", usage)
+	require.Nil(t, total, "a channel without a company has no model library")
 }
