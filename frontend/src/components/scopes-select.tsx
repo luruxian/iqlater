@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { filterGrantableScopes } from '@/lib/permission-utils';
+import { isScopeEffective } from '@/lib/company-access';
 import { useAuthStore } from '@/stores/authStore';
 import { useSelectedProjectId } from '@/stores/projectStore';
 
@@ -26,12 +27,13 @@ export function ScopesSelect({ value, onChange, portalContainer, level = 'projec
   const selectedProjectId = useSelectedProjectId();
   const { data: allScopes } = useAllScopes(level);
 
-  let filteredScopes = allScopes || [];
+  // Platform scopes cannot be granted outside the platform company, so they are not offered there.
+  let filteredScopes = (allScopes || []).filter((s) => isScopeEffective(currentUser, s.scope));
 
   if (enablePermissionFilter && currentUser) {
     const allScopeValues = allScopes?.map((s) => s.scope) || [];
     const grantableScopes = filterGrantableScopes(currentUser, allScopeValues, selectedProjectId);
-    filteredScopes = allScopes?.filter((s) => grantableScopes.includes(s.scope)) || [];
+    filteredScopes = filteredScopes.filter((s) => grantableScopes.includes(s.scope));
   }
 
   const handleSelect = (scopeValue: string) => {

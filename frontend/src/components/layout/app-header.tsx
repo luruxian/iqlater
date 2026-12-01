@@ -13,10 +13,12 @@ import { PermissionGuard } from '@/components/permission-guard';
 import { checkProviderQuotas } from '@/features/system/data/quotas';
 import { useBrandSettings } from '@/features/system/data/system';
 import { BrandLogo } from './brand-logo';
+import { CompanyReadOnlyBanner, CompanySwitcher } from './company-switcher';
 import { NavModuleTabs } from './nav-module-tabs';
 import { ProjectSwitcher } from './project-switcher';
 import { type SidebarData } from './types';
 import { toast } from 'sonner';
+import { useForeignCompanyId } from '@/stores/companyStore';
 
 export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const { data: brandSettings } = useBrandSettings();
@@ -25,7 +27,9 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const queryClient = useQueryClient();
   const { isMobile } = useSidebar();
   const displayName = brandSettings?.brandName || 'IQLater';
-  const showProjectSwitcher = sidebarData.activeModuleId === 'project';
+  const foreignCompanyId = useForeignCompanyId();
+  // Another company's departments are not the admin's memberships, so there is nothing to switch to.
+  const showProjectSwitcher = sidebarData.activeModuleId === 'project' && !foreignCompanyId;
 
   const refreshMutation = useMutation({
     mutationFn: async () => {
@@ -64,6 +68,10 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
             </div>
             <span className='text-sm leading-none font-semibold'>{displayName}</span>
           </div>
+
+          {/* Company switcher (platform admins with more than one company) and the read-only notice */}
+          <CompanySwitcher />
+          <CompanyReadOnlyBanner />
 
           {/* Module tabs - desktop only, the mobile sidebar has its own switcher */}
           {!isMobile && (

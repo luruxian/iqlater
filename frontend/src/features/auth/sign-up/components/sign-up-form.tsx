@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/password-input';
+import { invitationErrorMessage } from './invitation-errors';
 
 type SignUpFormProps = HTMLAttributes<HTMLFormElement>;
 
@@ -36,6 +37,7 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
   const { setSelectedProjectId } = useProjectStore();
   const invitationToken = new URLSearchParams(window.location.search).get('invite');
   const [projectName, setProjectName] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [invitationError, setInvitationError] = useState(!invitationToken ? t('users.invitation.required') : '');
   const [isLoadingInvitation, setIsLoadingInvitation] = useState(Boolean(invitationToken));
 
@@ -53,6 +55,7 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
       .getInvitation(invitationToken)
       .then((invitation) => {
         setProjectName(invitation.projectName);
+        setCompanyName(invitation.companyName ?? '');
       })
       .catch((error) => setInvitationError(error instanceof Error ? error.message : t('users.invitation.invalid')))
       .finally(() => setIsLoadingInvitation(false));
@@ -71,7 +74,7 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
       toast.success(t('users.messages.invitationRegistrationSuccess'));
       router.navigate({ to: '/project/playground' });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('common.errors.internalServerError'));
+      toast.error(invitationErrorMessage(error, t));
     }
   };
 
@@ -86,8 +89,9 @@ export function SignUpForm({ className, ...props }: SignUpFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-4', className)} {...props}>
-        <p className='bg-muted text-muted-foreground rounded-lg border px-4 py-3 text-sm font-medium'>
-          {t('users.invitation.joinProject', { projectName })}
+        <p data-testid='invitation-target' className='bg-muted text-muted-foreground rounded-lg border px-4 py-3 text-sm font-medium'>
+          {/* Company admin invitations carry no department, only the company name. */}
+          {!projectName && companyName ? t('invitation.joinCompany', { companyName }) : t('users.invitation.joinProject', { projectName })}
         </p>
         <FormField
           control={form.control}

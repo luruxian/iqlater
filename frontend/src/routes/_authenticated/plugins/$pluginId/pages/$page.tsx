@@ -6,6 +6,7 @@ import NotFoundError from '@/features/errors/not-found-error';
 import { PluginFrame } from '@/features/plugins/components/plugin-frame';
 import { usePluginUIEntries } from '@/features/plugins/data/plugin-ui';
 import { useSelectedProjectId } from '@/stores/projectStore';
+import { usePermissions } from '@/hooks/usePermissions';
 
 export const Route = createFileRoute('/_authenticated/plugins/$pluginId/pages/$page')({
   component: PluginPage,
@@ -16,6 +17,16 @@ function PluginPage() {
   const { t, i18n } = useTranslation();
   const projectId = useSelectedProjectId();
   const { data, isPending, isError, refetch } = usePluginUIEntries();
+  const { isPlatformCompany } = usePermissions();
+
+  // Plugin pages are a platform tool; the entries query stays disabled outside the platform company.
+  if (!isPlatformCompany) {
+    return (
+      <div data-testid='plugin-page-not-found' aria-label={t('plugins.page.notFound')}>
+        <NotFoundError />
+      </div>
+    );
+  }
 
   if (isPending && !data) {
     return (

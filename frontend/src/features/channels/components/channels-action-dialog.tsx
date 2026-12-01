@@ -589,8 +589,10 @@ export function ChannelsActionDialog({
   const { hasSystemScope, channelPermissions } = usePermissions();
   const { data: quotaRoutingSettings } = useQuotaRoutingSettings();
   const canReadSystemSettings = hasSystemScope('read_settings');
-  const { data: userAgentPassThroughSettings } = useUserAgentPassThroughSettings({ enabled: canReadSystemSettings });
-  const { data: passThroughSettings } = usePassThroughSettings({ enabled: canReadSystemSettings });
+  // Pass-through defaults are readable with read_channels too (customer companies have no read_settings).
+  const canReadChannelDefaults = canReadSystemSettings || hasSystemScope('read_channels');
+  const { data: userAgentPassThroughSettings } = useUserAgentPassThroughSettings({ enabled: canReadChannelDefaults });
+  const { data: passThroughSettings } = usePassThroughSettings({ enabled: canReadChannelDefaults });
   const { data: globalRetryPolicy } = useRetryPolicy({ enabled: canReadSystemSettings });
   const [supportedModels, setSupportedModels] = useState<string[]>(() => initialRow?.supportedModels || []);
   const [manualModels, setManualModels] = useState<string[]>(() => initialRow?.manualModels || []);
@@ -2707,7 +2709,8 @@ export function ChannelsActionDialog({
                               </SelectContent>
                             </Select>
 
-                            {proxyType === ProxyType.URL && proxyPresets.length > 0 && (
+                            {/* Proxy presets are platform settings; hidden outside the platform company. */}
+                            {proxyType === ProxyType.URL && canReadSystemSettings && proxyPresets.length > 0 && (
                               <div className='space-y-1'>
                                 <FormLabel className='text-sm'>{t('channels.dialogs.proxy.presets.label')}</FormLabel>
                                 <Select onValueChange={handleProxyPresetSelect}>

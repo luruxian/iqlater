@@ -9,10 +9,12 @@
 //   .agents/rules/frontend-general.md
 // 注意事项:
 //   没有 access token 时不能请求 /admin/graphql。命令菜单在登录完成前也会调用本查询。
+//   插件入口只对平台公司用户开放，其他公司的用户不请求插件入口（后端会拒绝）。
 import { useQuery } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
 import { appPath } from '@/lib/app-path';
 import { useAuthStore } from '@/stores/authStore';
+import { isPlatformCompanyUser } from '@/lib/company-access';
 
 const PLUGIN_UI_ENTRIES_QUERY = `
   query PluginUIEntries {
@@ -73,13 +75,14 @@ export interface PluginUISession {
 
 export function usePluginUIEntries() {
   const accessToken = useAuthStore((state) => state.auth.accessToken);
+  const isPlatformCompany = useAuthStore((state) => isPlatformCompanyUser(state.auth.user));
 
   return useQuery({
     queryKey: ['pluginUIEntries'],
     queryFn: () => graphqlRequest<PluginUIEntriesResult>(PLUGIN_UI_ENTRIES_QUERY),
     // The command menu mounts this outside the authenticated layout. Without
     // a session the admin API returns 401 and the client would leave the page.
-    enabled: accessToken.length > 0,
+    enabled: accessToken.length > 0 && isPlatformCompany,
   });
 }
 

@@ -4,7 +4,7 @@
 //   frontend/src/lib/auth-session.ts
 //   frontend/src/lib/app-path.ts
 //   frontend/src/stores/authStore.ts
-//   frontend/src/main.tsx
+//   frontend/src/stores/companyStore.ts
 //   frontend/src/locales/en.json
 //   frontend/src/locales/zh.json
 // 遵循的 Rules:
@@ -14,6 +14,7 @@
 //   回调页上的未登录请求会返回 401；按过期会话处理会打断 OIDC exchange。
 import { toast } from 'sonner';
 import { getTokenFromStorage, removeTokenFromStorage } from '@/stores/authStore';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 import { appPath } from '@/lib/app-path';
 import { getSafeRedirect, shouldRedirectUnauthorizedToSignIn } from '@/lib/auth-redirect';
 import { ensureFreshAccessToken } from '@/lib/auth-session';
@@ -91,6 +92,9 @@ export async function graphqlRequest<T>(
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
+
+  // A platform admin viewing another company sends X-Company-ID; custom headers may still override it.
+  Object.assign(headers, getCompanyRequestHeaders());
 
   // Merge custom headers
   if (customHeaders) {

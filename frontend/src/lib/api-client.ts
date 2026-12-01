@@ -1,6 +1,7 @@
 import { appPath } from '@/lib/app-path';
 import { ensureFreshAccessToken } from '@/lib/auth-session';
 import type { AuthUser } from '@/stores/authStore';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
 type ErrorResponseBody = {
   message?: string;
@@ -61,6 +62,7 @@ export async function apiRequest<T>(endpoint: string, options: ApiRequestOptions
     if (token) {
       requestHeaders['Authorization'] = `Bearer ${token}`;
     }
+    Object.assign(requestHeaders, getCompanyRequestHeaders(), headers);
   }
 
   const requestOptions: RequestInit = {
@@ -146,6 +148,7 @@ export const authApi = {
 
   getInvitation: (token: string): Promise<{
     projectName: string;
+    companyName: string;
     expiresAt: string | null;
     maxUses: number;
     remainingUses: number;

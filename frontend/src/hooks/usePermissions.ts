@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useAuthStore } from '@/stores/authStore';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { useMe } from '@/features/auth/data/auth';
+import { isPlatformAdminUser, isPlatformCompanyUser, isScopeEffective } from '@/lib/company-access';
 
 /**
  * Hook for checking user permissions based on scopes
@@ -36,6 +37,11 @@ export function usePermissions() {
   // Check if user has a specific scope at system level only
   const hasSystemScope = useCallback(
     (requiredScope: string): boolean => {
+      // Platform scopes only take effect inside the platform company, even for owners.
+      if (!isScopeEffective(user, requiredScope)) {
+        return false;
+      }
+
       // Owner has all permissions
       if (isOwner) {
         return true;
@@ -59,6 +65,10 @@ export function usePermissions() {
   // Check if user has a specific scope at project level only
   const hasProjectScope = useCallback(
     (requiredScope: string): boolean => {
+      if (!isScopeEffective(user, requiredScope)) {
+        return false;
+      }
+
       // Owners have all permissions in the selected project.
       if (isProjectOwner) {
         return true;
@@ -193,6 +203,8 @@ export function usePermissions() {
     user,
     isOwner,
     isProjectOwner,
+    isPlatformAdmin: isPlatformAdminUser(user),
+    isPlatformCompany: isPlatformCompanyUser(user),
     hasScope,
     hasSystemScope,
     hasProjectScope,

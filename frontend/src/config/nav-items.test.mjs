@@ -56,6 +56,7 @@ test('flattened nav urls keep the full set of sidebar routes', () => {
     [
       '/',
       '/channels',
+      '/companies',
       '/data-storages',
       '/models',
       '/plugins',

@@ -21,7 +21,11 @@ const transpiled = ts
   )
   .replace("'@/lib/app-path'", JSON.stringify(new URL('../lib/app-path.ts', import.meta.url).href))
   .replace("'@/lib/auth-redirect'", JSON.stringify(new URL('../lib/auth-redirect.ts', import.meta.url).href))
-  .replaceAll("import i18n from '@/lib/i18n';", 'const i18n = { t: (key) => key };');
+  .replaceAll("import i18n from '@/lib/i18n';", 'const i18n = { t: (key) => key };')
+  .replaceAll(
+    "import { getCompanyRequestHeaders } from '@/stores/companyStore';",
+    'const getCompanyRequestHeaders = () => globalThis.__companyHeaders ?? {};'
+  );
 
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(transpiled).toString('base64')}`;
 const { graphqlRequest, isUnauthorizedGraphQLError } = await import(moduleUrl);
@@ -41,6 +45,27 @@ test('sends GraphQL requests to the current deployment', async (t) => {
 
   const { graphqlRequest: request } = await import(`${moduleUrl}#prefixed`);
   assert.deepEqual(await request('query Version { version }'), { version: 'test' });
+});
+
+test('sends X-Company-ID while a platform admin views another company', async (t) => {
+  const previousFetch = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (_url, init) => {
+    sent.push(init.headers);
+    return Response.json({ data: { ok: true } });
+  };
+  t.after(() => {
+    globalThis.fetch = previousFetch;
+    delete globalThis.__companyHeaders;
+  });
+
+  await graphqlRequest('query A { ok }');
+  assert.equal(sent[0]['X-Company-ID'], undefined);
+
+  globalThis.__companyHeaders = { 'X-Company-ID': 'gid://axonhub/Company/3' };
+  await graphqlRequest('query A { ok }', undefined, { 'X-Project-ID': 'gid://axonhub/Project/9' });
+  assert.equal(sent[1]['X-Company-ID'], 'gid://axonhub/Company/3');
+  assert.equal(sent[1]['X-Project-ID'], 'gid://axonhub/Project/9');
 });
 
 test('does not classify upstream unauthorized provider failures as login expiration', () => {

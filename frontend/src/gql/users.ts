@@ -10,6 +10,10 @@ export const ME_QUERY = `
       preferLanguage
       avatar
       hasPassword
+      companyID
+      companyName
+      isPlatformAdmin
+      companyIsPlatform
       oidcIdentities {
         id
         idpName

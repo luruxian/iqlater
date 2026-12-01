@@ -8,6 +8,7 @@ export interface RouteConfig {
   mode?: 'hidden' | 'disabled'; // 当没有权限时的处理方式
   children?: RouteConfig[];
   requireProjectOwner?: boolean; // 是否需要 project owner (或 system owner)
+  requirePlatformAdmin?: boolean; // 只有平台管理员可访问（公司管理）
 }
 
 export interface RouteGroup {
@@ -30,6 +31,11 @@ export const routeConfigs: RouteGroup[] = [
       {
         path: '/projects',
         requiredScopes: ['read_projects'],
+        mode: 'hidden',
+      },
+      {
+        path: '/companies',
+        requirePlatformAdmin: true,
         mode: 'hidden',
       },
       {

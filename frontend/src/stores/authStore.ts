@@ -29,6 +29,10 @@ export interface AuthUser {
   projects: Project[];
   oidcIdentities?: { id: string; idpName: string; issuer: string; subject: string; email: string }[];
   hasPassword?: boolean;
+  companyID?: string;
+  companyName?: string;
+  isPlatformAdmin?: boolean;
+  companyIsPlatform?: boolean;
 }
 
 interface AuthState {

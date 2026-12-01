@@ -40,6 +40,7 @@ import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { useAllChannelSummarys } from '@/features/channels/data/channels';
 import { useQueryModels } from '@/features/models/data/models';
 import { readSelection, resolveSelection, writeSelection, type PlaygroundModelSource } from './selection';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
 function PlaygroundImageButton() {
   const { t } = useTranslation();
@@ -174,6 +175,7 @@ export default function Playground() {
         const headers: Record<string, string> = {
           Authorization: 'Bearer ' + accessToken,
           'X-Project-ID': selectedProjectId || '',
+          ...getCompanyRequestHeaders(),
         };
         if (modelSourceRef.current === 'channel' && selectedChannelRef.current) {
           headers['X-Channel-ID'] = selectedChannelRef.current;

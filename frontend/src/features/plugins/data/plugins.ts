@@ -3,6 +3,7 @@ import { GRAPHQL_ENDPOINT, graphqlRequest } from '@/gql/graphql';
 import { toast } from 'sonner';
 import { ensureFreshAccessToken } from '@/lib/auth-session';
 import i18n from '@/lib/i18n';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
 export const PLUGIN_SECRET_MASK = '******';
 
@@ -275,7 +276,7 @@ export async function installPlugin(
   formData.append('0', file);
 
   const token = await ensureFreshAccessToken();
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...getCompanyRequestHeaders() };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(GRAPHQL_ENDPOINT, {
     method: 'POST',

@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { type NavGroup, type NavItem } from '@/components/layout/types';
 import { useMe } from '@/features/auth/data/auth';
+import { isPlatformAdminUser, isScopeEffective } from '@/lib/company-access';
 
 export function useRoutePermissions() {
   const { user: authUser } = useAuthStore((state) => state.auth);
@@ -14,6 +15,7 @@ export function useRoutePermissions() {
   const user = meData || authUser;
   const systemScopes = user?.scopes || [];
   const isOwner = user?.isOwner || false;
+  const isPlatformAdmin = isPlatformAdminUser(user);
 
   // Get project-level scopes for the selected project
   const projectScopes = useMemo(() => {
@@ -37,6 +39,10 @@ export function useRoutePermissions() {
 
   // 检查路由权限（根据 scopeLevel 决定检查哪个级别的权限）
   const hasRouteAccess = (routeConfig: RouteConfig, groupScopeLevel?: ScopeLevel): boolean => {
+    if (routeConfig.requirePlatformAdmin && !isPlatformAdmin) {
+      return false;
+    }
+
     // 检查项目所有者权限限制
     if (routeConfig.requireProjectOwner && !isProjectOwner) {
       return false;
@@ -44,6 +50,12 @@ export function useRoutePermissions() {
 
     if (!routeConfig.requiredScopes || routeConfig.requiredScopes.length === 0) {
       return true;
+    }
+
+    // 平台级 scope 只对平台公司用户生效（owner 也不例外）
+    const requiredScopes = routeConfig.requiredScopes.filter((scope) => isScopeEffective(user, scope));
+    if (requiredScopes.length === 0) {
+      return false;
     }
 
     // 确定要检查的权限级别（路由配置优先，否则使用组配置，默认为 'any'）
@@ -78,7 +90,7 @@ export function useRoutePermissions() {
     }
 
     // 检查是否拥有所需的任一权限
-    return routeConfig.requiredScopes.some((scope) => scopesToCheck.includes(scope));
+    return requiredScopes.some((scope) => scopesToCheck.includes(scope));
   };
 
   // 检查路由组权限
@@ -100,14 +112,14 @@ export function useRoutePermissions() {
         mode: routeConfig.mode,
       };
     };
-  }, [systemScopes, projectScopes, isOwner, isProjectOwner]);
+  }, [systemScopes, projectScopes, isOwner, isProjectOwner, isPlatformAdmin, user]);
 
   // 检查路由组权限
   const checkGroupAccess = useMemo(() => {
     return (group: RouteGroup): boolean => {
       return hasGroupAccess(group);
     };
-  }, [systemScopes, projectScopes, isOwner, isProjectOwner]);
+  }, [systemScopes, projectScopes, isOwner, isProjectOwner, isPlatformAdmin, user]);
 
   // 过滤导航项
   const filterNavItems = useMemo(() => {
@@ -167,6 +179,8 @@ export function useRoutePermissions() {
     projectScopes,
     isOwner,
     isProjectOwner,
+    isPlatformAdmin,
+    user,
     checkRouteAccess,
     checkGroupAccess,
     filterNavItems,

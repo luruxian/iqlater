@@ -78,8 +78,11 @@ test('selection is persisted through the routing mutation hook', () => {
 });
 
 test('routing query is scope-gated in the data layer', () => {
+  // read_settings is platform-only; channel readers of every company may read the default mode.
   const hook = extractFunction(systemData, 'useQuotaRoutingSettings');
-  assert.match(hook, /enabled: hasSystemScope\('read_settings'\)/);
+  assert.match(hook, /enabled: canReadSystemSettings,/);
+  const identity = extractFunction(systemData, 'useSystemSettingsQueryIdentity');
+  assert.match(identity, /hasSystemScope\('read_settings'\) \|\| hasSystemScope\('read_channels'\)/);
 });
 
 test('card degrades gracefully when settings data is absent (no read_settings scope)', () => {

@@ -230,7 +230,7 @@ export function ChannelsProxyDialog({ open, onOpenChange, currentRow }: Props) {
                     )}
                   />
 
-                  {selectedProxyType === ProxyType.URL && proxyPresets.length > 0 && (
+                  {selectedProxyType === ProxyType.URL && hasSystemScope('read_settings') && proxyPresets.length > 0 && (
                     <FormItem>
                       <FormLabel>{t('channels.dialogs.proxy.presets.label')}</FormLabel>
                       <Select onValueChange={handlePresetSelect}>

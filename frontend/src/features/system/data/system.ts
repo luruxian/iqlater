@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GRAPHQL_ENDPOINT, graphqlRequest, GraphQLRequestError } from '@/gql/graphql';
 import { toast } from 'sonner';
 import { getTokenFromStorage, useAuthStore } from '@/stores/authStore';
+import { useSelectedProjectId } from '@/stores/projectStore';
 import i18n from '@/lib/i18n';
 import { useErrorHandler } from '@/hooks/use-error-handler';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { ProxyConfig, APIKeyAutoDisableRule } from '@/features/channels/data/schema';
 import type { ModelAssociation } from '@/features/models/data/schema';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
 // GraphQL queries and mutations
 const SYSTEM_VERSION_QUERY = `
@@ -435,11 +437,12 @@ export interface ClearCachePayload {
 // Hooks
 export function useBrandSettings(options?: { enabled?: boolean }) {
   const { handleError } = useErrorHandler();
-  const { hasSystemScope } = usePermissions();
+  const isSignedIn = useAuthStore((state) => state.auth.accessToken.length > 0);
 
   return useQuery({
     queryKey: ['brandSettings'],
-    enabled: options?.enabled !== false && hasSystemScope('read_settings'),
+    // brandSettings has no scope check, so customer companies keep the brand too.
+    enabled: options?.enabled !== false && isSignedIn,
     queryFn: async () => {
       try {
         const data = await graphqlRequest<{ brandSettings: BrandSettings }>(BRAND_SETTINGS_QUERY);
@@ -454,14 +457,20 @@ export function useBrandSettings(options?: { enabled?: boolean }) {
 
 export function useStoragePolicy() {
   const { handleError } = useErrorHandler();
-  const { hasSystemScope } = usePermissions();
+  const { hasSystemScope, hasScope } = usePermissions();
+  const selectedProjectId = useSelectedProjectId();
+  const canReadSettings = hasSystemScope('read_settings');
 
   return useQuery({
-    queryKey: ['storagePolicy'],
-    enabled: hasSystemScope('read_settings'),
+    // The policy is global; the key only separates the project that authorizes a request reader.
+    queryKey: ['storagePolicy', canReadSettings ? null : selectedProjectId],
+    // Request readers need live_preview on the request detail page; the backend allows read_requests too,
+    // and a project-level read_requests only counts with X-Project-ID.
+    enabled: canReadSettings || hasScope('read_requests'),
     queryFn: async () => {
       try {
-        const data = await graphqlRequest<{ storagePolicy: StoragePolicy }>(STORAGE_POLICY_QUERY);
+        const headers = !canReadSettings && selectedProjectId ? { 'X-Project-ID': selectedProjectId } : undefined;
+        const data = await graphqlRequest<{ storagePolicy: StoragePolicy }>(STORAGE_POLICY_QUERY, undefined, headers);
         return data.storagePolicy;
       } catch (error) {
         handleError(error, i18n.t('common.errors.internalServerError'));
@@ -1075,11 +1084,12 @@ export function useUpdateChannelSetting() {
 
 export function useGeneralSettings() {
   const { handleError } = useErrorHandler();
-  const { hasSystemScope } = usePermissions();
+  const isSignedIn = useAuthStore((state) => state.auth.accessToken.length > 0);
 
   return useQuery({
     queryKey: ['generalSettings'],
-    enabled: hasSystemScope('read_settings'),
+    // Currency and timezone format every page; any signed-in user may read them.
+    enabled: isSignedIn,
     queryFn: async () => {
       try {
         const data = await graphqlRequest<{ systemGeneralSettings: SystemGeneralSettings }>(SYSTEM_GENERAL_SETTINGS_QUERY);
@@ -1292,6 +1302,7 @@ export function useRestore() {
         method: 'POST',
         headers: {
           Authorization: token ? `Bearer ${token}` : '',
+          ...getCompanyRequestHeaders(),
         },
         body: formData,
       });
@@ -1559,7 +1570,8 @@ export interface UpdateUserAgentPassThroughSettingsInput {
 function useSystemSettingsQueryIdentity() {
   const { hasSystemScope } = usePermissions();
   const authUserId = useAuthStore((state) => state.auth.user?.id ?? null);
-  return { authUserId, canReadSystemSettings: hasSystemScope('read_settings') };
+  // Quota routing and pass-through defaults are shown on the (admin-level) channel pages, so read_channels may read them.
+  return { authUserId, canReadSystemSettings: hasSystemScope('read_settings') || hasSystemScope('read_channels') };
 }
 
 export function useUserAgentPassThroughSettings(options?: { enabled?: boolean }) {
@@ -1748,12 +1760,11 @@ export interface UpdateQuotaRoutingSettingsInput {
 
 export function useQuotaRoutingSettings() {
   const { handleError } = useErrorHandler();
-  const { hasSystemScope } = usePermissions();
   const { authUserId, canReadSystemSettings } = useSystemSettingsQueryIdentity();
 
   return useQuery({
     queryKey: ['quotaRoutingSettings', authUserId ?? 'signed-out', canReadSystemSettings],
-    enabled: hasSystemScope('read_settings'),
+    enabled: canReadSystemSettings,
     queryFn: async () => {
       try {
         const data = await graphqlRequest<{ quotaRoutingSettings: QuotaRoutingSettings }>(QUOTA_ROUTING_SETTINGS_QUERY);

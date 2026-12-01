@@ -18,6 +18,7 @@ import { Main } from '@/components/layout/main';
 import { useStoragePolicy } from '@/features/system/data/system';
 import { type Request, useRequest } from '../data';
 import { RequestDetailContent } from './request-detail-content';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
 type PreviewFallbackResponse = {
   mode?: string;
@@ -264,6 +265,7 @@ export default function RequestDetailPage() {
           headers: {
             Authorization: `Bearer ${currentToken}`,
             'X-Project-ID': selectedProjectId,
+            ...getCompanyRequestHeaders(),
           },
           signal: controller.signal,
         });

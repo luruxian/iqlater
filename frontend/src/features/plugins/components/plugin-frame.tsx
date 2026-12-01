@@ -10,6 +10,7 @@ import { ensureFreshAccessToken } from '@/lib/auth-session';
 import { useTheme } from '@/context/theme-context';
 import { Button } from '@/components/ui/button';
 import { createPluginUISession, pluginFrameSrc, type PluginUISession } from '../data/plugin-ui';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 import {
   PLUGIN_UI_PROTOCOL,
   PLUGIN_UI_VERSION,
@@ -277,6 +278,7 @@ function PluginFrameAttempt({
         if (requestProjectId) {
           headers['X-Project-ID'] = requestProjectId;
         }
+        Object.assign(headers, getCompanyRequestHeaders());
         const response = await fetch(appPath(`/admin/plugins/${encodeURIComponent(requestPluginId)}/fetch`), {
           method: 'POST',
           headers,
@@ -363,6 +365,7 @@ function PluginFrameAttempt({
       if (requestProjectId) {
         headers['X-Project-ID'] = requestProjectId;
       }
+      Object.assign(headers, getCompanyRequestHeaders());
       const response = await fetch(appPath(`/admin/plugins/${encodeURIComponent(requestPluginId)}/graphql`), {
         method: 'POST',
         headers,

@@ -2,6 +2,7 @@ import {
   IconAB2,
   IconActivity,
   IconAi,
+  IconBuilding,
   IconBaselineDensityMedium,
   IconChartBar,
   IconDatabase,
@@ -85,6 +86,8 @@ export const NAV_MODULE_DEFS: NavModuleDef[] = [
         id: 'access-control',
         titleKey: 'sidebar.groups.accessControl',
         items: [
+          // Platform admins only; route-permission.ts hides it from everyone else.
+          { titleKey: 'companies.title', url: '/companies', icon: IconBuilding },
           { titleKey: 'sidebar.items.users', url: '/users', icon: IconUsers },
           { titleKey: 'sidebar.items.roles', url: '/roles', icon: IconUserShield },
         ],

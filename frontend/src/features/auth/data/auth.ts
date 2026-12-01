@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useAuthStore, setTokenToStorage, removeTokenFromStorage } from '@/stores/authStore';
 import { AuthUser } from '@/stores/authStore';
 import { useProjectStore } from '@/stores/projectStore';
+import { useCompanyStore } from '@/stores/companyStore';
 import { getHiddenNavItems } from '@/stores/sidebarPrefsStore';
 import { authApi } from '@/lib/api-client';
 import i18n from '@/lib/i18n';
@@ -52,6 +53,12 @@ export function useMe(enabled = true) {
       const { selectedProjectId, clearSelectedProjectId } = useProjectStore.getState();
       if (!isProjectSelectionValid(query.data, selectedProjectId)) {
         clearSelectedProjectId();
+      }
+
+      // Only platform admins may view another company; drop a selection left by another account.
+      const { selectedCompanyId, setSelectedCompanyId } = useCompanyStore.getState();
+      if (selectedCompanyId && (!query.data.isPlatformAdmin || selectedCompanyId === query.data.companyID)) {
+        setSelectedCompanyId(null);
       }
 
       setUser(query.data);
@@ -128,6 +135,9 @@ export function useSignOut() {
 
     // Clear auth store
     reset();
+
+    // The next account must not inherit the company being viewed.
+    useCompanyStore.getState().setSelectedCompanyId(null);
 
     queryClient.clear();
 

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import Cookies from 'js-cookie';
 import { Outlet, useLocation } from '@tanstack/react-router';
 import { resolveNavModule } from '@/config/nav-items';
+import { useForeignCompanyId } from '@/stores/companyStore';
 import { useSidebarPrefsStore } from '@/stores/sidebarPrefsStore';
 import { cn } from '@/lib/utils';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -21,6 +22,7 @@ export function AuthenticatedLayout({ children }: Props) {
   const sidebarData = useSidebarData();
   const location = useLocation();
   const recordModuleVisit = useSidebarPrefsStore((state) => state.recordModuleVisit);
+  const foreignCompanyId = useForeignCompanyId();
 
   useEnsureSelectedProject();
 
@@ -32,8 +34,9 @@ export function AuthenticatedLayout({ children }: Props) {
     }
   }, [location.pathname, location.href, recordModuleVisit]);
 
+  // Keyed by company: switching companies clears the query cache, and the remount makes every page refetch.
   return (
-    <SidebarProvider defaultOpen={defaultOpen} className='fixed inset-0 min-h-0 flex-col overflow-hidden'>
+    <SidebarProvider key={foreignCompanyId ?? 'own-company'} defaultOpen={defaultOpen} className='fixed inset-0 min-h-0 flex-col overflow-hidden'>
       <AppHeader sidebarData={sidebarData} />
       <div className='flex flex-1 overflow-hidden'>
         <SkipToMain />

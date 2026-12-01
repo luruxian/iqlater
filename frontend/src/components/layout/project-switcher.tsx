@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { ChevronsUpDown, FolderKanban } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useForeignCompanyId } from '@/stores/companyStore';
 import { useProjectStore } from '@/stores/projectStore';
 import {
   DropdownMenu,
@@ -17,9 +18,18 @@ import { useMyProjects } from '@/features/projects/data/projects';
 export function useEnsureSelectedProject() {
   const { data: myProjects } = useMyProjects();
   const { selectedProjectId, setSelectedProjectId } = useProjectStore();
+  const foreignCompanyId = useForeignCompanyId();
 
   // 当项目列表加载完成后，验证并设置选中的项目
   React.useEffect(() => {
+    // myProjects lists the admin's own memberships; none belongs to the company being viewed read-only.
+    if (foreignCompanyId) {
+      if (selectedProjectId) {
+        setSelectedProjectId(null);
+      }
+      return;
+    }
+
     // 如果项目列表还在加载，不做任何操作
     if (!myProjects) {
       return;
@@ -46,7 +56,7 @@ export function useEnsureSelectedProject() {
     // 2. 选中的项目不在当前列表中（项目被删除或用户被移除）
     const firstProject = myProjects[0];
     setSelectedProjectId(firstProject.id);
-  }, [myProjects, selectedProjectId, setSelectedProjectId]);
+  }, [myProjects, selectedProjectId, setSelectedProjectId, foreignCompanyId]);
 
 }
 

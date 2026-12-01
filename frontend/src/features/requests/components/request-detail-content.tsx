@@ -29,6 +29,7 @@ import { parseRequestConversation } from '../utils/request-conversation';
 import { generateRequestCurl, generateExecutionCurl } from '../utils/curl-generator';
 import { getVideoLastFrameURL, isVideoRequestFormat } from '../utils/video-display';
 import { getExecutionModelAuditVerdict, MODEL_AUDIT_VERDICT_CLASS } from '../utils/upstream-model-audit';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
 // The detail page renders whole request and response payloads. Expanding every
 // level eagerly produces hundreds of thousands of characters of DOM for a large
@@ -176,6 +177,7 @@ export function RequestDetailContent({ requestId, projectId, previewRequest, isP
       headers: {
         Authorization: `Bearer ${token}`,
         'X-Project-ID': projectId,
+        ...getCompanyRequestHeaders(),
       },
     });
 
