@@ -46,6 +46,10 @@ type companyFixture struct {
 
 func newCompanyClient(t *testing.T) *ent.Client {
 	t.Helper()
+	if client := newPostgresClient(t); client != nil {
+		return client
+	}
+
 	client := enttest.NewEntClient(t, "sqlite3", fmt.Sprintf("file:%s?mode=memory&_fk=0", t.Name()))
 	t.Cleanup(func() { _ = client.Close() })
 

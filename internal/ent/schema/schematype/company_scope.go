@@ -10,6 +10,9 @@
 //   归属校验用原生 SQL 直接查 projects / users / channels，不经过隐私策略和软删除过滤，
 //   因此软删除的部门、渠道仍算本公司；也不需要 privacy bypass。
 //   子查询不过滤软删除，已删除部门下的日志仍归属原公司。
+//   AlsoOwnedBy 列出次级归属外键（成员与 Key 的 user_id、用户角色的 role_id），创建时也要属于当前公司；
+//   更新时凡是改了归属外键（含 request.channel_id、oidc_identity.user_id），新值同样要属于当前公司。
+//   mixin 的钩子个数不能变：ent 生成的 runtime 按下标挂钩子，新增校验只能放进已有钩子里。
 
 package schematype
 
@@ -28,6 +31,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/hook"
 	"github.com/looplj/axonhub/internal/ent/intercept"
 	"github.com/looplj/axonhub/internal/ent/project"
+	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/ent/user"
 )
 
@@ -39,6 +43,20 @@ const (
 	fieldProjectID = "project_id"
 	fieldChannelID = "channel_id"
 	fieldUserID    = "user_id"
+	fieldRoleID    = "role_id"
+)
+
+// OwnerRef names a foreign key column whose target row must belong to the current company.
+type OwnerRef struct {
+	Field string
+	Table string
+}
+
+var (
+	// OwnedByUser checks user_id against users.company_id.
+	OwnedByUser = OwnerRef{Field: fieldUserID, Table: user.Table}
+	// OwnedByRole checks role_id against roles.company_id.
+	OwnedByRole = OwnerRef{Field: fieldRoleID, Table: role.Table}
 )
 
 // CompanyOwnedMixin scopes tables that carry their own company_id column.
@@ -110,6 +128,8 @@ type ProjectOwnedCompanyMixin struct {
 	mixin.Schema
 
 	AllowChannelFallback bool
+	// AlsoOwnedBy lists secondary owner columns that must belong to the current company too.
+	AlsoOwnedBy []OwnerRef
 }
 
 // Interceptors of the ProjectOwnedCompanyMixin.
@@ -121,6 +141,10 @@ func (p ProjectOwnedCompanyMixin) Interceptors() []ent.Interceptor {
 func (p ProjectOwnedCompanyMixin) Hooks() []ent.Hook {
 	return []ent.Hook{
 		createCheckHook(func(ctx context.Context, m ent.Mutation, cid int) error {
+			if err := checkSetOwners(ctx, m, cid, p.AlsoOwnedBy); err != nil {
+				return err
+			}
+
 			projectID, _ := fieldInt(m, fieldProjectID)
 			if projectID == 0 && p.AllowChannelFallback {
 				channelID, set := fieldInt(m, fieldChannelID)
@@ -134,7 +158,14 @@ func (p ProjectOwnedCompanyMixin) Hooks() []ent.Hook {
 
 			return checkOwner(ctx, m, project.Table, projectID, cid)
 		}),
-		scopedWriteHook(p.predicate),
+		scopedWriteHook(p.predicate, func(ctx context.Context, m ent.Mutation, cid int) error {
+			refs := append([]OwnerRef{{Field: fieldProjectID, Table: project.Table}}, p.AlsoOwnedBy...)
+			if p.AllowChannelFallback {
+				refs = append(refs, OwnerRef{Field: fieldChannelID, Table: channel.Table})
+			}
+
+			return checkSetOwners(ctx, m, cid, refs)
+		}),
 	}
 }
 
@@ -159,6 +190,9 @@ func (p ProjectOwnedCompanyMixin) predicate(cid int) func(*sql.Selector) {
 // UserOwnedCompanyMixin scopes tables owned by a user.
 type UserOwnedCompanyMixin struct {
 	mixin.Schema
+
+	// AlsoOwnedBy lists secondary owner columns that must belong to the current company too.
+	AlsoOwnedBy []OwnerRef
 }
 
 // Interceptors of the UserOwnedCompanyMixin.
@@ -167,9 +201,15 @@ func (UserOwnedCompanyMixin) Interceptors() []ent.Interceptor {
 }
 
 // Hooks of the UserOwnedCompanyMixin.
-func (UserOwnedCompanyMixin) Hooks() []ent.Hook {
+func (u UserOwnedCompanyMixin) Hooks() []ent.Hook {
+	refs := append([]OwnerRef{OwnedByUser}, u.AlsoOwnedBy...)
+
 	return []ent.Hook{
 		createCheckHook(func(ctx context.Context, m ent.Mutation, cid int) error {
+			if err := checkSetOwners(ctx, m, cid, u.AlsoOwnedBy); err != nil {
+				return err
+			}
+
 			userID, set := fieldInt(m, fieldUserID)
 			if !set {
 				return nil
@@ -177,7 +217,9 @@ func (UserOwnedCompanyMixin) Hooks() []ent.Hook {
 
 			return checkOwner(ctx, m, user.Table, userID, cid)
 		}),
-		scopedWriteHook(userOwnedPredicate),
+		scopedWriteHook(userOwnedPredicate, func(ctx context.Context, m ent.Mutation, cid int) error {
+			return checkSetOwners(ctx, m, cid, refs)
+		}),
 	}
 }
 
@@ -198,7 +240,9 @@ func (ChannelOwnedCompanyMixin) Hooks() []ent.Hook {
 			channelID, _ := fieldInt(m, fieldChannelID)
 			return checkOwner(ctx, m, channel.Table, channelID, cid)
 		}),
-		scopedWriteHook(channelOwnedPredicate),
+		scopedWriteHook(channelOwnedPredicate, func(ctx context.Context, m ent.Mutation, cid int) error {
+			return checkSetOwners(ctx, m, cid, []OwnerRef{{Field: fieldChannelID, Table: channel.Table}})
+		}),
 	}
 }
 
@@ -251,11 +295,18 @@ func createCheckHook(check func(ctx context.Context, m ent.Mutation, cid int) er
 	}, ent.OpCreate)
 }
 
-// scopedWriteHook restricts Update/Delete mutations to rows of the current company.
-func scopedWriteHook(pred func(cid int) func(*sql.Selector)) ent.Hook {
+// scopedWriteHook restricts Update/Delete mutations to rows of the current company;
+// updateCheck validates owner columns an update changes.
+func scopedWriteHook(pred func(cid int) func(*sql.Selector), updateCheck func(ctx context.Context, m ent.Mutation, cid int) error) ent.Hook {
 	return hook.On(func(next ent.Mutator) ent.Mutator {
 		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
 			if cid, ok := contexts.GetCompanyID(ctx); ok {
+				if m.Op().Is(ent.OpUpdate | ent.OpUpdateOne) {
+					if err := updateCheck(ctx, m, cid); err != nil {
+						return nil, err
+					}
+				}
+
 				if err := whereP(m, pred(cid)); err != nil {
 					return nil, err
 				}
@@ -273,6 +324,22 @@ func whereP(m ent.Mutation, ps ...func(*sql.Selector)) error {
 	}
 
 	mx.WhereP(ps...)
+
+	return nil
+}
+
+// checkSetOwners verifies every owner column set on m (non-zero) against the current company.
+func checkSetOwners(ctx context.Context, m ent.Mutation, cid int, refs []OwnerRef) error {
+	for _, ref := range refs {
+		id, set := fieldInt(m, ref.Field)
+		if !set || id == 0 {
+			continue
+		}
+
+		if err := checkOwner(ctx, m, ref.Table, id, cid); err != nil {
+			return err
+		}
+	}
 
 	return nil
 }

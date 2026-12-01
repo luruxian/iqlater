@@ -24,7 +24,7 @@ func (UserRole) Policy() ent.Policy {
 
 func (UserRole) Mixin() []ent.Mixin {
 	return []ent.Mixin{
-		schematype.UserOwnedCompanyMixin{},
+		schematype.UserOwnedCompanyMixin{AlsoOwnedBy: []schematype.OwnerRef{schematype.OwnedByRole}},
 	}
 }
 

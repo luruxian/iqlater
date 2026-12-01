@@ -21,7 +21,7 @@ func (APIKey) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		TimeMixin{},
 		schematype.SoftDeleteMixin{},
-		schematype.ProjectOwnedCompanyMixin{},
+		schematype.ProjectOwnedCompanyMixin{AlsoOwnedBy: []schematype.OwnerRef{schematype.OwnedByUser}},
 	}
 }
 

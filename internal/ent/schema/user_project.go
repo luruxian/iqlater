@@ -19,7 +19,7 @@ type UserProject struct {
 func (UserProject) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		TimeMixin{},
-		schematype.ProjectOwnedCompanyMixin{},
+		schematype.ProjectOwnedCompanyMixin{AlsoOwnedBy: []schematype.OwnerRef{schematype.OwnedByUser}},
 	}
 }
 

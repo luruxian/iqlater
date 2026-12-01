@@ -54,10 +54,10 @@ func newCodexRouteHarness(t *testing.T) *codexRouteHarness {
 	db := enttest.NewEntClient(t, "sqlite3", dsn)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
-	owner := db.User.Create().SetEmail("codex@example.invalid").SetPassword("test").SetIsOwner(true).SaveX(ctx)
-	// Requests route only within the key's project company.
+	// Requests route only within the key's project company; the key owner belongs to it too.
 	company := db.Company.Create().SetName("codex-test-company").SaveX(ctx)
 	ctx = contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: company.ID})
+	owner := db.User.Create().SetEmail("codex@example.invalid").SetPassword("test").SetIsOwner(true).SaveX(ctx)
 	project := db.Project.Create().SetName("test").SetCompanyID(company.ID).SaveX(ctx)
 	key := db.APIKey.Create().SetName("display name").SetKey("ah-codex-test").SetUserID(owner.ID).SetProjectID(project.ID).SetType(apikey.TypeUser).SaveX(ctx)
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetStatus(channel.StatusDisabled).SetBaseURL("https://example.invalid").SetCredentials(objects.ChannelCredentials{APIKey: "upstream"}).SetDefaultTestModel("test").SetSupportedModels([]string{"A", "B"}).SetCompanyID(company.ID).SaveX(ctx)
