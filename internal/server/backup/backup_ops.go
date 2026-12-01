@@ -8,6 +8,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
@@ -30,16 +31,21 @@ func (svc *BackupService) Backup(ctx context.Context, opts BackupOptions) ([]byt
 		return nil, fmt.Errorf("user not found in context")
 	}
 
-	// Backups span every company, so only a platform admin may take one.
+	// Only a platform admin may take a backup.
 	if err := scopes.RequirePlatformAdmin(ctx); err != nil {
 		return nil, fmt.Errorf("only platform admins can perform backup operations: %w", err)
 	}
 
-	return svc.doBackup(ctx, opts)
+	// The caller's context is scoped to their own company. Run as host so a manual backup
+	// exports every company with company_id preserved, the same scope as auto-backup.
+	return authz.RunAsHost(ctx, svc.db, "backup-all-companies", func(hostCtx context.Context) ([]byte, error) {
+		return svc.doBackup(hostCtx, opts)
+	})
 }
 
 // BackupWithoutAuth performs backup without user authentication check.
-// This is used by the auto-backup scheduler which runs in a privileged context.
+// This is used by the auto-backup scheduler, whose System context carries no company,
+// so it exports every company like Backup.
 func (svc *BackupService) BackupWithoutAuth(ctx context.Context, opts BackupOptions) ([]byte, error) {
 	return svc.doBackup(ctx, opts)
 }

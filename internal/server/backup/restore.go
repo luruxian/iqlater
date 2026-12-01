@@ -3,6 +3,7 @@ package backup
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/samber/lo"
 
+	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
@@ -36,9 +38,14 @@ func (svc *BackupService) Restore(ctx context.Context, data io.Reader, opts Rest
 		return fmt.Errorf("user not found in context")
 	}
 
-	// Restores overwrite data of every company, so only a platform admin may run one.
+	// Only a platform admin may restore.
 	if err := scopes.RequirePlatformAdmin(ctx); err != nil {
 		return fmt.Errorf("only platform admins can perform restore operations: %w", err)
+	}
+
+	ctx, err := svc.restoreCompanyScope(ctx)
+	if err != nil {
+		return err
 	}
 
 	var backupData BackupData
@@ -92,6 +99,31 @@ func (svc *BackupService) Restore(ctx context.Context, data io.Reader, opts Rest
 	}
 
 	return nil
+}
+
+// ErrRestoreMultipleCompanies refuses a restore on a multi-company system: backups do not
+// carry enough ownership data to restore every company's rows safely.
+var ErrRestoreMultipleCompanies = errors.New("restore is only supported when the system has a single company")
+
+// restoreCompanyScope allows a restore only on a single-company (private) deployment and
+// scopes ctx to that company, so every restored row, including rows of legacy backups
+// without company_id, lands in it. A database without companies keeps the caller's ctx.
+func (svc *BackupService) restoreCompanyScope(ctx context.Context) (context.Context, error) {
+	companies, err := authz.RunAsHost(ctx, svc.db, "restore-count-companies", func(hostCtx context.Context) ([]*ent.Company, error) {
+		return svc.db.Company.Query().Limit(2).All(hostCtx)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to query companies: %w", err)
+	}
+
+	switch len(companies) {
+	case 0:
+		return ctx, nil
+	case 1:
+		return contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: companies[0].ID}), nil
+	default:
+		return nil, ErrRestoreMultipleCompanies
+	}
 }
 
 func (svc *BackupService) restore(ctx context.Context, db *ent.Client, backupData BackupData, opts RestoreOptions) error {
