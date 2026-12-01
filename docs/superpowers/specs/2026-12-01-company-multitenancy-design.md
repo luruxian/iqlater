@@ -126,11 +126,12 @@ iqlater 有两种部署形态，共用同一套代码：
 - `X-Project-ID` 指定的 project 必须属于当前公司，否则 403。这条是"company + project 复合租户"的落点。
 - 平台管理员每次带 `X-Company-ID` 进入**非本人所属**的公司时，写一条结构化日志（操作者 user id、目标 company id、请求路径），用现有日志系统（`.agents/rules/logging.md`），不建表。
 
-### 4. 公司隔离规则（privacy）
+### 4. 公司隔离规则（Ent 拦截器 + 写入钩子）
 
-- 新增一条公司过滤规则（`privacy.FilterFunc`），对带 `company_id` 的实体注入 `WHERE company_id = 当前公司`；对按 project 归属的实体注入 `WHERE project_id IN (当前公司的 project id)`。
-- 这条规则在各实体 policy 里**排在 `OwnerRule` 之前**，过滤后返回 Skip，所以 `is_owner` 的 Allow 也只能看到本公司的数据。
-- System 主体和 `RunAsHost` 不加过滤。
+- **不用 privacy 规则实现**（实施前核实）：Ent 的 `Policies.eval` 在上下文已有 privacy 决定时整个跳过策略，仓库里 36 处 `RunWithScopeDecision`（仪表盘、分析、渠道、价格、模型）会绕过任何 privacy 过滤。
+- 改用 Ent **查询拦截器 + 写入钩子**（与 `schematype.SoftDeleteMixin` 同一机制，privacy 决定绕不过去）：对带 `company_id` 的实体注入 `WHERE company_id = 当前公司`；对按 project 归属的实体注入 `WHERE project_id IN (SELECT id FROM projects WHERE company_id = 当前公司)`；按 user、channel 归属的实体同理用子查询。
+- 只有上下文里有当前公司时才过滤。后台任务和 `RunAsHost`（上下文被剥离）没有当前公司，不过滤。
+- 平台管理员进入别家公司只读：在 GraphQL（所有 mutation）和 HTTP（非 GET）入口统一拒绝，因为很多写操作经 `RunAsHost` 执行，数据库钩子拦不到；数据库层另加一个全局写入钩子作为第二道防线。
 - 写操作（Create）：新建上述实体时，`company_id` 由当前公司填入，不接受客户端传入；带了与当前公司不同的值一律拒绝。
 - 跨实体引用的校验：API Key profile 和 profile 模板中的 `channelIDs`、模型映射，invitation 的 `role_id`，用户加入 project 等，保存时校验被引用的对象属于当前公司。
 - `users` 列表、`roles` 列表、`projects` 列表都受同一过滤约束，公司管理员看不到别家公司的用户。
@@ -166,7 +167,9 @@ iqlater 有两种部署形态，共用同一套代码：
 
 ### 9. 升级迁移与私有化部署
 
-- 迁移顺序（三种方言都要成立）：建 `companies` → 插入一行默认公司 → 各表加 `company_id`（先可空）→ 回填为默认公司 → 除 `channels` 外改为非空 → 替换唯一索引。现有 `is_owner = true` 的用户回填 `is_platform_admin = true`。
+- **`company_id` 列在数据库中一律可空，必填由应用层保证**（实施前核实）：本仓库数据迁移在 DDL 之后执行，SQLite 自动迁移无法"加列 → 回填 → 改非空"，且 `versioned_equivalence_test` 要求自动迁移与 PostgreSQL 版本化迁移结构一致。写入钩子保证新数据必有公司；旧数据由启动引导回填。
+- 结构迁移：建 `companies`、各表加可空 `company_id`、替换唯一索引。
+- 启动引导（每次启动都执行、幂等、不按版本号门控，因为 datamigrate 按版本号跳过）：系统已初始化且没有平台公司时建默认公司（`is_platform = true`）；把各表 `company_id IS NULL` 的行回填为平台公司；`is_owner = true` 的用户回填 `is_platform_admin = true`；`noauth` 类型 Key 设为禁用。
 - 默认公司名：用现有系统设置里的品牌名，没有就用 "Default"。
 - 新装首次初始化（onboarding 创建第一个管理员的流程）：同时建默认公司，第一个管理员 `is_owner = true` 且 `is_platform_admin = true`。
 - 只有一家公司时，前端不显示公司切换器，私有化部署的体验不变。
@@ -210,7 +213,7 @@ iqlater 有两种部署形态，共用同一套代码：
 
 ## 留给实现者
 
-- 公司过滤规则的具体实现形式（一条通用规则配合各实体的 filter 接口，还是每个实体一条规则），以及它在各 policy 里的插入方式。
+- 拦截器和钩子的代码组织（每类归属一个 mixin，还是一个通用函数按表配置）。
 - 渠道和模型缓存是在读取时过滤，还是按公司分组。
 - `X-Company-ID` 中间件放在哪个文件、各个 REST 和 GraphQL 路由组上怎么挂载。
 - 第 8 节 `IsOwner` 使用点的具体分类。
