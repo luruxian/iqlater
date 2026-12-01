@@ -76,6 +76,7 @@ server:
       - "X-API-Key"
       - "X-Goog-Api-Key"
       - "X-Project-ID"
+      - "X-Company-ID"
       - "AH-Thread-Id"
       - "AH-Trace-Id"
       # Add any other headers your frontend sends

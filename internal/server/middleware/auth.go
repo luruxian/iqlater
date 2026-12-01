@@ -50,11 +50,15 @@ func withAPIKeyConfig(auth *biz.AuthService, config *APIKeyConfig, allowNoAuth b
 			apiKey, err = auth.AuthenticateAPIKey(c.Request.Context(), key)
 		}
 		// A suspension must never fall back to the noauth key.
-		if err != nil && allowNoAuth && !errors.Is(err, biz.ErrMemberSuspended) {
+		if err != nil && allowNoAuth && !errors.Is(err, biz.ErrMemberSuspended) && !errors.Is(err, biz.ErrCompanySuspended) {
 			apiKey, err = auth.AuthenticateNoAuth(c.Request.Context())
 		}
 		if err != nil {
 			if abortIfMemberSuspended(c, err) {
+				return
+			}
+
+			if abortIfCompanySuspended(c, err) {
 				return
 			}
 
@@ -80,6 +84,7 @@ func withAPIKeyConfig(auth *biz.AuthService, config *APIKeyConfig, allowNoAuth b
 
 		if apiKey.Edges.Project != nil {
 			ctx = contexts.WithProjectID(ctx, apiKey.Edges.Project.ID)
+			ctx = withCompanyForAPIKey(ctx, apiKey)
 		}
 
 		ctx = withSessionScopeForAPIKey(ctx, apiKey)
@@ -109,6 +114,10 @@ func WithJWTAuth(auth *biz.AuthService) gin.HandlerFunc {
 
 		user, err := auth.AuthenticateJWTToken(c.Request.Context(), token)
 		if err != nil {
+			if abortIfCompanySuspended(c, err) {
+				return
+			}
+
 			if errors.Is(err, biz.ErrInvalidJWT) {
 				AbortWithError(c, http.StatusUnauthorized, errors.New("Invalid token"))
 			} else {
@@ -157,6 +166,10 @@ func WithOpenAPIAuth(auth *biz.AuthService) gin.HandlerFunc {
 				return
 			}
 
+			if abortIfCompanySuspended(c, err) {
+				return
+			}
+
 			if ent.IsNotFound(err) || errors.Is(err, biz.ErrInvalidAPIKey) {
 				AbortWithError(c, http.StatusUnauthorized, errors.New("Invalid API key"))
 			} else {
@@ -182,6 +195,7 @@ func WithOpenAPIAuth(auth *biz.AuthService) gin.HandlerFunc {
 		ctx := contexts.WithAPIKey(c.Request.Context(), apiKey)
 		if apiKey.Edges.Project != nil {
 			ctx = contexts.WithProjectID(ctx, apiKey.Edges.Project.ID)
+			ctx = withCompanyForAPIKey(ctx, apiKey)
 		}
 
 		ctx = withSessionScopeForAPIKey(ctx, apiKey)
@@ -230,6 +244,10 @@ func WithAdminGraphqlAuth(auth *biz.AuthService) gin.HandlerFunc {
 			return
 		}
 
+		if abortIfCompanySuspended(c, jwtErr) {
+			return
+		}
+
 		// Only a token that fails JWT parsing falls through to API key auth. A
 		// server-side JWT failure (for example an unreadable secret key) is not
 		// an API key concern, so report it as such instead of a bogus 401.
@@ -241,6 +259,10 @@ func WithAdminGraphqlAuth(auth *biz.AuthService) gin.HandlerFunc {
 		apiKey, keyErr := auth.AuthenticateAPIKey(c.Request.Context(), token)
 		if keyErr != nil {
 			if abortIfMemberSuspended(c, keyErr) {
+				return
+			}
+
+			if abortIfCompanySuspended(c, keyErr) {
 				return
 			}
 
@@ -269,6 +291,7 @@ func WithAdminGraphqlAuth(auth *biz.AuthService) gin.HandlerFunc {
 		ctx := contexts.WithAPIKey(c.Request.Context(), apiKey)
 		if apiKey.Edges.Project != nil {
 			ctx = contexts.WithProjectID(ctx, apiKey.Edges.Project.ID)
+			ctx = withCompanyForAPIKey(ctx, apiKey)
 		}
 
 		ctx = withSessionScopeForAPIKey(ctx, apiKey)
@@ -305,6 +328,10 @@ func WithGeminiKeyAuth(auth *biz.AuthService) gin.HandlerFunc {
 				return
 			}
 
+			if abortIfCompanySuspended(c, err) {
+				return
+			}
+
 			if ent.IsNotFound(err) || errors.Is(err, biz.ErrInvalidAPIKey) {
 				AbortWithError(c, http.StatusUnauthorized, biz.ErrInvalidAPIKey)
 			} else {
@@ -327,6 +354,7 @@ func WithGeminiKeyAuth(auth *biz.AuthService) gin.HandlerFunc {
 
 		if apiKey.Edges.Project != nil {
 			ctx = contexts.WithProjectID(ctx, apiKey.Edges.Project.ID)
+			ctx = withCompanyForAPIKey(ctx, apiKey)
 		}
 
 		ctx = withSessionScopeForAPIKey(ctx, apiKey)

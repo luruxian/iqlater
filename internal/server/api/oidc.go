@@ -231,6 +231,18 @@ func (h *OIDCHandlers) Exchange(c *gin.Context) {
 		return
 	}
 
+	if err := h.auth.CheckUserCompanyActive(c.Request.Context(), user); err != nil {
+		if errors.Is(err, biz.ErrCompanySuspended) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Company is suspended"})
+			return
+		}
+
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check company"})
+
+		return
+	}
+
 	token, err := h.auth.GenerateJWTToken(c.Request.Context(), user)
 	if err != nil {
 		_ = c.Error(err)

@@ -32,6 +32,10 @@ func WithProjectID() gin.HandlerFunc {
 			return
 		}
 
+		if !projectInCurrentCompany(c, projectID.ID) {
+			return
+		}
+
 		ctx := contexts.WithProjectID(c.Request.Context(), projectID.ID)
 		c.Request = c.Request.WithContext(ctx)
 

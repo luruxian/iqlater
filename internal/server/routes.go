@@ -59,6 +59,7 @@ type Services struct {
 	SystemService  *biz.SystemService
 	RequestService *biz.RequestService
 	PluginManager  *plugin.Manager
+	CompanyService *biz.CompanyService
 }
 
 func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services Services, ipAccessControl *middleware.IPAccessControlConfig) {
@@ -124,7 +125,12 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 		handlers.OIDC.RegisterRoutes(oauthGroup)
 	}
 
-	adminGroup := server.Group(adminGroupPath, middleware.WithJWTAuth(services.AuthService), middleware.WithProjectID())
+	adminGroup := server.Group(adminGroupPath,
+		middleware.WithJWTAuth(services.AuthService),
+		middleware.WithCompany(services.CompanyService),
+		middleware.WithForeignCompanyReadOnly(),
+		middleware.WithProjectID(),
+	)
 	// 管理员路由 - 使用 JWT 认证
 	{
 		adminGroup.GET(
@@ -180,6 +186,8 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 	adminGraphqlGroup := server.Group(
 		"/admin",
 		middleware.WithAdminGraphqlAuth(services.AuthService),
+		middleware.WithCompany(services.CompanyService),
+		middleware.WithForeignCompanyReadOnly(),
 		middleware.WithProjectID(),
 	)
 	{
@@ -194,6 +202,8 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 	pluginGroup := server.Group(
 		"/admin/plugins",
 		middleware.WithJWTAuth(services.AuthService),
+		middleware.WithCompany(services.CompanyService),
+		middleware.WithForeignCompanyReadOnly(),
 		middleware.WithProjectID(),
 	)
 	{

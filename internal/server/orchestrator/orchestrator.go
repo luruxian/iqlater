@@ -245,6 +245,11 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 	// a single model-library price lookup instead of repeating it per calculation.
 	ctx = biz.WithModelLibraryPriceMemo(ctx)
 
+	// A pinned channel lets a project-less request log record its channel (and company) at create.
+	if specified, ok := processor.channelSelector.(*SpecifiedChannelSelector); ok {
+		ctx = contexts.WithSpecifiedChannelID(ctx, specified.ChannelID.ID)
+	}
+
 	// The context is system bypassed to allow the orchestrator to access the system settings.
 	ctx = authz.WithSystemBypass(ctx, "process-chat-completion")
 

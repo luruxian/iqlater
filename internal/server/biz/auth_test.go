@@ -525,10 +525,10 @@ func TestAuthService_AuthenticateNoAuth(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "noauth api key is only available when api auth is disabled")
 
-	authenticatedAPIKey, err := authService.AuthenticateNoAuth(ctx)
-	require.NoError(t, err)
-	require.Equal(t, noAuthKey.ID, authenticatedAPIKey.ID)
-	require.Equal(t, NoAuthAPIKeyValue, authenticatedAPIKey.Key)
+	// iqlater disables no-auth API keys even when allow_no_auth is on (spec §11).
+	_, err = authService.AuthenticateNoAuth(ctx)
+	require.ErrorIs(t, err, ErrInvalidAPIKey)
+	require.NotNil(t, noAuthKey)
 }
 
 func TestAuthService_AuthenticateNoAuth_DisabledByConfig(t *testing.T) {

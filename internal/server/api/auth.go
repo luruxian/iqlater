@@ -66,6 +66,11 @@ func (h *AuthHandlers) SignIn(c *gin.Context) {
 			return
 		}
 
+		if errors.Is(err, biz.ErrCompanySuspended) {
+			JSONError(c, http.StatusForbidden, errors.New("Company is suspended"))
+			return
+		}
+
 		JSONError(c, http.StatusInternalServerError, errors.New("Internal server error"))
 
 		return
@@ -98,6 +103,11 @@ func (h *AuthHandlers) Refresh(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, biz.ErrInvalidJWT) {
 			JSONError(c, http.StatusUnauthorized, errors.New("Invalid authorization token"))
+			return
+		}
+
+		if errors.Is(err, biz.ErrCompanySuspended) {
+			JSONError(c, http.StatusForbidden, errors.New("Company is suspended"))
 			return
 		}
 

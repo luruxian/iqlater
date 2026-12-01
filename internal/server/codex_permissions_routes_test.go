@@ -14,13 +14,15 @@ import (
 
 func TestCodexRoutes_LegacyModelsFormatAndNoAuth(t *testing.T) {
 	h := newCodexRouteHarness(t)
-	result := h.request("GET", "/v1/models", "")
+	result := h.request("GET", "/v1/models", h.key.Key)
 	require.Equal(t, 200, result.Code, result.Body.String())
 	require.JSONEq(t, `{"object":"list","data":[]}`, result.Body.String())
+	// iqlater disables no-auth API keys even with allow_no_auth (spec §11).
+	require.Equal(t, 401, h.request("GET", "/v1/models", "").Code)
 	require.Equal(t, 404, h.request("GET", "/codex/models", "").Code)
 	require.NoError(t, h.system.SetCodexCompatibilitySettings(h.ctx, biz.CodexCompatibilitySettings{Enabled: true, ChannelID: &h.source.ID}))
 	require.Equal(t, 401, h.request("GET", "/codex/models", "").Code)
-	require.Equal(t, 200, h.request("GET", "/v1/models", "").Code)
+	require.Equal(t, 401, h.request("GET", "/v1/models", "").Code)
 }
 
 func TestCodexRoutes_KeyIPRestriction(t *testing.T) {

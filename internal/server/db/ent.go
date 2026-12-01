@@ -59,6 +59,8 @@ func NewEntClient(cfg Config) *ent.Client {
 
 	opts = append(opts, ent.Driver(drv))
 	client := ent.NewClient(opts...)
+	// Second line of defense for read-only foreign company views; the entry points reject first.
+	client.Use(ForeignCompanyReadOnlyHook())
 
 	runSchema, runData, err := migrationSteps(cfg)
 	if err != nil {

@@ -64,6 +64,9 @@ type AuthServiceParams struct {
 	OIDCService   *OIDCService
 	Ent           *ent.Client
 	AllowNoAuth   bool `name:"allow_no_auth"`
+
+	// CompanyService is optional; without it companies are read from the Ent client.
+	CompanyService *CompanyService `optional:"true"`
 }
 
 func NewAuthService(params AuthServiceParams) *AuthService {
@@ -76,6 +79,8 @@ func NewAuthService(params AuthServiceParams) *AuthService {
 		UserService:   params.UserService,
 		OIDCService:   params.OIDCService,
 		AllowNoAuth:   params.AllowNoAuth,
+
+		CompanyService: params.CompanyService,
 	}
 }
 
@@ -87,6 +92,8 @@ type AuthService struct {
 	UserService   *UserService
 	OIDCService   *OIDCService
 	AllowNoAuth   bool
+
+	CompanyService *CompanyService
 }
 
 // GenerateSecretKey generates a random secret key for JWT.
@@ -168,6 +175,10 @@ func (s *AuthService) AuthenticateUser(
 		return nil, fmt.Errorf("invalid email or password %w", ErrInvalidPassword)
 	}
 
+	if err := s.CheckUserCompanyActive(ctx, u); err != nil {
+		return nil, err
+	}
+
 	log.Debug(ctx, "user authenticated", log.Int("user_id", u.ID))
 
 	return u, nil
@@ -196,6 +207,9 @@ func (s *AuthService) AuthenticateJWTToken(ctx context.Context, tokenString stri
 	}
 	if u.Status != user.StatusActivated {
 		return nil, fmt.Errorf("%w: user not activated", ErrInvalidJWT)
+	}
+	if err := s.CheckUserCompanyActive(ctx, u); err != nil {
+		return nil, err
 	}
 	return u, nil
 }
@@ -261,6 +275,9 @@ func (s *AuthService) RefreshJWTToken(ctx context.Context, tokenString string, n
 	if authenticatedUser.Status != user.StatusActivated {
 		return "", false, fmt.Errorf("%w: user not activated", ErrInvalidJWT)
 	}
+	if err := s.CheckUserCompanyActive(ctx, authenticatedUser); err != nil {
+		return "", false, err
+	}
 	refreshed, err := s.GenerateJWTTokenAt(ctx, authenticatedUser, now, authTime)
 	if err != nil {
 		return "", false, err
@@ -305,6 +322,16 @@ func (s *AuthService) AuthenticateAPIKey(ctx context.Context, key string) (*ent.
 		return nil, err
 	}
 
+	// The creator (loaded above) belongs to the project's company, so its cached company is reused.
+	var creatorCompany *ent.Company
+	if apiKey.Edges.User != nil {
+		creatorCompany = apiKey.Edges.User.Edges.Company
+	}
+
+	if err := s.ensureCompanyActive(ctx, proj.CompanyID, creatorCompany); err != nil {
+		return nil, err
+	}
+
 	return apiKey, nil
 }
 
@@ -346,30 +373,8 @@ func (s *AuthService) checkAPIKeyCreator(ctx context.Context, apiKey *ent.APIKey
 	return fmt.Errorf("api key creator is not a member of the key's project: %w", ErrInvalidAPIKey)
 }
 
-func (s *AuthService) AuthenticateNoAuth(ctx context.Context) (*ent.APIKey, error) {
-	if !s.AllowNoAuth {
-		return nil, fmt.Errorf("%w: API key required", ErrInvalidAPIKey)
-	}
-
-	apiKey, err := authz.RunWithSystemBypass(ctx, "auth-noauth", func(bypassCtx context.Context) (*ent.APIKey, error) {
-		return s.APIKeyService.EnsureNoAuthAPIKey(bypassCtx)
-	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to ensure noauth api key: %w", err)
-	}
-
-	if apiKey.Status != apikey.StatusEnabled {
-		return nil, fmt.Errorf("api key not enabled: %w", ErrInvalidAPIKey)
-	}
-
-	proj, err := apiKey.Project(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get api key project: %w", err)
-	}
-
-	if proj == nil || proj.Status != project.StatusActive {
-		return nil, fmt.Errorf("api key project not valid: %w", ErrInvalidAPIKey)
-	}
-
-	return apiKey, nil
+// AuthenticateNoAuth always rejects: iqlater disables the upstream no-auth API key regardless
+// of allow_no_auth, so every model call needs a real API key. The config and enum stay for upstream merges.
+func (s *AuthService) AuthenticateNoAuth(_ context.Context) (*ent.APIKey, error) {
+	return nil, fmt.Errorf("%w: API key required", ErrInvalidAPIKey)
 }

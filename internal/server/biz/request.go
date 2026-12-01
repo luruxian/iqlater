@@ -475,6 +475,11 @@ func (s *RequestService) CreateRequest(
 			mut = mut.SetDataStorageID(dataStorage.ID)
 		}
 
+		// A project-less request belongs to its channel's company; record a pinned channel now.
+		if channelID, ok := contexts.GetSpecifiedChannelID(ctx); ok && projectID == 0 {
+			mut = mut.SetChannelID(channelID)
+		}
+
 		if apiKey, ok := contexts.GetAPIKey(ctx); ok && apiKey != nil {
 			mut = mut.SetAPIKeyID(apiKey.ID)
 		}
@@ -1687,9 +1692,11 @@ func (s *RequestService) ClearStaleProcessingOnStartup(ctx context.Context) erro
 }
 
 // AssignRequestChannel records the channel selected for req and refreshes the trace and
-// thread affinity caches. The channel is persisted by the request's terminal update.
+// thread affinity caches. The channel is persisted by the request's terminal update
+// (project-less requests under a company persist it immediately; see request_company.go).
 func (s *RequestService) AssignRequestChannel(ctx context.Context, req *ent.Request, channelID int) {
 	req.ChannelID = channelID
+	s.persistProjectlessRequestChannel(ctx, req)
 	s.cachePreviousChannelForRequest(ctx, req)
 }
 
