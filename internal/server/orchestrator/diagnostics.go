@@ -10,6 +10,7 @@ import (
 )
 
 type AssociationCacheEntrySnapshot struct {
+	CompanyID               int                         `json:"companyId"`
 	ModelID                 string                      `json:"modelId"`
 	Associations            []*objects.ModelAssociation `json:"associations"`
 	CandidateCount          int                         `json:"candidateCount"`
@@ -34,17 +35,24 @@ func (d *CandidateSelectorDiagnostics) ReadAssociationCache() []AssociationCache
 	d.defaultSelector.cacheMu.RLock()
 	defer d.defaultSelector.cacheMu.RUnlock()
 
-	modelIDs := lo.Keys(d.defaultSelector.associationCache)
-	sort.Strings(modelIDs)
+	keys := lo.Keys(d.defaultSelector.associationCache)
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].CompanyID != keys[j].CompanyID {
+			return keys[i].CompanyID < keys[j].CompanyID
+		}
 
-	return lo.Map(modelIDs, func(modelID string, _ int) AssociationCacheEntrySnapshot {
-		entry := d.defaultSelector.associationCache[modelID]
+		return keys[i].ModelID < keys[j].ModelID
+	})
+
+	return lo.Map(keys, func(key associationCacheKey, _ int) AssociationCacheEntrySnapshot {
+		entry := d.defaultSelector.associationCache[key]
 		if entry == nil {
-			return AssociationCacheEntrySnapshot{ModelID: modelID}
+			return AssociationCacheEntrySnapshot{CompanyID: key.CompanyID, ModelID: key.ModelID}
 		}
 
 		return AssociationCacheEntrySnapshot{
-			ModelID:                 modelID,
+			CompanyID:               key.CompanyID,
+			ModelID:                 key.ModelID,
 			Associations:            append([]*objects.ModelAssociation(nil), entry.associations...),
 			CandidateCount:          len(entry.candidates),
 			ChannelCount:            entry.channelCount,

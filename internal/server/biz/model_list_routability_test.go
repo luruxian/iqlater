@@ -21,6 +21,14 @@ import (
 func setupListEnabledModelsTest(t *testing.T) (context.Context, *ent.Client, *ModelService, *ChannelService, *SystemService) {
 	t.Helper()
 
+	ctx, client, modelSvc, channelSvc, systemSvc := setupListEnabledModelsTestWithoutCompany(t)
+
+	return withTestCompany(t, ctx, client), client, modelSvc, channelSvc, systemSvc
+}
+
+func setupListEnabledModelsTestWithoutCompany(t *testing.T) (context.Context, *ent.Client, *ModelService, *ChannelService, *SystemService) {
+	t.Helper()
+
 	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
 	t.Cleanup(func() { client.Close() })
 

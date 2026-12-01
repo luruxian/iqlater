@@ -2,9 +2,11 @@ package biz
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"entgo.io/ent/dialect"
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
@@ -459,6 +461,7 @@ func TestModelService_ListEnabledModels(t *testing.T) {
 	ctx := context.Background()
 	ctx = ent.NewContext(ctx, client)
 	ctx = authz.WithTestBypass(ctx)
+	ctx = withTestCompany(t, ctx, client)
 
 	// Create channels with different configurations
 	_, err := client.Channel.Create().
@@ -892,9 +895,11 @@ func TestModelService_ListEnabledModels(t *testing.T) {
 
 	t.Run("no API key in context returns all models", func(t *testing.T) {
 		// Context without API key
+		companyID, _ := contexts.GetCompanyID(ctx)
 		ctxNoAPIKey := context.Background()
 		ctxNoAPIKey = ent.NewContext(ctxNoAPIKey, client)
 		ctxNoAPIKey = authz.WithTestBypass(ctxNoAPIKey)
+		ctxNoAPIKey = contexts.WithCompany(ctxNoAPIKey, contexts.CompanyScope{CompanyID: companyID})
 
 		result, err := modelSvc.ListEnabledModels(ctxNoAPIKey)
 		require.NoError(t, err)
@@ -1198,11 +1203,14 @@ func TestModelService_ListEnabledModels(t *testing.T) {
 		err = systemSvc.SetModelSettings(ctx, modelSettings)
 		require.NoError(t, err)
 
-		// Get the first channel ID
+		// Get a channel that serves gpt-4; query order is not guaranteed once
+		// company filtering changes the chosen index.
 		channels := channelSvc.GetEnabledChannels()
 		require.Greater(t, len(channels), 0, "Should have at least one channel")
 
-		firstChannelID := channels[0].ID
+		gpt4Channel, ok := lo.Find(channels, func(c *Channel) bool { return slices.Contains(c.SupportedModels, "gpt-4") })
+		require.True(t, ok)
+		firstChannelID := gpt4Channel.ID
 
 		// Create configured models with channel_model associations
 		_, err = client.Model.Create().

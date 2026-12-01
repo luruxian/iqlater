@@ -234,6 +234,10 @@ func (s *ProjectService) UpdateProjectProfiles(ctx context.Context, id int, prof
 
 	client := s.entFromContext(ctx)
 
+	if err := validateProjectProfileReferences(ctx, client, profiles); err != nil {
+		return nil, err
+	}
+
 	proj, err := client.Project.UpdateOneID(id).
 		SetProfiles(&profiles).
 		Save(ctx)

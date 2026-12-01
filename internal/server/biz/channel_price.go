@@ -9,6 +9,7 @@
 //
 //	精确模型优先于去后缀模型；归档模型不参与价格回退。
 //	请求内价格复用保持费用注入与 usage 记录一致，查询错误不缓存。
+//	价格回退只查当前公司的模型库；上下文没有公司时不回退。
 
 package biz
 
@@ -27,6 +28,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/looplj/axonhub/internal/authz"
+	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channelmodelprice"
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
@@ -276,11 +278,17 @@ func (svc *ChannelService) resolveModelLibraryPrice(ctx context.Context, modelID
 func (svc *ChannelService) lookupModelLibraryPrice(ctx context.Context, modelID string) (*objects.ModelPrice, bool, error) {
 	db := svc.entFromContext(ctx)
 
+	// RunAsHost drops the request company, so resolve it first; without one there is no library.
+	companyID, ok := contexts.GetCompanyID(ctx)
+	if !ok {
+		return nil, false, nil
+	}
+
 	var lookupErr error
 
 	for _, candidate := range modelLibraryPriceModelIDCandidates(modelID) {
 		catalogModel, err := authz.RunAsHost(ctx, db, "model-price-fallback", func(hostCtx context.Context) (*ent.Model, error) {
-			return svc.modelCache.get(hostCtx, db, candidate)
+			return svc.modelCache.getForCompany(hostCtx, db, companyID, candidate)
 		})
 		if err != nil {
 			if !ent.IsNotFound(err) {

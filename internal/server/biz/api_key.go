@@ -779,6 +779,10 @@ func (s *APIKeyService) UpdateAPIKeyProfiles(ctx context.Context, id int, profil
 		return nil, err
 	}
 
+	if err := validateProfileReferences(ctx, client, &profiles); err != nil {
+		return nil, err
+	}
+
 	// A profile remains linked only while a direct API key edit leaves its
 	// template-managed contents untouched. This lets callers change the active
 	// profile without breaking links, while any one-off profile customization

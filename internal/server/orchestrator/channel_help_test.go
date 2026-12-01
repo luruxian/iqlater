@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
+	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/enttest"
@@ -102,7 +103,19 @@ func setupTest(t *testing.T) (context.Context, *ent.Client) {
 
 	ctx = ent.NewContext(ctx, client)
 
+	// Routing only sees the request company's channels and models; rows created
+	// with this context are filled into the same company by the company hook.
+	company := client.Company.Create().SetName("Test Company").SaveX(ctx)
+	ctx = contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: company.ID})
+
 	return ctx, client
+}
+
+// testAssociationCacheKey is the association cache key of modelID in ctx's company.
+func testAssociationCacheKey(ctx context.Context, modelID string) associationCacheKey {
+	companyID, _ := contexts.GetCompanyID(ctx)
+
+	return associationCacheKey{CompanyID: companyID, ModelID: modelID}
 }
 
 // createTestChannels creates multiple test channels for testing.

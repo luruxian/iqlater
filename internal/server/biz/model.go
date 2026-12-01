@@ -738,7 +738,7 @@ func (svc *ModelService) ListModels(ctx context.Context, statusIn []model.Status
 // endpoint on the key-scoped channels are omitted from this public list.
 func (svc *ModelService) ListEnabledModels(ctx context.Context) ([]ModelFacade, error) {
 	var (
-		channels = svc.channelService.GetEnabledChannels()
+		channels = svc.channelService.GetEnabledChannelsForContext(ctx)
 		profile  *objects.APIKeyProfile
 	)
 

@@ -10,6 +10,7 @@ import (
 
 	"github.com/samber/lo"
 
+	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
 	entmodel "github.com/looplj/axonhub/internal/ent/model"
@@ -161,7 +162,7 @@ func buildChannelModelCacheDiagnosticsExport(
 	}
 
 	exportedAt := time.Now().UTC().Format(time.RFC3339)
-	enabledChannels := channelService.GetEnabledChannels()
+	enabledChannels := channelService.GetEnabledChannelsForContext(ctx)
 
 	return &channelModelCacheDiagnosticsExport{
 		ExportedAt: exportedAt,
@@ -174,16 +175,22 @@ func buildChannelModelCacheDiagnosticsExport(
 			}),
 			Models: buildModelDiagnostics(ctx, modelsFromDB, defaultSelector, channelService, modelService, systemService),
 		},
-		Cache: buildCacheDiagnostics(enabledChannels, channelService, candidateSelectorDiagnostics, exportedAt),
+		Cache: buildCacheDiagnostics(ctx, enabledChannels, channelService, candidateSelectorDiagnostics, exportedAt),
 	}, nil
 }
 
-func buildCacheDiagnostics(enabledChannels []*biz.Channel, channelService *biz.ChannelService, candidateSelectorDiagnostics *orchestrator.CandidateSelectorDiagnostics, capturedAt string) channelModelCacheDiagnosticsCache {
+func buildCacheDiagnostics(ctx context.Context, enabledChannels []*biz.Channel, channelService *biz.ChannelService, candidateSelectorDiagnostics *orchestrator.CandidateSelectorDiagnostics, capturedAt string) channelModelCacheDiagnosticsCache {
 	diagnostics := candidateSelectorDiagnostics
+
+	// Like the enabled-channel cache, only show the current company's association entries.
+	companyID, hasCompany := contexts.GetCompanyID(ctx)
+	associationEntries := lo.Filter(diagnostics.ReadAssociationCache(), func(entry orchestrator.AssociationCacheEntrySnapshot, _ int) bool {
+		return hasCompany && entry.CompanyID == companyID
+	})
 
 	return channelModelCacheDiagnosticsCache{
 		EnabledChannelCache:   buildEnabledChannelCacheSnapshot(enabledChannels, channelService.GetCacheVersion(), capturedAt),
-		ModelAssociationCache: buildAssociationCacheSnapshot(diagnostics.ReadAssociationCache()),
+		ModelAssociationCache: buildAssociationCacheSnapshot(associationEntries),
 	}
 }
 

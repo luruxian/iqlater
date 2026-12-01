@@ -28,6 +28,7 @@ func TestModelCacheReadsWithoutSQL(t *testing.T) {
 	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-reads?mode=memory&cache=shared&_fk=0")
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
+	ctx = withTestCompany(t, ctx, client)
 	createModelLibraryPriceEntry(t, ctx, client, "model", model.StatusEnabled, objects.ModelCardCost{Input: 2})
 	cache := NewModelCacheService(ModelCacheServiceParams{Ent: client})
 	cache.Stop() // Disable background SQL while asserting hot-path query counts.
@@ -69,6 +70,7 @@ func TestModelCacheMutationsAndTransactions(t *testing.T) {
 	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-mutations?mode=memory&cache=shared&_fk=0")
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
+	ctx = withTestCompany(t, ctx, client)
 	cache := NewModelCacheService(ModelCacheServiceParams{Ent: client})
 	defer cache.Stop()
 	createModelLibraryPriceEntry(t, ctx, client, "old", model.StatusEnabled, objects.ModelCardCost{Input: 2})
@@ -121,6 +123,7 @@ func TestModelCacheWatcherRefresh(t *testing.T) {
 	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-watcher?mode=memory&cache=shared&_fk=0")
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
+	ctx = withTestCompany(t, ctx, client)
 	cache := NewModelCacheService(ModelCacheServiceParams{Ent: client})
 	defer cache.Stop()
 	// Independent reader with no local mutation hook, sharing the notification
@@ -143,6 +146,7 @@ func TestModelCacheIncrementalRenameAndDelete(t *testing.T) {
 	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-incremental?mode=memory&cache=shared&_fk=0")
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
+	ctx = withTestCompany(t, ctx, client)
 	createModelLibraryPriceEntry(t, ctx, client, "before", model.StatusEnabled, objects.ModelCardCost{Input: 1})
 	// No mutation hook or watcher: periodic refresh must compensate for lost notifications.
 	reader := &ModelCacheService{db: client}
@@ -156,19 +160,19 @@ func TestModelCacheIncrementalRenameAndDelete(t *testing.T) {
 	_, err = client.Model.UpdateOneID(item.ID).SetModelID("after").Save(ctx)
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
-		_, old := reader.cache.GetCached("before")
-		updated, found := reader.cache.GetCached("after")
+		_, old := reader.cache.GetCached(modelCacheKey(item.CompanyID, "before"))
+		updated, found := reader.cache.GetCached(modelCacheKey(item.CompanyID, "after"))
 		return !old && found && updated.ID == item.ID
 	}, time.Second, time.Millisecond)
 	_, err = client.Model.UpdateOneID(item.ID).SetStatus(model.StatusArchived).Save(ctx)
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
-		item, ok := reader.cache.GetCached("after")
+		item, ok := reader.cache.GetCached(modelCacheKey(item.CompanyID, "after"))
 		return ok && item.Status == model.StatusArchived
 	}, time.Second, time.Millisecond)
 	require.NoError(t, client.Model.DeleteOneID(item.ID).Exec(ctx))
 	require.Eventually(t, func() bool {
-		_, ok := reader.cache.GetCached("after")
+		_, ok := reader.cache.GetCached(modelCacheKey(item.CompanyID, "after"))
 		return !ok
 	}, time.Second, time.Millisecond)
 }
@@ -177,6 +181,7 @@ func TestModelCacheTTLAndLoadErrors(t *testing.T) {
 	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-ttl?mode=memory&cache=shared&_fk=0")
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
+	ctx = withTestCompany(t, ctx, client)
 	createModelLibraryPriceEntry(t, ctx, client, "ttl", model.StatusEnabled, objects.ModelCardCost{Input: 1})
 	reader := &ModelCacheService{db: client}
 	reader.initCache(reader.options(20 * time.Millisecond))
@@ -190,7 +195,7 @@ func TestModelCacheTTLAndLoadErrors(t *testing.T) {
 		item, err := reader.get(ctx, client, "ttl")
 		return err == nil && item.Name == "changed"
 	}, time.Second, time.Millisecond)
-	reader.cache.Invalidate("ttl")
+	reader.cache.Invalidate(modelCacheKey(item.CompanyID, "ttl"))
 	fail := true
 	client.Model.Intercept(intercept.Func(func(context.Context, intercept.Query) error {
 		if fail {

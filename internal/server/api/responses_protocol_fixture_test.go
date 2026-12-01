@@ -51,7 +51,7 @@ func responsesIntegrationGateway(t *testing.T, client *ent.Client, handlers *Ope
 		ctx := authz.WithTestBypass(ent.NewContext(c.Request.Context(), client))
 		ctx = contexts.WithAPIKey(ctx, &ent.APIKey{ID: 101, ProjectID: project.ID})
 		ctx = shared.WithSessionScope(ctx, "api_key:101")
-		c.Request = c.Request.WithContext(contexts.WithProjectID(ctx, project.ID))
+		c.Request = c.Request.WithContext(contexts.WithProjectID(withProjectCompany(ctx, project), project.ID))
 		c.Next()
 	})
 	router.POST("/v1/responses", handlers.CreateResponse)
@@ -115,4 +115,9 @@ func responsesIntegrationAwait(t *testing.T, done <-chan struct{}) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("owned upstream connection/handler did not close")
 	}
+}
+
+// withProjectCompany puts the project's company into ctx, as the company middleware does for API keys.
+func withProjectCompany(ctx context.Context, project *ent.Project) context.Context {
+	return contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: project.CompanyID})
 }

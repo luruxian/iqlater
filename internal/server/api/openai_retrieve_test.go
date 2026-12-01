@@ -51,10 +51,15 @@ func setupOpenAIRetrieveTest(t *testing.T) (*ent.Client, *biz.ChannelService, *b
 		EntClient:     client,
 	}
 
+	// Model listing only sees the request company; rows created with the returned ctx join it.
+	company := client.Company.Create().SetName("retrieve-test-company").SaveX(authz.WithTestBypass(context.Background()))
+	scope := contexts.CompanyScope{CompanyID: company.ID}
+
 	router := gin.New()
 	router.Use(func(c *gin.Context) {
 		ctx := ent.NewContext(c.Request.Context(), client)
 		ctx = authz.WithTestBypass(ctx)
+		ctx = contexts.WithCompany(ctx, scope)
 		c.Request = c.Request.WithContext(ctx)
 		c.Next()
 	})
@@ -63,6 +68,7 @@ func setupOpenAIRetrieveTest(t *testing.T) (*ent.Client, *biz.ChannelService, *b
 
 	ctx := ent.NewContext(context.Background(), client)
 	ctx = authz.WithTestBypass(ctx)
+	ctx = contexts.WithCompany(ctx, scope)
 
 	return client, channelSvc, systemSvc, router, ctx
 }
@@ -551,6 +557,7 @@ func TestOpenAIHandlers_ListModels_ExtendedModeRespectsAPIKeyProfile(t *testing.
 	restrictedRouter.Use(func(c *gin.Context) {
 		reqCtx := ent.NewContext(c.Request.Context(), client)
 		reqCtx = authz.WithTestBypass(reqCtx)
+		reqCtx = withCompanyOf(reqCtx, ctx)
 		reqCtx = contexts.WithAPIKey(reqCtx, apiKey)
 		c.Request = c.Request.WithContext(reqCtx)
 		c.Next()
@@ -652,6 +659,7 @@ func TestOpenAIHandlers_ListModels_ExtendedModeFallsBackToBasicForMissingDBModel
 	restrictedRouter.Use(func(c *gin.Context) {
 		reqCtx := ent.NewContext(c.Request.Context(), client)
 		reqCtx = authz.WithTestBypass(reqCtx)
+		reqCtx = withCompanyOf(reqCtx, ctx)
 		reqCtx = contexts.WithAPIKey(reqCtx, apiKey)
 		c.Request = c.Request.WithContext(reqCtx)
 		c.Next()
@@ -733,6 +741,7 @@ func TestOpenAIHandlers_ListModels_ExtendedModeWithZeroAllowedModelsReturnsEmpty
 	restrictedRouter.Use(func(c *gin.Context) {
 		reqCtx := ent.NewContext(c.Request.Context(), client)
 		reqCtx = authz.WithTestBypass(reqCtx)
+		reqCtx = withCompanyOf(reqCtx, ctx)
 		reqCtx = contexts.WithAPIKey(reqCtx, apiKey)
 		c.Request = c.Request.WithContext(reqCtx)
 		c.Next()
@@ -756,4 +765,11 @@ func TestOpenAIHandlers_ListModels_ExtendedModeWithZeroAllowedModelsReturnsEmpty
 	}
 	require.NoError(t, json.NewDecoder(w.Body).Decode(&got))
 	require.Empty(t, got.Data, "API key with no matching models should return empty list")
+}
+
+// withCompanyOf copies the current company of from into ctx.
+func withCompanyOf(ctx, from context.Context) context.Context {
+	companyID, _ := contexts.GetCompanyID(from)
+
+	return contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: companyID})
 }

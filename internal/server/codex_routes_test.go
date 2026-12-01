@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
+	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channel"
@@ -54,9 +55,12 @@ func newCodexRouteHarness(t *testing.T) *codexRouteHarness {
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	owner := db.User.Create().SetEmail("codex@example.invalid").SetPassword("test").SetIsOwner(true).SaveX(ctx)
-	project := db.Project.Create().SetName("test").SaveX(ctx)
+	// Requests route only within the key's project company.
+	company := db.Company.Create().SetName("codex-test-company").SaveX(ctx)
+	ctx = contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: company.ID})
+	project := db.Project.Create().SetName("test").SetCompanyID(company.ID).SaveX(ctx)
 	key := db.APIKey.Create().SetName("display name").SetKey("ah-codex-test").SetUserID(owner.ID).SetProjectID(project.ID).SetType(apikey.TypeUser).SaveX(ctx)
-	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetStatus(channel.StatusDisabled).SetBaseURL("https://example.invalid").SetCredentials(objects.ChannelCredentials{APIKey: "upstream"}).SetDefaultTestModel("test").SetSupportedModels([]string{"A", "B"}).SaveX(ctx)
+	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetStatus(channel.StatusDisabled).SetBaseURL("https://example.invalid").SetCredentials(objects.ChannelCredentials{APIKey: "upstream"}).SetDefaultTestModel("test").SetSupportedModels([]string{"A", "B"}).SetCompanyID(company.ID).SaveX(ctx)
 	cache := xcache.Config{Mode: xcache.ModeMemory}
 	system := biz.NewSystemService(biz.SystemServiceParams{Ent: db, CacheConfig: cache})
 	channels := biz.NewChannelServiceForTest(db)

@@ -48,6 +48,9 @@ func (s *APIKeyProfileTemplateService) CreateTemplate(ctx context.Context, input
 		if err := normalizeAndValidateProfileRoutingPolicy(profile); err != nil {
 			return nil, err
 		}
+		if err := validateTemplateProfileReferences(ctx, client, profile); err != nil {
+			return nil, err
+		}
 	}
 
 	var template *ent.APIKeyProfileTemplate
@@ -157,6 +160,9 @@ func (s *APIKeyProfileTemplateService) UpdateTemplate(ctx context.Context, id in
 			publishedProfile.TemplateID = nil
 			publishedProfile.TemplateName = ""
 			if err := normalizeAndValidateProfileRoutingPolicy(publishedProfile); err != nil {
+				return err
+			}
+			if err := validateTemplateProfileReferences(ctx, client, publishedProfile); err != nil {
 				return err
 			}
 

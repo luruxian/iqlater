@@ -790,6 +790,9 @@ func TestUsageCost_FallbackToModelLibraryPrice(t *testing.T) {
 	ctx := context.Background()
 	ctx = ent.NewContext(ctx, client)
 	ctx = authz.WithTestBypass(ctx)
+	ctx = withTestCompany(t, ctx, client)
+	// Usage logs reference project 1, which must belong to the current company.
+	client.Project.Create().SetName("p").SaveX(ctx)
 
 	// Model library has a price, but the channel below has no channel-level price.
 	createModelLibraryPriceEntry(t, ctx, client, "m-fallback", model.StatusEnabled, objects.ModelCardCost{
@@ -979,6 +982,9 @@ func TestUsageCost_FallbackStripsEffortSuffix(t *testing.T) {
 	ctx := context.Background()
 	ctx = ent.NewContext(ctx, client)
 	ctx = authz.WithTestBypass(ctx)
+	ctx = withTestCompany(t, ctx, client)
+	// Usage logs reference project 1, which must belong to the current company.
+	client.Project.Create().SetName("p").SaveX(ctx)
 
 	// Only the base model "m-suffix" exists in the library; the channel serves
 	// "m-suffix-high".
@@ -1036,6 +1042,9 @@ func TestUsageCost_FallbackPrefersExactModelBeforeSuffix(t *testing.T) {
 	ctx := context.Background()
 	ctx = ent.NewContext(ctx, client)
 	ctx = authz.WithTestBypass(ctx)
+	ctx = withTestCompany(t, ctx, client)
+	// Usage logs reference project 1, which must belong to the current company.
+	client.Project.Create().SetName("p").SaveX(ctx)
 
 	createModelLibraryPriceEntry(t, ctx, client, "m-exact", model.StatusEnabled, objects.ModelCardCost{Input: 10})
 	createModelLibraryPriceEntry(t, ctx, client, "m-exact-high", model.StatusEnabled, objects.ModelCardCost{Input: 1})
@@ -1107,6 +1116,7 @@ func TestModelLibraryPriceMemo_ReusesLookupWithinRequest(t *testing.T) {
 	ctx := context.Background()
 	ctx = ent.NewContext(ctx, client)
 	ctx = authz.WithTestBypass(ctx)
+	ctx = withTestCompany(t, ctx, client)
 
 	createModelLibraryPriceEntry(t, ctx, client, "m-memo", model.StatusEnabled, objects.ModelCardCost{Input: 1})
 
@@ -1157,6 +1167,7 @@ func TestModelLibraryPriceMemo_DoesNotCacheLookupErrors(t *testing.T) {
 	ctx := context.Background()
 	ctx = ent.NewContext(ctx, client)
 	ctx = authz.WithTestBypass(ctx)
+	ctx = withTestCompany(t, ctx, client)
 
 	createModelLibraryPriceEntry(t, ctx, client, "m-err", model.StatusEnabled, objects.ModelCardCost{Input: 2})
 

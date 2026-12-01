@@ -69,6 +69,13 @@ type PreviousChannelProvider interface {
 	GetPreviousChannelIDByThread(ctx context.Context, threadID int) (int, error)
 }
 
+// associationCacheKey scopes cached resolutions to the request company, since
+// companies can configure models with the same ID over disjoint channels.
+type associationCacheKey struct {
+	CompanyID int
+	ModelID   string
+}
+
 // associationCacheEntry stores cached association resolution results.
 type associationCacheEntry struct {
 	associations            []*objects.ModelAssociation
@@ -95,7 +102,7 @@ type DefaultSelector struct {
 
 	// Association resolution cache
 	cacheMu          sync.RWMutex
-	associationCache map[string]*associationCacheEntry
+	associationCache map[associationCacheKey]*associationCacheEntry
 }
 
 func NewDefaultSelector(channelService *biz.ChannelService, modelService *biz.ModelService, systemService *biz.SystemService) *DefaultSelector {
@@ -103,7 +110,7 @@ func NewDefaultSelector(channelService *biz.ChannelService, modelService *biz.Mo
 		ChannelService:   channelService,
 		ModelService:     modelService,
 		SystemService:    systemService,
-		associationCache: make(map[string]*associationCacheEntry),
+		associationCache: make(map[associationCacheKey]*associationCacheEntry),
 	}
 }
 
@@ -138,7 +145,7 @@ func (s *DefaultSelector) modelSettings(ctx context.Context) *biz.SystemModelSet
 
 // selectChannelCadidates performs the original channel selection logic.
 func (s *DefaultSelector) selectChannelCadidates(ctx context.Context, req *llm.Request) ([]*ChannelModelsCandidate, error) {
-	channels := s.ChannelService.GetEnabledChannels()
+	channels := s.ChannelService.GetEnabledChannelsForContext(ctx)
 
 	candidates := make([]*ChannelModelsCandidate, 0, len(channels))
 	for _, ch := range channels {
@@ -266,7 +273,7 @@ func (s *DefaultSelector) resolveAssociations(
 	// a newer cache version if the enabled-channels cache swaps between the reads.
 	// The inverse interleaving only causes a conservative cache miss.
 	channelCacheVersion := s.ChannelService.GetCacheVersion()
-	channels := s.ChannelService.GetEnabledChannels()
+	channels := s.ChannelService.GetEnabledChannelsForContext(ctx)
 	if len(channels) == 0 {
 		return []*resolvedAssociationCandidate{}, nil
 	}
@@ -279,8 +286,10 @@ func (s *DefaultSelector) resolveAssociations(
 		)
 	}
 
-	// Use model ID as cache key
+	// Channels are already company-scoped, so the company is present here.
 	modelID := model.ModelID
+	companyID, _ := contexts.GetCompanyID(ctx)
+	cacheKey := associationCacheKey{CompanyID: companyID, ModelID: modelID}
 	associationSignature := modelAssociationSignature(associations)
 	channelCount := len(channels)
 	latestChannelUpdateTime := s.getLatestChannelUpdateTime(channels)
@@ -289,7 +298,7 @@ func (s *DefaultSelector) resolveAssociations(
 	// Try to get from cache
 	s.cacheMu.RLock()
 
-	if entry, ok := s.associationCache[modelID]; ok {
+	if entry, ok := s.associationCache[cacheKey]; ok {
 		// Check if cache is still valid:
 		// 1. Channel cache version hasn't changed (most reliable: detects any cache swap)
 		// 2. Channel count hasn't changed
@@ -386,7 +395,7 @@ func (s *DefaultSelector) resolveAssociations(
 
 	// Update cache
 	s.cacheMu.Lock()
-	s.associationCache[modelID] = &associationCacheEntry{
+	s.associationCache[cacheKey] = &associationCacheEntry{
 		associations:            append([]*objects.ModelAssociation(nil), associations...),
 		associationSignature:    associationSignature,
 		candidates:              resolvedCandidates,
