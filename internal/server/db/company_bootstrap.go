@@ -7,6 +7,8 @@
 //   .agents/rules/database-schema.md
 // 注意事项:
 //   幂等：已有平台公司时只补齐 company_id 仍为空的行，重复启动不会新建公司。
+//   is_platform_admin 只在本次运行刚建平台公司（旧库升级）时提升平台公司的 owner；
+//   之后 is_owner 也表示客户公司管理员，重启时提升会把他们变成平台管理员。
 //   未初始化的库不建公司，由 SystemService.Initialize 在首装时创建。
 //   所有写入在 System bypass 下执行；上下文没有当前公司，Task 2 的公司过滤不生效。
 
@@ -76,6 +78,8 @@ func EnsureCompanyBootstrap(ctx context.Context, client *ent.Client) error {
 }
 
 func bootstrapCompanyTx(ctx context.Context, tx *ent.Tx) error {
+	created := false
+
 	c, err := tx.Company.Query().Where(company.IsPlatform(true)).First(ctx)
 	if err != nil {
 		if !ent.IsNotFound(err) {
@@ -96,6 +100,8 @@ func bootstrapCompanyTx(ctx context.Context, tx *ent.Tx) error {
 		if err != nil {
 			return fmt.Errorf("create platform company: %w", err)
 		}
+
+		created = true
 	}
 
 	backfills := []struct {
@@ -124,8 +130,14 @@ func bootstrapCompanyTx(ctx context.Context, tx *ent.Tx) error {
 			return tx.Invitation.Update().Where(invitation.CompanyIDIsNil()).SetCompanyID(c.ID).Save(ctx)
 		}},
 		{"users.is_platform_admin", func() (int, error) {
+			// Only the legacy upgrade promotes owners; on later starts is_owner also marks
+			// customer-company admins, who must never become platform admins.
+			if !created {
+				return 0, nil
+			}
+
 			return tx.User.Update().
-				Where(user.IsOwner(true), user.IsPlatformAdmin(false)).
+				Where(user.CompanyIDEQ(c.ID), user.IsOwner(true), user.IsPlatformAdmin(false)).
 				SetIsPlatformAdmin(true).
 				Save(ctx)
 		}},

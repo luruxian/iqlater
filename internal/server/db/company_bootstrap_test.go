@@ -87,3 +87,29 @@ func TestEnsureCompanyBootstrapSkipsUninitialized(t *testing.T) {
 	ctx := authz.WithTestBypass(t.Context())
 	require.Equal(t, 0, client.Company.Query().CountX(ctx))
 }
+
+// A restart must not promote customer-company admins: promotion only happens in the run that
+// creates the platform company (legacy upgrade).
+func TestEnsureCompanyBootstrapDoesNotPromoteCustomerAdminsOnRestart(t *testing.T) {
+	client := enttest.NewEntClient(t, "sqlite3", "file:company_bootstrap_restart?mode=memory&_fk=1")
+	defer client.Close()
+
+	ctx := authz.WithTestBypass(t.Context())
+
+	setSystemRow(t, ctx, client, "system_initialized", "true")
+
+	platform := client.Company.Create().SetName("Platform").SetIsPlatform(true).SaveX(ctx)
+	platformOwner := client.User.Create().SetEmail("root@p.test").SetPassword("x").SetFirstName("R").SetLastName("T").
+		SetIsOwner(true).SetIsPlatformAdmin(true).SetCompanyID(platform.ID).SaveX(ctx)
+
+	require.NoError(t, EnsureCompanyBootstrap(t.Context(), client))
+
+	customer := client.Company.Create().SetName("Customer").SaveX(ctx)
+	customerAdmin := client.User.Create().SetEmail("admin@c.test").SetPassword("x").SetFirstName("A").SetLastName("D").
+		SetIsOwner(true).SetCompanyID(customer.ID).SaveX(ctx)
+
+	require.NoError(t, EnsureCompanyBootstrap(t.Context(), client))
+
+	require.False(t, client.User.GetX(ctx, customerAdmin.ID).IsPlatformAdmin)
+	require.True(t, client.User.GetX(ctx, platformOwner.ID).IsPlatformAdmin)
+}
