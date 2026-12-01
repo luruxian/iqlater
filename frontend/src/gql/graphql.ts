@@ -1,10 +1,12 @@
-// 职责: 发送管理端 GraphQL 请求，并在凭证失效时放弃会话。
+// 职责: 发送管理端 GraphQL 请求，并在凭证失效或所在公司被停用时放弃会话。
 // 关联文件:
+//   frontend/src/main.tsx
 //   frontend/src/lib/auth-redirect.ts
 //   frontend/src/lib/auth-session.ts
 //   frontend/src/lib/app-path.ts
 //   frontend/src/stores/authStore.ts
 //   frontend/src/stores/companyStore.ts
+//   frontend/src/lib/api-error-code.ts
 //   frontend/src/locales/en.json
 //   frontend/src/locales/zh.json
 // 遵循的 Rules:
@@ -12,9 +14,11 @@
 // 注意事项:
 //   401 只有在 shouldRedirectUnauthorizedToSignIn 为真时才能清会话并跳转 /sign-in。
 //   回调页上的未登录请求会返回 401；按过期会话处理会打断 OIDC exchange。
+//   其他 403 是权限拒绝，不能清会话；只有带 company_suspended 错误码的 403 才退出登录并清空公司选择。
 import { toast } from 'sonner';
-import { getTokenFromStorage, removeTokenFromStorage } from '@/stores/authStore';
-import { getCompanyRequestHeaders } from '@/stores/companyStore';
+import { getTokenFromStorage, removeTokenFromStorage, useAuthStore } from '@/stores/authStore';
+import { getCompanyRequestHeaders, useCompanyStore } from '@/stores/companyStore';
+import { isCompanySuspendedResponse } from '@/lib/api-error-code';
 import { appPath } from '@/lib/app-path';
 import { getSafeRedirect, shouldRedirectUnauthorizedToSignIn } from '@/lib/auth-redirect';
 import { ensureFreshAccessToken } from '@/lib/auth-session';
@@ -74,6 +78,16 @@ function abandonSessionForSignIn(token: string) {
   redirectToSignIn();
 }
 
+// The user's company was suspended: sign out, drop the company selection and go to sign-in.
+export function abandonSessionForSuspendedCompany(token: string) {
+  if (!token || getTokenFromStorage() !== token) return;
+  if (!shouldRedirectUnauthorizedToSignIn(token, window.location.pathname)) return;
+  useAuthStore.getState().auth.reset();
+  useCompanyStore.getState().setSelectedCompanyId(null);
+  toast.error(i18n.t('common.errors.companySuspended'));
+  redirectToSignIn();
+}
+
 // GraphQL client function with token support
 export async function graphqlRequest<T>(
   query: string,
@@ -130,8 +144,13 @@ export async function graphqlRequest<T>(
     throw new GraphQLRequestError('Unauthorized', { status: response.status, isAuthError: true });
   }
 
-  // Handle permission denial — do NOT clear token or redirect
+  // Handle permission denial — do NOT clear token or redirect, unless the company is suspended
   if (response.status === 403) {
+    const body: unknown = await response.json().catch(() => null);
+    if (isCompanySuspendedResponse(response.status, body)) {
+      abandonSessionForSuspendedCompany(token);
+      throw new GraphQLRequestError(i18n.t('common.errors.companySuspended'), { status: 403, isAuthError: true });
+    }
     throw new GraphQLRequestError('Forbidden', { status: 403, isAuthError: false });
   }
 

@@ -273,6 +273,7 @@
   "common.projectGuard.createOrJoinProject": "创建或加入项目",
   "common.errors.sessionExpired": "会话已过期！",
   "common.errors.sessionExpiredSignIn": "会话已过期，请重新登录。",
+  "common.errors.companySuspended": "你所在的公司已被停用，请联系平台管理员。",
   "common.errors.contentNotModified": "内容未修改！",
   "common.errors.internalServerError": "内部服务器错误！",
   "common.errors.somethingWentWrong": "出现了一些问题！",

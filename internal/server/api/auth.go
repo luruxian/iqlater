@@ -67,7 +67,7 @@ func (h *AuthHandlers) SignIn(c *gin.Context) {
 		}
 
 		if errors.Is(err, biz.ErrCompanySuspended) {
-			JSONError(c, http.StatusForbidden, errors.New("Company is suspended"))
+			JSONCompanySuspended(c)
 			return
 		}
 
@@ -107,7 +107,7 @@ func (h *AuthHandlers) Refresh(c *gin.Context) {
 		}
 
 		if errors.Is(err, biz.ErrCompanySuspended) {
-			JSONError(c, http.StatusForbidden, errors.New("Company is suspended"))
+			JSONCompanySuspended(c)
 			return
 		}
 

@@ -8,6 +8,18 @@ import (
 	"github.com/looplj/axonhub/internal/objects"
 )
 
+// AbortWithErrorCode is AbortWithError with a stable machine-readable error code in the body.
+func AbortWithErrorCode(c *gin.Context, status int, err error, code string) {
+	_ = c.Error(err)
+	c.AbortWithStatusJSON(status, objects.ErrorResponse{
+		Error: objects.Error{
+			Type:    http.StatusText(status),
+			Message: err.Error(),
+			Code:    code,
+		},
+	})
+}
+
 // AbortWithError aborts the request with a JSON error response and adds the error to gin context for access logging.
 func AbortWithError(c *gin.Context, status int, err error) {
 	_ = c.Error(err)

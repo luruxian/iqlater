@@ -111,7 +111,7 @@ func (h *InvitationHandlers) Register(c *gin.Context) {
 
 	registeredUser, err := h.InvitationService.RegisterInvitation(c.Request.Context(), c.Param("token"), req.Email, req.Password, req.FirstName, req.LastName)
 	if err != nil {
-		JSONError(c, http.StatusBadRequest, err)
+		invitationRegisterError(c, err)
 		return
 	}
 
@@ -137,4 +137,14 @@ func invitationResponse(token string, info biz.InvitationInfo) InvitationRespons
 		UsedCount:     info.UsedCount,
 		RemainingUses: info.RemainingUses,
 	}
+}
+
+// invitationRegisterError writes a registration failure; known errors carry a stable code.
+func invitationRegisterError(c *gin.Context, err error) {
+	if errors.Is(err, biz.ErrEmailBelongsToOtherCompany) {
+		JSONErrorCode(c, http.StatusBadRequest, err, biz.ErrorCodeEmailBelongsToOtherCompany)
+		return
+	}
+
+	JSONError(c, http.StatusBadRequest, err)
 }

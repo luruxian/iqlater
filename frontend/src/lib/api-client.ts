@@ -1,5 +1,18 @@
+// 职责: 发送管理端 REST 请求，统一解析错误响应；所在公司被停用时退出登录。
+// 关联文件:
+//   frontend/src/gql/graphql.ts
+//   frontend/src/lib/api-error-code.ts
+//   frontend/src/lib/auth-session.ts
+//   frontend/src/stores/companyStore.ts
+//   frontend/src/locales/en.json
+//   frontend/src/locales/zh.json
+// 注意事项:
+//   company_suspended 的 403 只有带凭证的请求才退出登录；登录、OIDC exchange 等未登录请求只换成本地化提示。
+import { abandonSessionForSuspendedCompany } from '@/gql/graphql';
+import { isCompanySuspendedResponse } from '@/lib/api-error-code';
 import { appPath } from '@/lib/app-path';
 import { ensureFreshAccessToken } from '@/lib/auth-session';
+import i18n from '@/lib/i18n';
 import type { AuthUser } from '@/stores/authStore';
 import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
@@ -57,8 +70,9 @@ export async function apiRequest<T>(endpoint: string, options: ApiRequestOptions
   };
 
   // Add Authorization header if auth is required
+  let token = '';
   if (requireAuth) {
-    const token = await ensureFreshAccessToken();
+    token = await ensureFreshAccessToken();
     if (token) {
       requestHeaders['Authorization'] = `Bearer ${token}`;
     }
@@ -92,6 +106,13 @@ export async function apiRequest<T>(endpoint: string, options: ApiRequestOptions
         }
       } catch {
         // If response is not JSON, use status text
+      }
+
+      if (isCompanySuspendedResponse(response.status, errorData)) {
+        if (requireAuth) {
+          abandonSessionForSuspendedCompany(token);
+        }
+        errorMessage = i18n.t('common.errors.companySuspended');
       }
 
       throw new ApiError(errorMessage, response.status, errorData);

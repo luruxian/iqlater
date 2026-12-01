@@ -193,6 +193,7 @@
   "common.projectGuard.createOrJoinProject": "Create or Join Project",
   "common.errors.sessionExpired": "Session expired!",
   "common.errors.sessionExpiredSignIn": "Session expired. Please sign in again.",
+  "common.errors.companySuspended": "Your company has been suspended. Please contact the platform administrator.",
   "common.errors.contentNotModified": "Content not modified!",
   "common.errors.internalServerError": "Internal Server Error!",
   "common.errors.somethingWentWrong": "Something went wrong!",

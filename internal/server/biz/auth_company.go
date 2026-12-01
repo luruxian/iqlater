@@ -23,6 +23,10 @@ import (
 // ErrCompanySuspended is returned when the caller's company has been suspended.
 var ErrCompanySuspended = errors.New("company is suspended")
 
+// ErrorCodeCompanySuspended is the stable error code of the 403 returned for ErrCompanySuspended;
+// the admin UI signs the user out when it sees it.
+const ErrorCodeCompanySuspended = "company_suspended"
+
 // CheckUserCompanyActive returns ErrCompanySuspended when the user's company is suspended.
 // It uses u.Edges.Company when loaded and reads the company otherwise.
 func (s *AuthService) CheckUserCompanyActive(ctx context.Context, u *ent.User) error {

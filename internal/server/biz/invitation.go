@@ -29,6 +29,9 @@ const defaultInvitationLifetime = 7 * 24 * time.Hour
 // that already belongs to a user of another company (a user belongs to exactly one company).
 var ErrEmailBelongsToOtherCompany = errors.New("this email already belongs to another company")
 
+// ErrorCodeEmailBelongsToOtherCompany is the stable error code returned with ErrEmailBelongsToOtherCompany.
+const ErrorCodeEmailBelongsToOtherCompany = "email_belongs_to_other_company"
+
 // InvitationServiceParams contains dependencies for the invitation service.
 type InvitationServiceParams struct {
 	fx.In

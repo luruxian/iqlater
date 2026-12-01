@@ -135,7 +135,7 @@ func abortIfCompanySuspended(c *gin.Context, err error) bool {
 		return false
 	}
 
-	AbortWithError(c, http.StatusForbidden, errors.New("Company is suspended"))
+	AbortWithErrorCode(c, http.StatusForbidden, errors.New("Company is suspended"), biz.ErrorCodeCompanySuspended)
 
 	return true
 }

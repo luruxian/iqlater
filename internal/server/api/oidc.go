@@ -233,7 +233,7 @@ func (h *OIDCHandlers) Exchange(c *gin.Context) {
 
 	if err := h.auth.CheckUserCompanyActive(c.Request.Context(), user); err != nil {
 		if errors.Is(err, biz.ErrCompanySuspended) {
-			c.JSON(http.StatusForbidden, gin.H{"error": "Company is suspended"})
+			oidcCompanySuspended(c)
 			return
 		}
 
@@ -256,4 +256,9 @@ func (h *OIDCHandlers) Exchange(c *gin.Context) {
 			"user":  user,
 		},
 	})
+}
+
+// oidcCompanySuspended writes the OIDC-style 403 for a suspended company, with its stable code.
+func oidcCompanySuspended(c *gin.Context) {
+	c.JSON(http.StatusForbidden, gin.H{"error": "Company is suspended", "code": biz.ErrorCodeCompanySuspended})
 }

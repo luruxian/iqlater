@@ -14,17 +14,20 @@ const transpiled = ts
     },
   })
   .outputText.replaceAll("import { toast } from 'sonner';", 'const toast = { error() {} };')
-  .replaceAll("import { ensureFreshAccessToken } from '@/lib/auth-session';", 'const ensureFreshAccessToken = async () => "";')
+  .replaceAll("import { ensureFreshAccessToken } from '@/lib/auth-session';", 'const ensureFreshAccessToken = async () => globalThis.__token ?? "";')
   .replaceAll(
-    "import { getTokenFromStorage, removeTokenFromStorage } from '@/stores/authStore';",
-    'const getTokenFromStorage = () => ""; const removeTokenFromStorage = () => {};'
+    "import { getTokenFromStorage, removeTokenFromStorage, useAuthStore } from '@/stores/authStore';",
+    `const getTokenFromStorage = () => globalThis.__token ?? ""; const removeTokenFromStorage = () => { globalThis.__token = ""; };
+     const useAuthStore = { getState: () => ({ auth: { reset: () => { globalThis.__token = ""; globalThis.__resets = (globalThis.__resets ?? 0) + 1; } } }) };`
   )
+  .replace("'@/lib/api-error-code'", JSON.stringify(new URL('../lib/api-error-code.ts', import.meta.url).href))
   .replace("'@/lib/app-path'", JSON.stringify(new URL('../lib/app-path.ts', import.meta.url).href))
   .replace("'@/lib/auth-redirect'", JSON.stringify(new URL('../lib/auth-redirect.ts', import.meta.url).href))
   .replaceAll("import i18n from '@/lib/i18n';", 'const i18n = { t: (key) => key };')
   .replaceAll(
-    "import { getCompanyRequestHeaders } from '@/stores/companyStore';",
-    'const getCompanyRequestHeaders = () => globalThis.__companyHeaders ?? {};'
+    "import { getCompanyRequestHeaders, useCompanyStore } from '@/stores/companyStore';",
+    `const getCompanyRequestHeaders = () => globalThis.__companyHeaders ?? {};
+     const useCompanyStore = { getState: () => ({ setSelectedCompanyId: (id) => { globalThis.__selectedCompanyId = id; } }) };`
   );
 
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(transpiled).toString('base64')}`;
@@ -112,5 +115,70 @@ test('a 401 without a session does not leave the OIDC callback', async (t) => {
       return true;
     }
   );
+  assert.deepEqual(redirects, []);
+});
+
+function stubBrowser(t, status, body) {
+  const redirects = [];
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  globalThis.window = {
+    location: {
+      pathname: '/project/playground',
+      search: '',
+      hash: '',
+      origin: 'http://localhost',
+      set href(value) {
+        redirects.push(value);
+      },
+    },
+  };
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  globalThis.__token = 'session-token';
+  globalThis.__selectedCompanyId = 'gid://axonhub/Company/3';
+  globalThis.__resets = 0;
+  t.after(() => {
+    globalThis.window = previousWindow;
+    globalThis.fetch = previousFetch;
+    delete globalThis.__token;
+    delete globalThis.__selectedCompanyId;
+    delete globalThis.__resets;
+  });
+
+  return redirects;
+}
+
+test('a company_suspended 403 signs out and clears the company selection', async (t) => {
+  const redirects = stubBrowser(t, 403, { error: { type: 'Forbidden', message: 'Company is suspended', code: 'company_suspended' } });
+
+  await assert.rejects(
+    () => graphqlRequest('query Me { me { id } }'),
+    (error) => {
+      assert.equal(error.message, 'common.errors.companySuspended');
+      assert.equal(error.isAuthError, true);
+      return true;
+    }
+  );
+  assert.equal(globalThis.__token, '');
+  assert.equal(globalThis.__resets, 1);
+  assert.equal(globalThis.__selectedCompanyId, null);
+  assert.equal(redirects.length, 1);
+  assert.match(redirects[0], /\/sign-in/);
+});
+
+test('a plain 403 keeps the session', async (t) => {
+  const redirects = stubBrowser(t, 403, { error: { type: 'Forbidden', message: 'permission denied' } });
+
+  await assert.rejects(
+    () => graphqlRequest('query Me { me { id } }'),
+    (error) => {
+      assert.equal(error.message, 'Forbidden');
+      assert.equal(error.isAuthError, false);
+      return true;
+    }
+  );
+  assert.equal(globalThis.__token, 'session-token');
+  assert.equal(globalThis.__selectedCompanyId, 'gid://axonhub/Company/3');
   assert.deepEqual(redirects, []);
 });
