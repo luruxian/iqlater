@@ -79,6 +79,10 @@ func (s *APIKeyService) CreatePersonalAPIKeyForUser(ctx context.Context, project
 	if err != nil {
 		return nil, err
 	}
+	// ownsProject trusts a company admin for any project ID; the ID comes from the request.
+	if err := requireProjectInCurrentCompany(ctx, s.entFromContext(ctx), projectID); err != nil {
+		return nil, err
+	}
 	if !ownsProject(caller, projectID) {
 		return nil, xerrors.ForbiddenError("permission denied: only project owners can issue keys for members")
 	}
@@ -93,7 +97,7 @@ func (s *APIKeyService) CreatePersonalAPIKeyForUser(ctx context.Context, project
 	err = s.RunInTransaction(ctx, func(ctx context.Context) error {
 		client := s.entFromContext(ctx)
 
-		target, err := authz.RunAsHost(ctx, client, "issue-personal-key-target", func(hostCtx context.Context) (*ent.User, error) {
+		target, err := authz.RunAsHostInCompany(ctx, client, "issue-personal-key-target", func(hostCtx context.Context) (*ent.User, error) {
 			return client.User.Query().Where(user.IDEQ(userID)).WithProjectUsers().Only(hostCtx)
 		})
 		if err != nil {

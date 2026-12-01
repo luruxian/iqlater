@@ -498,16 +498,16 @@ func (r *queryResolver) TokenStats(ctx context.Context) (*TokenStats, error) {
 	stats.TotalCachedTokensThisMonth = cached
 
 	// Get all-time token stats with stale-while-revalidate caching
-	allTimeCacheMu.RLock()
-	cacheAge := time.Since(allTimeCacheTime)
-	cacheExists := allTimeCache != nil
-	allTimeCacheMu.RUnlock()
+	// All-time totals are cached per company; the key never mixes companies.
+	allTimeKey := allTimeTokenStatsKey(ctx)
+	cachedStats, lastUpdated, cacheExists := loadAllTimeTokenStats(allTimeKey)
+	cacheAge := time.Since(lastUpdated)
 
 	// Helper function to refresh cache data
 	// Returns the stats, the cache timestamp, and any error
 	refreshCache := func(ctx context.Context) (*TokenStats, time.Time, error) {
 		// Use singleflight to prevent concurrent refresh attempts
-		result, err, _ := allTimeRefreshGroup.Do("allTimeTokenStats", func() (interface{}, error) {
+		result, err, _ := allTimeRefreshGroup.Do(allTimeKey, func() (interface{}, error) {
 			// Query all usage_logs records without time filter
 			type allTimeTokenSums struct {
 				InputTokens  int `json:"input_tokens"`
@@ -539,10 +539,7 @@ func (r *queryResolver) TokenStats(ctx context.Context) (*TokenStats, error) {
 
 			cacheTime := time.Now().UTC()
 
-			allTimeCacheMu.Lock()
-			allTimeCache = newStats
-			allTimeCacheTime = cacheTime
-			allTimeCacheMu.Unlock()
+			storeAllTimeTokenStats(allTimeKey, newStats, cacheTime)
 
 			return &cacheResult{
 				stats: newStats,
@@ -563,12 +560,6 @@ func (r *queryResolver) TokenStats(ctx context.Context) (*TokenStats, error) {
 	// Stale-while-revalidate logic
 	if cacheExists && cacheAge < hardTTL {
 		// Cache is valid (within hard TTL)
-		// Capture all cache data under a single read lock to prevent race conditions
-		allTimeCacheMu.RLock()
-		cachedStats := allTimeCache
-		lastUpdated := allTimeCacheTime
-		allTimeCacheMu.RUnlock()
-
 		// Safe to access cachedStats here since we have a local copy
 		stats.TotalInputTokensAllTime = cachedStats.TotalInputTokensAllTime
 		stats.TotalOutputTokensAllTime = cachedStats.TotalOutputTokensAllTime
@@ -578,7 +569,8 @@ func (r *queryResolver) TokenStats(ctx context.Context) (*TokenStats, error) {
 		// If cache is stale (exceeded soft TTL), trigger async refresh
 		if cacheAge >= softTTL {
 			go func() {
-				bgCtx := context.Background()
+				// Keep the company and scope decision so the refresh stays inside this company.
+				bgCtx := context.WithoutCancel(ctx)
 				if _, _, err := refreshCache(bgCtx); err != nil {
 					log.Error(bgCtx, "async all-time token stats cache refresh failed",
 						log.Cause(err),

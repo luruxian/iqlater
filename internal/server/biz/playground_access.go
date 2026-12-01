@@ -110,7 +110,7 @@ func (svc *ChannelService) AuthorizePlayground(ctx context.Context, channelID in
 	client := svc.entFromContext(ctx)
 
 	// The caller was authorized above; these host reads only load the routing boundary.
-	project, err := authz.RunAsHost(ctx, client, "playground-project-profile", func(ctx context.Context) (*ent.Project, error) {
+	project, err := authz.RunAsHostInCompany(ctx, client, "playground-project-profile", func(ctx context.Context) (*ent.Project, error) {
 		return client.Project.Get(ctx, projectID)
 	})
 	if err != nil {
@@ -123,7 +123,8 @@ func (svc *ChannelService) AuthorizePlayground(ctx context.Context, channelID in
 		return access, nil
 	}
 
-	ch, err := authz.RunAsHost(ctx, client, "playground-channel", func(ctx context.Context) (*ent.Channel, error) {
+	// The channel ID comes from the request; another company's channel reads as not found.
+	ch, err := authz.RunAsHostInCompany(ctx, client, "playground-channel", func(ctx context.Context) (*ent.Channel, error) {
 		return client.Channel.Get(ctx, channelID)
 	})
 	if err != nil {

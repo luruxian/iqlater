@@ -298,6 +298,12 @@ func (s *APIKeyService) CreateAPIKey(ctx context.Context, input ent.CreateAPIKey
 		return nil, fmt.Errorf("user not found in context")
 	}
 
+	// The project ID comes from the request; reject another company's project before
+	// the host lock below touches its row.
+	if err := requireProjectInCurrentCompany(ctx, s.entFromContext(ctx), input.ProjectID); err != nil {
+		return nil, err
+	}
+
 	apiKeyType := apikey.TypeUser // default (schema applies it when unset)
 	if input.Type != nil {
 		if *input.Type == apikey.TypeNoauth {

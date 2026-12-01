@@ -538,7 +538,8 @@ func (svc *ModelService) updateModel(ctx context.Context, id int, input *ent.Upd
 		if err := model.Policy.EvalMutation(ctx, mut.Mutation()); err != nil {
 			return nil, err
 		}
-		original, err := authz.RunAsHost(ctx, svc.entFromContext(ctx), "preserve-model-reference-prices", func(ctx context.Context) (*ent.Model, error) {
+		// The model ID comes from the request; another company's model reads as not found.
+		original, err := authz.RunAsHostInCompany(ctx, svc.entFromContext(ctx), "preserve-model-reference-prices", func(ctx context.Context) (*ent.Model, error) {
 			db := ent.FromContext(ctx)
 			return lockedModel(ctx, db, db.Model.Query().Where(model.IDEQ(id)))
 		})

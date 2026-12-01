@@ -273,6 +273,11 @@ func (r *mutationResolver) UpdateSecuritySettings(ctx context.Context, input Upd
 
 // CheckProviderQuotas is the resolver for the checkProviderQuotas field.
 func (r *mutationResolver) CheckProviderQuotas(ctx context.Context) (bool, error) {
+	// The check covers every company's channels.
+	if !scopes.IsDirectPlatformAdmin(ctx) {
+		return false, fmt.Errorf("permission denied: requires a platform admin")
+	}
+
 	if r.providerQuotaService == nil {
 		return false, fmt.Errorf("provider quota service is not available")
 	}

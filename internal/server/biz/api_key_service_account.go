@@ -21,6 +21,10 @@ import (
 )
 
 func requireServiceAccountCreator(ctx context.Context, client *ent.Client, projectID int) error {
+	if err := requireProjectInCurrentCompany(ctx, client, projectID); err != nil {
+		return err
+	}
+
 	caller, err := loadCallerWithMemberships(ctx, client)
 	if err != nil {
 		return err

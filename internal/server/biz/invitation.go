@@ -91,14 +91,14 @@ func (s *InvitationService) CreateInvitation(ctx context.Context, projectID, rol
 		return nil, err
 	}
 
-	projectRow, err := authz.RunAsHost(ctx, s.entFromContext(ctx), "invitation-project-lookup", func(ctx context.Context) (*ent.Project, error) {
+	projectRow, err := authz.RunAsHostInCompany(ctx, s.entFromContext(ctx), "invitation-project-lookup", func(ctx context.Context) (*ent.Project, error) {
 		return s.entFromContext(ctx).Project.Query().Where(project.IDEQ(projectID)).Only(ctx)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to get project: %w", err)
 	}
 
-	projectRole, err := authz.RunAsHost(ctx, s.entFromContext(ctx), "invitation-role-lookup", func(ctx context.Context) (*ent.Role, error) {
+	projectRole, err := authz.RunAsHostInCompany(ctx, s.entFromContext(ctx), "invitation-role-lookup", func(ctx context.Context) (*ent.Role, error) {
 		return s.entFromContext(ctx).Role.Query().
 			Where(role.IDEQ(roleID), role.ProjectIDEQ(projectID)).
 			Only(ctx)

@@ -64,6 +64,8 @@ func cachedDashboardQuery[T any](
 		return zero, err
 	}
 
+	key = dashboardCompanyKey(ctx, key)
+
 	if value, ok := loadDashboardCache[T](key); ok {
 		return value, nil
 	}

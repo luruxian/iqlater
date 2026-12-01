@@ -228,6 +228,7 @@ func (r *queryResolver) buildChannelPerformanceStatsFromExecutions(ctx context.C
 		qb.DailyThroughputByChannel,
 		placeholder,
 		queryMode,
+		dashboardSQLScope(ctx)...,
 	)
 
 	if err := ctx.Err(); err != nil {

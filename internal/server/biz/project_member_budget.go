@@ -69,6 +69,10 @@ func (s *UserService) requireProjectOwnerCaller(ctx context.Context, projectID i
 		return nil, xerrors.ForbiddenError("permission denied: a signed-in user is required")
 	}
 
+	if err := requireProjectInCurrentCompany(ctx, s.entFromContext(ctx), projectID); err != nil {
+		return nil, err
+	}
+
 	caller, err := loadCallerWithMemberships(ctx, s.entFromContext(ctx))
 	if err != nil {
 		return nil, err

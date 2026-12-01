@@ -3,7 +3,6 @@ package gql
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -16,11 +15,7 @@ import (
 
 func TestPluginTokenStatsActualQuery(t *testing.T) {
 	reset := func() {
-		allTimeCacheMu.Lock()
-		allTimeCache = nil
-		allTimeCacheTime = time.Time{}
-		allTimeCacheMu.Unlock()
-		allTimeRefreshGroup.Forget("allTimeTokenStats")
+		InvalidateAllTimeTokenStatsCache()
 	}
 	reset()
 	t.Cleanup(reset)

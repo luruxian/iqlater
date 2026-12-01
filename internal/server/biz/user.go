@@ -473,7 +473,7 @@ func (s *UserService) AddUserToProject(ctx context.Context, userID, projectID in
 			}
 		}
 		for _, roleID := range roleIDs {
-			projectRole, err := authz.RunAsHost(ctx, s.entFromContext(ctx), "project-role-assignment", func(ctx context.Context) (*ent.Role, error) {
+			projectRole, err := authz.RunAsHostInCompany(ctx, s.entFromContext(ctx), "project-role-assignment", func(ctx context.Context) (*ent.Role, error) {
 				return s.entFromContext(ctx).Role.Query().Where(role.IDEQ(roleID), role.ProjectIDEQ(projectID)).Only(ctx)
 			})
 			if err != nil {
@@ -486,6 +486,11 @@ func (s *UserService) AddUserToProject(ctx context.Context, userID, projectID in
 				return nil, fmt.Errorf("permission denied: %w", err)
 			}
 		}
+	}
+
+	// The company hook checks project_id on create but not user_id.
+	if err := requireUserInCurrentCompany(ctx, s.entFromContext(ctx), userID); err != nil {
+		return nil, err
 	}
 
 	var userProject *ent.UserProject
@@ -631,7 +636,7 @@ func updateAuthorizedProjectUserRoles(ctx context.Context, client *ent.Client, u
 		return nil
 	}
 
-	_, err := authz.RunAsHost(ctx, client, "update-project-user-roles", func(hostCtx context.Context) (struct{}, error) {
+	_, err := authz.RunAsHostInCompany(ctx, client, "update-project-user-roles", func(hostCtx context.Context) (struct{}, error) {
 		user, err := client.User.Get(hostCtx, userID)
 		if err != nil {
 			return struct{}{}, fmt.Errorf("failed to get user: %w", err)

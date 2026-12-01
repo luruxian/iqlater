@@ -79,6 +79,10 @@ func requireAPIKeyLimitsManager(ctx context.Context, client *ent.Client, project
 		return nil
 	}
 
+	if err := requireProjectInCurrentCompany(ctx, client, projectID); err != nil {
+		return err
+	}
+
 	actor, err := limitsActor(ctx, client)
 	if err != nil {
 		return err

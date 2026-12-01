@@ -354,7 +354,7 @@ func (svc *PromptProtectionRuleService) BulkEnableRules(ctx context.Context, ids
 
 func (svc *PromptProtectionRuleService) ListEnabledRules(ctx context.Context) ([]*ent.PromptProtectionRule, error) {
 	if svc.enabledRulesCache != nil {
-		return svc.enabledRulesCache.GetData(), nil
+		return rulesOfCurrentCompany(ctx, svc.enabledRulesCache.GetData()), nil
 	}
 
 	rules, err := svc.entFromContext(ctx).PromptProtectionRule.Query().

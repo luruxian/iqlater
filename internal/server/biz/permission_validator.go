@@ -192,8 +192,9 @@ func (v *PermissionValidator) editableUser(ctx context.Context, targetUserID int
 		return nil, fmt.Errorf("user not found in context")
 	}
 
-	// Get target user
-	targetUser, err := authz.RunAsHost(ctx, v.entFromContext(ctx), "permission-check", func(bypassCtx context.Context) (*ent.User, error) {
+	// Get target user. The ID comes from the request, so keep the current company:
+	// another company's user reads as not found.
+	targetUser, err := authz.RunAsHostInCompany(ctx, v.entFromContext(ctx), "permission-check", func(bypassCtx context.Context) (*ent.User, error) {
 		client := v.entFromContext(bypassCtx)
 
 		return client.User.Query().
@@ -303,7 +304,8 @@ func (v *PermissionValidator) canManageUserAccount(ctx context.Context, target *
 
 // CanEditRole checks if the current user can edit a role.
 func (v *PermissionValidator) CanEditRole(ctx context.Context, roleID int, projectID *int) error {
-	role, err := authz.RunAsHost(ctx, v.entFromContext(ctx), "permission-check", func(bypassCtx context.Context) (*ent.Role, error) {
+	// The role ID comes from the request; another company's role reads as not found.
+	role, err := authz.RunAsHostInCompany(ctx, v.entFromContext(ctx), "permission-check", func(bypassCtx context.Context) (*ent.Role, error) {
 		client := v.entFromContext(bypassCtx)
 		return client.Role.Get(bypassCtx, roleID)
 	})

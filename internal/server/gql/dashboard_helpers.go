@@ -25,8 +25,6 @@ import (
 )
 
 var (
-	allTimeCache        *TokenStats
-	allTimeCacheTime    time.Time
 	allTimeCacheMu      sync.RWMutex
 	softTTL             = 1 * time.Hour
 	hardTTL             = 24 * time.Hour
@@ -49,10 +47,7 @@ func SetTokenStatsCacheTTL(soft, hard time.Duration) {
 
 // InvalidateAllTimeTokenStatsCache clears the all-time token stats cache.
 func InvalidateAllTimeTokenStatsCache() {
-	allTimeCacheMu.Lock()
-	allTimeCache = nil
-	allTimeCacheTime = time.Time{}
-	allTimeCacheMu.Unlock()
+	clearAllTimeTokenStats()
 }
 
 type scoredItem[T any] struct {
@@ -568,6 +563,7 @@ func (r *queryResolver) fastestChannels(ctx context.Context, input FastestChanne
 		qb.ThroughputQueryByChannel,
 		sqlLimit,
 		queryMode,
+		dashboardSQLScope(ctx)...,
 	)
 
 	// Use UTC for the time parameter to match the timezone of the created_at column.
@@ -698,6 +694,7 @@ func (r *queryResolver) fastestModels(ctx context.Context, input FastestChannels
 		qb.ThroughputQueryByModel,
 		sqlLimit,
 		queryMode,
+		dashboardSQLScope(ctx)...,
 	)
 
 	if err := ctx.Err(); err != nil {
@@ -803,6 +800,7 @@ func (r *queryResolver) modelPerformanceStats(ctx context.Context) ([]*ModelPerf
 		qb.DailyThroughputByModel,
 		placeholder,
 		queryMode,
+		dashboardSQLScope(ctx)...,
 	)
 
 	if err := ctx.Err(); err != nil {

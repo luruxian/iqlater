@@ -34,6 +34,12 @@ func GetCompanyID(ctx context.Context) (int, bool) {
 	return scope.CompanyID, true
 }
 
+// GetCompanyScope returns the full current company scope, and false when the context carries none.
+func GetCompanyScope(ctx context.Context) (CompanyScope, bool) {
+	scope, ok := ctx.Value(companyScopeContextKey{}).(CompanyScope)
+	return scope, ok
+}
+
 // IsForeignCompanyView reports whether a platform admin is viewing another company.
 func IsForeignCompanyView(ctx context.Context) bool {
 	scope, ok := ctx.Value(companyScopeContextKey{}).(CompanyScope)

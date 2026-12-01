@@ -5,6 +5,7 @@
 //   internal/ent/schema/schematype/company_scope.go
 // 注意事项:
 //   RunAsHost 剥离了上下文，经它执行的写入不会被这里拦到，入口拦截（middleware、gql）才是主防线。
+//   authz.RunAsHostInCompany 保留当前公司（含只读标记），经它执行的写入仍会被这里拒绝。
 
 package db
 

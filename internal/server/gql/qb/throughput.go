@@ -87,7 +87,7 @@ var AllowedQueryConfigs = map[ThroughputQueryType]QueryFragmentConfig{
 //     when useDollarPlaceholders is false
 //
 // Returns: SQL query string with placeholders for the since timestamp
-func BuildThroughputQuery(useDollarPlaceholders bool, queryType ThroughputQueryType, limit int, mode ThroughputQueryMode) string {
+func BuildThroughputQuery(useDollarPlaceholders bool, queryType ThroughputQueryType, limit int, mode ThroughputQueryMode, scope ...ScopeOption) string {
 	// Validate that limit is positive to prevent malformed queries
 	if limit <= 0 {
 		limit = 20 // Default fallback
@@ -100,6 +100,8 @@ func BuildThroughputQuery(useDollarPlaceholders bool, queryType ThroughputQueryT
 		// that will result in an empty result set rather than a malformed query
 		config = AllowedQueryConfigs[ThroughputQueryByChannel]
 	}
+
+	config = resolveScope(scope).scopedThroughputConfig(queryType, config)
 
 	placeholder := "$1"
 	if !useDollarPlaceholders {

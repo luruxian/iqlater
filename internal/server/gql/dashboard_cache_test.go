@@ -286,7 +286,7 @@ func TestDashboardCacheExpiryTimerPreservesRefreshedEntry(t *testing.T) {
 	// The refresh must land after the first entry expires, so it produces a
 	// NEW entry pointer. Bounded wait loop; no hard sleep tuned to the TTL.
 	require.Eventually(t, func() bool {
-		_, ok := loadDashboardCache[int](key)
+		_, ok := loadDashboardCache[int](dashboardCompanyKey(ctx, key))
 		return !ok
 	}, 2*staleTTL, time.Millisecond, "the original entry should expire")
 
@@ -300,7 +300,7 @@ func TestDashboardCacheExpiryTimerPreservesRefreshedEntry(t *testing.T) {
 	// stale pointer, so it must not remove the refreshed entry. A read
 	// shortly after the timer window still serves the refresh.
 	require.Eventually(t, func() bool {
-		got, ok := loadDashboardCache[int](key)
+		got, ok := loadDashboardCache[int](dashboardCompanyKey(ctx, key))
 		return ok && got == 2
 	}, refreshTTL, time.Millisecond, "the refreshed entry must survive the original timer")
 

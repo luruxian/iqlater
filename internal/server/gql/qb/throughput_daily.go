@@ -288,7 +288,7 @@ func buildDailyMaxIDQuery(dateExpr string, config DailyQueryFragmentConfig, limi
 //     Non-PostgreSQL dialects fall back to ROW_NUMBER.
 //
 // Returns: SQL query string ready for execution
-func BuildDailyPerformanceStatsQuery(dialect string, timezone string, offsetSeconds int, queryType DailyThroughputQueryType, placeholder string, mode ThroughputQueryMode) string {
+func BuildDailyPerformanceStatsQuery(dialect string, timezone string, offsetSeconds int, queryType DailyThroughputQueryType, placeholder string, mode ThroughputQueryMode, scope ...ScopeOption) string {
 	config, ok := AllowedDailyQueryConfigs[queryType]
 	if !ok {
 		config = AllowedDailyQueryConfigs[DailyThroughputByModel]
@@ -301,6 +301,10 @@ func BuildDailyPerformanceStatsQuery(dialect string, timezone string, offsetSeco
 	var joinRequests string
 	if queryType == DailyThroughputByModel {
 		joinRequests = "    JOIN requests r ON se.request_id = r.id\n"
+	}
+
+	if join := resolveScope(scope).companyChannelJoin("se"); join != "" {
+		joinRequests += "    " + join + "\n"
 	}
 
 	if mode == ThroughputModeMaxID {
