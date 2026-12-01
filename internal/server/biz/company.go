@@ -243,6 +243,11 @@ func (s *CompanyService) CreateCompanyAdminInvitation(ctx context.Context, compa
 			return nil, fmt.Errorf("failed to get company: %w", err)
 		}
 
+		// Platform company admins come only from Initialize and the legacy bootstrap.
+		if co.IsPlatform {
+			return nil, xerrors.ValidationError("cannot invite admins into the platform company")
+		}
+
 		created, err := client.Invitation.Create().
 			SetTokenHash(hashInvitationToken(token)).
 			SetCompanyID(co.ID).

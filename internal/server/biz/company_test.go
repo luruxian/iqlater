@@ -181,6 +181,21 @@ func TestCannotSuspendPlatformCompany(t *testing.T) {
 	require.Equal(t, company.StatusActive, client.Company.GetX(f.seed, f.platform.ID).Status)
 }
 
+func TestCannotInviteAdminIntoPlatformCompany(t *testing.T) {
+	client := setupTestDB(t)
+	defer client.Close()
+
+	f := newCompanyFixture(t, client)
+	svc := NewCompanyService(CompanyServiceParams{Ent: client})
+
+	_, err := svc.CreateCompanyAdminInvitation(f.userCtx(f.admin), f.platform.ID, nil)
+	require.ErrorContains(t, err, "cannot invite admins into the platform company")
+	require.Equal(t, 0, client.Invitation.Query().Where(invitation.CompanyID(f.platform.ID)).CountX(f.seed))
+
+	_, err = svc.CreateCompanyAdminInvitation(f.userCtx(f.admin), f.other.ID, nil)
+	require.NoError(t, err)
+}
+
 func TestSetCompanyStatusInvalidatesCachedUsersAndKeys(t *testing.T) {
 	authService, client, cleanup := setupTestAuthService(t, xcache.Config{Mode: xcache.ModeMemory})
 	defer cleanup()

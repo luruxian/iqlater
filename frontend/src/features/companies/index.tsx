@@ -94,16 +94,18 @@ export default function CompaniesPage() {
                     <TableCell className='text-muted-foreground'>{format(new Date(company.createdAt), 'yyyy-MM-dd HH:mm')}</TableCell>
                     <TableCell>
                       <div className='flex justify-end gap-2'>
-                        <Button
-                          variant='outline'
-                          size='sm'
-                          data-testid='company-invite-admin-button'
-                          disabled={company.status !== 'active'}
-                          onClick={() => setInviteCompany(company)}
-                        >
-                          <IconMailPlus className='mr-1 h-4 w-4' />
-                          {t('companies.inviteAdmin')}
-                        </Button>
+                        {!company.isPlatform && (
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            data-testid='company-invite-admin-button'
+                            disabled={company.status !== 'active'}
+                            onClick={() => setInviteCompany(company)}
+                          >
+                            <IconMailPlus className='mr-1 h-4 w-4' />
+                            {t('companies.inviteAdmin')}
+                          </Button>
+                        )}
                         {!company.isPlatform && (
                           <Button variant='outline' size='sm' data-testid='company-status-button' onClick={() => setStatusCompany(company)}>
                             {company.status === 'active' ? (
