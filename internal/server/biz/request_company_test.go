@@ -47,6 +47,7 @@ func TestProjectlessRequestUnderCompanyContext(t *testing.T) {
 			SetSupportedModels([]string{"gpt-4"}).SetDefaultTestModel("gpt-4").SetCompanyID(companyID).SaveX(seed)
 	}
 	chA := newChannel("a", coA.ID)
+	chB := newChannel("b", coB.ID)
 
 	ctxA := contexts.WithCompany(seed, contexts.CompanyScope{CompanyID: coA.ID})
 	ctxB := contexts.WithCompany(seed, contexts.CompanyScope{CompanyID: coB.ID})
@@ -89,5 +90,14 @@ func TestProjectlessRequestUnderCompanyContext(t *testing.T) {
 		got := client.Request.GetX(seed, req.ID)
 		require.Equal(t, chA.ID, got.ChannelID)
 		require.Equal(t, request.StatusFailed, got.Status)
+	})
+
+	t.Run("routed channel of another company is not recorded", func(t *testing.T) {
+		req := create(ctxA)
+
+		requestService.AssignRequestChannel(ctxA, req, chB.ID)
+
+		require.Zero(t, client.Request.GetX(seed, req.ID).ChannelID)
+		require.False(t, visible(ctxB, req.ID))
 	})
 }
