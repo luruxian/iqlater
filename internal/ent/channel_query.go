@@ -16,6 +16,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/channelmodelprice"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/ent/request"
@@ -30,6 +31,7 @@ type ChannelQuery struct {
 	order                       []channel.OrderOption
 	inters                      []Interceptor
 	predicates                  []predicate.Channel
+	withCompany                 *CompanyQuery
 	withRequests                *RequestQuery
 	withExecutions              *RequestExecutionQuery
 	withUsageLogs               *UsageLogQuery
@@ -77,6 +79,28 @@ func (_q *ChannelQuery) Unique(unique bool) *ChannelQuery {
 func (_q *ChannelQuery) Order(o ...channel.OrderOption) *ChannelQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryCompany chains the current query on the "company" edge.
+func (_q *ChannelQuery) QueryCompany() *CompanyQuery {
+	query := (&CompanyClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(channel.Table, channel.FieldID, selector),
+			sqlgraph.To(company.Table, company.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, channel.CompanyTable, channel.CompanyColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryRequests chains the current query on the "requests" edge.
@@ -403,6 +427,7 @@ func (_q *ChannelQuery) Clone() *ChannelQuery {
 		order:                   append([]channel.OrderOption{}, _q.order...),
 		inters:                  append([]Interceptor{}, _q.inters...),
 		predicates:              append([]predicate.Channel{}, _q.predicates...),
+		withCompany:             _q.withCompany.Clone(),
 		withRequests:            _q.withRequests.Clone(),
 		withExecutions:          _q.withExecutions.Clone(),
 		withUsageLogs:           _q.withUsageLogs.Clone(),
@@ -414,6 +439,17 @@ func (_q *ChannelQuery) Clone() *ChannelQuery {
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithCompany tells the query-builder to eager-load the nodes that are connected to
+// the "company" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ChannelQuery) WithCompany(opts ...func(*CompanyQuery)) *ChannelQuery {
+	query := (&CompanyClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCompany = query
+	return _q
 }
 
 // WithRequests tells the query-builder to eager-load the nodes that are connected to
@@ -566,7 +602,8 @@ func (_q *ChannelQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Chan
 	var (
 		nodes       = []*Channel{}
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [7]bool{
+			_q.withCompany != nil,
 			_q.withRequests != nil,
 			_q.withExecutions != nil,
 			_q.withUsageLogs != nil,
@@ -595,6 +632,12 @@ func (_q *ChannelQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Chan
 	}
 	if len(nodes) == 0 {
 		return nodes, nil
+	}
+	if query := _q.withCompany; query != nil {
+		if err := _q.loadCompany(ctx, query, nodes, nil,
+			func(n *Channel, e *Company) { n.Edges.Company = e }); err != nil {
+			return nil, err
+		}
 	}
 	if query := _q.withRequests; query != nil {
 		if err := _q.loadRequests(ctx, query, nodes,
@@ -682,6 +725,38 @@ func (_q *ChannelQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Chan
 	return nodes, nil
 }
 
+func (_q *ChannelQuery) loadCompany(ctx context.Context, query *CompanyQuery, nodes []*Channel, init func(*Channel), assign func(*Channel, *Company)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*Channel)
+	for i := range nodes {
+		if nodes[i].CompanyID == nil {
+			continue
+		}
+		fk := *nodes[i].CompanyID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(company.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "company_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *ChannelQuery) loadRequests(ctx context.Context, query *RequestQuery, nodes []*Channel, init func(*Channel), assign func(*Channel, *Request)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*Channel)
@@ -887,6 +962,9 @@ func (_q *ChannelQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != channel.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withCompany != nil {
+			_spec.Node.AddColumnOnce(channel.FieldCompanyID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

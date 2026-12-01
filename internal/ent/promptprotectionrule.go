@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/promptprotectionrule"
 	"github.com/looplj/axonhub/internal/objects"
 )
@@ -25,6 +26,8 @@ type PromptProtectionRule struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt int `json:"deleted_at,omitempty"`
+	// owning company; nullable in the database, filled by the company write hook
+	CompanyID int `json:"company_id,omitempty"`
 	// Rule name
 	Name string `json:"name,omitempty"`
 	// Rule description
@@ -34,8 +37,33 @@ type PromptProtectionRule struct {
 	// Status holds the value of the "status" field.
 	Status promptprotectionrule.Status `json:"status,omitempty"`
 	// Prompt protection rule settings
-	Settings     *objects.PromptProtectionSettings `json:"settings,omitempty"`
+	Settings *objects.PromptProtectionSettings `json:"settings,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the PromptProtectionRuleQuery when eager-loading is set.
+	Edges        PromptProtectionRuleEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// PromptProtectionRuleEdges holds the relations/edges for other nodes in the graph.
+type PromptProtectionRuleEdges struct {
+	// Company holds the value of the company edge.
+	Company *Company `json:"company,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+	// totalCount holds the count of the edges above.
+	totalCount [1]map[string]int
+}
+
+// CompanyOrErr returns the Company value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e PromptProtectionRuleEdges) CompanyOrErr() (*Company, error) {
+	if e.Company != nil {
+		return e.Company, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: company.Label}
+	}
+	return nil, &NotLoadedError{edge: "company"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -45,7 +73,7 @@ func (*PromptProtectionRule) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case promptprotectionrule.FieldSettings:
 			values[i] = new([]byte)
-		case promptprotectionrule.FieldID, promptprotectionrule.FieldDeletedAt:
+		case promptprotectionrule.FieldID, promptprotectionrule.FieldDeletedAt, promptprotectionrule.FieldCompanyID:
 			values[i] = new(sql.NullInt64)
 		case promptprotectionrule.FieldName, promptprotectionrule.FieldDescription, promptprotectionrule.FieldPattern, promptprotectionrule.FieldStatus:
 			values[i] = new(sql.NullString)
@@ -89,6 +117,12 @@ func (_m *PromptProtectionRule) assignValues(columns []string, values []any) err
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
 			} else if value.Valid {
 				_m.DeletedAt = int(value.Int64)
+			}
+		case promptprotectionrule.FieldCompanyID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field company_id", values[i])
+			} else if value.Valid {
+				_m.CompanyID = int(value.Int64)
 			}
 		case promptprotectionrule.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -135,6 +169,11 @@ func (_m *PromptProtectionRule) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
+// QueryCompany queries the "company" edge of the PromptProtectionRule entity.
+func (_m *PromptProtectionRule) QueryCompany() *CompanyQuery {
+	return NewPromptProtectionRuleClient(_m.config).QueryCompany(_m)
+}
+
 // Update returns a builder for updating this PromptProtectionRule.
 // Note that you need to call PromptProtectionRule.Unwrap() before calling this method if this PromptProtectionRule
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -166,6 +205,9 @@ func (_m *PromptProtectionRule) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("deleted_at=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DeletedAt))
+	builder.WriteString(", ")
+	builder.WriteString("company_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CompanyID))
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)

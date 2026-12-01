@@ -15,6 +15,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/channelmodelprice"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/ent/request"
@@ -95,6 +96,26 @@ func (_u *ChannelUpdate) SetNillableBaseURL(v *string) *ChannelUpdate {
 // ClearBaseURL clears the value of the "base_url" field.
 func (_u *ChannelUpdate) ClearBaseURL() *ChannelUpdate {
 	_u.mutation.ClearBaseURL()
+	return _u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_u *ChannelUpdate) SetCompanyID(v int) *ChannelUpdate {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *ChannelUpdate) SetNillableCompanyID(v *int) *ChannelUpdate {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *ChannelUpdate) ClearCompanyID() *ChannelUpdate {
+	_u.mutation.ClearCompanyID()
 	return _u
 }
 
@@ -405,6 +426,11 @@ func (_u *ChannelUpdate) ClearEndpoints() *ChannelUpdate {
 	return _u
 }
 
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *ChannelUpdate) SetCompany(v *Company) *ChannelUpdate {
+	return _u.SetCompanyID(v.ID)
+}
+
 // AddRequestIDs adds the "requests" edge to the Request entity by IDs.
 func (_u *ChannelUpdate) AddRequestIDs(ids ...int) *ChannelUpdate {
 	_u.mutation.AddRequestIDs(ids...)
@@ -502,6 +528,12 @@ func (_u *ChannelUpdate) SetProviderQuotaStatus(v *ProviderQuotaStatus) *Channel
 // Mutation returns the ChannelMutation object of the builder.
 func (_u *ChannelUpdate) Mutation() *ChannelMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *ChannelUpdate) ClearCompany() *ChannelUpdate {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearRequests clears all "requests" edges to the Request entity.
@@ -822,6 +854,35 @@ func (_u *ChannelUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.EndpointsCleared() {
 		_spec.ClearField(channel.FieldEndpoints, field.TypeJSON)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   channel.CompanyTable,
+			Columns: []string{channel.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   channel.CompanyTable,
+			Columns: []string{channel.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.RequestsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1160,6 +1221,26 @@ func (_u *ChannelUpdateOne) ClearBaseURL() *ChannelUpdateOne {
 	return _u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_u *ChannelUpdateOne) SetCompanyID(v int) *ChannelUpdateOne {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *ChannelUpdateOne) SetNillableCompanyID(v *int) *ChannelUpdateOne {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *ChannelUpdateOne) ClearCompanyID() *ChannelUpdateOne {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *ChannelUpdateOne) SetName(v string) *ChannelUpdateOne {
 	_u.mutation.SetName(v)
@@ -1467,6 +1548,11 @@ func (_u *ChannelUpdateOne) ClearEndpoints() *ChannelUpdateOne {
 	return _u
 }
 
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *ChannelUpdateOne) SetCompany(v *Company) *ChannelUpdateOne {
+	return _u.SetCompanyID(v.ID)
+}
+
 // AddRequestIDs adds the "requests" edge to the Request entity by IDs.
 func (_u *ChannelUpdateOne) AddRequestIDs(ids ...int) *ChannelUpdateOne {
 	_u.mutation.AddRequestIDs(ids...)
@@ -1564,6 +1650,12 @@ func (_u *ChannelUpdateOne) SetProviderQuotaStatus(v *ProviderQuotaStatus) *Chan
 // Mutation returns the ChannelMutation object of the builder.
 func (_u *ChannelUpdateOne) Mutation() *ChannelMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *ChannelUpdateOne) ClearCompany() *ChannelUpdateOne {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearRequests clears all "requests" edges to the Request entity.
@@ -1914,6 +2006,35 @@ func (_u *ChannelUpdateOne) sqlSave(ctx context.Context) (_node *Channel, err er
 	}
 	if _u.mutation.EndpointsCleared() {
 		_spec.ClearField(channel.FieldEndpoints, field.TypeJSON)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   channel.CompanyTable,
+			Columns: []string{channel.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   channel.CompanyTable,
+			Columns: []string{channel.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.RequestsCleared() {
 		edge := &sqlgraph.EdgeSpec{

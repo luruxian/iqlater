@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 )
 
@@ -67,6 +68,11 @@ func UpdatedAt(v time.Time) predicate.PromptProtectionRule {
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v int) predicate.PromptProtectionRule {
 	return predicate.PromptProtectionRule(sql.FieldEQ(FieldDeletedAt, v))
+}
+
+// CompanyID applies equality check predicate on the "company_id" field. It's identical to CompanyIDEQ.
+func CompanyID(v int) predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(sql.FieldEQ(FieldCompanyID, v))
 }
 
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
@@ -202,6 +208,36 @@ func DeletedAtLT(v int) predicate.PromptProtectionRule {
 // DeletedAtLTE applies the LTE predicate on the "deleted_at" field.
 func DeletedAtLTE(v int) predicate.PromptProtectionRule {
 	return predicate.PromptProtectionRule(sql.FieldLTE(FieldDeletedAt, v))
+}
+
+// CompanyIDEQ applies the EQ predicate on the "company_id" field.
+func CompanyIDEQ(v int) predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(sql.FieldEQ(FieldCompanyID, v))
+}
+
+// CompanyIDNEQ applies the NEQ predicate on the "company_id" field.
+func CompanyIDNEQ(v int) predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(sql.FieldNEQ(FieldCompanyID, v))
+}
+
+// CompanyIDIn applies the In predicate on the "company_id" field.
+func CompanyIDIn(vs ...int) predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(sql.FieldIn(FieldCompanyID, vs...))
+}
+
+// CompanyIDNotIn applies the NotIn predicate on the "company_id" field.
+func CompanyIDNotIn(vs ...int) predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(sql.FieldNotIn(FieldCompanyID, vs...))
+}
+
+// CompanyIDIsNil applies the IsNil predicate on the "company_id" field.
+func CompanyIDIsNil() predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(sql.FieldIsNull(FieldCompanyID))
+}
+
+// CompanyIDNotNil applies the NotNil predicate on the "company_id" field.
+func CompanyIDNotNil() predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(sql.FieldNotNull(FieldCompanyID))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.
@@ -417,6 +453,29 @@ func StatusIn(vs ...Status) predicate.PromptProtectionRule {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.PromptProtectionRule {
 	return predicate.PromptProtectionRule(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// HasCompany applies the HasEdge predicate on the "company" edge.
+func HasCompany() predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, CompanyTable, CompanyColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCompanyWith applies the HasEdge predicate on the "company" edge with a given conditions (other predicates).
+func HasCompanyWith(preds ...predicate.Company) predicate.PromptProtectionRule {
+	return predicate.PromptProtectionRule(func(s *sql.Selector) {
+		step := newCompanyStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

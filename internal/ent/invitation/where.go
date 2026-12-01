@@ -75,6 +75,11 @@ func TokenHash(v string) predicate.Invitation {
 	return predicate.Invitation(sql.FieldEQ(FieldTokenHash, v))
 }
 
+// CompanyID applies equality check predicate on the "company_id" field. It's identical to CompanyIDEQ.
+func CompanyID(v int) predicate.Invitation {
+	return predicate.Invitation(sql.FieldEQ(FieldCompanyID, v))
+}
+
 // ProjectID applies equality check predicate on the "project_id" field. It's identical to ProjectIDEQ.
 func ProjectID(v int) predicate.Invitation {
 	return predicate.Invitation(sql.FieldEQ(FieldProjectID, v))
@@ -98,6 +103,11 @@ func MaxUses(v int) predicate.Invitation {
 // UsedCount applies equality check predicate on the "used_count" field. It's identical to UsedCountEQ.
 func UsedCount(v int) predicate.Invitation {
 	return predicate.Invitation(sql.FieldEQ(FieldUsedCount, v))
+}
+
+// GrantsCompanyOwner applies equality check predicate on the "grants_company_owner" field. It's identical to GrantsCompanyOwnerEQ.
+func GrantsCompanyOwner(v bool) predicate.Invitation {
+	return predicate.Invitation(sql.FieldEQ(FieldGrantsCompanyOwner, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -285,6 +295,36 @@ func TokenHashContainsFold(v string) predicate.Invitation {
 	return predicate.Invitation(sql.FieldContainsFold(FieldTokenHash, v))
 }
 
+// CompanyIDEQ applies the EQ predicate on the "company_id" field.
+func CompanyIDEQ(v int) predicate.Invitation {
+	return predicate.Invitation(sql.FieldEQ(FieldCompanyID, v))
+}
+
+// CompanyIDNEQ applies the NEQ predicate on the "company_id" field.
+func CompanyIDNEQ(v int) predicate.Invitation {
+	return predicate.Invitation(sql.FieldNEQ(FieldCompanyID, v))
+}
+
+// CompanyIDIn applies the In predicate on the "company_id" field.
+func CompanyIDIn(vs ...int) predicate.Invitation {
+	return predicate.Invitation(sql.FieldIn(FieldCompanyID, vs...))
+}
+
+// CompanyIDNotIn applies the NotIn predicate on the "company_id" field.
+func CompanyIDNotIn(vs ...int) predicate.Invitation {
+	return predicate.Invitation(sql.FieldNotIn(FieldCompanyID, vs...))
+}
+
+// CompanyIDIsNil applies the IsNil predicate on the "company_id" field.
+func CompanyIDIsNil() predicate.Invitation {
+	return predicate.Invitation(sql.FieldIsNull(FieldCompanyID))
+}
+
+// CompanyIDNotNil applies the NotNil predicate on the "company_id" field.
+func CompanyIDNotNil() predicate.Invitation {
+	return predicate.Invitation(sql.FieldNotNull(FieldCompanyID))
+}
+
 // ProjectIDEQ applies the EQ predicate on the "project_id" field.
 func ProjectIDEQ(v int) predicate.Invitation {
 	return predicate.Invitation(sql.FieldEQ(FieldProjectID, v))
@@ -303,6 +343,16 @@ func ProjectIDIn(vs ...int) predicate.Invitation {
 // ProjectIDNotIn applies the NotIn predicate on the "project_id" field.
 func ProjectIDNotIn(vs ...int) predicate.Invitation {
 	return predicate.Invitation(sql.FieldNotIn(FieldProjectID, vs...))
+}
+
+// ProjectIDIsNil applies the IsNil predicate on the "project_id" field.
+func ProjectIDIsNil() predicate.Invitation {
+	return predicate.Invitation(sql.FieldIsNull(FieldProjectID))
+}
+
+// ProjectIDNotNil applies the NotNil predicate on the "project_id" field.
+func ProjectIDNotNil() predicate.Invitation {
+	return predicate.Invitation(sql.FieldNotNull(FieldProjectID))
 }
 
 // RoleIDEQ applies the EQ predicate on the "role_id" field.
@@ -483,6 +533,39 @@ func UsedCountLT(v int) predicate.Invitation {
 // UsedCountLTE applies the LTE predicate on the "used_count" field.
 func UsedCountLTE(v int) predicate.Invitation {
 	return predicate.Invitation(sql.FieldLTE(FieldUsedCount, v))
+}
+
+// GrantsCompanyOwnerEQ applies the EQ predicate on the "grants_company_owner" field.
+func GrantsCompanyOwnerEQ(v bool) predicate.Invitation {
+	return predicate.Invitation(sql.FieldEQ(FieldGrantsCompanyOwner, v))
+}
+
+// GrantsCompanyOwnerNEQ applies the NEQ predicate on the "grants_company_owner" field.
+func GrantsCompanyOwnerNEQ(v bool) predicate.Invitation {
+	return predicate.Invitation(sql.FieldNEQ(FieldGrantsCompanyOwner, v))
+}
+
+// HasCompany applies the HasEdge predicate on the "company" edge.
+func HasCompany() predicate.Invitation {
+	return predicate.Invitation(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, CompanyTable, CompanyColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCompanyWith applies the HasEdge predicate on the "company" edge with a given conditions (other predicates).
+func HasCompanyWith(preds ...predicate.Company) predicate.Invitation {
+	return predicate.Invitation(func(s *sql.Selector) {
+		step := newCompanyStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // HasProject applies the HasEdge predicate on the "project" edge.

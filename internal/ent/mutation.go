@@ -18,6 +18,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/model"
@@ -64,6 +65,7 @@ const (
 	TypeChannelModelPriceVersion = "ChannelModelPriceVersion"
 	TypeChannelOverrideTemplate  = "ChannelOverrideTemplate"
 	TypeChannelProbe             = "ChannelProbe"
+	TypeCompany                  = "Company"
 	TypeDataStorage              = "DataStorage"
 	TypeInvitation               = "Invitation"
 	TypeModel                    = "Model"
@@ -2199,6 +2201,8 @@ type ChannelMutation struct {
 	endpoints                    *[]objects.ChannelEndpoint
 	appendendpoints              []objects.ChannelEndpoint
 	clearedFields                map[string]struct{}
+	company                      *int
+	clearedcompany               bool
 	requests                     map[int]struct{}
 	removedrequests              map[int]struct{}
 	clearedrequests              bool
@@ -2530,6 +2534,55 @@ func (m *ChannelMutation) BaseURLCleared() bool {
 func (m *ChannelMutation) ResetBaseURL() {
 	m.base_url = nil
 	delete(m.clearedFields, channel.FieldBaseURL)
+}
+
+// SetCompanyID sets the "company_id" field.
+func (m *ChannelMutation) SetCompanyID(i int) {
+	m.company = &i
+}
+
+// CompanyID returns the value of the "company_id" field in the mutation.
+func (m *ChannelMutation) CompanyID() (r int, exists bool) {
+	v := m.company
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompanyID returns the old "company_id" field's value of the Channel entity.
+// If the Channel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMutation) OldCompanyID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompanyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompanyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompanyID: %w", err)
+	}
+	return oldValue.CompanyID, nil
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (m *ChannelMutation) ClearCompanyID() {
+	m.company = nil
+	m.clearedFields[channel.FieldCompanyID] = struct{}{}
+}
+
+// CompanyIDCleared returns if the "company_id" field was cleared in this mutation.
+func (m *ChannelMutation) CompanyIDCleared() bool {
+	_, ok := m.clearedFields[channel.FieldCompanyID]
+	return ok
+}
+
+// ResetCompanyID resets all changes to the "company_id" field.
+func (m *ChannelMutation) ResetCompanyID() {
+	m.company = nil
+	delete(m.clearedFields, channel.FieldCompanyID)
 }
 
 // SetName sets the "name" field.
@@ -3422,6 +3475,33 @@ func (m *ChannelMutation) ResetEndpoints() {
 	delete(m.clearedFields, channel.FieldEndpoints)
 }
 
+// ClearCompany clears the "company" edge to the Company entity.
+func (m *ChannelMutation) ClearCompany() {
+	m.clearedcompany = true
+	m.clearedFields[channel.FieldCompanyID] = struct{}{}
+}
+
+// CompanyCleared reports if the "company" edge to the Company entity was cleared.
+func (m *ChannelMutation) CompanyCleared() bool {
+	return m.CompanyIDCleared() || m.clearedcompany
+}
+
+// CompanyIDs returns the "company" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompanyID instead. It exists only for internal usage by the builders.
+func (m *ChannelMutation) CompanyIDs() (ids []int) {
+	if id := m.company; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompany resets all changes to the "company" edge.
+func (m *ChannelMutation) ResetCompany() {
+	m.company = nil
+	m.clearedcompany = false
+}
+
 // AddRequestIDs adds the "requests" edge to the Request entity by ids.
 func (m *ChannelMutation) AddRequestIDs(ids ...int) {
 	if m.requests == nil {
@@ -3765,7 +3845,7 @@ func (m *ChannelMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ChannelMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 24)
 	if m.created_at != nil {
 		fields = append(fields, channel.FieldCreatedAt)
 	}
@@ -3780,6 +3860,9 @@ func (m *ChannelMutation) Fields() []string {
 	}
 	if m.base_url != nil {
 		fields = append(fields, channel.FieldBaseURL)
+	}
+	if m.company != nil {
+		fields = append(fields, channel.FieldCompanyID)
 	}
 	if m.name != nil {
 		fields = append(fields, channel.FieldName)
@@ -3853,6 +3936,8 @@ func (m *ChannelMutation) Field(name string) (ent.Value, bool) {
 		return m.GetType()
 	case channel.FieldBaseURL:
 		return m.BaseURL()
+	case channel.FieldCompanyID:
+		return m.CompanyID()
 	case channel.FieldName:
 		return m.Name()
 	case channel.FieldStatus:
@@ -3908,6 +3993,8 @@ func (m *ChannelMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldType(ctx)
 	case channel.FieldBaseURL:
 		return m.OldBaseURL(ctx)
+	case channel.FieldCompanyID:
+		return m.OldCompanyID(ctx)
 	case channel.FieldName:
 		return m.OldName(ctx)
 	case channel.FieldStatus:
@@ -3987,6 +4074,13 @@ func (m *ChannelMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetBaseURL(v)
+		return nil
+	case channel.FieldCompanyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompanyID(v)
 		return nil
 	case channel.FieldName:
 		v, ok := value.(string)
@@ -4174,6 +4268,9 @@ func (m *ChannelMutation) ClearedFields() []string {
 	if m.FieldCleared(channel.FieldBaseURL) {
 		fields = append(fields, channel.FieldBaseURL)
 	}
+	if m.FieldCleared(channel.FieldCompanyID) {
+		fields = append(fields, channel.FieldCompanyID)
+	}
 	if m.FieldCleared(channel.FieldDisabledAPIKeys) {
 		fields = append(fields, channel.FieldDisabledAPIKeys)
 	}
@@ -4223,6 +4320,9 @@ func (m *ChannelMutation) ClearField(name string) error {
 	switch name {
 	case channel.FieldBaseURL:
 		m.ClearBaseURL()
+		return nil
+	case channel.FieldCompanyID:
+		m.ClearCompanyID()
 		return nil
 	case channel.FieldDisabledAPIKeys:
 		m.ClearDisabledAPIKeys()
@@ -4279,6 +4379,9 @@ func (m *ChannelMutation) ResetField(name string) error {
 		return nil
 	case channel.FieldBaseURL:
 		m.ResetBaseURL()
+		return nil
+	case channel.FieldCompanyID:
+		m.ResetCompanyID()
 		return nil
 	case channel.FieldName:
 		m.ResetName()
@@ -4340,7 +4443,10 @@ func (m *ChannelMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ChannelMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
+	if m.company != nil {
+		edges = append(edges, channel.EdgeCompany)
+	}
 	if m.requests != nil {
 		edges = append(edges, channel.EdgeRequests)
 	}
@@ -4366,6 +4472,10 @@ func (m *ChannelMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *ChannelMutation) AddedIDs(name string) []ent.Value {
 	switch name {
+	case channel.EdgeCompany:
+		if id := m.company; id != nil {
+			return []ent.Value{*id}
+		}
 	case channel.EdgeRequests:
 		ids := make([]ent.Value, 0, len(m.requests))
 		for id := range m.requests {
@@ -4406,7 +4516,7 @@ func (m *ChannelMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ChannelMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.removedrequests != nil {
 		edges = append(edges, channel.EdgeRequests)
 	}
@@ -4465,7 +4575,10 @@ func (m *ChannelMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ChannelMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
+	if m.clearedcompany {
+		edges = append(edges, channel.EdgeCompany)
+	}
 	if m.clearedrequests {
 		edges = append(edges, channel.EdgeRequests)
 	}
@@ -4491,6 +4604,8 @@ func (m *ChannelMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *ChannelMutation) EdgeCleared(name string) bool {
 	switch name {
+	case channel.EdgeCompany:
+		return m.clearedcompany
 	case channel.EdgeRequests:
 		return m.clearedrequests
 	case channel.EdgeExecutions:
@@ -4511,6 +4626,9 @@ func (m *ChannelMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *ChannelMutation) ClearEdge(name string) error {
 	switch name {
+	case channel.EdgeCompany:
+		m.ClearCompany()
+		return nil
 	case channel.EdgeProviderQuotaStatus:
 		m.ClearProviderQuotaStatus()
 		return nil
@@ -4522,6 +4640,9 @@ func (m *ChannelMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ChannelMutation) ResetEdge(name string) error {
 	switch name {
+	case channel.EdgeCompany:
+		m.ResetCompany()
+		return nil
 	case channel.EdgeRequests:
 		m.ResetRequests()
 		return nil
@@ -8185,6 +8306,1305 @@ func (m *ChannelProbeMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ChannelProbe edge %s", name)
 }
 
+// CompanyMutation represents an operation that mutates the Company nodes in the graph.
+type CompanyMutation struct {
+	config
+	op                             Op
+	typ                            string
+	id                             *int
+	created_at                     *time.Time
+	updated_at                     *time.Time
+	deleted_at                     *int
+	adddeleted_at                  *int
+	name                           *string
+	status                         *company.Status
+	suspended_at                   *time.Time
+	is_platform                    *bool
+	clearedFields                  map[string]struct{}
+	users                          map[int]struct{}
+	removedusers                   map[int]struct{}
+	clearedusers                   bool
+	projects                       map[int]struct{}
+	removedprojects                map[int]struct{}
+	clearedprojects                bool
+	channels                       map[int]struct{}
+	removedchannels                map[int]struct{}
+	clearedchannels                bool
+	models                         map[int]struct{}
+	removedmodels                  map[int]struct{}
+	clearedmodels                  bool
+	roles                          map[int]struct{}
+	removedroles                   map[int]struct{}
+	clearedroles                   bool
+	prompt_protection_rules        map[int]struct{}
+	removedprompt_protection_rules map[int]struct{}
+	clearedprompt_protection_rules bool
+	invitations                    map[int]struct{}
+	removedinvitations             map[int]struct{}
+	clearedinvitations             bool
+	done                           bool
+	oldValue                       func(context.Context) (*Company, error)
+	predicates                     []predicate.Company
+}
+
+var _ ent.Mutation = (*CompanyMutation)(nil)
+
+// companyOption allows management of the mutation configuration using functional options.
+type companyOption func(*CompanyMutation)
+
+// newCompanyMutation creates new mutation for the Company entity.
+func newCompanyMutation(c config, op Op, opts ...companyOption) *CompanyMutation {
+	m := &CompanyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCompany,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCompanyID sets the ID field of the mutation.
+func withCompanyID(id int) companyOption {
+	return func(m *CompanyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Company
+		)
+		m.oldValue = func(ctx context.Context) (*Company, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Company.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCompany sets the old Company of the mutation.
+func withCompany(node *Company) companyOption {
+	return func(m *CompanyMutation) {
+		m.oldValue = func(context.Context) (*Company, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CompanyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CompanyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CompanyMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CompanyMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Company.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CompanyMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CompanyMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Company entity.
+// If the Company object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CompanyMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CompanyMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CompanyMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Company entity.
+// If the Company object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CompanyMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *CompanyMutation) SetDeletedAt(i int) {
+	m.deleted_at = &i
+	m.adddeleted_at = nil
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *CompanyMutation) DeletedAt() (r int, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the Company entity.
+// If the Company object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyMutation) OldDeletedAt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// AddDeletedAt adds i to the "deleted_at" field.
+func (m *CompanyMutation) AddDeletedAt(i int) {
+	if m.adddeleted_at != nil {
+		*m.adddeleted_at += i
+	} else {
+		m.adddeleted_at = &i
+	}
+}
+
+// AddedDeletedAt returns the value that was added to the "deleted_at" field in this mutation.
+func (m *CompanyMutation) AddedDeletedAt() (r int, exists bool) {
+	v := m.adddeleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *CompanyMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	m.adddeleted_at = nil
+}
+
+// SetName sets the "name" field.
+func (m *CompanyMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *CompanyMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the Company entity.
+// If the Company object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *CompanyMutation) ResetName() {
+	m.name = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *CompanyMutation) SetStatus(c company.Status) {
+	m.status = &c
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *CompanyMutation) Status() (r company.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the Company entity.
+// If the Company object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyMutation) OldStatus(ctx context.Context) (v company.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *CompanyMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (m *CompanyMutation) SetSuspendedAt(t time.Time) {
+	m.suspended_at = &t
+}
+
+// SuspendedAt returns the value of the "suspended_at" field in the mutation.
+func (m *CompanyMutation) SuspendedAt() (r time.Time, exists bool) {
+	v := m.suspended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSuspendedAt returns the old "suspended_at" field's value of the Company entity.
+// If the Company object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyMutation) OldSuspendedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSuspendedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSuspendedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSuspendedAt: %w", err)
+	}
+	return oldValue.SuspendedAt, nil
+}
+
+// ClearSuspendedAt clears the value of the "suspended_at" field.
+func (m *CompanyMutation) ClearSuspendedAt() {
+	m.suspended_at = nil
+	m.clearedFields[company.FieldSuspendedAt] = struct{}{}
+}
+
+// SuspendedAtCleared returns if the "suspended_at" field was cleared in this mutation.
+func (m *CompanyMutation) SuspendedAtCleared() bool {
+	_, ok := m.clearedFields[company.FieldSuspendedAt]
+	return ok
+}
+
+// ResetSuspendedAt resets all changes to the "suspended_at" field.
+func (m *CompanyMutation) ResetSuspendedAt() {
+	m.suspended_at = nil
+	delete(m.clearedFields, company.FieldSuspendedAt)
+}
+
+// SetIsPlatform sets the "is_platform" field.
+func (m *CompanyMutation) SetIsPlatform(b bool) {
+	m.is_platform = &b
+}
+
+// IsPlatform returns the value of the "is_platform" field in the mutation.
+func (m *CompanyMutation) IsPlatform() (r bool, exists bool) {
+	v := m.is_platform
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsPlatform returns the old "is_platform" field's value of the Company entity.
+// If the Company object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyMutation) OldIsPlatform(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsPlatform is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsPlatform requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsPlatform: %w", err)
+	}
+	return oldValue.IsPlatform, nil
+}
+
+// ResetIsPlatform resets all changes to the "is_platform" field.
+func (m *CompanyMutation) ResetIsPlatform() {
+	m.is_platform = nil
+}
+
+// AddUserIDs adds the "users" edge to the User entity by ids.
+func (m *CompanyMutation) AddUserIDs(ids ...int) {
+	if m.users == nil {
+		m.users = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.users[ids[i]] = struct{}{}
+	}
+}
+
+// ClearUsers clears the "users" edge to the User entity.
+func (m *CompanyMutation) ClearUsers() {
+	m.clearedusers = true
+}
+
+// UsersCleared reports if the "users" edge to the User entity was cleared.
+func (m *CompanyMutation) UsersCleared() bool {
+	return m.clearedusers
+}
+
+// RemoveUserIDs removes the "users" edge to the User entity by IDs.
+func (m *CompanyMutation) RemoveUserIDs(ids ...int) {
+	if m.removedusers == nil {
+		m.removedusers = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.users, ids[i])
+		m.removedusers[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedUsers returns the removed IDs of the "users" edge to the User entity.
+func (m *CompanyMutation) RemovedUsersIDs() (ids []int) {
+	for id := range m.removedusers {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// UsersIDs returns the "users" edge IDs in the mutation.
+func (m *CompanyMutation) UsersIDs() (ids []int) {
+	for id := range m.users {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetUsers resets all changes to the "users" edge.
+func (m *CompanyMutation) ResetUsers() {
+	m.users = nil
+	m.clearedusers = false
+	m.removedusers = nil
+}
+
+// AddProjectIDs adds the "projects" edge to the Project entity by ids.
+func (m *CompanyMutation) AddProjectIDs(ids ...int) {
+	if m.projects == nil {
+		m.projects = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.projects[ids[i]] = struct{}{}
+	}
+}
+
+// ClearProjects clears the "projects" edge to the Project entity.
+func (m *CompanyMutation) ClearProjects() {
+	m.clearedprojects = true
+}
+
+// ProjectsCleared reports if the "projects" edge to the Project entity was cleared.
+func (m *CompanyMutation) ProjectsCleared() bool {
+	return m.clearedprojects
+}
+
+// RemoveProjectIDs removes the "projects" edge to the Project entity by IDs.
+func (m *CompanyMutation) RemoveProjectIDs(ids ...int) {
+	if m.removedprojects == nil {
+		m.removedprojects = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.projects, ids[i])
+		m.removedprojects[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedProjects returns the removed IDs of the "projects" edge to the Project entity.
+func (m *CompanyMutation) RemovedProjectsIDs() (ids []int) {
+	for id := range m.removedprojects {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ProjectsIDs returns the "projects" edge IDs in the mutation.
+func (m *CompanyMutation) ProjectsIDs() (ids []int) {
+	for id := range m.projects {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetProjects resets all changes to the "projects" edge.
+func (m *CompanyMutation) ResetProjects() {
+	m.projects = nil
+	m.clearedprojects = false
+	m.removedprojects = nil
+}
+
+// AddChannelIDs adds the "channels" edge to the Channel entity by ids.
+func (m *CompanyMutation) AddChannelIDs(ids ...int) {
+	if m.channels == nil {
+		m.channels = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.channels[ids[i]] = struct{}{}
+	}
+}
+
+// ClearChannels clears the "channels" edge to the Channel entity.
+func (m *CompanyMutation) ClearChannels() {
+	m.clearedchannels = true
+}
+
+// ChannelsCleared reports if the "channels" edge to the Channel entity was cleared.
+func (m *CompanyMutation) ChannelsCleared() bool {
+	return m.clearedchannels
+}
+
+// RemoveChannelIDs removes the "channels" edge to the Channel entity by IDs.
+func (m *CompanyMutation) RemoveChannelIDs(ids ...int) {
+	if m.removedchannels == nil {
+		m.removedchannels = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.channels, ids[i])
+		m.removedchannels[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedChannels returns the removed IDs of the "channels" edge to the Channel entity.
+func (m *CompanyMutation) RemovedChannelsIDs() (ids []int) {
+	for id := range m.removedchannels {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ChannelsIDs returns the "channels" edge IDs in the mutation.
+func (m *CompanyMutation) ChannelsIDs() (ids []int) {
+	for id := range m.channels {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetChannels resets all changes to the "channels" edge.
+func (m *CompanyMutation) ResetChannels() {
+	m.channels = nil
+	m.clearedchannels = false
+	m.removedchannels = nil
+}
+
+// AddModelIDs adds the "models" edge to the Model entity by ids.
+func (m *CompanyMutation) AddModelIDs(ids ...int) {
+	if m.models == nil {
+		m.models = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.models[ids[i]] = struct{}{}
+	}
+}
+
+// ClearModels clears the "models" edge to the Model entity.
+func (m *CompanyMutation) ClearModels() {
+	m.clearedmodels = true
+}
+
+// ModelsCleared reports if the "models" edge to the Model entity was cleared.
+func (m *CompanyMutation) ModelsCleared() bool {
+	return m.clearedmodels
+}
+
+// RemoveModelIDs removes the "models" edge to the Model entity by IDs.
+func (m *CompanyMutation) RemoveModelIDs(ids ...int) {
+	if m.removedmodels == nil {
+		m.removedmodels = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.models, ids[i])
+		m.removedmodels[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedModels returns the removed IDs of the "models" edge to the Model entity.
+func (m *CompanyMutation) RemovedModelsIDs() (ids []int) {
+	for id := range m.removedmodels {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ModelsIDs returns the "models" edge IDs in the mutation.
+func (m *CompanyMutation) ModelsIDs() (ids []int) {
+	for id := range m.models {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetModels resets all changes to the "models" edge.
+func (m *CompanyMutation) ResetModels() {
+	m.models = nil
+	m.clearedmodels = false
+	m.removedmodels = nil
+}
+
+// AddRoleIDs adds the "roles" edge to the Role entity by ids.
+func (m *CompanyMutation) AddRoleIDs(ids ...int) {
+	if m.roles == nil {
+		m.roles = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.roles[ids[i]] = struct{}{}
+	}
+}
+
+// ClearRoles clears the "roles" edge to the Role entity.
+func (m *CompanyMutation) ClearRoles() {
+	m.clearedroles = true
+}
+
+// RolesCleared reports if the "roles" edge to the Role entity was cleared.
+func (m *CompanyMutation) RolesCleared() bool {
+	return m.clearedroles
+}
+
+// RemoveRoleIDs removes the "roles" edge to the Role entity by IDs.
+func (m *CompanyMutation) RemoveRoleIDs(ids ...int) {
+	if m.removedroles == nil {
+		m.removedroles = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.roles, ids[i])
+		m.removedroles[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRoles returns the removed IDs of the "roles" edge to the Role entity.
+func (m *CompanyMutation) RemovedRolesIDs() (ids []int) {
+	for id := range m.removedroles {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// RolesIDs returns the "roles" edge IDs in the mutation.
+func (m *CompanyMutation) RolesIDs() (ids []int) {
+	for id := range m.roles {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetRoles resets all changes to the "roles" edge.
+func (m *CompanyMutation) ResetRoles() {
+	m.roles = nil
+	m.clearedroles = false
+	m.removedroles = nil
+}
+
+// AddPromptProtectionRuleIDs adds the "prompt_protection_rules" edge to the PromptProtectionRule entity by ids.
+func (m *CompanyMutation) AddPromptProtectionRuleIDs(ids ...int) {
+	if m.prompt_protection_rules == nil {
+		m.prompt_protection_rules = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.prompt_protection_rules[ids[i]] = struct{}{}
+	}
+}
+
+// ClearPromptProtectionRules clears the "prompt_protection_rules" edge to the PromptProtectionRule entity.
+func (m *CompanyMutation) ClearPromptProtectionRules() {
+	m.clearedprompt_protection_rules = true
+}
+
+// PromptProtectionRulesCleared reports if the "prompt_protection_rules" edge to the PromptProtectionRule entity was cleared.
+func (m *CompanyMutation) PromptProtectionRulesCleared() bool {
+	return m.clearedprompt_protection_rules
+}
+
+// RemovePromptProtectionRuleIDs removes the "prompt_protection_rules" edge to the PromptProtectionRule entity by IDs.
+func (m *CompanyMutation) RemovePromptProtectionRuleIDs(ids ...int) {
+	if m.removedprompt_protection_rules == nil {
+		m.removedprompt_protection_rules = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.prompt_protection_rules, ids[i])
+		m.removedprompt_protection_rules[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedPromptProtectionRules returns the removed IDs of the "prompt_protection_rules" edge to the PromptProtectionRule entity.
+func (m *CompanyMutation) RemovedPromptProtectionRulesIDs() (ids []int) {
+	for id := range m.removedprompt_protection_rules {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// PromptProtectionRulesIDs returns the "prompt_protection_rules" edge IDs in the mutation.
+func (m *CompanyMutation) PromptProtectionRulesIDs() (ids []int) {
+	for id := range m.prompt_protection_rules {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetPromptProtectionRules resets all changes to the "prompt_protection_rules" edge.
+func (m *CompanyMutation) ResetPromptProtectionRules() {
+	m.prompt_protection_rules = nil
+	m.clearedprompt_protection_rules = false
+	m.removedprompt_protection_rules = nil
+}
+
+// AddInvitationIDs adds the "invitations" edge to the Invitation entity by ids.
+func (m *CompanyMutation) AddInvitationIDs(ids ...int) {
+	if m.invitations == nil {
+		m.invitations = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.invitations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearInvitations clears the "invitations" edge to the Invitation entity.
+func (m *CompanyMutation) ClearInvitations() {
+	m.clearedinvitations = true
+}
+
+// InvitationsCleared reports if the "invitations" edge to the Invitation entity was cleared.
+func (m *CompanyMutation) InvitationsCleared() bool {
+	return m.clearedinvitations
+}
+
+// RemoveInvitationIDs removes the "invitations" edge to the Invitation entity by IDs.
+func (m *CompanyMutation) RemoveInvitationIDs(ids ...int) {
+	if m.removedinvitations == nil {
+		m.removedinvitations = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.invitations, ids[i])
+		m.removedinvitations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedInvitations returns the removed IDs of the "invitations" edge to the Invitation entity.
+func (m *CompanyMutation) RemovedInvitationsIDs() (ids []int) {
+	for id := range m.removedinvitations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// InvitationsIDs returns the "invitations" edge IDs in the mutation.
+func (m *CompanyMutation) InvitationsIDs() (ids []int) {
+	for id := range m.invitations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetInvitations resets all changes to the "invitations" edge.
+func (m *CompanyMutation) ResetInvitations() {
+	m.invitations = nil
+	m.clearedinvitations = false
+	m.removedinvitations = nil
+}
+
+// Where appends a list predicates to the CompanyMutation builder.
+func (m *CompanyMutation) Where(ps ...predicate.Company) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CompanyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CompanyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Company, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CompanyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CompanyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Company).
+func (m *CompanyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CompanyMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, company.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, company.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, company.FieldDeletedAt)
+	}
+	if m.name != nil {
+		fields = append(fields, company.FieldName)
+	}
+	if m.status != nil {
+		fields = append(fields, company.FieldStatus)
+	}
+	if m.suspended_at != nil {
+		fields = append(fields, company.FieldSuspendedAt)
+	}
+	if m.is_platform != nil {
+		fields = append(fields, company.FieldIsPlatform)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CompanyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case company.FieldCreatedAt:
+		return m.CreatedAt()
+	case company.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case company.FieldDeletedAt:
+		return m.DeletedAt()
+	case company.FieldName:
+		return m.Name()
+	case company.FieldStatus:
+		return m.Status()
+	case company.FieldSuspendedAt:
+		return m.SuspendedAt()
+	case company.FieldIsPlatform:
+		return m.IsPlatform()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CompanyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case company.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case company.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case company.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case company.FieldName:
+		return m.OldName(ctx)
+	case company.FieldStatus:
+		return m.OldStatus(ctx)
+	case company.FieldSuspendedAt:
+		return m.OldSuspendedAt(ctx)
+	case company.FieldIsPlatform:
+		return m.OldIsPlatform(ctx)
+	}
+	return nil, fmt.Errorf("unknown Company field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CompanyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case company.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case company.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case company.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case company.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case company.FieldStatus:
+		v, ok := value.(company.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case company.FieldSuspendedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSuspendedAt(v)
+		return nil
+	case company.FieldIsPlatform:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsPlatform(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Company field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CompanyMutation) AddedFields() []string {
+	var fields []string
+	if m.adddeleted_at != nil {
+		fields = append(fields, company.FieldDeletedAt)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CompanyMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case company.FieldDeletedAt:
+		return m.AddedDeletedAt()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CompanyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case company.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Company numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CompanyMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(company.FieldSuspendedAt) {
+		fields = append(fields, company.FieldSuspendedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CompanyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CompanyMutation) ClearField(name string) error {
+	switch name {
+	case company.FieldSuspendedAt:
+		m.ClearSuspendedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown Company nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CompanyMutation) ResetField(name string) error {
+	switch name {
+	case company.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case company.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case company.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case company.FieldName:
+		m.ResetName()
+		return nil
+	case company.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case company.FieldSuspendedAt:
+		m.ResetSuspendedAt()
+		return nil
+	case company.FieldIsPlatform:
+		m.ResetIsPlatform()
+		return nil
+	}
+	return fmt.Errorf("unknown Company field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CompanyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 7)
+	if m.users != nil {
+		edges = append(edges, company.EdgeUsers)
+	}
+	if m.projects != nil {
+		edges = append(edges, company.EdgeProjects)
+	}
+	if m.channels != nil {
+		edges = append(edges, company.EdgeChannels)
+	}
+	if m.models != nil {
+		edges = append(edges, company.EdgeModels)
+	}
+	if m.roles != nil {
+		edges = append(edges, company.EdgeRoles)
+	}
+	if m.prompt_protection_rules != nil {
+		edges = append(edges, company.EdgePromptProtectionRules)
+	}
+	if m.invitations != nil {
+		edges = append(edges, company.EdgeInvitations)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CompanyMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case company.EdgeUsers:
+		ids := make([]ent.Value, 0, len(m.users))
+		for id := range m.users {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeProjects:
+		ids := make([]ent.Value, 0, len(m.projects))
+		for id := range m.projects {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeChannels:
+		ids := make([]ent.Value, 0, len(m.channels))
+		for id := range m.channels {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeModels:
+		ids := make([]ent.Value, 0, len(m.models))
+		for id := range m.models {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeRoles:
+		ids := make([]ent.Value, 0, len(m.roles))
+		for id := range m.roles {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgePromptProtectionRules:
+		ids := make([]ent.Value, 0, len(m.prompt_protection_rules))
+		for id := range m.prompt_protection_rules {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeInvitations:
+		ids := make([]ent.Value, 0, len(m.invitations))
+		for id := range m.invitations {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CompanyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 7)
+	if m.removedusers != nil {
+		edges = append(edges, company.EdgeUsers)
+	}
+	if m.removedprojects != nil {
+		edges = append(edges, company.EdgeProjects)
+	}
+	if m.removedchannels != nil {
+		edges = append(edges, company.EdgeChannels)
+	}
+	if m.removedmodels != nil {
+		edges = append(edges, company.EdgeModels)
+	}
+	if m.removedroles != nil {
+		edges = append(edges, company.EdgeRoles)
+	}
+	if m.removedprompt_protection_rules != nil {
+		edges = append(edges, company.EdgePromptProtectionRules)
+	}
+	if m.removedinvitations != nil {
+		edges = append(edges, company.EdgeInvitations)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CompanyMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case company.EdgeUsers:
+		ids := make([]ent.Value, 0, len(m.removedusers))
+		for id := range m.removedusers {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeProjects:
+		ids := make([]ent.Value, 0, len(m.removedprojects))
+		for id := range m.removedprojects {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeChannels:
+		ids := make([]ent.Value, 0, len(m.removedchannels))
+		for id := range m.removedchannels {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeModels:
+		ids := make([]ent.Value, 0, len(m.removedmodels))
+		for id := range m.removedmodels {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeRoles:
+		ids := make([]ent.Value, 0, len(m.removedroles))
+		for id := range m.removedroles {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgePromptProtectionRules:
+		ids := make([]ent.Value, 0, len(m.removedprompt_protection_rules))
+		for id := range m.removedprompt_protection_rules {
+			ids = append(ids, id)
+		}
+		return ids
+	case company.EdgeInvitations:
+		ids := make([]ent.Value, 0, len(m.removedinvitations))
+		for id := range m.removedinvitations {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CompanyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 7)
+	if m.clearedusers {
+		edges = append(edges, company.EdgeUsers)
+	}
+	if m.clearedprojects {
+		edges = append(edges, company.EdgeProjects)
+	}
+	if m.clearedchannels {
+		edges = append(edges, company.EdgeChannels)
+	}
+	if m.clearedmodels {
+		edges = append(edges, company.EdgeModels)
+	}
+	if m.clearedroles {
+		edges = append(edges, company.EdgeRoles)
+	}
+	if m.clearedprompt_protection_rules {
+		edges = append(edges, company.EdgePromptProtectionRules)
+	}
+	if m.clearedinvitations {
+		edges = append(edges, company.EdgeInvitations)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CompanyMutation) EdgeCleared(name string) bool {
+	switch name {
+	case company.EdgeUsers:
+		return m.clearedusers
+	case company.EdgeProjects:
+		return m.clearedprojects
+	case company.EdgeChannels:
+		return m.clearedchannels
+	case company.EdgeModels:
+		return m.clearedmodels
+	case company.EdgeRoles:
+		return m.clearedroles
+	case company.EdgePromptProtectionRules:
+		return m.clearedprompt_protection_rules
+	case company.EdgeInvitations:
+		return m.clearedinvitations
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CompanyMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Company unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CompanyMutation) ResetEdge(name string) error {
+	switch name {
+	case company.EdgeUsers:
+		m.ResetUsers()
+		return nil
+	case company.EdgeProjects:
+		m.ResetProjects()
+		return nil
+	case company.EdgeChannels:
+		m.ResetChannels()
+		return nil
+	case company.EdgeModels:
+		m.ResetModels()
+		return nil
+	case company.EdgeRoles:
+		m.ResetRoles()
+		return nil
+	case company.EdgePromptProtectionRules:
+		m.ResetPromptProtectionRules()
+		return nil
+	case company.EdgeInvitations:
+		m.ResetInvitations()
+		return nil
+	}
+	return fmt.Errorf("unknown Company edge %s", name)
+}
+
 // DataStorageMutation represents an operation that mutates the DataStorage nodes in the graph.
 type DataStorageMutation struct {
 	config
@@ -9158,27 +10578,30 @@ func (m *DataStorageMutation) ResetEdge(name string) error {
 // InvitationMutation represents an operation that mutates the Invitation nodes in the graph.
 type InvitationMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *int
-	created_at     *time.Time
-	updated_at     *time.Time
-	deleted_at     *int
-	adddeleted_at  *int
-	token_hash     *string
-	role_id        *int
-	addrole_id     *int
-	expires_at     *time.Time
-	max_uses       *int
-	addmax_uses    *int
-	used_count     *int
-	addused_count  *int
-	clearedFields  map[string]struct{}
-	project        *int
-	clearedproject bool
-	done           bool
-	oldValue       func(context.Context) (*Invitation, error)
-	predicates     []predicate.Invitation
+	op                   Op
+	typ                  string
+	id                   *int
+	created_at           *time.Time
+	updated_at           *time.Time
+	deleted_at           *int
+	adddeleted_at        *int
+	token_hash           *string
+	role_id              *int
+	addrole_id           *int
+	expires_at           *time.Time
+	max_uses             *int
+	addmax_uses          *int
+	used_count           *int
+	addused_count        *int
+	grants_company_owner *bool
+	clearedFields        map[string]struct{}
+	company              *int
+	clearedcompany       bool
+	project              *int
+	clearedproject       bool
+	done                 bool
+	oldValue             func(context.Context) (*Invitation, error)
+	predicates           []predicate.Invitation
 }
 
 var _ ent.Mutation = (*InvitationMutation)(nil)
@@ -9443,6 +10866,55 @@ func (m *InvitationMutation) ResetTokenHash() {
 	m.token_hash = nil
 }
 
+// SetCompanyID sets the "company_id" field.
+func (m *InvitationMutation) SetCompanyID(i int) {
+	m.company = &i
+}
+
+// CompanyID returns the value of the "company_id" field in the mutation.
+func (m *InvitationMutation) CompanyID() (r int, exists bool) {
+	v := m.company
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompanyID returns the old "company_id" field's value of the Invitation entity.
+// If the Invitation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InvitationMutation) OldCompanyID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompanyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompanyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompanyID: %w", err)
+	}
+	return oldValue.CompanyID, nil
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (m *InvitationMutation) ClearCompanyID() {
+	m.company = nil
+	m.clearedFields[invitation.FieldCompanyID] = struct{}{}
+}
+
+// CompanyIDCleared returns if the "company_id" field was cleared in this mutation.
+func (m *InvitationMutation) CompanyIDCleared() bool {
+	_, ok := m.clearedFields[invitation.FieldCompanyID]
+	return ok
+}
+
+// ResetCompanyID resets all changes to the "company_id" field.
+func (m *InvitationMutation) ResetCompanyID() {
+	m.company = nil
+	delete(m.clearedFields, invitation.FieldCompanyID)
+}
+
 // SetProjectID sets the "project_id" field.
 func (m *InvitationMutation) SetProjectID(i int) {
 	m.project = &i
@@ -9460,7 +10932,7 @@ func (m *InvitationMutation) ProjectID() (r int, exists bool) {
 // OldProjectID returns the old "project_id" field's value of the Invitation entity.
 // If the Invitation object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *InvitationMutation) OldProjectID(ctx context.Context) (v int, err error) {
+func (m *InvitationMutation) OldProjectID(ctx context.Context) (v *int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldProjectID is only allowed on UpdateOne operations")
 	}
@@ -9474,9 +10946,22 @@ func (m *InvitationMutation) OldProjectID(ctx context.Context) (v int, err error
 	return oldValue.ProjectID, nil
 }
 
+// ClearProjectID clears the value of the "project_id" field.
+func (m *InvitationMutation) ClearProjectID() {
+	m.project = nil
+	m.clearedFields[invitation.FieldProjectID] = struct{}{}
+}
+
+// ProjectIDCleared returns if the "project_id" field was cleared in this mutation.
+func (m *InvitationMutation) ProjectIDCleared() bool {
+	_, ok := m.clearedFields[invitation.FieldProjectID]
+	return ok
+}
+
 // ResetProjectID resets all changes to the "project_id" field.
 func (m *InvitationMutation) ResetProjectID() {
 	m.project = nil
+	delete(m.clearedFields, invitation.FieldProjectID)
 }
 
 // SetRoleID sets the "role_id" field.
@@ -9710,6 +11195,69 @@ func (m *InvitationMutation) ResetUsedCount() {
 	m.addused_count = nil
 }
 
+// SetGrantsCompanyOwner sets the "grants_company_owner" field.
+func (m *InvitationMutation) SetGrantsCompanyOwner(b bool) {
+	m.grants_company_owner = &b
+}
+
+// GrantsCompanyOwner returns the value of the "grants_company_owner" field in the mutation.
+func (m *InvitationMutation) GrantsCompanyOwner() (r bool, exists bool) {
+	v := m.grants_company_owner
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGrantsCompanyOwner returns the old "grants_company_owner" field's value of the Invitation entity.
+// If the Invitation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InvitationMutation) OldGrantsCompanyOwner(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGrantsCompanyOwner is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGrantsCompanyOwner requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGrantsCompanyOwner: %w", err)
+	}
+	return oldValue.GrantsCompanyOwner, nil
+}
+
+// ResetGrantsCompanyOwner resets all changes to the "grants_company_owner" field.
+func (m *InvitationMutation) ResetGrantsCompanyOwner() {
+	m.grants_company_owner = nil
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (m *InvitationMutation) ClearCompany() {
+	m.clearedcompany = true
+	m.clearedFields[invitation.FieldCompanyID] = struct{}{}
+}
+
+// CompanyCleared reports if the "company" edge to the Company entity was cleared.
+func (m *InvitationMutation) CompanyCleared() bool {
+	return m.CompanyIDCleared() || m.clearedcompany
+}
+
+// CompanyIDs returns the "company" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompanyID instead. It exists only for internal usage by the builders.
+func (m *InvitationMutation) CompanyIDs() (ids []int) {
+	if id := m.company; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompany resets all changes to the "company" edge.
+func (m *InvitationMutation) ResetCompany() {
+	m.company = nil
+	m.clearedcompany = false
+}
+
 // ClearProject clears the "project" edge to the Project entity.
 func (m *InvitationMutation) ClearProject() {
 	m.clearedproject = true
@@ -9718,7 +11266,7 @@ func (m *InvitationMutation) ClearProject() {
 
 // ProjectCleared reports if the "project" edge to the Project entity was cleared.
 func (m *InvitationMutation) ProjectCleared() bool {
-	return m.clearedproject
+	return m.ProjectIDCleared() || m.clearedproject
 }
 
 // ProjectIDs returns the "project" edge IDs in the mutation.
@@ -9771,7 +11319,7 @@ func (m *InvitationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InvitationMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, invitation.FieldCreatedAt)
 	}
@@ -9783,6 +11331,9 @@ func (m *InvitationMutation) Fields() []string {
 	}
 	if m.token_hash != nil {
 		fields = append(fields, invitation.FieldTokenHash)
+	}
+	if m.company != nil {
+		fields = append(fields, invitation.FieldCompanyID)
 	}
 	if m.project != nil {
 		fields = append(fields, invitation.FieldProjectID)
@@ -9798,6 +11349,9 @@ func (m *InvitationMutation) Fields() []string {
 	}
 	if m.used_count != nil {
 		fields = append(fields, invitation.FieldUsedCount)
+	}
+	if m.grants_company_owner != nil {
+		fields = append(fields, invitation.FieldGrantsCompanyOwner)
 	}
 	return fields
 }
@@ -9815,6 +11369,8 @@ func (m *InvitationMutation) Field(name string) (ent.Value, bool) {
 		return m.DeletedAt()
 	case invitation.FieldTokenHash:
 		return m.TokenHash()
+	case invitation.FieldCompanyID:
+		return m.CompanyID()
 	case invitation.FieldProjectID:
 		return m.ProjectID()
 	case invitation.FieldRoleID:
@@ -9825,6 +11381,8 @@ func (m *InvitationMutation) Field(name string) (ent.Value, bool) {
 		return m.MaxUses()
 	case invitation.FieldUsedCount:
 		return m.UsedCount()
+	case invitation.FieldGrantsCompanyOwner:
+		return m.GrantsCompanyOwner()
 	}
 	return nil, false
 }
@@ -9842,6 +11400,8 @@ func (m *InvitationMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldDeletedAt(ctx)
 	case invitation.FieldTokenHash:
 		return m.OldTokenHash(ctx)
+	case invitation.FieldCompanyID:
+		return m.OldCompanyID(ctx)
 	case invitation.FieldProjectID:
 		return m.OldProjectID(ctx)
 	case invitation.FieldRoleID:
@@ -9852,6 +11412,8 @@ func (m *InvitationMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldMaxUses(ctx)
 	case invitation.FieldUsedCount:
 		return m.OldUsedCount(ctx)
+	case invitation.FieldGrantsCompanyOwner:
+		return m.OldGrantsCompanyOwner(ctx)
 	}
 	return nil, fmt.Errorf("unknown Invitation field %s", name)
 }
@@ -9889,6 +11451,13 @@ func (m *InvitationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetTokenHash(v)
 		return nil
+	case invitation.FieldCompanyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompanyID(v)
+		return nil
 	case invitation.FieldProjectID:
 		v, ok := value.(int)
 		if !ok {
@@ -9923,6 +11492,13 @@ func (m *InvitationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUsedCount(v)
+		return nil
+	case invitation.FieldGrantsCompanyOwner:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGrantsCompanyOwner(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Invitation field %s", name)
@@ -10005,6 +11581,12 @@ func (m *InvitationMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *InvitationMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(invitation.FieldCompanyID) {
+		fields = append(fields, invitation.FieldCompanyID)
+	}
+	if m.FieldCleared(invitation.FieldProjectID) {
+		fields = append(fields, invitation.FieldProjectID)
+	}
 	if m.FieldCleared(invitation.FieldRoleID) {
 		fields = append(fields, invitation.FieldRoleID)
 	}
@@ -10025,6 +11607,12 @@ func (m *InvitationMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *InvitationMutation) ClearField(name string) error {
 	switch name {
+	case invitation.FieldCompanyID:
+		m.ClearCompanyID()
+		return nil
+	case invitation.FieldProjectID:
+		m.ClearProjectID()
+		return nil
 	case invitation.FieldRoleID:
 		m.ClearRoleID()
 		return nil
@@ -10051,6 +11639,9 @@ func (m *InvitationMutation) ResetField(name string) error {
 	case invitation.FieldTokenHash:
 		m.ResetTokenHash()
 		return nil
+	case invitation.FieldCompanyID:
+		m.ResetCompanyID()
+		return nil
 	case invitation.FieldProjectID:
 		m.ResetProjectID()
 		return nil
@@ -10066,13 +11657,19 @@ func (m *InvitationMutation) ResetField(name string) error {
 	case invitation.FieldUsedCount:
 		m.ResetUsedCount()
 		return nil
+	case invitation.FieldGrantsCompanyOwner:
+		m.ResetGrantsCompanyOwner()
+		return nil
 	}
 	return fmt.Errorf("unknown Invitation field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *InvitationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
+	if m.company != nil {
+		edges = append(edges, invitation.EdgeCompany)
+	}
 	if m.project != nil {
 		edges = append(edges, invitation.EdgeProject)
 	}
@@ -10083,6 +11680,10 @@ func (m *InvitationMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *InvitationMutation) AddedIDs(name string) []ent.Value {
 	switch name {
+	case invitation.EdgeCompany:
+		if id := m.company; id != nil {
+			return []ent.Value{*id}
+		}
 	case invitation.EdgeProject:
 		if id := m.project; id != nil {
 			return []ent.Value{*id}
@@ -10093,7 +11694,7 @@ func (m *InvitationMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *InvitationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -10105,7 +11706,10 @@ func (m *InvitationMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *InvitationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
+	if m.clearedcompany {
+		edges = append(edges, invitation.EdgeCompany)
+	}
 	if m.clearedproject {
 		edges = append(edges, invitation.EdgeProject)
 	}
@@ -10116,6 +11720,8 @@ func (m *InvitationMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *InvitationMutation) EdgeCleared(name string) bool {
 	switch name {
+	case invitation.EdgeCompany:
+		return m.clearedcompany
 	case invitation.EdgeProject:
 		return m.clearedproject
 	}
@@ -10126,6 +11732,9 @@ func (m *InvitationMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *InvitationMutation) ClearEdge(name string) error {
 	switch name {
+	case invitation.EdgeCompany:
+		m.ClearCompany()
+		return nil
 	case invitation.EdgeProject:
 		m.ClearProject()
 		return nil
@@ -10137,6 +11746,9 @@ func (m *InvitationMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *InvitationMutation) ResetEdge(name string) error {
 	switch name {
+	case invitation.EdgeCompany:
+		m.ResetCompany()
+		return nil
 	case invitation.EdgeProject:
 		m.ResetProject()
 		return nil
@@ -10147,27 +11759,29 @@ func (m *InvitationMutation) ResetEdge(name string) error {
 // ModelMutation represents an operation that mutates the Model nodes in the graph.
 type ModelMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	created_at    *time.Time
-	updated_at    *time.Time
-	deleted_at    *int
-	adddeleted_at *int
-	developer     *string
-	model_id      *string
-	_type         *model.Type
-	name          *string
-	icon          *string
-	group         *string
-	model_card    **objects.ModelCard
-	settings      **objects.ModelSettings
-	status        *model.Status
-	remark        *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Model, error)
-	predicates    []predicate.Model
+	op             Op
+	typ            string
+	id             *int
+	created_at     *time.Time
+	updated_at     *time.Time
+	deleted_at     *int
+	adddeleted_at  *int
+	developer      *string
+	model_id       *string
+	_type          *model.Type
+	name           *string
+	icon           *string
+	group          *string
+	model_card     **objects.ModelCard
+	settings       **objects.ModelSettings
+	status         *model.Status
+	remark         *string
+	clearedFields  map[string]struct{}
+	company        *int
+	clearedcompany bool
+	done           bool
+	oldValue       func(context.Context) (*Model, error)
+	predicates     []predicate.Model
 }
 
 var _ ent.Mutation = (*ModelMutation)(nil)
@@ -10394,6 +12008,55 @@ func (m *ModelMutation) AddedDeletedAt() (r int, exists bool) {
 func (m *ModelMutation) ResetDeletedAt() {
 	m.deleted_at = nil
 	m.adddeleted_at = nil
+}
+
+// SetCompanyID sets the "company_id" field.
+func (m *ModelMutation) SetCompanyID(i int) {
+	m.company = &i
+}
+
+// CompanyID returns the value of the "company_id" field in the mutation.
+func (m *ModelMutation) CompanyID() (r int, exists bool) {
+	v := m.company
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompanyID returns the old "company_id" field's value of the Model entity.
+// If the Model object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ModelMutation) OldCompanyID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompanyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompanyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompanyID: %w", err)
+	}
+	return oldValue.CompanyID, nil
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (m *ModelMutation) ClearCompanyID() {
+	m.company = nil
+	m.clearedFields[model.FieldCompanyID] = struct{}{}
+}
+
+// CompanyIDCleared returns if the "company_id" field was cleared in this mutation.
+func (m *ModelMutation) CompanyIDCleared() bool {
+	_, ok := m.clearedFields[model.FieldCompanyID]
+	return ok
+}
+
+// ResetCompanyID resets all changes to the "company_id" field.
+func (m *ModelMutation) ResetCompanyID() {
+	m.company = nil
+	delete(m.clearedFields, model.FieldCompanyID)
 }
 
 // SetDeveloper sets the "developer" field.
@@ -10769,6 +12432,33 @@ func (m *ModelMutation) ResetRemark() {
 	delete(m.clearedFields, model.FieldRemark)
 }
 
+// ClearCompany clears the "company" edge to the Company entity.
+func (m *ModelMutation) ClearCompany() {
+	m.clearedcompany = true
+	m.clearedFields[model.FieldCompanyID] = struct{}{}
+}
+
+// CompanyCleared reports if the "company" edge to the Company entity was cleared.
+func (m *ModelMutation) CompanyCleared() bool {
+	return m.CompanyIDCleared() || m.clearedcompany
+}
+
+// CompanyIDs returns the "company" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompanyID instead. It exists only for internal usage by the builders.
+func (m *ModelMutation) CompanyIDs() (ids []int) {
+	if id := m.company; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompany resets all changes to the "company" edge.
+func (m *ModelMutation) ResetCompany() {
+	m.company = nil
+	m.clearedcompany = false
+}
+
 // Where appends a list predicates to the ModelMutation builder.
 func (m *ModelMutation) Where(ps ...predicate.Model) {
 	m.predicates = append(m.predicates, ps...)
@@ -10803,7 +12493,7 @@ func (m *ModelMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ModelMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, model.FieldCreatedAt)
 	}
@@ -10812,6 +12502,9 @@ func (m *ModelMutation) Fields() []string {
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, model.FieldDeletedAt)
+	}
+	if m.company != nil {
+		fields = append(fields, model.FieldCompanyID)
 	}
 	if m.developer != nil {
 		fields = append(fields, model.FieldDeveloper)
@@ -10857,6 +12550,8 @@ func (m *ModelMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case model.FieldDeletedAt:
 		return m.DeletedAt()
+	case model.FieldCompanyID:
+		return m.CompanyID()
 	case model.FieldDeveloper:
 		return m.Developer()
 	case model.FieldModelID:
@@ -10892,6 +12587,8 @@ func (m *ModelMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldUpdatedAt(ctx)
 	case model.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
+	case model.FieldCompanyID:
+		return m.OldCompanyID(ctx)
 	case model.FieldDeveloper:
 		return m.OldDeveloper(ctx)
 	case model.FieldModelID:
@@ -10941,6 +12638,13 @@ func (m *ModelMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedAt(v)
+		return nil
+	case model.FieldCompanyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompanyID(v)
 		return nil
 	case model.FieldDeveloper:
 		v, ok := value.(string)
@@ -11057,6 +12761,9 @@ func (m *ModelMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *ModelMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(model.FieldCompanyID) {
+		fields = append(fields, model.FieldCompanyID)
+	}
 	if m.FieldCleared(model.FieldRemark) {
 		fields = append(fields, model.FieldRemark)
 	}
@@ -11074,6 +12781,9 @@ func (m *ModelMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *ModelMutation) ClearField(name string) error {
 	switch name {
+	case model.FieldCompanyID:
+		m.ClearCompanyID()
+		return nil
 	case model.FieldRemark:
 		m.ClearRemark()
 		return nil
@@ -11093,6 +12803,9 @@ func (m *ModelMutation) ResetField(name string) error {
 		return nil
 	case model.FieldDeletedAt:
 		m.ResetDeletedAt()
+		return nil
+	case model.FieldCompanyID:
+		m.ResetCompanyID()
 		return nil
 	case model.FieldDeveloper:
 		m.ResetDeveloper()
@@ -11130,19 +12843,28 @@ func (m *ModelMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ModelMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.company != nil {
+		edges = append(edges, model.EdgeCompany)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *ModelMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case model.EdgeCompany:
+		if id := m.company; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ModelMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -11154,25 +12876,42 @@ func (m *ModelMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ModelMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedcompany {
+		edges = append(edges, model.EdgeCompany)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *ModelMutation) EdgeCleared(name string) bool {
+	switch name {
+	case model.EdgeCompany:
+		return m.clearedcompany
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *ModelMutation) ClearEdge(name string) error {
+	switch name {
+	case model.EdgeCompany:
+		m.ClearCompany()
+		return nil
+	}
 	return fmt.Errorf("unknown Model unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *ModelMutation) ResetEdge(name string) error {
+	switch name {
+	case model.EdgeCompany:
+		m.ResetCompany()
+		return nil
+	}
 	return fmt.Errorf("unknown Model edge %s", name)
 }
 
@@ -16943,6 +18682,8 @@ type ProjectMutation struct {
 	status                           *project.Status
 	profiles                         **objects.ProjectProfiles
 	clearedFields                    map[string]struct{}
+	company                          *int
+	clearedcompany                   bool
 	users                            map[int]struct{}
 	removedusers                     map[int]struct{}
 	clearedusers                     bool
@@ -17243,6 +18984,55 @@ func (m *ProjectMutation) ResetName() {
 	m.name = nil
 }
 
+// SetCompanyID sets the "company_id" field.
+func (m *ProjectMutation) SetCompanyID(i int) {
+	m.company = &i
+}
+
+// CompanyID returns the value of the "company_id" field in the mutation.
+func (m *ProjectMutation) CompanyID() (r int, exists bool) {
+	v := m.company
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompanyID returns the old "company_id" field's value of the Project entity.
+// If the Project object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProjectMutation) OldCompanyID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompanyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompanyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompanyID: %w", err)
+	}
+	return oldValue.CompanyID, nil
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (m *ProjectMutation) ClearCompanyID() {
+	m.company = nil
+	m.clearedFields[project.FieldCompanyID] = struct{}{}
+}
+
+// CompanyIDCleared returns if the "company_id" field was cleared in this mutation.
+func (m *ProjectMutation) CompanyIDCleared() bool {
+	_, ok := m.clearedFields[project.FieldCompanyID]
+	return ok
+}
+
+// ResetCompanyID resets all changes to the "company_id" field.
+func (m *ProjectMutation) ResetCompanyID() {
+	m.company = nil
+	delete(m.clearedFields, project.FieldCompanyID)
+}
+
 // SetDescription sets the "description" field.
 func (m *ProjectMutation) SetDescription(s string) {
 	m.description = &s
@@ -17362,6 +19152,33 @@ func (m *ProjectMutation) ProfilesCleared() bool {
 func (m *ProjectMutation) ResetProfiles() {
 	m.profiles = nil
 	delete(m.clearedFields, project.FieldProfiles)
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (m *ProjectMutation) ClearCompany() {
+	m.clearedcompany = true
+	m.clearedFields[project.FieldCompanyID] = struct{}{}
+}
+
+// CompanyCleared reports if the "company" edge to the Company entity was cleared.
+func (m *ProjectMutation) CompanyCleared() bool {
+	return m.CompanyIDCleared() || m.clearedcompany
+}
+
+// CompanyIDs returns the "company" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompanyID instead. It exists only for internal usage by the builders.
+func (m *ProjectMutation) CompanyIDs() (ids []int) {
+	if id := m.company; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompany resets all changes to the "company" edge.
+func (m *ProjectMutation) ResetCompany() {
+	m.company = nil
+	m.clearedcompany = false
 }
 
 // AddUserIDs adds the "users" edge to the User entity by ids.
@@ -17992,7 +19809,7 @@ func (m *ProjectMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ProjectMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, project.FieldCreatedAt)
 	}
@@ -18004,6 +19821,9 @@ func (m *ProjectMutation) Fields() []string {
 	}
 	if m.name != nil {
 		fields = append(fields, project.FieldName)
+	}
+	if m.company != nil {
+		fields = append(fields, project.FieldCompanyID)
 	}
 	if m.description != nil {
 		fields = append(fields, project.FieldDescription)
@@ -18030,6 +19850,8 @@ func (m *ProjectMutation) Field(name string) (ent.Value, bool) {
 		return m.DeletedAt()
 	case project.FieldName:
 		return m.Name()
+	case project.FieldCompanyID:
+		return m.CompanyID()
 	case project.FieldDescription:
 		return m.Description()
 	case project.FieldStatus:
@@ -18053,6 +19875,8 @@ func (m *ProjectMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldDeletedAt(ctx)
 	case project.FieldName:
 		return m.OldName(ctx)
+	case project.FieldCompanyID:
+		return m.OldCompanyID(ctx)
 	case project.FieldDescription:
 		return m.OldDescription(ctx)
 	case project.FieldStatus:
@@ -18095,6 +19919,13 @@ func (m *ProjectMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetName(v)
+		return nil
+	case project.FieldCompanyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompanyID(v)
 		return nil
 	case project.FieldDescription:
 		v, ok := value.(string)
@@ -18162,6 +19993,9 @@ func (m *ProjectMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *ProjectMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(project.FieldCompanyID) {
+		fields = append(fields, project.FieldCompanyID)
+	}
 	if m.FieldCleared(project.FieldProfiles) {
 		fields = append(fields, project.FieldProfiles)
 	}
@@ -18179,6 +20013,9 @@ func (m *ProjectMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *ProjectMutation) ClearField(name string) error {
 	switch name {
+	case project.FieldCompanyID:
+		m.ClearCompanyID()
+		return nil
 	case project.FieldProfiles:
 		m.ClearProfiles()
 		return nil
@@ -18202,6 +20039,9 @@ func (m *ProjectMutation) ResetField(name string) error {
 	case project.FieldName:
 		m.ResetName()
 		return nil
+	case project.FieldCompanyID:
+		m.ResetCompanyID()
+		return nil
 	case project.FieldDescription:
 		m.ResetDescription()
 		return nil
@@ -18217,7 +20057,10 @@ func (m *ProjectMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ProjectMutation) AddedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 12)
+	if m.company != nil {
+		edges = append(edges, project.EdgeCompany)
+	}
 	if m.users != nil {
 		edges = append(edges, project.EdgeUsers)
 	}
@@ -18258,6 +20101,10 @@ func (m *ProjectMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *ProjectMutation) AddedIDs(name string) []ent.Value {
 	switch name {
+	case project.EdgeCompany:
+		if id := m.company; id != nil {
+			return []ent.Value{*id}
+		}
 	case project.EdgeUsers:
 		ids := make([]ent.Value, 0, len(m.users))
 		for id := range m.users {
@@ -18330,7 +20177,7 @@ func (m *ProjectMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ProjectMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 12)
 	if m.removedusers != nil {
 		edges = append(edges, project.EdgeUsers)
 	}
@@ -18443,7 +20290,10 @@ func (m *ProjectMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ProjectMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 12)
+	if m.clearedcompany {
+		edges = append(edges, project.EdgeCompany)
+	}
 	if m.clearedusers {
 		edges = append(edges, project.EdgeUsers)
 	}
@@ -18484,6 +20334,8 @@ func (m *ProjectMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *ProjectMutation) EdgeCleared(name string) bool {
 	switch name {
+	case project.EdgeCompany:
+		return m.clearedcompany
 	case project.EdgeUsers:
 		return m.clearedusers
 	case project.EdgeInvitations:
@@ -18514,6 +20366,9 @@ func (m *ProjectMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *ProjectMutation) ClearEdge(name string) error {
 	switch name {
+	case project.EdgeCompany:
+		m.ClearCompany()
+		return nil
 	}
 	return fmt.Errorf("unknown Project unique edge %s", name)
 }
@@ -18522,6 +20377,9 @@ func (m *ProjectMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ProjectMutation) ResetEdge(name string) error {
 	switch name {
+	case project.EdgeCompany:
+		m.ResetCompany()
+		return nil
 	case project.EdgeUsers:
 		m.ResetUsers()
 		return nil
@@ -19551,22 +21409,24 @@ func (m *PromptMutation) ResetEdge(name string) error {
 // PromptProtectionRuleMutation represents an operation that mutates the PromptProtectionRule nodes in the graph.
 type PromptProtectionRuleMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	created_at    *time.Time
-	updated_at    *time.Time
-	deleted_at    *int
-	adddeleted_at *int
-	name          *string
-	description   *string
-	pattern       *string
-	status        *promptprotectionrule.Status
-	settings      **objects.PromptProtectionSettings
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*PromptProtectionRule, error)
-	predicates    []predicate.PromptProtectionRule
+	op             Op
+	typ            string
+	id             *int
+	created_at     *time.Time
+	updated_at     *time.Time
+	deleted_at     *int
+	adddeleted_at  *int
+	name           *string
+	description    *string
+	pattern        *string
+	status         *promptprotectionrule.Status
+	settings       **objects.PromptProtectionSettings
+	clearedFields  map[string]struct{}
+	company        *int
+	clearedcompany bool
+	done           bool
+	oldValue       func(context.Context) (*PromptProtectionRule, error)
+	predicates     []predicate.PromptProtectionRule
 }
 
 var _ ent.Mutation = (*PromptProtectionRuleMutation)(nil)
@@ -19795,6 +21655,55 @@ func (m *PromptProtectionRuleMutation) ResetDeletedAt() {
 	m.adddeleted_at = nil
 }
 
+// SetCompanyID sets the "company_id" field.
+func (m *PromptProtectionRuleMutation) SetCompanyID(i int) {
+	m.company = &i
+}
+
+// CompanyID returns the value of the "company_id" field in the mutation.
+func (m *PromptProtectionRuleMutation) CompanyID() (r int, exists bool) {
+	v := m.company
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompanyID returns the old "company_id" field's value of the PromptProtectionRule entity.
+// If the PromptProtectionRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PromptProtectionRuleMutation) OldCompanyID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompanyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompanyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompanyID: %w", err)
+	}
+	return oldValue.CompanyID, nil
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (m *PromptProtectionRuleMutation) ClearCompanyID() {
+	m.company = nil
+	m.clearedFields[promptprotectionrule.FieldCompanyID] = struct{}{}
+}
+
+// CompanyIDCleared returns if the "company_id" field was cleared in this mutation.
+func (m *PromptProtectionRuleMutation) CompanyIDCleared() bool {
+	_, ok := m.clearedFields[promptprotectionrule.FieldCompanyID]
+	return ok
+}
+
+// ResetCompanyID resets all changes to the "company_id" field.
+func (m *PromptProtectionRuleMutation) ResetCompanyID() {
+	m.company = nil
+	delete(m.clearedFields, promptprotectionrule.FieldCompanyID)
+}
+
 // SetName sets the "name" field.
 func (m *PromptProtectionRuleMutation) SetName(s string) {
 	m.name = &s
@@ -19975,6 +21884,33 @@ func (m *PromptProtectionRuleMutation) ResetSettings() {
 	m.settings = nil
 }
 
+// ClearCompany clears the "company" edge to the Company entity.
+func (m *PromptProtectionRuleMutation) ClearCompany() {
+	m.clearedcompany = true
+	m.clearedFields[promptprotectionrule.FieldCompanyID] = struct{}{}
+}
+
+// CompanyCleared reports if the "company" edge to the Company entity was cleared.
+func (m *PromptProtectionRuleMutation) CompanyCleared() bool {
+	return m.CompanyIDCleared() || m.clearedcompany
+}
+
+// CompanyIDs returns the "company" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompanyID instead. It exists only for internal usage by the builders.
+func (m *PromptProtectionRuleMutation) CompanyIDs() (ids []int) {
+	if id := m.company; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompany resets all changes to the "company" edge.
+func (m *PromptProtectionRuleMutation) ResetCompany() {
+	m.company = nil
+	m.clearedcompany = false
+}
+
 // Where appends a list predicates to the PromptProtectionRuleMutation builder.
 func (m *PromptProtectionRuleMutation) Where(ps ...predicate.PromptProtectionRule) {
 	m.predicates = append(m.predicates, ps...)
@@ -20009,7 +21945,7 @@ func (m *PromptProtectionRuleMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PromptProtectionRuleMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, promptprotectionrule.FieldCreatedAt)
 	}
@@ -20018,6 +21954,9 @@ func (m *PromptProtectionRuleMutation) Fields() []string {
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, promptprotectionrule.FieldDeletedAt)
+	}
+	if m.company != nil {
+		fields = append(fields, promptprotectionrule.FieldCompanyID)
 	}
 	if m.name != nil {
 		fields = append(fields, promptprotectionrule.FieldName)
@@ -20048,6 +21987,8 @@ func (m *PromptProtectionRuleMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case promptprotectionrule.FieldDeletedAt:
 		return m.DeletedAt()
+	case promptprotectionrule.FieldCompanyID:
+		return m.CompanyID()
 	case promptprotectionrule.FieldName:
 		return m.Name()
 	case promptprotectionrule.FieldDescription:
@@ -20073,6 +22014,8 @@ func (m *PromptProtectionRuleMutation) OldField(ctx context.Context, name string
 		return m.OldUpdatedAt(ctx)
 	case promptprotectionrule.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
+	case promptprotectionrule.FieldCompanyID:
+		return m.OldCompanyID(ctx)
 	case promptprotectionrule.FieldName:
 		return m.OldName(ctx)
 	case promptprotectionrule.FieldDescription:
@@ -20112,6 +22055,13 @@ func (m *PromptProtectionRuleMutation) SetField(name string, value ent.Value) er
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedAt(v)
+		return nil
+	case promptprotectionrule.FieldCompanyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompanyID(v)
 		return nil
 	case promptprotectionrule.FieldName:
 		v, ok := value.(string)
@@ -20192,7 +22142,11 @@ func (m *PromptProtectionRuleMutation) AddField(name string, value ent.Value) er
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *PromptProtectionRuleMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(promptprotectionrule.FieldCompanyID) {
+		fields = append(fields, promptprotectionrule.FieldCompanyID)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -20205,6 +22159,11 @@ func (m *PromptProtectionRuleMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *PromptProtectionRuleMutation) ClearField(name string) error {
+	switch name {
+	case promptprotectionrule.FieldCompanyID:
+		m.ClearCompanyID()
+		return nil
+	}
 	return fmt.Errorf("unknown PromptProtectionRule nullable field %s", name)
 }
 
@@ -20220,6 +22179,9 @@ func (m *PromptProtectionRuleMutation) ResetField(name string) error {
 		return nil
 	case promptprotectionrule.FieldDeletedAt:
 		m.ResetDeletedAt()
+		return nil
+	case promptprotectionrule.FieldCompanyID:
+		m.ResetCompanyID()
 		return nil
 	case promptprotectionrule.FieldName:
 		m.ResetName()
@@ -20242,19 +22204,28 @@ func (m *PromptProtectionRuleMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *PromptProtectionRuleMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.company != nil {
+		edges = append(edges, promptprotectionrule.EdgeCompany)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *PromptProtectionRuleMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case promptprotectionrule.EdgeCompany:
+		if id := m.company; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *PromptProtectionRuleMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -20266,25 +22237,42 @@ func (m *PromptProtectionRuleMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *PromptProtectionRuleMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedcompany {
+		edges = append(edges, promptprotectionrule.EdgeCompany)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *PromptProtectionRuleMutation) EdgeCleared(name string) bool {
+	switch name {
+	case promptprotectionrule.EdgeCompany:
+		return m.clearedcompany
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *PromptProtectionRuleMutation) ClearEdge(name string) error {
+	switch name {
+	case promptprotectionrule.EdgeCompany:
+		m.ClearCompany()
+		return nil
+	}
 	return fmt.Errorf("unknown PromptProtectionRule unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *PromptProtectionRuleMutation) ResetEdge(name string) error {
+	switch name {
+	case promptprotectionrule.EdgeCompany:
+		m.ResetCompany()
+		return nil
+	}
 	return fmt.Errorf("unknown PromptProtectionRule edge %s", name)
 }
 
@@ -28226,6 +30214,8 @@ type RoleMutation struct {
 	users             map[int]struct{}
 	removedusers      map[int]struct{}
 	clearedusers      bool
+	company           *int
+	clearedcompany    bool
 	project           *int
 	clearedproject    bool
 	user_roles        map[int]struct{}
@@ -28498,6 +30488,55 @@ func (m *RoleMutation) ResetName() {
 	m.name = nil
 }
 
+// SetCompanyID sets the "company_id" field.
+func (m *RoleMutation) SetCompanyID(i int) {
+	m.company = &i
+}
+
+// CompanyID returns the value of the "company_id" field in the mutation.
+func (m *RoleMutation) CompanyID() (r int, exists bool) {
+	v := m.company
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompanyID returns the old "company_id" field's value of the Role entity.
+// If the Role object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoleMutation) OldCompanyID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompanyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompanyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompanyID: %w", err)
+	}
+	return oldValue.CompanyID, nil
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (m *RoleMutation) ClearCompanyID() {
+	m.company = nil
+	m.clearedFields[role.FieldCompanyID] = struct{}{}
+}
+
+// CompanyIDCleared returns if the "company_id" field was cleared in this mutation.
+func (m *RoleMutation) CompanyIDCleared() bool {
+	_, ok := m.clearedFields[role.FieldCompanyID]
+	return ok
+}
+
+// ResetCompanyID resets all changes to the "company_id" field.
+func (m *RoleMutation) ResetCompanyID() {
+	m.company = nil
+	delete(m.clearedFields, role.FieldCompanyID)
+}
+
 // SetLevel sets the "level" field.
 func (m *RoleMutation) SetLevel(r role.Level) {
 	m.level = &r
@@ -28702,6 +30741,33 @@ func (m *RoleMutation) ResetUsers() {
 	m.removedusers = nil
 }
 
+// ClearCompany clears the "company" edge to the Company entity.
+func (m *RoleMutation) ClearCompany() {
+	m.clearedcompany = true
+	m.clearedFields[role.FieldCompanyID] = struct{}{}
+}
+
+// CompanyCleared reports if the "company" edge to the Company entity was cleared.
+func (m *RoleMutation) CompanyCleared() bool {
+	return m.CompanyIDCleared() || m.clearedcompany
+}
+
+// CompanyIDs returns the "company" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompanyID instead. It exists only for internal usage by the builders.
+func (m *RoleMutation) CompanyIDs() (ids []int) {
+	if id := m.company; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompany resets all changes to the "company" edge.
+func (m *RoleMutation) ResetCompany() {
+	m.company = nil
+	m.clearedcompany = false
+}
+
 // ClearProject clears the "project" edge to the Project entity.
 func (m *RoleMutation) ClearProject() {
 	m.clearedproject = true
@@ -28817,7 +30883,7 @@ func (m *RoleMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoleMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, role.FieldCreatedAt)
 	}
@@ -28829,6 +30895,9 @@ func (m *RoleMutation) Fields() []string {
 	}
 	if m.name != nil {
 		fields = append(fields, role.FieldName)
+	}
+	if m.company != nil {
+		fields = append(fields, role.FieldCompanyID)
 	}
 	if m.level != nil {
 		fields = append(fields, role.FieldLevel)
@@ -28855,6 +30924,8 @@ func (m *RoleMutation) Field(name string) (ent.Value, bool) {
 		return m.DeletedAt()
 	case role.FieldName:
 		return m.Name()
+	case role.FieldCompanyID:
+		return m.CompanyID()
 	case role.FieldLevel:
 		return m.Level()
 	case role.FieldProjectID:
@@ -28878,6 +30949,8 @@ func (m *RoleMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDeletedAt(ctx)
 	case role.FieldName:
 		return m.OldName(ctx)
+	case role.FieldCompanyID:
+		return m.OldCompanyID(ctx)
 	case role.FieldLevel:
 		return m.OldLevel(ctx)
 	case role.FieldProjectID:
@@ -28920,6 +30993,13 @@ func (m *RoleMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetName(v)
+		return nil
+	case role.FieldCompanyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompanyID(v)
 		return nil
 	case role.FieldLevel:
 		v, ok := value.(role.Level)
@@ -28987,6 +31067,9 @@ func (m *RoleMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *RoleMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(role.FieldCompanyID) {
+		fields = append(fields, role.FieldCompanyID)
+	}
 	if m.FieldCleared(role.FieldProjectID) {
 		fields = append(fields, role.FieldProjectID)
 	}
@@ -29007,6 +31090,9 @@ func (m *RoleMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *RoleMutation) ClearField(name string) error {
 	switch name {
+	case role.FieldCompanyID:
+		m.ClearCompanyID()
+		return nil
 	case role.FieldProjectID:
 		m.ClearProjectID()
 		return nil
@@ -29033,6 +31119,9 @@ func (m *RoleMutation) ResetField(name string) error {
 	case role.FieldName:
 		m.ResetName()
 		return nil
+	case role.FieldCompanyID:
+		m.ResetCompanyID()
+		return nil
 	case role.FieldLevel:
 		m.ResetLevel()
 		return nil
@@ -29048,9 +31137,12 @@ func (m *RoleMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *RoleMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.users != nil {
 		edges = append(edges, role.EdgeUsers)
+	}
+	if m.company != nil {
+		edges = append(edges, role.EdgeCompany)
 	}
 	if m.project != nil {
 		edges = append(edges, role.EdgeProject)
@@ -29071,6 +31163,10 @@ func (m *RoleMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case role.EdgeCompany:
+		if id := m.company; id != nil {
+			return []ent.Value{*id}
+		}
 	case role.EdgeProject:
 		if id := m.project; id != nil {
 			return []ent.Value{*id}
@@ -29087,7 +31183,7 @@ func (m *RoleMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *RoleMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removedusers != nil {
 		edges = append(edges, role.EdgeUsers)
 	}
@@ -29119,9 +31215,12 @@ func (m *RoleMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *RoleMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedusers {
 		edges = append(edges, role.EdgeUsers)
+	}
+	if m.clearedcompany {
+		edges = append(edges, role.EdgeCompany)
 	}
 	if m.clearedproject {
 		edges = append(edges, role.EdgeProject)
@@ -29138,6 +31237,8 @@ func (m *RoleMutation) EdgeCleared(name string) bool {
 	switch name {
 	case role.EdgeUsers:
 		return m.clearedusers
+	case role.EdgeCompany:
+		return m.clearedcompany
 	case role.EdgeProject:
 		return m.clearedproject
 	case role.EdgeUserRoles:
@@ -29150,6 +31251,9 @@ func (m *RoleMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *RoleMutation) ClearEdge(name string) error {
 	switch name {
+	case role.EdgeCompany:
+		m.ClearCompany()
+		return nil
 	case role.EdgeProject:
 		m.ClearProject()
 		return nil
@@ -29163,6 +31267,9 @@ func (m *RoleMutation) ResetEdge(name string) error {
 	switch name {
 	case role.EdgeUsers:
 		m.ResetUsers()
+		return nil
+	case role.EdgeCompany:
+		m.ResetCompany()
 		return nil
 	case role.EdgeProject:
 		m.ResetProject()
@@ -33951,9 +36058,12 @@ type UserMutation struct {
 	last_name                         *string
 	avatar                            *string
 	is_owner                          *bool
+	is_platform_admin                 *bool
 	scopes                            *[]string
 	appendscopes                      []string
 	clearedFields                     map[string]struct{}
+	company                           *int
+	clearedcompany                    bool
 	projects                          map[int]struct{}
 	removedprojects                   map[int]struct{}
 	clearedprojects                   bool
@@ -34507,6 +36617,91 @@ func (m *UserMutation) ResetIsOwner() {
 	m.is_owner = nil
 }
 
+// SetIsPlatformAdmin sets the "is_platform_admin" field.
+func (m *UserMutation) SetIsPlatformAdmin(b bool) {
+	m.is_platform_admin = &b
+}
+
+// IsPlatformAdmin returns the value of the "is_platform_admin" field in the mutation.
+func (m *UserMutation) IsPlatformAdmin() (r bool, exists bool) {
+	v := m.is_platform_admin
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsPlatformAdmin returns the old "is_platform_admin" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldIsPlatformAdmin(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsPlatformAdmin is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsPlatformAdmin requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsPlatformAdmin: %w", err)
+	}
+	return oldValue.IsPlatformAdmin, nil
+}
+
+// ResetIsPlatformAdmin resets all changes to the "is_platform_admin" field.
+func (m *UserMutation) ResetIsPlatformAdmin() {
+	m.is_platform_admin = nil
+}
+
+// SetCompanyID sets the "company_id" field.
+func (m *UserMutation) SetCompanyID(i int) {
+	m.company = &i
+}
+
+// CompanyID returns the value of the "company_id" field in the mutation.
+func (m *UserMutation) CompanyID() (r int, exists bool) {
+	v := m.company
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompanyID returns the old "company_id" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldCompanyID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompanyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompanyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompanyID: %w", err)
+	}
+	return oldValue.CompanyID, nil
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (m *UserMutation) ClearCompanyID() {
+	m.company = nil
+	m.clearedFields[user.FieldCompanyID] = struct{}{}
+}
+
+// CompanyIDCleared returns if the "company_id" field was cleared in this mutation.
+func (m *UserMutation) CompanyIDCleared() bool {
+	_, ok := m.clearedFields[user.FieldCompanyID]
+	return ok
+}
+
+// ResetCompanyID resets all changes to the "company_id" field.
+func (m *UserMutation) ResetCompanyID() {
+	m.company = nil
+	delete(m.clearedFields, user.FieldCompanyID)
+}
+
 // SetScopes sets the "scopes" field.
 func (m *UserMutation) SetScopes(s []string) {
 	m.scopes = &s
@@ -34570,6 +36765,33 @@ func (m *UserMutation) ResetScopes() {
 	m.scopes = nil
 	m.appendscopes = nil
 	delete(m.clearedFields, user.FieldScopes)
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (m *UserMutation) ClearCompany() {
+	m.clearedcompany = true
+	m.clearedFields[user.FieldCompanyID] = struct{}{}
+}
+
+// CompanyCleared reports if the "company" edge to the Company entity was cleared.
+func (m *UserMutation) CompanyCleared() bool {
+	return m.CompanyIDCleared() || m.clearedcompany
+}
+
+// CompanyIDs returns the "company" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompanyID instead. It exists only for internal usage by the builders.
+func (m *UserMutation) CompanyIDs() (ids []int) {
+	if id := m.company; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompany resets all changes to the "company" edge.
+func (m *UserMutation) ResetCompany() {
+	m.company = nil
+	m.clearedcompany = false
 }
 
 // AddProjectIDs adds the "projects" edge to the Project entity by ids.
@@ -34984,7 +37206,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
@@ -35017,6 +37239,12 @@ func (m *UserMutation) Fields() []string {
 	}
 	if m.is_owner != nil {
 		fields = append(fields, user.FieldIsOwner)
+	}
+	if m.is_platform_admin != nil {
+		fields = append(fields, user.FieldIsPlatformAdmin)
+	}
+	if m.company != nil {
+		fields = append(fields, user.FieldCompanyID)
 	}
 	if m.scopes != nil {
 		fields = append(fields, user.FieldScopes)
@@ -35051,6 +37279,10 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.Avatar()
 	case user.FieldIsOwner:
 		return m.IsOwner()
+	case user.FieldIsPlatformAdmin:
+		return m.IsPlatformAdmin()
+	case user.FieldCompanyID:
+		return m.CompanyID()
 	case user.FieldScopes:
 		return m.Scopes()
 	}
@@ -35084,6 +37316,10 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldAvatar(ctx)
 	case user.FieldIsOwner:
 		return m.OldIsOwner(ctx)
+	case user.FieldIsPlatformAdmin:
+		return m.OldIsPlatformAdmin(ctx)
+	case user.FieldCompanyID:
+		return m.OldCompanyID(ctx)
 	case user.FieldScopes:
 		return m.OldScopes(ctx)
 	}
@@ -35172,6 +37408,20 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetIsOwner(v)
 		return nil
+	case user.FieldIsPlatformAdmin:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsPlatformAdmin(v)
+		return nil
+	case user.FieldCompanyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompanyID(v)
+		return nil
 	case user.FieldScopes:
 		v, ok := value.([]string)
 		if !ok {
@@ -35227,6 +37477,9 @@ func (m *UserMutation) ClearedFields() []string {
 	if m.FieldCleared(user.FieldAvatar) {
 		fields = append(fields, user.FieldAvatar)
 	}
+	if m.FieldCleared(user.FieldCompanyID) {
+		fields = append(fields, user.FieldCompanyID)
+	}
 	if m.FieldCleared(user.FieldScopes) {
 		fields = append(fields, user.FieldScopes)
 	}
@@ -35246,6 +37499,9 @@ func (m *UserMutation) ClearField(name string) error {
 	switch name {
 	case user.FieldAvatar:
 		m.ClearAvatar()
+		return nil
+	case user.FieldCompanyID:
+		m.ClearCompanyID()
 		return nil
 	case user.FieldScopes:
 		m.ClearScopes()
@@ -35291,6 +37547,12 @@ func (m *UserMutation) ResetField(name string) error {
 	case user.FieldIsOwner:
 		m.ResetIsOwner()
 		return nil
+	case user.FieldIsPlatformAdmin:
+		m.ResetIsPlatformAdmin()
+		return nil
+	case user.FieldCompanyID:
+		m.ResetCompanyID()
+		return nil
 	case user.FieldScopes:
 		m.ResetScopes()
 		return nil
@@ -35300,7 +37562,10 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 7)
+	edges := make([]string, 0, 8)
+	if m.company != nil {
+		edges = append(edges, user.EdgeCompany)
+	}
 	if m.projects != nil {
 		edges = append(edges, user.EdgeProjects)
 	}
@@ -35329,6 +37594,10 @@ func (m *UserMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *UserMutation) AddedIDs(name string) []ent.Value {
 	switch name {
+	case user.EdgeCompany:
+		if id := m.company; id != nil {
+			return []ent.Value{*id}
+		}
 	case user.EdgeProjects:
 		ids := make([]ent.Value, 0, len(m.projects))
 		for id := range m.projects {
@@ -35377,7 +37646,7 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 7)
+	edges := make([]string, 0, 8)
 	if m.removedprojects != nil {
 		edges = append(edges, user.EdgeProjects)
 	}
@@ -35454,7 +37723,10 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 7)
+	edges := make([]string, 0, 8)
+	if m.clearedcompany {
+		edges = append(edges, user.EdgeCompany)
+	}
 	if m.clearedprojects {
 		edges = append(edges, user.EdgeProjects)
 	}
@@ -35483,6 +37755,8 @@ func (m *UserMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *UserMutation) EdgeCleared(name string) bool {
 	switch name {
+	case user.EdgeCompany:
+		return m.clearedcompany
 	case user.EdgeProjects:
 		return m.clearedprojects
 	case user.EdgeAPIKeys:
@@ -35505,6 +37779,9 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *UserMutation) ClearEdge(name string) error {
 	switch name {
+	case user.EdgeCompany:
+		m.ClearCompany()
+		return nil
 	}
 	return fmt.Errorf("unknown User unique edge %s", name)
 }
@@ -35513,6 +37790,9 @@ func (m *UserMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *UserMutation) ResetEdge(name string) error {
 	switch name {
+	case user.EdgeCompany:
+		m.ResetCompany()
+		return nil
 	case user.EdgeProjects:
 		m.ResetProjects()
 		return nil

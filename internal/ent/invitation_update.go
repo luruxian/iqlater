@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/project"
@@ -71,6 +72,26 @@ func (_u *InvitationUpdate) SetNillableTokenHash(v *string) *InvitationUpdate {
 	return _u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_u *InvitationUpdate) SetCompanyID(v int) *InvitationUpdate {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *InvitationUpdate) SetNillableCompanyID(v *int) *InvitationUpdate {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *InvitationUpdate) ClearCompanyID() *InvitationUpdate {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetProjectID sets the "project_id" field.
 func (_u *InvitationUpdate) SetProjectID(v int) *InvitationUpdate {
 	_u.mutation.SetProjectID(v)
@@ -82,6 +103,12 @@ func (_u *InvitationUpdate) SetNillableProjectID(v *int) *InvitationUpdate {
 	if v != nil {
 		_u.SetProjectID(*v)
 	}
+	return _u
+}
+
+// ClearProjectID clears the value of the "project_id" field.
+func (_u *InvitationUpdate) ClearProjectID() *InvitationUpdate {
+	_u.mutation.ClearProjectID()
 	return _u
 }
 
@@ -174,6 +201,25 @@ func (_u *InvitationUpdate) AddUsedCount(v int) *InvitationUpdate {
 	return _u
 }
 
+// SetGrantsCompanyOwner sets the "grants_company_owner" field.
+func (_u *InvitationUpdate) SetGrantsCompanyOwner(v bool) *InvitationUpdate {
+	_u.mutation.SetGrantsCompanyOwner(v)
+	return _u
+}
+
+// SetNillableGrantsCompanyOwner sets the "grants_company_owner" field if the given value is not nil.
+func (_u *InvitationUpdate) SetNillableGrantsCompanyOwner(v *bool) *InvitationUpdate {
+	if v != nil {
+		_u.SetGrantsCompanyOwner(*v)
+	}
+	return _u
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *InvitationUpdate) SetCompany(v *Company) *InvitationUpdate {
+	return _u.SetCompanyID(v.ID)
+}
+
 // SetProject sets the "project" edge to the Project entity.
 func (_u *InvitationUpdate) SetProject(v *Project) *InvitationUpdate {
 	return _u.SetProjectID(v.ID)
@@ -182,6 +228,12 @@ func (_u *InvitationUpdate) SetProject(v *Project) *InvitationUpdate {
 // Mutation returns the InvitationMutation object of the builder.
 func (_u *InvitationUpdate) Mutation() *InvitationMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *InvitationUpdate) ClearCompany() *InvitationUpdate {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearProject clears the "project" edge to the Project entity.
@@ -232,14 +284,6 @@ func (_u *InvitationUpdate) defaults() error {
 	return nil
 }
 
-// check runs all checks and user-defined validators on the builder.
-func (_u *InvitationUpdate) check() error {
-	if _u.mutation.ProjectCleared() && len(_u.mutation.ProjectIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Invitation.project"`)
-	}
-	return nil
-}
-
 // Modify adds a statement modifier for attaching custom logic to the UPDATE statement.
 func (_u *InvitationUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *InvitationUpdate {
 	_u.modifiers = append(_u.modifiers, modifiers...)
@@ -247,9 +291,6 @@ func (_u *InvitationUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Inv
 }
 
 func (_u *InvitationUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	if err := _u.check(); err != nil {
-		return _node, err
-	}
 	_spec := sqlgraph.NewUpdateSpec(invitation.Table, invitation.Columns, sqlgraph.NewFieldSpec(invitation.FieldID, field.TypeInt))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -296,6 +337,38 @@ func (_u *InvitationUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.AddedUsedCount(); ok {
 		_spec.AddField(invitation.FieldUsedCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.GrantsCompanyOwner(); ok {
+		_spec.SetField(invitation.FieldGrantsCompanyOwner, field.TypeBool, value)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   invitation.CompanyTable,
+			Columns: []string{invitation.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   invitation.CompanyTable,
+			Columns: []string{invitation.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProjectCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -389,6 +462,26 @@ func (_u *InvitationUpdateOne) SetNillableTokenHash(v *string) *InvitationUpdate
 	return _u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_u *InvitationUpdateOne) SetCompanyID(v int) *InvitationUpdateOne {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *InvitationUpdateOne) SetNillableCompanyID(v *int) *InvitationUpdateOne {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *InvitationUpdateOne) ClearCompanyID() *InvitationUpdateOne {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetProjectID sets the "project_id" field.
 func (_u *InvitationUpdateOne) SetProjectID(v int) *InvitationUpdateOne {
 	_u.mutation.SetProjectID(v)
@@ -400,6 +493,12 @@ func (_u *InvitationUpdateOne) SetNillableProjectID(v *int) *InvitationUpdateOne
 	if v != nil {
 		_u.SetProjectID(*v)
 	}
+	return _u
+}
+
+// ClearProjectID clears the value of the "project_id" field.
+func (_u *InvitationUpdateOne) ClearProjectID() *InvitationUpdateOne {
+	_u.mutation.ClearProjectID()
 	return _u
 }
 
@@ -492,6 +591,25 @@ func (_u *InvitationUpdateOne) AddUsedCount(v int) *InvitationUpdateOne {
 	return _u
 }
 
+// SetGrantsCompanyOwner sets the "grants_company_owner" field.
+func (_u *InvitationUpdateOne) SetGrantsCompanyOwner(v bool) *InvitationUpdateOne {
+	_u.mutation.SetGrantsCompanyOwner(v)
+	return _u
+}
+
+// SetNillableGrantsCompanyOwner sets the "grants_company_owner" field if the given value is not nil.
+func (_u *InvitationUpdateOne) SetNillableGrantsCompanyOwner(v *bool) *InvitationUpdateOne {
+	if v != nil {
+		_u.SetGrantsCompanyOwner(*v)
+	}
+	return _u
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *InvitationUpdateOne) SetCompany(v *Company) *InvitationUpdateOne {
+	return _u.SetCompanyID(v.ID)
+}
+
 // SetProject sets the "project" edge to the Project entity.
 func (_u *InvitationUpdateOne) SetProject(v *Project) *InvitationUpdateOne {
 	return _u.SetProjectID(v.ID)
@@ -500,6 +618,12 @@ func (_u *InvitationUpdateOne) SetProject(v *Project) *InvitationUpdateOne {
 // Mutation returns the InvitationMutation object of the builder.
 func (_u *InvitationUpdateOne) Mutation() *InvitationMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *InvitationUpdateOne) ClearCompany() *InvitationUpdateOne {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearProject clears the "project" edge to the Project entity.
@@ -563,14 +687,6 @@ func (_u *InvitationUpdateOne) defaults() error {
 	return nil
 }
 
-// check runs all checks and user-defined validators on the builder.
-func (_u *InvitationUpdateOne) check() error {
-	if _u.mutation.ProjectCleared() && len(_u.mutation.ProjectIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Invitation.project"`)
-	}
-	return nil
-}
-
 // Modify adds a statement modifier for attaching custom logic to the UPDATE statement.
 func (_u *InvitationUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *InvitationUpdateOne {
 	_u.modifiers = append(_u.modifiers, modifiers...)
@@ -578,9 +694,6 @@ func (_u *InvitationUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *
 }
 
 func (_u *InvitationUpdateOne) sqlSave(ctx context.Context) (_node *Invitation, err error) {
-	if err := _u.check(); err != nil {
-		return _node, err
-	}
 	_spec := sqlgraph.NewUpdateSpec(invitation.Table, invitation.Columns, sqlgraph.NewFieldSpec(invitation.FieldID, field.TypeInt))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -644,6 +757,38 @@ func (_u *InvitationUpdateOne) sqlSave(ctx context.Context) (_node *Invitation, 
 	}
 	if value, ok := _u.mutation.AddedUsedCount(); ok {
 		_spec.AddField(invitation.FieldUsedCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.GrantsCompanyOwner(); ok {
+		_spec.SetField(invitation.FieldGrantsCompanyOwner, field.TypeBool, value)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   invitation.CompanyTable,
+			Columns: []string{invitation.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   invitation.CompanyTable,
+			Columns: []string{invitation.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProjectCleared() {
 		edge := &sqlgraph.EdgeSpec{

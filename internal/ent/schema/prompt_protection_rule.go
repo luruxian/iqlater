@@ -4,6 +4,7 @@ import (
 	"entgo.io/contrib/entgql"
 	"entgo.io/ent"
 	"entgo.io/ent/schema"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
@@ -25,14 +26,20 @@ func (PromptProtectionRule) Mixin() []ent.Mixin {
 
 func (PromptProtectionRule) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("name", "deleted_at").
-			StorageKey("prompt_protection_rules_by_name").
+		index.Fields("company_id", "name", "deleted_at").
+			StorageKey("prompt_protection_rules_by_company_name").
 			Unique(),
 	}
 }
 
 func (PromptProtectionRule) Fields() []ent.Field {
 	return []ent.Field{
+		field.Int("company_id").
+			Optional().
+			Comment("owning company; nullable in the database, filled by the company write hook").
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
 		field.String("name").
 			Comment("Rule name").
 			Annotations(entgql.OrderField("NAME")),
@@ -51,7 +58,15 @@ func (PromptProtectionRule) Fields() []ent.Field {
 }
 
 func (PromptProtectionRule) Edges() []ent.Edge {
-	return nil
+	return []ent.Edge{
+		edge.From("company", Company.Type).
+			Ref("prompt_protection_rules").
+			Field("company_id").
+			Unique().
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
+	}
 }
 
 func (PromptProtectionRule) Annotations() []schema.Annotation {

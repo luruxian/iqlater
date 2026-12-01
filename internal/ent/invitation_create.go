@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/project"
 )
@@ -71,9 +72,31 @@ func (_c *InvitationCreate) SetTokenHash(v string) *InvitationCreate {
 	return _c
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_c *InvitationCreate) SetCompanyID(v int) *InvitationCreate {
+	_c.mutation.SetCompanyID(v)
+	return _c
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_c *InvitationCreate) SetNillableCompanyID(v *int) *InvitationCreate {
+	if v != nil {
+		_c.SetCompanyID(*v)
+	}
+	return _c
+}
+
 // SetProjectID sets the "project_id" field.
 func (_c *InvitationCreate) SetProjectID(v int) *InvitationCreate {
 	_c.mutation.SetProjectID(v)
+	return _c
+}
+
+// SetNillableProjectID sets the "project_id" field if the given value is not nil.
+func (_c *InvitationCreate) SetNillableProjectID(v *int) *InvitationCreate {
+	if v != nil {
+		_c.SetProjectID(*v)
+	}
 	return _c
 }
 
@@ -131,6 +154,25 @@ func (_c *InvitationCreate) SetNillableUsedCount(v *int) *InvitationCreate {
 		_c.SetUsedCount(*v)
 	}
 	return _c
+}
+
+// SetGrantsCompanyOwner sets the "grants_company_owner" field.
+func (_c *InvitationCreate) SetGrantsCompanyOwner(v bool) *InvitationCreate {
+	_c.mutation.SetGrantsCompanyOwner(v)
+	return _c
+}
+
+// SetNillableGrantsCompanyOwner sets the "grants_company_owner" field if the given value is not nil.
+func (_c *InvitationCreate) SetNillableGrantsCompanyOwner(v *bool) *InvitationCreate {
+	if v != nil {
+		_c.SetGrantsCompanyOwner(*v)
+	}
+	return _c
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_c *InvitationCreate) SetCompany(v *Company) *InvitationCreate {
+	return _c.SetCompanyID(v.ID)
 }
 
 // SetProject sets the "project" edge to the Project entity.
@@ -201,6 +243,10 @@ func (_c *InvitationCreate) defaults() error {
 		v := invitation.DefaultUsedCount
 		_c.mutation.SetUsedCount(v)
 	}
+	if _, ok := _c.mutation.GrantsCompanyOwner(); !ok {
+		v := invitation.DefaultGrantsCompanyOwner
+		_c.mutation.SetGrantsCompanyOwner(v)
+	}
 	return nil
 }
 
@@ -212,17 +258,14 @@ func (_c *InvitationCreate) check() error {
 	if _, ok := _c.mutation.TokenHash(); !ok {
 		return &ValidationError{Name: "token_hash", err: errors.New(`ent: missing required field "Invitation.token_hash"`)}
 	}
-	if _, ok := _c.mutation.ProjectID(); !ok {
-		return &ValidationError{Name: "project_id", err: errors.New(`ent: missing required field "Invitation.project_id"`)}
-	}
 	if _, ok := _c.mutation.MaxUses(); !ok {
 		return &ValidationError{Name: "max_uses", err: errors.New(`ent: missing required field "Invitation.max_uses"`)}
 	}
 	if _, ok := _c.mutation.UsedCount(); !ok {
 		return &ValidationError{Name: "used_count", err: errors.New(`ent: missing required field "Invitation.used_count"`)}
 	}
-	if len(_c.mutation.ProjectIDs()) == 0 {
-		return &ValidationError{Name: "project", err: errors.New(`ent: missing required edge "Invitation.project"`)}
+	if _, ok := _c.mutation.GrantsCompanyOwner(); !ok {
+		return &ValidationError{Name: "grants_company_owner", err: errors.New(`ent: missing required field "Invitation.grants_company_owner"`)}
 	}
 	return nil
 }
@@ -283,6 +326,27 @@ func (_c *InvitationCreate) createSpec() (*Invitation, *sqlgraph.CreateSpec) {
 		_spec.SetField(invitation.FieldUsedCount, field.TypeInt, value)
 		_node.UsedCount = value
 	}
+	if value, ok := _c.mutation.GrantsCompanyOwner(); ok {
+		_spec.SetField(invitation.FieldGrantsCompanyOwner, field.TypeBool, value)
+		_node.GrantsCompanyOwner = value
+	}
+	if nodes := _c.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   invitation.CompanyTable,
+			Columns: []string{invitation.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CompanyID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.ProjectIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -297,7 +361,7 @@ func (_c *InvitationCreate) createSpec() (*Invitation, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.ProjectID = nodes[0]
+		_node.ProjectID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -394,6 +458,24 @@ func (u *InvitationUpsert) UpdateTokenHash() *InvitationUpsert {
 	return u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (u *InvitationUpsert) SetCompanyID(v int) *InvitationUpsert {
+	u.Set(invitation.FieldCompanyID, v)
+	return u
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *InvitationUpsert) UpdateCompanyID() *InvitationUpsert {
+	u.SetExcluded(invitation.FieldCompanyID)
+	return u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *InvitationUpsert) ClearCompanyID() *InvitationUpsert {
+	u.SetNull(invitation.FieldCompanyID)
+	return u
+}
+
 // SetProjectID sets the "project_id" field.
 func (u *InvitationUpsert) SetProjectID(v int) *InvitationUpsert {
 	u.Set(invitation.FieldProjectID, v)
@@ -403,6 +485,12 @@ func (u *InvitationUpsert) SetProjectID(v int) *InvitationUpsert {
 // UpdateProjectID sets the "project_id" field to the value that was provided on create.
 func (u *InvitationUpsert) UpdateProjectID() *InvitationUpsert {
 	u.SetExcluded(invitation.FieldProjectID)
+	return u
+}
+
+// ClearProjectID clears the value of the "project_id" field.
+func (u *InvitationUpsert) ClearProjectID() *InvitationUpsert {
+	u.SetNull(invitation.FieldProjectID)
 	return u
 }
 
@@ -481,6 +569,18 @@ func (u *InvitationUpsert) UpdateUsedCount() *InvitationUpsert {
 // AddUsedCount adds v to the "used_count" field.
 func (u *InvitationUpsert) AddUsedCount(v int) *InvitationUpsert {
 	u.Add(invitation.FieldUsedCount, v)
+	return u
+}
+
+// SetGrantsCompanyOwner sets the "grants_company_owner" field.
+func (u *InvitationUpsert) SetGrantsCompanyOwner(v bool) *InvitationUpsert {
+	u.Set(invitation.FieldGrantsCompanyOwner, v)
+	return u
+}
+
+// UpdateGrantsCompanyOwner sets the "grants_company_owner" field to the value that was provided on create.
+func (u *InvitationUpsert) UpdateGrantsCompanyOwner() *InvitationUpsert {
+	u.SetExcluded(invitation.FieldGrantsCompanyOwner)
 	return u
 }
 
@@ -578,6 +678,27 @@ func (u *InvitationUpsertOne) UpdateTokenHash() *InvitationUpsertOne {
 	})
 }
 
+// SetCompanyID sets the "company_id" field.
+func (u *InvitationUpsertOne) SetCompanyID(v int) *InvitationUpsertOne {
+	return u.Update(func(s *InvitationUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *InvitationUpsertOne) UpdateCompanyID() *InvitationUpsertOne {
+	return u.Update(func(s *InvitationUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *InvitationUpsertOne) ClearCompanyID() *InvitationUpsertOne {
+	return u.Update(func(s *InvitationUpsert) {
+		s.ClearCompanyID()
+	})
+}
+
 // SetProjectID sets the "project_id" field.
 func (u *InvitationUpsertOne) SetProjectID(v int) *InvitationUpsertOne {
 	return u.Update(func(s *InvitationUpsert) {
@@ -589,6 +710,13 @@ func (u *InvitationUpsertOne) SetProjectID(v int) *InvitationUpsertOne {
 func (u *InvitationUpsertOne) UpdateProjectID() *InvitationUpsertOne {
 	return u.Update(func(s *InvitationUpsert) {
 		s.UpdateProjectID()
+	})
+}
+
+// ClearProjectID clears the value of the "project_id" field.
+func (u *InvitationUpsertOne) ClearProjectID() *InvitationUpsertOne {
+	return u.Update(func(s *InvitationUpsert) {
+		s.ClearProjectID()
 	})
 }
 
@@ -680,6 +808,20 @@ func (u *InvitationUpsertOne) AddUsedCount(v int) *InvitationUpsertOne {
 func (u *InvitationUpsertOne) UpdateUsedCount() *InvitationUpsertOne {
 	return u.Update(func(s *InvitationUpsert) {
 		s.UpdateUsedCount()
+	})
+}
+
+// SetGrantsCompanyOwner sets the "grants_company_owner" field.
+func (u *InvitationUpsertOne) SetGrantsCompanyOwner(v bool) *InvitationUpsertOne {
+	return u.Update(func(s *InvitationUpsert) {
+		s.SetGrantsCompanyOwner(v)
+	})
+}
+
+// UpdateGrantsCompanyOwner sets the "grants_company_owner" field to the value that was provided on create.
+func (u *InvitationUpsertOne) UpdateGrantsCompanyOwner() *InvitationUpsertOne {
+	return u.Update(func(s *InvitationUpsert) {
+		s.UpdateGrantsCompanyOwner()
 	})
 }
 
@@ -943,6 +1085,27 @@ func (u *InvitationUpsertBulk) UpdateTokenHash() *InvitationUpsertBulk {
 	})
 }
 
+// SetCompanyID sets the "company_id" field.
+func (u *InvitationUpsertBulk) SetCompanyID(v int) *InvitationUpsertBulk {
+	return u.Update(func(s *InvitationUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *InvitationUpsertBulk) UpdateCompanyID() *InvitationUpsertBulk {
+	return u.Update(func(s *InvitationUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *InvitationUpsertBulk) ClearCompanyID() *InvitationUpsertBulk {
+	return u.Update(func(s *InvitationUpsert) {
+		s.ClearCompanyID()
+	})
+}
+
 // SetProjectID sets the "project_id" field.
 func (u *InvitationUpsertBulk) SetProjectID(v int) *InvitationUpsertBulk {
 	return u.Update(func(s *InvitationUpsert) {
@@ -954,6 +1117,13 @@ func (u *InvitationUpsertBulk) SetProjectID(v int) *InvitationUpsertBulk {
 func (u *InvitationUpsertBulk) UpdateProjectID() *InvitationUpsertBulk {
 	return u.Update(func(s *InvitationUpsert) {
 		s.UpdateProjectID()
+	})
+}
+
+// ClearProjectID clears the value of the "project_id" field.
+func (u *InvitationUpsertBulk) ClearProjectID() *InvitationUpsertBulk {
+	return u.Update(func(s *InvitationUpsert) {
+		s.ClearProjectID()
 	})
 }
 
@@ -1045,6 +1215,20 @@ func (u *InvitationUpsertBulk) AddUsedCount(v int) *InvitationUpsertBulk {
 func (u *InvitationUpsertBulk) UpdateUsedCount() *InvitationUpsertBulk {
 	return u.Update(func(s *InvitationUpsert) {
 		s.UpdateUsedCount()
+	})
+}
+
+// SetGrantsCompanyOwner sets the "grants_company_owner" field.
+func (u *InvitationUpsertBulk) SetGrantsCompanyOwner(v bool) *InvitationUpsertBulk {
+	return u.Update(func(s *InvitationUpsert) {
+		s.SetGrantsCompanyOwner(v)
+	})
+}
+
+// UpdateGrantsCompanyOwner sets the "grants_company_owner" field to the value that was provided on create.
+func (u *InvitationUpsertBulk) UpdateGrantsCompanyOwner() *InvitationUpsertBulk {
+	return u.Update(func(s *InvitationUpsert) {
+		s.UpdateGrantsCompanyOwner()
 	})
 }
 

@@ -14,6 +14,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/channelmodelprice"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
@@ -87,6 +88,20 @@ func (_c *ChannelCreate) SetBaseURL(v string) *ChannelCreate {
 func (_c *ChannelCreate) SetNillableBaseURL(v *string) *ChannelCreate {
 	if v != nil {
 		_c.SetBaseURL(*v)
+	}
+	return _c
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_c *ChannelCreate) SetCompanyID(v int) *ChannelCreate {
+	_c.mutation.SetCompanyID(v)
+	return _c
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_c *ChannelCreate) SetNillableCompanyID(v *int) *ChannelCreate {
+	if v != nil {
+		_c.SetCompanyID(*v)
 	}
 	return _c
 }
@@ -269,6 +284,11 @@ func (_c *ChannelCreate) SetNillableRemark(v *string) *ChannelCreate {
 func (_c *ChannelCreate) SetEndpoints(v []objects.ChannelEndpoint) *ChannelCreate {
 	_c.mutation.SetEndpoints(v)
 	return _c
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_c *ChannelCreate) SetCompany(v *Company) *ChannelCreate {
+	return _c.SetCompanyID(v.ID)
 }
 
 // AddRequestIDs adds the "requests" edge to the Request entity by IDs.
@@ -621,6 +641,23 @@ func (_c *ChannelCreate) createSpec() (*Channel, *sqlgraph.CreateSpec) {
 		_spec.SetField(channel.FieldEndpoints, field.TypeJSON, value)
 		_node.Endpoints = value
 	}
+	if nodes := _c.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   channel.CompanyTable,
+			Columns: []string{channel.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CompanyID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.RequestsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -826,6 +863,24 @@ func (u *ChannelUpsert) UpdateBaseURL() *ChannelUpsert {
 // ClearBaseURL clears the value of the "base_url" field.
 func (u *ChannelUpsert) ClearBaseURL() *ChannelUpsert {
 	u.SetNull(channel.FieldBaseURL)
+	return u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *ChannelUpsert) SetCompanyID(v int) *ChannelUpsert {
+	u.Set(channel.FieldCompanyID, v)
+	return u
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ChannelUpsert) UpdateCompanyID() *ChannelUpsert {
+	u.SetExcluded(channel.FieldCompanyID)
+	return u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ChannelUpsert) ClearCompanyID() *ChannelUpsert {
+	u.SetNull(channel.FieldCompanyID)
 	return u
 }
 
@@ -1229,6 +1284,27 @@ func (u *ChannelUpsertOne) UpdateBaseURL() *ChannelUpsertOne {
 func (u *ChannelUpsertOne) ClearBaseURL() *ChannelUpsertOne {
 	return u.Update(func(s *ChannelUpsert) {
 		s.ClearBaseURL()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *ChannelUpsertOne) SetCompanyID(v int) *ChannelUpsertOne {
+	return u.Update(func(s *ChannelUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ChannelUpsertOne) UpdateCompanyID() *ChannelUpsertOne {
+	return u.Update(func(s *ChannelUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ChannelUpsertOne) ClearCompanyID() *ChannelUpsertOne {
+	return u.Update(func(s *ChannelUpsert) {
+		s.ClearCompanyID()
 	})
 }
 
@@ -1846,6 +1922,27 @@ func (u *ChannelUpsertBulk) UpdateBaseURL() *ChannelUpsertBulk {
 func (u *ChannelUpsertBulk) ClearBaseURL() *ChannelUpsertBulk {
 	return u.Update(func(s *ChannelUpsert) {
 		s.ClearBaseURL()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *ChannelUpsertBulk) SetCompanyID(v int) *ChannelUpsertBulk {
+	return u.Update(func(s *ChannelUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ChannelUpsertBulk) UpdateCompanyID() *ChannelUpsertBulk {
+	return u.Update(func(s *ChannelUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ChannelUpsertBulk) ClearCompanyID() *ChannelUpsertBulk {
+	return u.Update(func(s *ChannelUpsert) {
+		s.ClearCompanyID()
 	})
 }
 

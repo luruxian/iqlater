@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/objects"
@@ -54,6 +55,26 @@ func (_u *ModelUpdate) SetNillableDeletedAt(v *int) *ModelUpdate {
 // AddDeletedAt adds value to the "deleted_at" field.
 func (_u *ModelUpdate) AddDeletedAt(v int) *ModelUpdate {
 	_u.mutation.AddDeletedAt(v)
+	return _u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_u *ModelUpdate) SetCompanyID(v int) *ModelUpdate {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *ModelUpdate) SetNillableCompanyID(v *int) *ModelUpdate {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *ModelUpdate) ClearCompanyID() *ModelUpdate {
+	_u.mutation.ClearCompanyID()
 	return _u
 }
 
@@ -187,9 +208,20 @@ func (_u *ModelUpdate) ClearRemark() *ModelUpdate {
 	return _u
 }
 
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *ModelUpdate) SetCompany(v *Company) *ModelUpdate {
+	return _u.SetCompanyID(v.ID)
+}
+
 // Mutation returns the ModelMutation object of the builder.
 func (_u *ModelUpdate) Mutation() *ModelMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *ModelUpdate) ClearCompany() *ModelUpdate {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -309,6 +341,35 @@ func (_u *ModelUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.RemarkCleared() {
 		_spec.ClearField(model.FieldRemark, field.TypeString)
 	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   model.CompanyTable,
+			Columns: []string{model.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   model.CompanyTable,
+			Columns: []string{model.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -355,6 +416,26 @@ func (_u *ModelUpdateOne) SetNillableDeletedAt(v *int) *ModelUpdateOne {
 // AddDeletedAt adds value to the "deleted_at" field.
 func (_u *ModelUpdateOne) AddDeletedAt(v int) *ModelUpdateOne {
 	_u.mutation.AddDeletedAt(v)
+	return _u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_u *ModelUpdateOne) SetCompanyID(v int) *ModelUpdateOne {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *ModelUpdateOne) SetNillableCompanyID(v *int) *ModelUpdateOne {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *ModelUpdateOne) ClearCompanyID() *ModelUpdateOne {
+	_u.mutation.ClearCompanyID()
 	return _u
 }
 
@@ -488,9 +569,20 @@ func (_u *ModelUpdateOne) ClearRemark() *ModelUpdateOne {
 	return _u
 }
 
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *ModelUpdateOne) SetCompany(v *Company) *ModelUpdateOne {
+	return _u.SetCompanyID(v.ID)
+}
+
 // Mutation returns the ModelMutation object of the builder.
 func (_u *ModelUpdateOne) Mutation() *ModelMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *ModelUpdateOne) ClearCompany() *ModelUpdateOne {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // Where appends a list predicates to the ModelUpdate builder.
@@ -639,6 +731,35 @@ func (_u *ModelUpdateOne) sqlSave(ctx context.Context) (_node *Model, err error)
 	}
 	if _u.mutation.RemarkCleared() {
 		_spec.ClearField(model.FieldRemark, field.TypeString)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   model.CompanyTable,
+			Columns: []string{model.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   model.CompanyTable,
+			Columns: []string{model.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Model{config: _u.config}

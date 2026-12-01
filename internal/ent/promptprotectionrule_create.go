@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/promptprotectionrule"
 	"github.com/looplj/axonhub/internal/objects"
 )
@@ -65,6 +66,20 @@ func (_c *PromptProtectionRuleCreate) SetNillableDeletedAt(v *int) *PromptProtec
 	return _c
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_c *PromptProtectionRuleCreate) SetCompanyID(v int) *PromptProtectionRuleCreate {
+	_c.mutation.SetCompanyID(v)
+	return _c
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_c *PromptProtectionRuleCreate) SetNillableCompanyID(v *int) *PromptProtectionRuleCreate {
+	if v != nil {
+		_c.SetCompanyID(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *PromptProtectionRuleCreate) SetName(v string) *PromptProtectionRuleCreate {
 	_c.mutation.SetName(v)
@@ -109,6 +124,11 @@ func (_c *PromptProtectionRuleCreate) SetNillableStatus(v *promptprotectionrule.
 func (_c *PromptProtectionRuleCreate) SetSettings(v *objects.PromptProtectionSettings) *PromptProtectionRuleCreate {
 	_c.mutation.SetSettings(v)
 	return _c
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_c *PromptProtectionRuleCreate) SetCompany(v *Company) *PromptProtectionRuleCreate {
+	return _c.SetCompanyID(v.ID)
 }
 
 // Mutation returns the PromptProtectionRuleMutation object of the builder.
@@ -261,6 +281,23 @@ func (_c *PromptProtectionRuleCreate) createSpec() (*PromptProtectionRule, *sqlg
 		_spec.SetField(promptprotectionrule.FieldSettings, field.TypeJSON, value)
 		_node.Settings = value
 	}
+	if nodes := _c.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   promptprotectionrule.CompanyTable,
+			Columns: []string{promptprotectionrule.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CompanyID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	return _node, _spec
 }
 
@@ -340,6 +377,24 @@ func (u *PromptProtectionRuleUpsert) UpdateDeletedAt() *PromptProtectionRuleUpse
 // AddDeletedAt adds v to the "deleted_at" field.
 func (u *PromptProtectionRuleUpsert) AddDeletedAt(v int) *PromptProtectionRuleUpsert {
 	u.Add(promptprotectionrule.FieldDeletedAt, v)
+	return u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *PromptProtectionRuleUpsert) SetCompanyID(v int) *PromptProtectionRuleUpsert {
+	u.Set(promptprotectionrule.FieldCompanyID, v)
+	return u
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *PromptProtectionRuleUpsert) UpdateCompanyID() *PromptProtectionRuleUpsert {
+	u.SetExcluded(promptprotectionrule.FieldCompanyID)
+	return u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *PromptProtectionRuleUpsert) ClearCompanyID() *PromptProtectionRuleUpsert {
+	u.SetNull(promptprotectionrule.FieldCompanyID)
 	return u
 }
 
@@ -480,6 +535,27 @@ func (u *PromptProtectionRuleUpsertOne) AddDeletedAt(v int) *PromptProtectionRul
 func (u *PromptProtectionRuleUpsertOne) UpdateDeletedAt() *PromptProtectionRuleUpsertOne {
 	return u.Update(func(s *PromptProtectionRuleUpsert) {
 		s.UpdateDeletedAt()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *PromptProtectionRuleUpsertOne) SetCompanyID(v int) *PromptProtectionRuleUpsertOne {
+	return u.Update(func(s *PromptProtectionRuleUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *PromptProtectionRuleUpsertOne) UpdateCompanyID() *PromptProtectionRuleUpsertOne {
+	return u.Update(func(s *PromptProtectionRuleUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *PromptProtectionRuleUpsertOne) ClearCompanyID() *PromptProtectionRuleUpsertOne {
+	return u.Update(func(s *PromptProtectionRuleUpsert) {
+		s.ClearCompanyID()
 	})
 }
 
@@ -796,6 +872,27 @@ func (u *PromptProtectionRuleUpsertBulk) AddDeletedAt(v int) *PromptProtectionRu
 func (u *PromptProtectionRuleUpsertBulk) UpdateDeletedAt() *PromptProtectionRuleUpsertBulk {
 	return u.Update(func(s *PromptProtectionRuleUpsert) {
 		s.UpdateDeletedAt()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *PromptProtectionRuleUpsertBulk) SetCompanyID(v int) *PromptProtectionRuleUpsertBulk {
+	return u.Update(func(s *PromptProtectionRuleUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *PromptProtectionRuleUpsertBulk) UpdateCompanyID() *PromptProtectionRuleUpsertBulk {
+	return u.Update(func(s *PromptProtectionRuleUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *PromptProtectionRuleUpsertBulk) ClearCompanyID() *PromptProtectionRuleUpsertBulk {
+	return u.Update(func(s *PromptProtectionRuleUpsert) {
+		s.ClearCompanyID()
 	})
 }
 

@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/promptprotectionrule"
 	"github.com/looplj/axonhub/internal/objects"
@@ -54,6 +55,26 @@ func (_u *PromptProtectionRuleUpdate) SetNillableDeletedAt(v *int) *PromptProtec
 // AddDeletedAt adds value to the "deleted_at" field.
 func (_u *PromptProtectionRuleUpdate) AddDeletedAt(v int) *PromptProtectionRuleUpdate {
 	_u.mutation.AddDeletedAt(v)
+	return _u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_u *PromptProtectionRuleUpdate) SetCompanyID(v int) *PromptProtectionRuleUpdate {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *PromptProtectionRuleUpdate) SetNillableCompanyID(v *int) *PromptProtectionRuleUpdate {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *PromptProtectionRuleUpdate) ClearCompanyID() *PromptProtectionRuleUpdate {
+	_u.mutation.ClearCompanyID()
 	return _u
 }
 
@@ -119,9 +140,20 @@ func (_u *PromptProtectionRuleUpdate) SetSettings(v *objects.PromptProtectionSet
 	return _u
 }
 
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *PromptProtectionRuleUpdate) SetCompany(v *Company) *PromptProtectionRuleUpdate {
+	return _u.SetCompanyID(v.ID)
+}
+
 // Mutation returns the PromptProtectionRuleMutation object of the builder.
 func (_u *PromptProtectionRuleUpdate) Mutation() *PromptProtectionRuleMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *PromptProtectionRuleUpdate) ClearCompany() *PromptProtectionRuleUpdate {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -218,6 +250,35 @@ func (_u *PromptProtectionRuleUpdate) sqlSave(ctx context.Context) (_node int, e
 	if value, ok := _u.mutation.Settings(); ok {
 		_spec.SetField(promptprotectionrule.FieldSettings, field.TypeJSON, value)
 	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   promptprotectionrule.CompanyTable,
+			Columns: []string{promptprotectionrule.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   promptprotectionrule.CompanyTable,
+			Columns: []string{promptprotectionrule.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -264,6 +325,26 @@ func (_u *PromptProtectionRuleUpdateOne) SetNillableDeletedAt(v *int) *PromptPro
 // AddDeletedAt adds value to the "deleted_at" field.
 func (_u *PromptProtectionRuleUpdateOne) AddDeletedAt(v int) *PromptProtectionRuleUpdateOne {
 	_u.mutation.AddDeletedAt(v)
+	return _u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_u *PromptProtectionRuleUpdateOne) SetCompanyID(v int) *PromptProtectionRuleUpdateOne {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *PromptProtectionRuleUpdateOne) SetNillableCompanyID(v *int) *PromptProtectionRuleUpdateOne {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *PromptProtectionRuleUpdateOne) ClearCompanyID() *PromptProtectionRuleUpdateOne {
+	_u.mutation.ClearCompanyID()
 	return _u
 }
 
@@ -329,9 +410,20 @@ func (_u *PromptProtectionRuleUpdateOne) SetSettings(v *objects.PromptProtection
 	return _u
 }
 
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *PromptProtectionRuleUpdateOne) SetCompany(v *Company) *PromptProtectionRuleUpdateOne {
+	return _u.SetCompanyID(v.ID)
+}
+
 // Mutation returns the PromptProtectionRuleMutation object of the builder.
 func (_u *PromptProtectionRuleUpdateOne) Mutation() *PromptProtectionRuleMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *PromptProtectionRuleUpdateOne) ClearCompany() *PromptProtectionRuleUpdateOne {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // Where appends a list predicates to the PromptProtectionRuleUpdate builder.
@@ -457,6 +549,35 @@ func (_u *PromptProtectionRuleUpdateOne) sqlSave(ctx context.Context) (_node *Pr
 	}
 	if value, ok := _u.mutation.Settings(); ok {
 		_spec.SetField(promptprotectionrule.FieldSettings, field.TypeJSON, value)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   promptprotectionrule.CompanyTable,
+			Columns: []string{promptprotectionrule.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   promptprotectionrule.CompanyTable,
+			Columns: []string{promptprotectionrule.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &PromptProtectionRule{config: _u.config}

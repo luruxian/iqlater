@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/oidcidentity"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/role"
@@ -167,10 +168,43 @@ func (_c *UserCreate) SetNillableIsOwner(v *bool) *UserCreate {
 	return _c
 }
 
+// SetIsPlatformAdmin sets the "is_platform_admin" field.
+func (_c *UserCreate) SetIsPlatformAdmin(v bool) *UserCreate {
+	_c.mutation.SetIsPlatformAdmin(v)
+	return _c
+}
+
+// SetNillableIsPlatformAdmin sets the "is_platform_admin" field if the given value is not nil.
+func (_c *UserCreate) SetNillableIsPlatformAdmin(v *bool) *UserCreate {
+	if v != nil {
+		_c.SetIsPlatformAdmin(*v)
+	}
+	return _c
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_c *UserCreate) SetCompanyID(v int) *UserCreate {
+	_c.mutation.SetCompanyID(v)
+	return _c
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_c *UserCreate) SetNillableCompanyID(v *int) *UserCreate {
+	if v != nil {
+		_c.SetCompanyID(*v)
+	}
+	return _c
+}
+
 // SetScopes sets the "scopes" field.
 func (_c *UserCreate) SetScopes(v []string) *UserCreate {
 	_c.mutation.SetScopes(v)
 	return _c
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_c *UserCreate) SetCompany(v *Company) *UserCreate {
+	return _c.SetCompanyID(v.ID)
 }
 
 // AddProjectIDs adds the "projects" edge to the Project entity by IDs.
@@ -353,6 +387,10 @@ func (_c *UserCreate) defaults() error {
 		v := user.DefaultIsOwner
 		_c.mutation.SetIsOwner(v)
 	}
+	if _, ok := _c.mutation.IsPlatformAdmin(); !ok {
+		v := user.DefaultIsPlatformAdmin
+		_c.mutation.SetIsPlatformAdmin(v)
+	}
 	if _, ok := _c.mutation.Scopes(); !ok {
 		v := user.DefaultScopes
 		_c.mutation.SetScopes(v)
@@ -390,6 +428,9 @@ func (_c *UserCreate) check() error {
 	}
 	if _, ok := _c.mutation.IsOwner(); !ok {
 		return &ValidationError{Name: "is_owner", err: errors.New(`ent: missing required field "User.is_owner"`)}
+	}
+	if _, ok := _c.mutation.IsPlatformAdmin(); !ok {
+		return &ValidationError{Name: "is_platform_admin", err: errors.New(`ent: missing required field "User.is_platform_admin"`)}
 	}
 	return nil
 }
@@ -462,9 +503,30 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		_spec.SetField(user.FieldIsOwner, field.TypeBool, value)
 		_node.IsOwner = value
 	}
+	if value, ok := _c.mutation.IsPlatformAdmin(); ok {
+		_spec.SetField(user.FieldIsPlatformAdmin, field.TypeBool, value)
+		_node.IsPlatformAdmin = value
+	}
 	if value, ok := _c.mutation.Scopes(); ok {
 		_spec.SetField(user.FieldScopes, field.TypeJSON, value)
 		_node.Scopes = value
+	}
+	if nodes := _c.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   user.CompanyTable,
+			Columns: []string{user.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CompanyID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ProjectsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -770,6 +832,36 @@ func (u *UserUpsert) UpdateIsOwner() *UserUpsert {
 	return u
 }
 
+// SetIsPlatformAdmin sets the "is_platform_admin" field.
+func (u *UserUpsert) SetIsPlatformAdmin(v bool) *UserUpsert {
+	u.Set(user.FieldIsPlatformAdmin, v)
+	return u
+}
+
+// UpdateIsPlatformAdmin sets the "is_platform_admin" field to the value that was provided on create.
+func (u *UserUpsert) UpdateIsPlatformAdmin() *UserUpsert {
+	u.SetExcluded(user.FieldIsPlatformAdmin)
+	return u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *UserUpsert) SetCompanyID(v int) *UserUpsert {
+	u.Set(user.FieldCompanyID, v)
+	return u
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *UserUpsert) UpdateCompanyID() *UserUpsert {
+	u.SetExcluded(user.FieldCompanyID)
+	return u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *UserUpsert) ClearCompanyID() *UserUpsert {
+	u.SetNull(user.FieldCompanyID)
+	return u
+}
+
 // SetScopes sets the "scopes" field.
 func (u *UserUpsert) SetScopes(v []string) *UserUpsert {
 	u.Set(user.FieldScopes, v)
@@ -984,6 +1076,41 @@ func (u *UserUpsertOne) SetIsOwner(v bool) *UserUpsertOne {
 func (u *UserUpsertOne) UpdateIsOwner() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
 		s.UpdateIsOwner()
+	})
+}
+
+// SetIsPlatformAdmin sets the "is_platform_admin" field.
+func (u *UserUpsertOne) SetIsPlatformAdmin(v bool) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetIsPlatformAdmin(v)
+	})
+}
+
+// UpdateIsPlatformAdmin sets the "is_platform_admin" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateIsPlatformAdmin() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateIsPlatformAdmin()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *UserUpsertOne) SetCompanyID(v int) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateCompanyID() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *UserUpsertOne) ClearCompanyID() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearCompanyID()
 	})
 }
 
@@ -1370,6 +1497,41 @@ func (u *UserUpsertBulk) SetIsOwner(v bool) *UserUpsertBulk {
 func (u *UserUpsertBulk) UpdateIsOwner() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
 		s.UpdateIsOwner()
+	})
+}
+
+// SetIsPlatformAdmin sets the "is_platform_admin" field.
+func (u *UserUpsertBulk) SetIsPlatformAdmin(v bool) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetIsPlatformAdmin(v)
+	})
+}
+
+// UpdateIsPlatformAdmin sets the "is_platform_admin" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateIsPlatformAdmin() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateIsPlatformAdmin()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *UserUpsertBulk) SetCompanyID(v int) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateCompanyID() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *UserUpsertBulk) ClearCompanyID() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearCompanyID()
 	})
 }
 

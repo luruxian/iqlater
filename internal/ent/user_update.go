@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/oidcidentity"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/project"
@@ -182,6 +183,40 @@ func (_u *UserUpdate) SetNillableIsOwner(v *bool) *UserUpdate {
 	return _u
 }
 
+// SetIsPlatformAdmin sets the "is_platform_admin" field.
+func (_u *UserUpdate) SetIsPlatformAdmin(v bool) *UserUpdate {
+	_u.mutation.SetIsPlatformAdmin(v)
+	return _u
+}
+
+// SetNillableIsPlatformAdmin sets the "is_platform_admin" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableIsPlatformAdmin(v *bool) *UserUpdate {
+	if v != nil {
+		_u.SetIsPlatformAdmin(*v)
+	}
+	return _u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_u *UserUpdate) SetCompanyID(v int) *UserUpdate {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableCompanyID(v *int) *UserUpdate {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *UserUpdate) ClearCompanyID() *UserUpdate {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetScopes sets the "scopes" field.
 func (_u *UserUpdate) SetScopes(v []string) *UserUpdate {
 	_u.mutation.SetScopes(v)
@@ -198,6 +233,11 @@ func (_u *UserUpdate) AppendScopes(v []string) *UserUpdate {
 func (_u *UserUpdate) ClearScopes() *UserUpdate {
 	_u.mutation.ClearScopes()
 	return _u
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *UserUpdate) SetCompany(v *Company) *UserUpdate {
+	return _u.SetCompanyID(v.ID)
 }
 
 // AddProjectIDs adds the "projects" edge to the Project entity by IDs.
@@ -308,6 +348,12 @@ func (_u *UserUpdate) AddUserRoles(v ...*UserRole) *UserUpdate {
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *UserUpdate) ClearCompany() *UserUpdate {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearProjects clears all "projects" edges to the Project entity.
@@ -563,6 +609,9 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.IsOwner(); ok {
 		_spec.SetField(user.FieldIsOwner, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.IsPlatformAdmin(); ok {
+		_spec.SetField(user.FieldIsPlatformAdmin, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Scopes(); ok {
 		_spec.SetField(user.FieldScopes, field.TypeJSON, value)
 	}
@@ -573,6 +622,35 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ScopesCleared() {
 		_spec.ClearField(user.FieldScopes, field.TypeJSON)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   user.CompanyTable,
+			Columns: []string{user.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   user.CompanyTable,
+			Columns: []string{user.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProjectsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1080,6 +1158,40 @@ func (_u *UserUpdateOne) SetNillableIsOwner(v *bool) *UserUpdateOne {
 	return _u
 }
 
+// SetIsPlatformAdmin sets the "is_platform_admin" field.
+func (_u *UserUpdateOne) SetIsPlatformAdmin(v bool) *UserUpdateOne {
+	_u.mutation.SetIsPlatformAdmin(v)
+	return _u
+}
+
+// SetNillableIsPlatformAdmin sets the "is_platform_admin" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableIsPlatformAdmin(v *bool) *UserUpdateOne {
+	if v != nil {
+		_u.SetIsPlatformAdmin(*v)
+	}
+	return _u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_u *UserUpdateOne) SetCompanyID(v int) *UserUpdateOne {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableCompanyID(v *int) *UserUpdateOne {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *UserUpdateOne) ClearCompanyID() *UserUpdateOne {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetScopes sets the "scopes" field.
 func (_u *UserUpdateOne) SetScopes(v []string) *UserUpdateOne {
 	_u.mutation.SetScopes(v)
@@ -1096,6 +1208,11 @@ func (_u *UserUpdateOne) AppendScopes(v []string) *UserUpdateOne {
 func (_u *UserUpdateOne) ClearScopes() *UserUpdateOne {
 	_u.mutation.ClearScopes()
 	return _u
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *UserUpdateOne) SetCompany(v *Company) *UserUpdateOne {
+	return _u.SetCompanyID(v.ID)
 }
 
 // AddProjectIDs adds the "projects" edge to the Project entity by IDs.
@@ -1206,6 +1323,12 @@ func (_u *UserUpdateOne) AddUserRoles(v ...*UserRole) *UserUpdateOne {
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *UserUpdateOne) ClearCompany() *UserUpdateOne {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearProjects clears all "projects" edges to the Project entity.
@@ -1491,6 +1614,9 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	if value, ok := _u.mutation.IsOwner(); ok {
 		_spec.SetField(user.FieldIsOwner, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.IsPlatformAdmin(); ok {
+		_spec.SetField(user.FieldIsPlatformAdmin, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Scopes(); ok {
 		_spec.SetField(user.FieldScopes, field.TypeJSON, value)
 	}
@@ -1501,6 +1627,35 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if _u.mutation.ScopesCleared() {
 		_spec.ClearField(user.FieldScopes, field.TypeJSON)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   user.CompanyTable,
+			Columns: []string{user.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   user.CompanyTable,
+			Columns: []string{user.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProjectsCleared() {
 		edge := &sqlgraph.EdgeSpec{

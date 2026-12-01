@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
 )
@@ -61,6 +62,20 @@ func (_c *ModelCreate) SetDeletedAt(v int) *ModelCreate {
 func (_c *ModelCreate) SetNillableDeletedAt(v *int) *ModelCreate {
 	if v != nil {
 		_c.SetDeletedAt(*v)
+	}
+	return _c
+}
+
+// SetCompanyID sets the "company_id" field.
+func (_c *ModelCreate) SetCompanyID(v int) *ModelCreate {
+	_c.mutation.SetCompanyID(v)
+	return _c
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_c *ModelCreate) SetNillableCompanyID(v *int) *ModelCreate {
+	if v != nil {
+		_c.SetCompanyID(*v)
 	}
 	return _c
 }
@@ -147,6 +162,11 @@ func (_c *ModelCreate) SetNillableRemark(v *string) *ModelCreate {
 		_c.SetRemark(*v)
 	}
 	return _c
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_c *ModelCreate) SetCompany(v *Company) *ModelCreate {
+	return _c.SetCompanyID(v.ID)
 }
 
 // Mutation returns the ModelMutation object of the builder.
@@ -336,6 +356,23 @@ func (_c *ModelCreate) createSpec() (*Model, *sqlgraph.CreateSpec) {
 		_spec.SetField(model.FieldRemark, field.TypeString, value)
 		_node.Remark = &value
 	}
+	if nodes := _c.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   model.CompanyTable,
+			Columns: []string{model.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CompanyID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	return _node, _spec
 }
 
@@ -415,6 +452,24 @@ func (u *ModelUpsert) UpdateDeletedAt() *ModelUpsert {
 // AddDeletedAt adds v to the "deleted_at" field.
 func (u *ModelUpsert) AddDeletedAt(v int) *ModelUpsert {
 	u.Add(model.FieldDeletedAt, v)
+	return u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *ModelUpsert) SetCompanyID(v int) *ModelUpsert {
+	u.Set(model.FieldCompanyID, v)
+	return u
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ModelUpsert) UpdateCompanyID() *ModelUpsert {
+	u.SetExcluded(model.FieldCompanyID)
+	return u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ModelUpsert) ClearCompanyID() *ModelUpsert {
+	u.SetNull(model.FieldCompanyID)
 	return u
 }
 
@@ -621,6 +676,27 @@ func (u *ModelUpsertOne) AddDeletedAt(v int) *ModelUpsertOne {
 func (u *ModelUpsertOne) UpdateDeletedAt() *ModelUpsertOne {
 	return u.Update(func(s *ModelUpsert) {
 		s.UpdateDeletedAt()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *ModelUpsertOne) SetCompanyID(v int) *ModelUpsertOne {
+	return u.Update(func(s *ModelUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ModelUpsertOne) UpdateCompanyID() *ModelUpsertOne {
+	return u.Update(func(s *ModelUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ModelUpsertOne) ClearCompanyID() *ModelUpsertOne {
+	return u.Update(func(s *ModelUpsert) {
+		s.ClearCompanyID()
 	})
 }
 
@@ -1014,6 +1090,27 @@ func (u *ModelUpsertBulk) AddDeletedAt(v int) *ModelUpsertBulk {
 func (u *ModelUpsertBulk) UpdateDeletedAt() *ModelUpsertBulk {
 	return u.Update(func(s *ModelUpsert) {
 		s.UpdateDeletedAt()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *ModelUpsertBulk) SetCompanyID(v int) *ModelUpsertBulk {
+	return u.Update(func(s *ModelUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ModelUpsertBulk) UpdateCompanyID() *ModelUpsertBulk {
+	return u.Update(func(s *ModelUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ModelUpsertBulk) ClearCompanyID() *ModelUpsertBulk {
+	return u.Update(func(s *ModelUpsert) {
+		s.ClearCompanyID()
 	})
 }
 

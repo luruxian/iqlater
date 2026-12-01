@@ -12,6 +12,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelprice"
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/model"
@@ -183,39 +184,39 @@ func init() {
 	// channel.DefaultDeletedAt holds the default value on creation for the deleted_at field.
 	channel.DefaultDeletedAt = channelDescDeletedAt.Default.(int)
 	// channelDescDisabledAPIKeys is the schema descriptor for disabled_api_keys field.
-	channelDescDisabledAPIKeys := channelFields[5].Descriptor()
+	channelDescDisabledAPIKeys := channelFields[6].Descriptor()
 	// channel.DefaultDisabledAPIKeys holds the default value on creation for the disabled_api_keys field.
 	channel.DefaultDisabledAPIKeys = channelDescDisabledAPIKeys.Default.([]objects.DisabledAPIKey)
 	// channelDescManualModels is the schema descriptor for manual_models field.
-	channelDescManualModels := channelFields[7].Descriptor()
+	channelDescManualModels := channelFields[8].Descriptor()
 	// channel.DefaultManualModels holds the default value on creation for the manual_models field.
 	channel.DefaultManualModels = channelDescManualModels.Default.([]string)
 	// channelDescAutoSyncSupportedModels is the schema descriptor for auto_sync_supported_models field.
-	channelDescAutoSyncSupportedModels := channelFields[8].Descriptor()
+	channelDescAutoSyncSupportedModels := channelFields[9].Descriptor()
 	// channel.DefaultAutoSyncSupportedModels holds the default value on creation for the auto_sync_supported_models field.
 	channel.DefaultAutoSyncSupportedModels = channelDescAutoSyncSupportedModels.Default.(bool)
 	// channelDescAutoSyncModelPattern is the schema descriptor for auto_sync_model_pattern field.
-	channelDescAutoSyncModelPattern := channelFields[9].Descriptor()
+	channelDescAutoSyncModelPattern := channelFields[10].Descriptor()
 	// channel.DefaultAutoSyncModelPattern holds the default value on creation for the auto_sync_model_pattern field.
 	channel.DefaultAutoSyncModelPattern = channelDescAutoSyncModelPattern.Default.(string)
 	// channelDescTags is the schema descriptor for tags field.
-	channelDescTags := channelFields[10].Descriptor()
+	channelDescTags := channelFields[11].Descriptor()
 	// channel.DefaultTags holds the default value on creation for the tags field.
 	channel.DefaultTags = channelDescTags.Default.([]string)
 	// channelDescPolicies is the schema descriptor for policies field.
-	channelDescPolicies := channelFields[12].Descriptor()
+	channelDescPolicies := channelFields[13].Descriptor()
 	// channel.DefaultPolicies holds the default value on creation for the policies field.
 	channel.DefaultPolicies = channelDescPolicies.Default.(objects.ChannelPolicies)
 	// channelDescSettings is the schema descriptor for settings field.
-	channelDescSettings := channelFields[13].Descriptor()
+	channelDescSettings := channelFields[14].Descriptor()
 	// channel.DefaultSettings holds the default value on creation for the settings field.
 	channel.DefaultSettings = channelDescSettings.Default.(*objects.ChannelSettings)
 	// channelDescOrderingWeight is the schema descriptor for ordering_weight field.
-	channelDescOrderingWeight := channelFields[14].Descriptor()
+	channelDescOrderingWeight := channelFields[15].Descriptor()
 	// channel.DefaultOrderingWeight holds the default value on creation for the ordering_weight field.
 	channel.DefaultOrderingWeight = channelDescOrderingWeight.Default.(int)
 	// channelDescEndpoints is the schema descriptor for endpoints field.
-	channelDescEndpoints := channelFields[19].Descriptor()
+	channelDescEndpoints := channelFields[20].Descriptor()
 	// channel.DefaultEndpoints holds the default value on creation for the endpoints field.
 	channel.DefaultEndpoints = channelDescEndpoints.Default.([]objects.ChannelEndpoint)
 	channelmodelpriceMixin := schema.ChannelModelPrice{}.Mixin()
@@ -332,6 +333,49 @@ func init() {
 	channeloverridetemplateDescBodyOverrideOperations := channeloverridetemplateFields[6].Descriptor()
 	// channeloverridetemplate.DefaultBodyOverrideOperations holds the default value on creation for the body_override_operations field.
 	channeloverridetemplate.DefaultBodyOverrideOperations = channeloverridetemplateDescBodyOverrideOperations.Default.([]objects.OverrideOperation)
+	companyMixin := schema.Company{}.Mixin()
+	company.Policy = privacy.NewPolicies(schema.Company{})
+	company.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := company.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	companyMixinHooks1 := companyMixin[1].Hooks()
+
+	company.Hooks[1] = companyMixinHooks1[0]
+	companyMixinInters1 := companyMixin[1].Interceptors()
+	company.Interceptors[0] = companyMixinInters1[0]
+	companyMixinFields0 := companyMixin[0].Fields()
+	_ = companyMixinFields0
+	companyMixinFields1 := companyMixin[1].Fields()
+	_ = companyMixinFields1
+	companyFields := schema.Company{}.Fields()
+	_ = companyFields
+	// companyDescCreatedAt is the schema descriptor for created_at field.
+	companyDescCreatedAt := companyMixinFields0[0].Descriptor()
+	// company.DefaultCreatedAt holds the default value on creation for the created_at field.
+	company.DefaultCreatedAt = companyDescCreatedAt.Default.(func() time.Time)
+	// companyDescUpdatedAt is the schema descriptor for updated_at field.
+	companyDescUpdatedAt := companyMixinFields0[1].Descriptor()
+	// company.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	company.DefaultUpdatedAt = companyDescUpdatedAt.Default.(func() time.Time)
+	// company.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	company.UpdateDefaultUpdatedAt = companyDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// companyDescDeletedAt is the schema descriptor for deleted_at field.
+	companyDescDeletedAt := companyMixinFields1[0].Descriptor()
+	// company.DefaultDeletedAt holds the default value on creation for the deleted_at field.
+	company.DefaultDeletedAt = companyDescDeletedAt.Default.(int)
+	// companyDescName is the schema descriptor for name field.
+	companyDescName := companyFields[0].Descriptor()
+	// company.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	company.NameValidator = companyDescName.Validators[0].(func(string) error)
+	// companyDescIsPlatform is the schema descriptor for is_platform field.
+	companyDescIsPlatform := companyFields[3].Descriptor()
+	// company.DefaultIsPlatform holds the default value on creation for the is_platform field.
+	company.DefaultIsPlatform = companyDescIsPlatform.Default.(bool)
 	datastorageMixin := schema.DataStorage{}.Mixin()
 	datastorage.Policy = privacy.NewPolicies(schema.DataStorage{})
 	datastorage.Hooks[0] = func(next ent.Mutator) ent.Mutator {
@@ -407,13 +451,17 @@ func init() {
 	// invitation.DefaultDeletedAt holds the default value on creation for the deleted_at field.
 	invitation.DefaultDeletedAt = invitationDescDeletedAt.Default.(int)
 	// invitationDescMaxUses is the schema descriptor for max_uses field.
-	invitationDescMaxUses := invitationFields[4].Descriptor()
+	invitationDescMaxUses := invitationFields[5].Descriptor()
 	// invitation.DefaultMaxUses holds the default value on creation for the max_uses field.
 	invitation.DefaultMaxUses = invitationDescMaxUses.Default.(int)
 	// invitationDescUsedCount is the schema descriptor for used_count field.
-	invitationDescUsedCount := invitationFields[5].Descriptor()
+	invitationDescUsedCount := invitationFields[6].Descriptor()
 	// invitation.DefaultUsedCount holds the default value on creation for the used_count field.
 	invitation.DefaultUsedCount = invitationDescUsedCount.Default.(int)
+	// invitationDescGrantsCompanyOwner is the schema descriptor for grants_company_owner field.
+	invitationDescGrantsCompanyOwner := invitationFields[7].Descriptor()
+	// invitation.DefaultGrantsCompanyOwner holds the default value on creation for the grants_company_owner field.
+	invitation.DefaultGrantsCompanyOwner = invitationDescGrantsCompanyOwner.Default.(bool)
 	modelMixin := schema.Model{}.Mixin()
 	model.Policy = privacy.NewPolicies(schema.Model{})
 	model.Hooks[0] = func(next ent.Mutator) ent.Mutator {
@@ -869,11 +917,11 @@ func init() {
 	// project.DefaultDeletedAt holds the default value on creation for the deleted_at field.
 	project.DefaultDeletedAt = projectDescDeletedAt.Default.(int)
 	// projectDescDescription is the schema descriptor for description field.
-	projectDescDescription := projectFields[1].Descriptor()
+	projectDescDescription := projectFields[2].Descriptor()
 	// project.DefaultDescription holds the default value on creation for the description field.
 	project.DefaultDescription = projectDescDescription.Default.(string)
 	// projectDescProfiles is the schema descriptor for profiles field.
-	projectDescProfiles := projectFields[3].Descriptor()
+	projectDescProfiles := projectFields[4].Descriptor()
 	// project.DefaultProfiles holds the default value on creation for the profiles field.
 	project.DefaultProfiles = projectDescProfiles.Default.(*objects.ProjectProfiles)
 	promptMixin := schema.Prompt{}.Mixin()
@@ -955,7 +1003,7 @@ func init() {
 	// promptprotectionrule.DefaultDeletedAt holds the default value on creation for the deleted_at field.
 	promptprotectionrule.DefaultDeletedAt = promptprotectionruleDescDeletedAt.Default.(int)
 	// promptprotectionruleDescDescription is the schema descriptor for description field.
-	promptprotectionruleDescDescription := promptprotectionruleFields[1].Descriptor()
+	promptprotectionruleDescDescription := promptprotectionruleFields[2].Descriptor()
 	// promptprotectionrule.DefaultDescription holds the default value on creation for the description field.
 	promptprotectionrule.DefaultDescription = promptprotectionruleDescDescription.Default.(string)
 	providerquotastatusMixin := schema.ProviderQuotaStatus{}.Mixin()
@@ -1183,11 +1231,11 @@ func init() {
 	// role.DefaultDeletedAt holds the default value on creation for the deleted_at field.
 	role.DefaultDeletedAt = roleDescDeletedAt.Default.(int)
 	// roleDescProjectID is the schema descriptor for project_id field.
-	roleDescProjectID := roleFields[2].Descriptor()
+	roleDescProjectID := roleFields[3].Descriptor()
 	// role.DefaultProjectID holds the default value on creation for the project_id field.
 	role.DefaultProjectID = roleDescProjectID.Default.(int)
 	// roleDescScopes is the schema descriptor for scopes field.
-	roleDescScopes := roleFields[3].Descriptor()
+	roleDescScopes := roleFields[4].Descriptor()
 	// role.DefaultScopes holds the default value on creation for the scopes field.
 	role.DefaultScopes = roleDescScopes.Default.([]string)
 	systemMixin := schema.System{}.Mixin()
@@ -1412,8 +1460,12 @@ func init() {
 	userDescIsOwner := userFields[7].Descriptor()
 	// user.DefaultIsOwner holds the default value on creation for the is_owner field.
 	user.DefaultIsOwner = userDescIsOwner.Default.(bool)
+	// userDescIsPlatformAdmin is the schema descriptor for is_platform_admin field.
+	userDescIsPlatformAdmin := userFields[8].Descriptor()
+	// user.DefaultIsPlatformAdmin holds the default value on creation for the is_platform_admin field.
+	user.DefaultIsPlatformAdmin = userDescIsPlatformAdmin.Default.(bool)
 	// userDescScopes is the schema descriptor for scopes field.
-	userDescScopes := userFields[8].Descriptor()
+	userDescScopes := userFields[10].Descriptor()
 	// user.DefaultScopes holds the default value on creation for the scopes field.
 	user.DefaultScopes = userDescScopes.Default.([]string)
 	userprojectMixin := schema.UserProject{}.Mixin()

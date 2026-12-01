@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/role"
@@ -74,6 +75,26 @@ func (_u *RoleUpdate) SetNillableName(v *string) *RoleUpdate {
 	return _u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_u *RoleUpdate) SetCompanyID(v int) *RoleUpdate {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableCompanyID(v *int) *RoleUpdate {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *RoleUpdate) ClearCompanyID() *RoleUpdate {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetProjectID sets the "project_id" field.
 func (_u *RoleUpdate) SetProjectID(v int) *RoleUpdate {
 	_u.mutation.SetProjectID(v)
@@ -127,6 +148,11 @@ func (_u *RoleUpdate) AddUsers(v ...*User) *RoleUpdate {
 	return _u.AddUserIDs(ids...)
 }
 
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *RoleUpdate) SetCompany(v *Company) *RoleUpdate {
+	return _u.SetCompanyID(v.ID)
+}
+
 // SetProject sets the "project" edge to the Project entity.
 func (_u *RoleUpdate) SetProject(v *Project) *RoleUpdate {
 	return _u.SetProjectID(v.ID)
@@ -171,6 +197,12 @@ func (_u *RoleUpdate) RemoveUsers(v ...*User) *RoleUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveUserIDs(ids...)
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *RoleUpdate) ClearCompany() *RoleUpdate {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearProject clears the "project" edge to the Project entity.
@@ -337,6 +369,35 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge.Target.Fields = specE.Fields
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   role.CompanyTable,
+			Columns: []string{role.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   role.CompanyTable,
+			Columns: []string{role.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.ProjectCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -474,6 +535,26 @@ func (_u *RoleUpdateOne) SetNillableName(v *string) *RoleUpdateOne {
 	return _u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_u *RoleUpdateOne) SetCompanyID(v int) *RoleUpdateOne {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableCompanyID(v *int) *RoleUpdateOne {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *RoleUpdateOne) ClearCompanyID() *RoleUpdateOne {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetProjectID sets the "project_id" field.
 func (_u *RoleUpdateOne) SetProjectID(v int) *RoleUpdateOne {
 	_u.mutation.SetProjectID(v)
@@ -527,6 +608,11 @@ func (_u *RoleUpdateOne) AddUsers(v ...*User) *RoleUpdateOne {
 	return _u.AddUserIDs(ids...)
 }
 
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *RoleUpdateOne) SetCompany(v *Company) *RoleUpdateOne {
+	return _u.SetCompanyID(v.ID)
+}
+
 // SetProject sets the "project" edge to the Project entity.
 func (_u *RoleUpdateOne) SetProject(v *Project) *RoleUpdateOne {
 	return _u.SetProjectID(v.ID)
@@ -571,6 +657,12 @@ func (_u *RoleUpdateOne) RemoveUsers(v ...*User) *RoleUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveUserIDs(ids...)
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *RoleUpdateOne) ClearCompany() *RoleUpdateOne {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearProject clears the "project" edge to the Project entity.
@@ -765,6 +857,35 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 		_ = createE.defaults()
 		_, specE := createE.createSpec()
 		edge.Target.Fields = specE.Fields
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   role.CompanyTable,
+			Columns: []string{role.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   role.CompanyTable,
+			Columns: []string{role.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProjectCleared() {

@@ -79,6 +79,19 @@ func (r *channelResolver) ID(ctx context.Context, obj *ent.Channel) (*objects.GU
 	}, nil
 }
 
+// CompanyID is the resolver for the companyID field.
+func (r *channelResolver) CompanyID(ctx context.Context, obj *ent.Channel) (*objects.GUID, error) {
+	if obj.CompanyID == nil {
+		//nolint:nilnil // Unset company.
+		return nil, nil
+	}
+
+	return &objects.GUID{
+		Type: ent.TypeCompany,
+		ID:   *obj.CompanyID,
+	}, nil
+}
+
 // Policies is the resolver for the policies field.
 // It is used to return the default value if the field is not set.
 func (r *channelResolver) Policies(ctx context.Context, obj *ent.Channel) (*objects.ChannelPolicies, error) {
@@ -253,6 +266,14 @@ func (r *channelProbeResolver) ChannelID(ctx context.Context, obj *ent.ChannelPr
 }
 
 // ID is the resolver for the id field.
+func (r *companyResolver) ID(ctx context.Context, obj *ent.Company) (*objects.GUID, error) {
+	return &objects.GUID{
+		Type: ent.TypeCompany,
+		ID:   obj.ID,
+	}, nil
+}
+
+// ID is the resolver for the id field.
 func (r *dataStorageResolver) ID(ctx context.Context, obj *ent.DataStorage) (*objects.GUID, error) {
 	return &objects.GUID{
 		Type: ent.TypeDataStorage,
@@ -265,6 +286,19 @@ func (r *modelResolver) ID(ctx context.Context, obj *ent.Model) (*objects.GUID, 
 	return &objects.GUID{
 		Type: ent.TypeModel,
 		ID:   obj.ID,
+	}, nil
+}
+
+// CompanyID is the resolver for the companyID field.
+func (r *modelResolver) CompanyID(ctx context.Context, obj *ent.Model) (*objects.GUID, error) {
+	if obj.CompanyID == 0 {
+		//nolint:nilnil // Unset company.
+		return nil, nil
+	}
+
+	return &objects.GUID{
+		Type: ent.TypeCompany,
+		ID:   obj.CompanyID,
 	}, nil
 }
 
@@ -289,6 +323,19 @@ func (r *projectResolver) ID(ctx context.Context, obj *ent.Project) (*objects.GU
 	return &objects.GUID{
 		Type: ent.TypeProject,
 		ID:   obj.ID,
+	}, nil
+}
+
+// CompanyID is the resolver for the companyID field.
+func (r *projectResolver) CompanyID(ctx context.Context, obj *ent.Project) (*objects.GUID, error) {
+	if obj.CompanyID == 0 {
+		//nolint:nilnil // Unset company.
+		return nil, nil
+	}
+
+	return &objects.GUID{
+		Type: ent.TypeCompany,
+		ID:   obj.CompanyID,
 	}, nil
 }
 
@@ -318,6 +365,19 @@ func (r *promptProtectionRuleResolver) ID(ctx context.Context, obj *ent.PromptPr
 	return &objects.GUID{
 		Type: ent.TypePromptProtectionRule,
 		ID:   obj.ID,
+	}, nil
+}
+
+// CompanyID is the resolver for the companyID field.
+func (r *promptProtectionRuleResolver) CompanyID(ctx context.Context, obj *ent.PromptProtectionRule) (*objects.GUID, error) {
+	if obj.CompanyID == 0 {
+		//nolint:nilnil // Unset company.
+		return nil, nil
+	}
+
+	return &objects.GUID{
+		Type: ent.TypeCompany,
+		ID:   obj.CompanyID,
 	}, nil
 }
 
@@ -827,6 +887,19 @@ func (r *roleResolver) ID(ctx context.Context, obj *ent.Role) (*objects.GUID, er
 	}, nil
 }
 
+// CompanyID is the resolver for the companyID field.
+func (r *roleResolver) CompanyID(ctx context.Context, obj *ent.Role) (*objects.GUID, error) {
+	if obj.CompanyID == 0 {
+		//nolint:nilnil // Unset company.
+		return nil, nil
+	}
+
+	return &objects.GUID{
+		Type: ent.TypeCompany,
+		ID:   obj.CompanyID,
+	}, nil
+}
+
 // ProjectID is the resolver for the projectID field.
 func (r *roleResolver) ProjectID(ctx context.Context, obj *ent.Role) (*objects.GUID, error) {
 	if obj.ProjectID == nil {
@@ -930,6 +1003,19 @@ func (r *userResolver) ID(ctx context.Context, obj *ent.User) (*objects.GUID, er
 	}, nil
 }
 
+// CompanyID is the resolver for the companyID field.
+func (r *userResolver) CompanyID(ctx context.Context, obj *ent.User) (*objects.GUID, error) {
+	if obj.CompanyID == 0 {
+		//nolint:nilnil // Unset company.
+		return nil, nil
+	}
+
+	return &objects.GUID{
+		Type: ent.TypeCompany,
+		ID:   obj.CompanyID,
+	}, nil
+}
+
 // ProjectUsers is the resolver for the projectUsers field.
 func (r *userResolver) ProjectUsers(ctx context.Context, obj *ent.User) ([]*ent.UserProject, error) {
 	return obj.QueryProjectUsers().All(ctx)
@@ -1017,6 +1103,9 @@ func (r *Resolver) ChannelOverrideTemplate() ChannelOverrideTemplateResolver {
 // ChannelProbe returns ChannelProbeResolver implementation.
 func (r *Resolver) ChannelProbe() ChannelProbeResolver { return &channelProbeResolver{r} }
 
+// Company returns CompanyResolver implementation.
+func (r *Resolver) Company() CompanyResolver { return &companyResolver{r} }
+
 // DataStorage returns DataStorageResolver implementation.
 func (r *Resolver) DataStorage() DataStorageResolver { return &dataStorageResolver{r} }
 
@@ -1079,6 +1168,7 @@ type channelModelPriceResolver struct{ *Resolver }
 type channelModelPriceVersionResolver struct{ *Resolver }
 type channelOverrideTemplateResolver struct{ *Resolver }
 type channelProbeResolver struct{ *Resolver }
+type companyResolver struct{ *Resolver }
 type dataStorageResolver struct{ *Resolver }
 type modelResolver struct{ *Resolver }
 type oIDCIdentityResolver struct{ *Resolver }

@@ -49,6 +49,18 @@ func (User) Fields() []ent.Field {
 			},
 		),
 		field.Bool("is_owner").Default(false),
+		field.Bool("is_platform_admin").
+			Default(false).
+			Comment("platform admin: manages companies and platform settings; only platform admins can change it").
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
+		field.Int("company_id").
+			Optional().
+			Comment("owning company; nullable in the database, filled by the company write hook").
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
 		field.Strings("scopes").
 			Comment("User scopes in system level: write_channels, read_channels, add_users, read_users, etc.").
 			Default([]string{}).
@@ -59,6 +71,13 @@ func (User) Fields() []ent.Field {
 // Edges of the User.
 func (User) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.From("company", Company.Type).
+			Ref("users").
+			Field("company_id").
+			Unique().
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
 		edge.From("projects", Project.Type).
 			Through("project_users", UserProject.Type).
 			Ref("users").

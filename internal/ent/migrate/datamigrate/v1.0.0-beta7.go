@@ -45,6 +45,7 @@ func (v *V1_0_0_Beta7) Migrate(ctx context.Context, client *ent.Client) (err err
 
 	legacyInvitations, err := txClient.Invitation.Query().Where(
 		invitation.RoleIDIsNil(),
+		invitation.ProjectIDNotNil(),
 		invitation.DeletedAtEQ(0),
 	).All(ctx)
 	if err != nil {
@@ -64,14 +65,15 @@ func (v *V1_0_0_Beta7) Migrate(ctx context.Context, client *ent.Client) (err err
 	legacyInvitations = activeInvitations
 
 	for _, legacyInvitation := range legacyInvitations {
+		projectID := *legacyInvitation.ProjectID
 		// Remove a stale project role only when this project needs invitation backfill.
 		softDeletedDevelopers, err := txClient.Role.Query().Where(
 			role.LevelEQ(role.LevelProject),
-			role.ProjectIDEQ(legacyInvitation.ProjectID),
+			role.ProjectIDEQ(projectID),
 			role.NameEQ("Developer"),
 		).All(schematype.SkipSoftDelete(ctx))
 		if err != nil {
-			return fmt.Errorf("query soft-deleted Developer roles for project %d: %w", legacyInvitation.ProjectID, err)
+			return fmt.Errorf("query soft-deleted Developer roles for project %d: %w", projectID, err)
 		}
 		for _, dr := range softDeletedDevelopers {
 			if dr.DeletedAt == 0 {
@@ -87,14 +89,14 @@ func (v *V1_0_0_Beta7) Migrate(ctx context.Context, client *ent.Client) (err err
 
 		developerRole, err := txClient.Role.Query().Where(
 			role.LevelEQ(role.LevelProject),
-			role.ProjectIDEQ(legacyInvitation.ProjectID),
+			role.ProjectIDEQ(projectID),
 			role.NameEQ("Developer"),
 		).Only(ctx)
 		if ent.IsNotFound(err) {
 			developerRole, err = txClient.Role.Create().
 				SetName("Developer").
 				SetLevel(role.LevelProject).
-				SetProjectID(legacyInvitation.ProjectID).
+				SetProjectID(projectID).
 				SetScopes([]string{
 					string(scopes.ScopeReadAPIKeys),
 					string(scopes.ScopeWriteAPIKeys),

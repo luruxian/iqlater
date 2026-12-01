@@ -31,21 +31,33 @@ func (Invitation) Indexes() []ent.Index {
 func (Invitation) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("token_hash").Sensitive(),
-		field.Int("project_id"),
+		field.Int("company_id").
+			Optional().
+			Comment("owning company; nullable in the database, filled by the company write hook"),
+		field.Int("project_id").
+			Optional().
+			Nillable().
+			Comment("target project; null for company admin invitations"),
 		field.Int("role_id").Optional().Nillable(),
 		field.Time("expires_at").Optional().Nillable(),
 		field.Int("max_uses").Default(1),
 		field.Int("used_count").Default(0),
+		field.Bool("grants_company_owner").
+			Default(false).
+			Comment("registering through this invitation makes the user a company admin (is_owner)"),
 	}
 }
 
 func (Invitation) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.From("company", Company.Type).
+			Ref("invitations").
+			Field("company_id").
+			Unique(),
 		edge.From("project", Project.Type).
 			Ref("invitations").
 			Field("project_id").
-			Unique().
-			Required(),
+			Unique(),
 	}
 }
 

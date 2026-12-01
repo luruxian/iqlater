@@ -120,17 +120,26 @@ var (
 		{Name: "auto_disable_expires_at", Type: field.TypeTime, Nullable: true},
 		{Name: "remark", Type: field.TypeString, Nullable: true},
 		{Name: "endpoints", Type: field.TypeJSON, Nullable: true},
+		{Name: "company_id", Type: field.TypeInt, Nullable: true},
 	}
 	// ChannelsTable holds the schema information for the "channels" table.
 	ChannelsTable = &schema.Table{
 		Name:       "channels",
 		Columns:    ChannelsColumns,
 		PrimaryKey: []*schema.Column{ChannelsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "channels_companies_channels",
+				Columns:    []*schema.Column{ChannelsColumns[24]},
+				RefColumns: []*schema.Column{CompaniesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "channels_by_name",
+				Name:    "channels_by_company_name",
 				Unique:  true,
-				Columns: []*schema.Column{ChannelsColumns[6], ChannelsColumns[3]},
+				Columns: []*schema.Column{ChannelsColumns[24], ChannelsColumns[6], ChannelsColumns[3]},
 			},
 		},
 	}
@@ -260,6 +269,30 @@ var (
 			},
 		},
 	}
+	// CompaniesColumns holds the columns for the "companies" table.
+	CompaniesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "deleted_at", Type: field.TypeInt, Default: 0},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "suspended"}, Default: "active"},
+		{Name: "suspended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "is_platform", Type: field.TypeBool, Default: false},
+	}
+	// CompaniesTable holds the schema information for the "companies" table.
+	CompaniesTable = &schema.Table{
+		Name:       "companies",
+		Columns:    CompaniesColumns,
+		PrimaryKey: []*schema.Column{CompaniesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "companies_by_name",
+				Unique:  true,
+				Columns: []*schema.Column{CompaniesColumns[4], CompaniesColumns[3]},
+			},
+		},
+	}
 	// DataStoragesColumns holds the columns for the "data_storages" table.
 	DataStoragesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -297,7 +330,9 @@ var (
 		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
 		{Name: "max_uses", Type: field.TypeInt, Default: 1},
 		{Name: "used_count", Type: field.TypeInt, Default: 0},
-		{Name: "project_id", Type: field.TypeInt},
+		{Name: "grants_company_owner", Type: field.TypeBool, Default: false},
+		{Name: "company_id", Type: field.TypeInt, Nullable: true},
+		{Name: "project_id", Type: field.TypeInt, Nullable: true},
 	}
 	// InvitationsTable holds the schema information for the "invitations" table.
 	InvitationsTable = &schema.Table{
@@ -306,10 +341,16 @@ var (
 		PrimaryKey: []*schema.Column{InvitationsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
+				Symbol:     "invitations_companies_invitations",
+				Columns:    []*schema.Column{InvitationsColumns[10]},
+				RefColumns: []*schema.Column{CompaniesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
 				Symbol:     "invitations_projects_invitations",
-				Columns:    []*schema.Column{InvitationsColumns[9]},
+				Columns:    []*schema.Column{InvitationsColumns[11]},
 				RefColumns: []*schema.Column{ProjectsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -321,7 +362,7 @@ var (
 			{
 				Name:    "invitation_project_id",
 				Unique:  false,
-				Columns: []*schema.Column{InvitationsColumns[9]},
+				Columns: []*schema.Column{InvitationsColumns[11]},
 			},
 		},
 	}
@@ -341,22 +382,31 @@ var (
 		{Name: "settings", Type: field.TypeJSON},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"enabled", "disabled", "archived"}, Default: "disabled"},
 		{Name: "remark", Type: field.TypeString, Nullable: true},
+		{Name: "company_id", Type: field.TypeInt, Nullable: true},
 	}
 	// ModelsTable holds the schema information for the "models" table.
 	ModelsTable = &schema.Table{
 		Name:       "models",
 		Columns:    ModelsColumns,
 		PrimaryKey: []*schema.Column{ModelsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "models_companies_models",
+				Columns:    []*schema.Column{ModelsColumns[14]},
+				RefColumns: []*schema.Column{CompaniesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "models_by_name",
+				Name:    "models_by_company_name",
 				Unique:  true,
-				Columns: []*schema.Column{ModelsColumns[7], ModelsColumns[3]},
+				Columns: []*schema.Column{ModelsColumns[14], ModelsColumns[7], ModelsColumns[3]},
 			},
 			{
-				Name:    "models_by_model_id",
+				Name:    "models_by_company_model_id",
 				Unique:  true,
-				Columns: []*schema.Column{ModelsColumns[5], ModelsColumns[3]},
+				Columns: []*schema.Column{ModelsColumns[14], ModelsColumns[5], ModelsColumns[3]},
 			},
 		},
 	}
@@ -561,17 +611,26 @@ var (
 		{Name: "description", Type: field.TypeString, Default: ""},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "archived"}, Default: "active"},
 		{Name: "profiles", Type: field.TypeJSON, Nullable: true},
+		{Name: "company_id", Type: field.TypeInt, Nullable: true},
 	}
 	// ProjectsTable holds the schema information for the "projects" table.
 	ProjectsTable = &schema.Table{
 		Name:       "projects",
 		Columns:    ProjectsColumns,
 		PrimaryKey: []*schema.Column{ProjectsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "projects_companies_projects",
+				Columns:    []*schema.Column{ProjectsColumns[8]},
+				RefColumns: []*schema.Column{CompaniesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "projects_by_name",
+				Name:    "projects_by_company_name",
 				Unique:  true,
-				Columns: []*schema.Column{ProjectsColumns[4], ProjectsColumns[3]},
+				Columns: []*schema.Column{ProjectsColumns[8], ProjectsColumns[4], ProjectsColumns[3]},
 			},
 		},
 	}
@@ -627,17 +686,26 @@ var (
 		{Name: "pattern", Type: field.TypeString},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"enabled", "disabled", "archived"}, Default: "disabled"},
 		{Name: "settings", Type: field.TypeJSON},
+		{Name: "company_id", Type: field.TypeInt, Nullable: true},
 	}
 	// PromptProtectionRulesTable holds the schema information for the "prompt_protection_rules" table.
 	PromptProtectionRulesTable = &schema.Table{
 		Name:       "prompt_protection_rules",
 		Columns:    PromptProtectionRulesColumns,
 		PrimaryKey: []*schema.Column{PromptProtectionRulesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "prompt_protection_rules_companies_prompt_protection_rules",
+				Columns:    []*schema.Column{PromptProtectionRulesColumns[9]},
+				RefColumns: []*schema.Column{CompaniesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "prompt_protection_rules_by_name",
+				Name:    "prompt_protection_rules_by_company_name",
 				Unique:  true,
-				Columns: []*schema.Column{PromptProtectionRulesColumns[4], PromptProtectionRulesColumns[3]},
+				Columns: []*schema.Column{PromptProtectionRulesColumns[9], PromptProtectionRulesColumns[4], PromptProtectionRulesColumns[3]},
 			},
 		},
 	}
@@ -952,6 +1020,7 @@ var (
 		{Name: "name", Type: field.TypeString},
 		{Name: "level", Type: field.TypeEnum, Enums: []string{"system", "project"}, Default: "system"},
 		{Name: "scopes", Type: field.TypeJSON, Nullable: true},
+		{Name: "company_id", Type: field.TypeInt, Nullable: true},
 		{Name: "project_id", Type: field.TypeInt, Nullable: true, Default: 0},
 	}
 	// RolesTable holds the schema information for the "roles" table.
@@ -961,17 +1030,23 @@ var (
 		PrimaryKey: []*schema.Column{RolesColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "roles_projects_roles",
+				Symbol:     "roles_companies_roles",
 				Columns:    []*schema.Column{RolesColumns[7]},
+				RefColumns: []*schema.Column{CompaniesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "roles_projects_roles",
+				Columns:    []*schema.Column{RolesColumns[8]},
 				RefColumns: []*schema.Column{ProjectsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "roles_by_project_id_name",
+				Name:    "roles_by_company_project_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{RolesColumns[7], RolesColumns[4]},
+				Columns: []*schema.Column{RolesColumns[7], RolesColumns[8], RolesColumns[4]},
 			},
 			{
 				Name:    "roles_by_level",
@@ -1200,13 +1275,23 @@ var (
 		{Name: "last_name", Type: field.TypeString, Default: ""},
 		{Name: "avatar", Type: field.TypeString, Nullable: true, SchemaType: map[string]string{"mysql": "mediumtext"}},
 		{Name: "is_owner", Type: field.TypeBool, Default: false},
+		{Name: "is_platform_admin", Type: field.TypeBool, Default: false},
 		{Name: "scopes", Type: field.TypeJSON, Nullable: true},
+		{Name: "company_id", Type: field.TypeInt, Nullable: true},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
 		Name:       "users",
 		Columns:    UsersColumns,
 		PrimaryKey: []*schema.Column{UsersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "users_companies_users",
+				Columns:    []*schema.Column{UsersColumns[14]},
+				RefColumns: []*schema.Column{CompaniesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "user_email_deleted_at",
@@ -1309,6 +1394,7 @@ var (
 		ChannelModelPriceVersionsTable,
 		ChannelOverrideTemplatesTable,
 		ChannelProbesTable,
+		CompaniesTable,
 		DataStoragesTable,
 		InvitationsTable,
 		ModelsTable,
@@ -1342,13 +1428,18 @@ func init() {
 	APIKeysTable.ForeignKeys[0].RefTable = ProjectsTable
 	APIKeysTable.ForeignKeys[1].RefTable = UsersTable
 	APIKeyProfileTemplatesTable.ForeignKeys[0].RefTable = ProjectsTable
+	ChannelsTable.ForeignKeys[0].RefTable = CompaniesTable
 	ChannelModelPricesTable.ForeignKeys[0].RefTable = ChannelsTable
 	ChannelModelPriceVersionsTable.ForeignKeys[0].RefTable = ChannelModelPricesTable
 	ChannelOverrideTemplatesTable.ForeignKeys[0].RefTable = UsersTable
 	ChannelProbesTable.ForeignKeys[0].RefTable = ChannelsTable
-	InvitationsTable.ForeignKeys[0].RefTable = ProjectsTable
+	InvitationsTable.ForeignKeys[0].RefTable = CompaniesTable
+	InvitationsTable.ForeignKeys[1].RefTable = ProjectsTable
+	ModelsTable.ForeignKeys[0].RefTable = CompaniesTable
 	OidcIdentitiesTable.ForeignKeys[0].RefTable = UsersTable
+	ProjectsTable.ForeignKeys[0].RefTable = CompaniesTable
 	PromptsTable.ForeignKeys[0].RefTable = ProjectsTable
+	PromptProtectionRulesTable.ForeignKeys[0].RefTable = CompaniesTable
 	ProviderQuotaStatusTable.ForeignKeys[0].RefTable = ChannelsTable
 	RequestsTable.ForeignKeys[0].RefTable = APIKeysTable
 	RequestsTable.ForeignKeys[1].RefTable = ChannelsTable
@@ -1361,13 +1452,15 @@ func init() {
 	RequestExecutionsTable.ForeignKeys[0].RefTable = ChannelsTable
 	RequestExecutionsTable.ForeignKeys[1].RefTable = DataStoragesTable
 	RequestExecutionsTable.ForeignKeys[2].RefTable = RequestsTable
-	RolesTable.ForeignKeys[0].RefTable = ProjectsTable
+	RolesTable.ForeignKeys[0].RefTable = CompaniesTable
+	RolesTable.ForeignKeys[1].RefTable = ProjectsTable
 	ThreadsTable.ForeignKeys[0].RefTable = ProjectsTable
 	TracesTable.ForeignKeys[0].RefTable = ProjectsTable
 	TracesTable.ForeignKeys[1].RefTable = ThreadsTable
 	UsageLogsTable.ForeignKeys[0].RefTable = ChannelsTable
 	UsageLogsTable.ForeignKeys[1].RefTable = ProjectsTable
 	UsageLogsTable.ForeignKeys[2].RefTable = RequestsTable
+	UsersTable.ForeignKeys[0].RefTable = CompaniesTable
 	UserProjectsTable.ForeignKeys[0].RefTable = UsersTable
 	UserProjectsTable.ForeignKeys[1].RefTable = ProjectsTable
 	UserRolesTable.ForeignKeys[0].RefTable = UsersTable

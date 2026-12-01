@@ -13,6 +13,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/oidcidentity"
 	"github.com/looplj/axonhub/internal/ent/project"
@@ -264,8 +265,8 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	node = &Node{
 		ID:     _m.ID,
 		Type:   "Channel",
-		Fields: make([]*Field, 22),
-		Edges:  make([]*Edge, 6),
+		Fields: make([]*Field, 23),
+		Edges:  make([]*Edge, 7),
 	}
 	var buf []byte
 	if buf, err = json.Marshal(_m.CreatedAt); err != nil {
@@ -300,10 +301,18 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 		Name:  "base_url",
 		Value: string(buf),
 	}
-	if buf, err = json.Marshal(_m.Name); err != nil {
+	if buf, err = json.Marshal(_m.CompanyID); err != nil {
 		return nil, err
 	}
 	node.Fields[4] = &Field{
+		Type:  "int",
+		Name:  "company_id",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Name); err != nil {
+		return nil, err
+	}
+	node.Fields[5] = &Field{
 		Type:  "string",
 		Name:  "name",
 		Value: string(buf),
@@ -311,7 +320,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Status); err != nil {
 		return nil, err
 	}
-	node.Fields[5] = &Field{
+	node.Fields[6] = &Field{
 		Type:  "channel.Status",
 		Name:  "status",
 		Value: string(buf),
@@ -319,7 +328,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Credentials); err != nil {
 		return nil, err
 	}
-	node.Fields[6] = &Field{
+	node.Fields[7] = &Field{
 		Type:  "objects.ChannelCredentials",
 		Name:  "credentials",
 		Value: string(buf),
@@ -327,7 +336,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.DisabledAPIKeys); err != nil {
 		return nil, err
 	}
-	node.Fields[7] = &Field{
+	node.Fields[8] = &Field{
 		Type:  "[]objects.DisabledAPIKey",
 		Name:  "disabled_api_keys",
 		Value: string(buf),
@@ -335,7 +344,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.SupportedModels); err != nil {
 		return nil, err
 	}
-	node.Fields[8] = &Field{
+	node.Fields[9] = &Field{
 		Type:  "[]string",
 		Name:  "supported_models",
 		Value: string(buf),
@@ -343,7 +352,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.ManualModels); err != nil {
 		return nil, err
 	}
-	node.Fields[9] = &Field{
+	node.Fields[10] = &Field{
 		Type:  "[]string",
 		Name:  "manual_models",
 		Value: string(buf),
@@ -351,7 +360,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.AutoSyncSupportedModels); err != nil {
 		return nil, err
 	}
-	node.Fields[10] = &Field{
+	node.Fields[11] = &Field{
 		Type:  "bool",
 		Name:  "auto_sync_supported_models",
 		Value: string(buf),
@@ -359,7 +368,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.AutoSyncModelPattern); err != nil {
 		return nil, err
 	}
-	node.Fields[11] = &Field{
+	node.Fields[12] = &Field{
 		Type:  "string",
 		Name:  "auto_sync_model_pattern",
 		Value: string(buf),
@@ -367,7 +376,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Tags); err != nil {
 		return nil, err
 	}
-	node.Fields[12] = &Field{
+	node.Fields[13] = &Field{
 		Type:  "[]string",
 		Name:  "tags",
 		Value: string(buf),
@@ -375,7 +384,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.DefaultTestModel); err != nil {
 		return nil, err
 	}
-	node.Fields[13] = &Field{
+	node.Fields[14] = &Field{
 		Type:  "string",
 		Name:  "default_test_model",
 		Value: string(buf),
@@ -383,7 +392,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Policies); err != nil {
 		return nil, err
 	}
-	node.Fields[14] = &Field{
+	node.Fields[15] = &Field{
 		Type:  "objects.ChannelPolicies",
 		Name:  "policies",
 		Value: string(buf),
@@ -391,7 +400,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Settings); err != nil {
 		return nil, err
 	}
-	node.Fields[15] = &Field{
+	node.Fields[16] = &Field{
 		Type:  "*objects.ChannelSettings",
 		Name:  "settings",
 		Value: string(buf),
@@ -399,7 +408,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.OrderingWeight); err != nil {
 		return nil, err
 	}
-	node.Fields[16] = &Field{
+	node.Fields[17] = &Field{
 		Type:  "int",
 		Name:  "ordering_weight",
 		Value: string(buf),
@@ -407,7 +416,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.ErrorMessage); err != nil {
 		return nil, err
 	}
-	node.Fields[17] = &Field{
+	node.Fields[18] = &Field{
 		Type:  "string",
 		Name:  "error_message",
 		Value: string(buf),
@@ -415,7 +424,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.AutoDisabledAt); err != nil {
 		return nil, err
 	}
-	node.Fields[18] = &Field{
+	node.Fields[19] = &Field{
 		Type:  "time.Time",
 		Name:  "auto_disabled_at",
 		Value: string(buf),
@@ -423,7 +432,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.AutoDisableExpiresAt); err != nil {
 		return nil, err
 	}
-	node.Fields[19] = &Field{
+	node.Fields[20] = &Field{
 		Type:  "time.Time",
 		Name:  "auto_disable_expires_at",
 		Value: string(buf),
@@ -431,7 +440,7 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Remark); err != nil {
 		return nil, err
 	}
-	node.Fields[20] = &Field{
+	node.Fields[21] = &Field{
 		Type:  "string",
 		Name:  "remark",
 		Value: string(buf),
@@ -439,68 +448,78 @@ func (_m *Channel) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Endpoints); err != nil {
 		return nil, err
 	}
-	node.Fields[21] = &Field{
+	node.Fields[22] = &Field{
 		Type:  "[]objects.ChannelEndpoint",
 		Name:  "endpoints",
 		Value: string(buf),
 	}
 	node.Edges[0] = &Edge{
-		Type: "Request",
-		Name: "requests",
+		Type: "Company",
+		Name: "company",
 	}
-	err = _m.QueryRequests().
-		Select(request.FieldID).
+	err = _m.QueryCompany().
+		Select(company.FieldID).
 		Scan(ctx, &node.Edges[0].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[1] = &Edge{
-		Type: "RequestExecution",
-		Name: "executions",
+		Type: "Request",
+		Name: "requests",
 	}
-	err = _m.QueryExecutions().
-		Select(requestexecution.FieldID).
+	err = _m.QueryRequests().
+		Select(request.FieldID).
 		Scan(ctx, &node.Edges[1].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[2] = &Edge{
-		Type: "UsageLog",
-		Name: "usage_logs",
+		Type: "RequestExecution",
+		Name: "executions",
 	}
-	err = _m.QueryUsageLogs().
-		Select(usagelog.FieldID).
+	err = _m.QueryExecutions().
+		Select(requestexecution.FieldID).
 		Scan(ctx, &node.Edges[2].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[3] = &Edge{
-		Type: "ChannelProbe",
-		Name: "channel_probes",
+		Type: "UsageLog",
+		Name: "usage_logs",
 	}
-	err = _m.QueryChannelProbes().
-		Select(channelprobe.FieldID).
+	err = _m.QueryUsageLogs().
+		Select(usagelog.FieldID).
 		Scan(ctx, &node.Edges[3].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[4] = &Edge{
-		Type: "ChannelModelPrice",
-		Name: "channel_model_prices",
+		Type: "ChannelProbe",
+		Name: "channel_probes",
 	}
-	err = _m.QueryChannelModelPrices().
-		Select(channelmodelprice.FieldID).
+	err = _m.QueryChannelProbes().
+		Select(channelprobe.FieldID).
 		Scan(ctx, &node.Edges[4].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[5] = &Edge{
+		Type: "ChannelModelPrice",
+		Name: "channel_model_prices",
+	}
+	err = _m.QueryChannelModelPrices().
+		Select(channelmodelprice.FieldID).
+		Scan(ctx, &node.Edges[5].IDs)
+	if err != nil {
+		return nil, err
+	}
+	node.Edges[6] = &Edge{
 		Type: "ProviderQuotaStatus",
 		Name: "provider_quota_status",
 	}
 	err = _m.QueryProviderQuotaStatus().
 		Select(providerquotastatus.FieldID).
-		Scan(ctx, &node.Edges[5].IDs)
+		Scan(ctx, &node.Edges[6].IDs)
 	if err != nil {
 		return nil, err
 	}
@@ -854,6 +873,66 @@ func (_m *ChannelProbe) Node(ctx context.Context) (node *Node, err error) {
 }
 
 // Node implements Noder interface
+func (_m *Company) Node(ctx context.Context) (node *Node, err error) {
+	node = &Node{
+		ID:     _m.ID,
+		Type:   "Company",
+		Fields: make([]*Field, 6),
+		Edges:  make([]*Edge, 0),
+	}
+	var buf []byte
+	if buf, err = json.Marshal(_m.CreatedAt); err != nil {
+		return nil, err
+	}
+	node.Fields[0] = &Field{
+		Type:  "time.Time",
+		Name:  "created_at",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.UpdatedAt); err != nil {
+		return nil, err
+	}
+	node.Fields[1] = &Field{
+		Type:  "time.Time",
+		Name:  "updated_at",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Name); err != nil {
+		return nil, err
+	}
+	node.Fields[2] = &Field{
+		Type:  "string",
+		Name:  "name",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Status); err != nil {
+		return nil, err
+	}
+	node.Fields[3] = &Field{
+		Type:  "company.Status",
+		Name:  "status",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.SuspendedAt); err != nil {
+		return nil, err
+	}
+	node.Fields[4] = &Field{
+		Type:  "time.Time",
+		Name:  "suspended_at",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.IsPlatform); err != nil {
+		return nil, err
+	}
+	node.Fields[5] = &Field{
+		Type:  "bool",
+		Name:  "is_platform",
+		Value: string(buf),
+	}
+	return node, nil
+}
+
+// Node implements Noder interface
 func (_m *DataStorage) Node(ctx context.Context) (node *Node, err error) {
 	node = &Node{
 		ID:     _m.ID,
@@ -954,8 +1033,8 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	node = &Node{
 		ID:     _m.ID,
 		Type:   "Model",
-		Fields: make([]*Field, 12),
-		Edges:  make([]*Edge, 0),
+		Fields: make([]*Field, 13),
+		Edges:  make([]*Edge, 1),
 	}
 	var buf []byte
 	if buf, err = json.Marshal(_m.CreatedAt); err != nil {
@@ -974,10 +1053,18 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 		Name:  "updated_at",
 		Value: string(buf),
 	}
-	if buf, err = json.Marshal(_m.Developer); err != nil {
+	if buf, err = json.Marshal(_m.CompanyID); err != nil {
 		return nil, err
 	}
 	node.Fields[2] = &Field{
+		Type:  "int",
+		Name:  "company_id",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Developer); err != nil {
+		return nil, err
+	}
+	node.Fields[3] = &Field{
 		Type:  "string",
 		Name:  "developer",
 		Value: string(buf),
@@ -985,7 +1072,7 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.ModelID); err != nil {
 		return nil, err
 	}
-	node.Fields[3] = &Field{
+	node.Fields[4] = &Field{
 		Type:  "string",
 		Name:  "model_id",
 		Value: string(buf),
@@ -993,7 +1080,7 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Type); err != nil {
 		return nil, err
 	}
-	node.Fields[4] = &Field{
+	node.Fields[5] = &Field{
 		Type:  "model.Type",
 		Name:  "type",
 		Value: string(buf),
@@ -1001,7 +1088,7 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Name); err != nil {
 		return nil, err
 	}
-	node.Fields[5] = &Field{
+	node.Fields[6] = &Field{
 		Type:  "string",
 		Name:  "name",
 		Value: string(buf),
@@ -1009,7 +1096,7 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Icon); err != nil {
 		return nil, err
 	}
-	node.Fields[6] = &Field{
+	node.Fields[7] = &Field{
 		Type:  "string",
 		Name:  "icon",
 		Value: string(buf),
@@ -1017,7 +1104,7 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Group); err != nil {
 		return nil, err
 	}
-	node.Fields[7] = &Field{
+	node.Fields[8] = &Field{
 		Type:  "string",
 		Name:  "group",
 		Value: string(buf),
@@ -1025,7 +1112,7 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.ModelCard); err != nil {
 		return nil, err
 	}
-	node.Fields[8] = &Field{
+	node.Fields[9] = &Field{
 		Type:  "*objects.ModelCard",
 		Name:  "model_card",
 		Value: string(buf),
@@ -1033,7 +1120,7 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Settings); err != nil {
 		return nil, err
 	}
-	node.Fields[9] = &Field{
+	node.Fields[10] = &Field{
 		Type:  "*objects.ModelSettings",
 		Name:  "settings",
 		Value: string(buf),
@@ -1041,7 +1128,7 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Status); err != nil {
 		return nil, err
 	}
-	node.Fields[10] = &Field{
+	node.Fields[11] = &Field{
 		Type:  "model.Status",
 		Name:  "status",
 		Value: string(buf),
@@ -1049,10 +1136,20 @@ func (_m *Model) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Remark); err != nil {
 		return nil, err
 	}
-	node.Fields[11] = &Field{
+	node.Fields[12] = &Field{
 		Type:  "string",
 		Name:  "remark",
 		Value: string(buf),
+	}
+	node.Edges[0] = &Edge{
+		Type: "Company",
+		Name: "company",
+	}
+	err = _m.QueryCompany().
+		Select(company.FieldID).
+		Scan(ctx, &node.Edges[0].IDs)
+	if err != nil {
+		return nil, err
 	}
 	return node, nil
 }
@@ -1148,8 +1245,8 @@ func (_m *Project) Node(ctx context.Context) (node *Node, err error) {
 	node = &Node{
 		ID:     _m.ID,
 		Type:   "Project",
-		Fields: make([]*Field, 6),
-		Edges:  make([]*Edge, 10),
+		Fields: make([]*Field, 7),
+		Edges:  make([]*Edge, 11),
 	}
 	var buf []byte
 	if buf, err = json.Marshal(_m.CreatedAt); err != nil {
@@ -1176,10 +1273,18 @@ func (_m *Project) Node(ctx context.Context) (node *Node, err error) {
 		Name:  "name",
 		Value: string(buf),
 	}
-	if buf, err = json.Marshal(_m.Description); err != nil {
+	if buf, err = json.Marshal(_m.CompanyID); err != nil {
 		return nil, err
 	}
 	node.Fields[3] = &Field{
+		Type:  "int",
+		Name:  "company_id",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Description); err != nil {
+		return nil, err
+	}
+	node.Fields[4] = &Field{
 		Type:  "string",
 		Name:  "description",
 		Value: string(buf),
@@ -1187,7 +1292,7 @@ func (_m *Project) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Status); err != nil {
 		return nil, err
 	}
-	node.Fields[4] = &Field{
+	node.Fields[5] = &Field{
 		Type:  "project.Status",
 		Name:  "status",
 		Value: string(buf),
@@ -1195,108 +1300,118 @@ func (_m *Project) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Profiles); err != nil {
 		return nil, err
 	}
-	node.Fields[5] = &Field{
+	node.Fields[6] = &Field{
 		Type:  "*objects.ProjectProfiles",
 		Name:  "profiles",
 		Value: string(buf),
 	}
 	node.Edges[0] = &Edge{
-		Type: "User",
-		Name: "users",
+		Type: "Company",
+		Name: "company",
 	}
-	err = _m.QueryUsers().
-		Select(user.FieldID).
+	err = _m.QueryCompany().
+		Select(company.FieldID).
 		Scan(ctx, &node.Edges[0].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[1] = &Edge{
-		Type: "Role",
-		Name: "roles",
+		Type: "User",
+		Name: "users",
 	}
-	err = _m.QueryRoles().
-		Select(role.FieldID).
+	err = _m.QueryUsers().
+		Select(user.FieldID).
 		Scan(ctx, &node.Edges[1].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[2] = &Edge{
-		Type: "APIKey",
-		Name: "api_keys",
+		Type: "Role",
+		Name: "roles",
 	}
-	err = _m.QueryAPIKeys().
-		Select(apikey.FieldID).
+	err = _m.QueryRoles().
+		Select(role.FieldID).
 		Scan(ctx, &node.Edges[2].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[3] = &Edge{
-		Type: "Request",
-		Name: "requests",
+		Type: "APIKey",
+		Name: "api_keys",
 	}
-	err = _m.QueryRequests().
-		Select(request.FieldID).
+	err = _m.QueryAPIKeys().
+		Select(apikey.FieldID).
 		Scan(ctx, &node.Edges[3].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[4] = &Edge{
-		Type: "UsageLog",
-		Name: "usage_logs",
+		Type: "Request",
+		Name: "requests",
 	}
-	err = _m.QueryUsageLogs().
-		Select(usagelog.FieldID).
+	err = _m.QueryRequests().
+		Select(request.FieldID).
 		Scan(ctx, &node.Edges[4].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[5] = &Edge{
-		Type: "Thread",
-		Name: "threads",
+		Type: "UsageLog",
+		Name: "usage_logs",
 	}
-	err = _m.QueryThreads().
-		Select(thread.FieldID).
+	err = _m.QueryUsageLogs().
+		Select(usagelog.FieldID).
 		Scan(ctx, &node.Edges[5].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[6] = &Edge{
-		Type: "Trace",
-		Name: "traces",
+		Type: "Thread",
+		Name: "threads",
 	}
-	err = _m.QueryTraces().
-		Select(trace.FieldID).
+	err = _m.QueryThreads().
+		Select(thread.FieldID).
 		Scan(ctx, &node.Edges[6].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[7] = &Edge{
-		Type: "Prompt",
-		Name: "prompts",
+		Type: "Trace",
+		Name: "traces",
 	}
-	err = _m.QueryPrompts().
-		Select(prompt.FieldID).
+	err = _m.QueryTraces().
+		Select(trace.FieldID).
 		Scan(ctx, &node.Edges[7].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[8] = &Edge{
-		Type: "APIKeyProfileTemplate",
-		Name: "api_key_profile_templates",
+		Type: "Prompt",
+		Name: "prompts",
 	}
-	err = _m.QueryAPIKeyProfileTemplates().
-		Select(apikeyprofiletemplate.FieldID).
+	err = _m.QueryPrompts().
+		Select(prompt.FieldID).
 		Scan(ctx, &node.Edges[8].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[9] = &Edge{
+		Type: "APIKeyProfileTemplate",
+		Name: "api_key_profile_templates",
+	}
+	err = _m.QueryAPIKeyProfileTemplates().
+		Select(apikeyprofiletemplate.FieldID).
+		Scan(ctx, &node.Edges[9].IDs)
+	if err != nil {
+		return nil, err
+	}
+	node.Edges[10] = &Edge{
 		Type: "UserProject",
 		Name: "project_users",
 	}
 	err = _m.QueryProjectUsers().
 		Select(userproject.FieldID).
-		Scan(ctx, &node.Edges[9].IDs)
+		Scan(ctx, &node.Edges[10].IDs)
 	if err != nil {
 		return nil, err
 	}
@@ -1410,8 +1525,8 @@ func (_m *PromptProtectionRule) Node(ctx context.Context) (node *Node, err error
 	node = &Node{
 		ID:     _m.ID,
 		Type:   "PromptProtectionRule",
-		Fields: make([]*Field, 7),
-		Edges:  make([]*Edge, 0),
+		Fields: make([]*Field, 8),
+		Edges:  make([]*Edge, 1),
 	}
 	var buf []byte
 	if buf, err = json.Marshal(_m.CreatedAt); err != nil {
@@ -1430,10 +1545,18 @@ func (_m *PromptProtectionRule) Node(ctx context.Context) (node *Node, err error
 		Name:  "updated_at",
 		Value: string(buf),
 	}
-	if buf, err = json.Marshal(_m.Name); err != nil {
+	if buf, err = json.Marshal(_m.CompanyID); err != nil {
 		return nil, err
 	}
 	node.Fields[2] = &Field{
+		Type:  "int",
+		Name:  "company_id",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Name); err != nil {
+		return nil, err
+	}
+	node.Fields[3] = &Field{
 		Type:  "string",
 		Name:  "name",
 		Value: string(buf),
@@ -1441,7 +1564,7 @@ func (_m *PromptProtectionRule) Node(ctx context.Context) (node *Node, err error
 	if buf, err = json.Marshal(_m.Description); err != nil {
 		return nil, err
 	}
-	node.Fields[3] = &Field{
+	node.Fields[4] = &Field{
 		Type:  "string",
 		Name:  "description",
 		Value: string(buf),
@@ -1449,7 +1572,7 @@ func (_m *PromptProtectionRule) Node(ctx context.Context) (node *Node, err error
 	if buf, err = json.Marshal(_m.Pattern); err != nil {
 		return nil, err
 	}
-	node.Fields[4] = &Field{
+	node.Fields[5] = &Field{
 		Type:  "string",
 		Name:  "pattern",
 		Value: string(buf),
@@ -1457,7 +1580,7 @@ func (_m *PromptProtectionRule) Node(ctx context.Context) (node *Node, err error
 	if buf, err = json.Marshal(_m.Status); err != nil {
 		return nil, err
 	}
-	node.Fields[5] = &Field{
+	node.Fields[6] = &Field{
 		Type:  "promptprotectionrule.Status",
 		Name:  "status",
 		Value: string(buf),
@@ -1465,10 +1588,20 @@ func (_m *PromptProtectionRule) Node(ctx context.Context) (node *Node, err error
 	if buf, err = json.Marshal(_m.Settings); err != nil {
 		return nil, err
 	}
-	node.Fields[6] = &Field{
+	node.Fields[7] = &Field{
 		Type:  "*objects.PromptProtectionSettings",
 		Name:  "settings",
 		Value: string(buf),
+	}
+	node.Edges[0] = &Edge{
+		Type: "Company",
+		Name: "company",
+	}
+	err = _m.QueryCompany().
+		Select(company.FieldID).
+		Scan(ctx, &node.Edges[0].IDs)
+	if err != nil {
+		return nil, err
 	}
 	return node, nil
 }
@@ -2144,8 +2277,8 @@ func (_m *Role) Node(ctx context.Context) (node *Node, err error) {
 	node = &Node{
 		ID:     _m.ID,
 		Type:   "Role",
-		Fields: make([]*Field, 6),
-		Edges:  make([]*Edge, 3),
+		Fields: make([]*Field, 7),
+		Edges:  make([]*Edge, 4),
 	}
 	var buf []byte
 	if buf, err = json.Marshal(_m.CreatedAt); err != nil {
@@ -2172,10 +2305,18 @@ func (_m *Role) Node(ctx context.Context) (node *Node, err error) {
 		Name:  "name",
 		Value: string(buf),
 	}
-	if buf, err = json.Marshal(_m.Level); err != nil {
+	if buf, err = json.Marshal(_m.CompanyID); err != nil {
 		return nil, err
 	}
 	node.Fields[3] = &Field{
+		Type:  "int",
+		Name:  "company_id",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Level); err != nil {
+		return nil, err
+	}
+	node.Fields[4] = &Field{
 		Type:  "role.Level",
 		Name:  "level",
 		Value: string(buf),
@@ -2183,7 +2324,7 @@ func (_m *Role) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.ProjectID); err != nil {
 		return nil, err
 	}
-	node.Fields[4] = &Field{
+	node.Fields[5] = &Field{
 		Type:  "int",
 		Name:  "project_id",
 		Value: string(buf),
@@ -2191,7 +2332,7 @@ func (_m *Role) Node(ctx context.Context) (node *Node, err error) {
 	if buf, err = json.Marshal(_m.Scopes); err != nil {
 		return nil, err
 	}
-	node.Fields[5] = &Field{
+	node.Fields[6] = &Field{
 		Type:  "[]string",
 		Name:  "scopes",
 		Value: string(buf),
@@ -2207,22 +2348,32 @@ func (_m *Role) Node(ctx context.Context) (node *Node, err error) {
 		return nil, err
 	}
 	node.Edges[1] = &Edge{
-		Type: "Project",
-		Name: "project",
+		Type: "Company",
+		Name: "company",
 	}
-	err = _m.QueryProject().
-		Select(project.FieldID).
+	err = _m.QueryCompany().
+		Select(company.FieldID).
 		Scan(ctx, &node.Edges[1].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[2] = &Edge{
+		Type: "Project",
+		Name: "project",
+	}
+	err = _m.QueryProject().
+		Select(project.FieldID).
+		Scan(ctx, &node.Edges[2].IDs)
+	if err != nil {
+		return nil, err
+	}
+	node.Edges[3] = &Edge{
 		Type: "UserRole",
 		Name: "user_roles",
 	}
 	err = _m.QueryUserRoles().
 		Select(userrole.FieldID).
-		Scan(ctx, &node.Edges[2].IDs)
+		Scan(ctx, &node.Edges[3].IDs)
 	if err != nil {
 		return nil, err
 	}
@@ -2646,8 +2797,8 @@ func (_m *User) Node(ctx context.Context) (node *Node, err error) {
 	node = &Node{
 		ID:     _m.ID,
 		Type:   "User",
-		Fields: make([]*Field, 11),
-		Edges:  make([]*Edge, 7),
+		Fields: make([]*Field, 13),
+		Edges:  make([]*Edge, 8),
 	}
 	var buf []byte
 	if buf, err = json.Marshal(_m.CreatedAt); err != nil {
@@ -2730,81 +2881,107 @@ func (_m *User) Node(ctx context.Context) (node *Node, err error) {
 		Name:  "is_owner",
 		Value: string(buf),
 	}
-	if buf, err = json.Marshal(_m.Scopes); err != nil {
+	if buf, err = json.Marshal(_m.IsPlatformAdmin); err != nil {
 		return nil, err
 	}
 	node.Fields[10] = &Field{
+		Type:  "bool",
+		Name:  "is_platform_admin",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.CompanyID); err != nil {
+		return nil, err
+	}
+	node.Fields[11] = &Field{
+		Type:  "int",
+		Name:  "company_id",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.Scopes); err != nil {
+		return nil, err
+	}
+	node.Fields[12] = &Field{
 		Type:  "[]string",
 		Name:  "scopes",
 		Value: string(buf),
 	}
 	node.Edges[0] = &Edge{
-		Type: "Project",
-		Name: "projects",
+		Type: "Company",
+		Name: "company",
 	}
-	err = _m.QueryProjects().
-		Select(project.FieldID).
+	err = _m.QueryCompany().
+		Select(company.FieldID).
 		Scan(ctx, &node.Edges[0].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[1] = &Edge{
-		Type: "APIKey",
-		Name: "api_keys",
+		Type: "Project",
+		Name: "projects",
 	}
-	err = _m.QueryAPIKeys().
-		Select(apikey.FieldID).
+	err = _m.QueryProjects().
+		Select(project.FieldID).
 		Scan(ctx, &node.Edges[1].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[2] = &Edge{
-		Type: "Role",
-		Name: "roles",
+		Type: "APIKey",
+		Name: "api_keys",
 	}
-	err = _m.QueryRoles().
-		Select(role.FieldID).
+	err = _m.QueryAPIKeys().
+		Select(apikey.FieldID).
 		Scan(ctx, &node.Edges[2].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[3] = &Edge{
-		Type: "ChannelOverrideTemplate",
-		Name: "channel_override_templates",
+		Type: "Role",
+		Name: "roles",
 	}
-	err = _m.QueryChannelOverrideTemplates().
-		Select(channeloverridetemplate.FieldID).
+	err = _m.QueryRoles().
+		Select(role.FieldID).
 		Scan(ctx, &node.Edges[3].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[4] = &Edge{
-		Type: "OIDCIdentity",
-		Name: "oidc_identities",
+		Type: "ChannelOverrideTemplate",
+		Name: "channel_override_templates",
 	}
-	err = _m.QueryOidcIdentities().
-		Select(oidcidentity.FieldID).
+	err = _m.QueryChannelOverrideTemplates().
+		Select(channeloverridetemplate.FieldID).
 		Scan(ctx, &node.Edges[4].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[5] = &Edge{
-		Type: "UserProject",
-		Name: "project_users",
+		Type: "OIDCIdentity",
+		Name: "oidc_identities",
 	}
-	err = _m.QueryProjectUsers().
-		Select(userproject.FieldID).
+	err = _m.QueryOidcIdentities().
+		Select(oidcidentity.FieldID).
 		Scan(ctx, &node.Edges[5].IDs)
 	if err != nil {
 		return nil, err
 	}
 	node.Edges[6] = &Edge{
+		Type: "UserProject",
+		Name: "project_users",
+	}
+	err = _m.QueryProjectUsers().
+		Select(userproject.FieldID).
+		Scan(ctx, &node.Edges[6].IDs)
+	if err != nil {
+		return nil, err
+	}
+	node.Edges[7] = &Edge{
 		Type: "UserRole",
 		Name: "user_roles",
 	}
 	err = _m.QueryUserRoles().
 		Select(userrole.FieldID).
-		Scan(ctx, &node.Edges[6].IDs)
+		Scan(ctx, &node.Edges[7].IDs)
 	if err != nil {
 		return nil, err
 	}

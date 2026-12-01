@@ -10,6 +10,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/model"
@@ -46,7 +47,7 @@ import (
 
 // schemaGraph holds a representation of ent/schema at runtime.
 var schemaGraph = func() *sqlgraph.Schema {
-	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 33)}
+	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 34)}
 	graph.Nodes[0] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   apikey.Table,
@@ -109,6 +110,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			channel.FieldDeletedAt:               {Type: field.TypeInt, Column: channel.FieldDeletedAt},
 			channel.FieldType:                    {Type: field.TypeEnum, Column: channel.FieldType},
 			channel.FieldBaseURL:                 {Type: field.TypeString, Column: channel.FieldBaseURL},
+			channel.FieldCompanyID:               {Type: field.TypeInt, Column: channel.FieldCompanyID},
 			channel.FieldName:                    {Type: field.TypeString, Column: channel.FieldName},
 			channel.FieldStatus:                  {Type: field.TypeEnum, Column: channel.FieldStatus},
 			channel.FieldCredentials:             {Type: field.TypeJSON, Column: channel.FieldCredentials},
@@ -216,6 +218,26 @@ var schemaGraph = func() *sqlgraph.Schema {
 	}
 	graph.Nodes[7] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
+			Table:   company.Table,
+			Columns: company.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeInt,
+				Column: company.FieldID,
+			},
+		},
+		Type: "Company",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			company.FieldCreatedAt:   {Type: field.TypeTime, Column: company.FieldCreatedAt},
+			company.FieldUpdatedAt:   {Type: field.TypeTime, Column: company.FieldUpdatedAt},
+			company.FieldDeletedAt:   {Type: field.TypeInt, Column: company.FieldDeletedAt},
+			company.FieldName:        {Type: field.TypeString, Column: company.FieldName},
+			company.FieldStatus:      {Type: field.TypeEnum, Column: company.FieldStatus},
+			company.FieldSuspendedAt: {Type: field.TypeTime, Column: company.FieldSuspendedAt},
+			company.FieldIsPlatform:  {Type: field.TypeBool, Column: company.FieldIsPlatform},
+		},
+	}
+	graph.Nodes[8] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
 			Table:   datastorage.Table,
 			Columns: datastorage.Columns,
 			ID: &sqlgraph.FieldSpec{
@@ -236,7 +258,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			datastorage.FieldStatus:      {Type: field.TypeEnum, Column: datastorage.FieldStatus},
 		},
 	}
-	graph.Nodes[8] = &sqlgraph.Node{
+	graph.Nodes[9] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   invitation.Table,
 			Columns: invitation.Columns,
@@ -247,18 +269,20 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "Invitation",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			invitation.FieldCreatedAt: {Type: field.TypeTime, Column: invitation.FieldCreatedAt},
-			invitation.FieldUpdatedAt: {Type: field.TypeTime, Column: invitation.FieldUpdatedAt},
-			invitation.FieldDeletedAt: {Type: field.TypeInt, Column: invitation.FieldDeletedAt},
-			invitation.FieldTokenHash: {Type: field.TypeString, Column: invitation.FieldTokenHash},
-			invitation.FieldProjectID: {Type: field.TypeInt, Column: invitation.FieldProjectID},
-			invitation.FieldRoleID:    {Type: field.TypeInt, Column: invitation.FieldRoleID},
-			invitation.FieldExpiresAt: {Type: field.TypeTime, Column: invitation.FieldExpiresAt},
-			invitation.FieldMaxUses:   {Type: field.TypeInt, Column: invitation.FieldMaxUses},
-			invitation.FieldUsedCount: {Type: field.TypeInt, Column: invitation.FieldUsedCount},
+			invitation.FieldCreatedAt:          {Type: field.TypeTime, Column: invitation.FieldCreatedAt},
+			invitation.FieldUpdatedAt:          {Type: field.TypeTime, Column: invitation.FieldUpdatedAt},
+			invitation.FieldDeletedAt:          {Type: field.TypeInt, Column: invitation.FieldDeletedAt},
+			invitation.FieldTokenHash:          {Type: field.TypeString, Column: invitation.FieldTokenHash},
+			invitation.FieldCompanyID:          {Type: field.TypeInt, Column: invitation.FieldCompanyID},
+			invitation.FieldProjectID:          {Type: field.TypeInt, Column: invitation.FieldProjectID},
+			invitation.FieldRoleID:             {Type: field.TypeInt, Column: invitation.FieldRoleID},
+			invitation.FieldExpiresAt:          {Type: field.TypeTime, Column: invitation.FieldExpiresAt},
+			invitation.FieldMaxUses:            {Type: field.TypeInt, Column: invitation.FieldMaxUses},
+			invitation.FieldUsedCount:          {Type: field.TypeInt, Column: invitation.FieldUsedCount},
+			invitation.FieldGrantsCompanyOwner: {Type: field.TypeBool, Column: invitation.FieldGrantsCompanyOwner},
 		},
 	}
-	graph.Nodes[9] = &sqlgraph.Node{
+	graph.Nodes[10] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   model.Table,
 			Columns: model.Columns,
@@ -272,6 +296,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			model.FieldCreatedAt: {Type: field.TypeTime, Column: model.FieldCreatedAt},
 			model.FieldUpdatedAt: {Type: field.TypeTime, Column: model.FieldUpdatedAt},
 			model.FieldDeletedAt: {Type: field.TypeInt, Column: model.FieldDeletedAt},
+			model.FieldCompanyID: {Type: field.TypeInt, Column: model.FieldCompanyID},
 			model.FieldDeveloper: {Type: field.TypeString, Column: model.FieldDeveloper},
 			model.FieldModelID:   {Type: field.TypeString, Column: model.FieldModelID},
 			model.FieldType:      {Type: field.TypeEnum, Column: model.FieldType},
@@ -284,7 +309,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			model.FieldRemark:    {Type: field.TypeString, Column: model.FieldRemark},
 		},
 	}
-	graph.Nodes[10] = &sqlgraph.Node{
+	graph.Nodes[11] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   oidcidentity.Table,
 			Columns: oidcidentity.Columns,
@@ -306,7 +331,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			oidcidentity.FieldUserID:      {Type: field.TypeInt, Column: oidcidentity.FieldUserID},
 		},
 	}
-	graph.Nodes[11] = &sqlgraph.Node{
+	graph.Nodes[12] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   plugin.Table,
 			Columns: plugin.Columns,
@@ -334,7 +359,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			plugin.FieldConfig:             {Type: field.TypeJSON, Column: plugin.FieldConfig},
 		},
 	}
-	graph.Nodes[12] = &sqlgraph.Node{
+	graph.Nodes[13] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   pluginschedule.Table,
 			Columns: pluginschedule.Columns,
@@ -355,7 +380,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			pluginschedule.FieldLeaseUntil:       {Type: field.TypeInt64, Column: pluginschedule.FieldLeaseUntil},
 		},
 	}
-	graph.Nodes[13] = &sqlgraph.Node{
+	graph.Nodes[14] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   pluginschedulerun.Table,
 			Columns: pluginschedulerun.Columns,
@@ -373,7 +398,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			pluginschedulerun.FieldStatus:      {Type: field.TypeString, Column: pluginschedulerun.FieldStatus},
 		},
 	}
-	graph.Nodes[14] = &sqlgraph.Node{
+	graph.Nodes[15] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   pluginstorage.Table,
 			Columns: pluginstorage.Columns,
@@ -393,7 +418,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			pluginstorage.FieldExpiresAt:      {Type: field.TypeTime, Column: pluginstorage.FieldExpiresAt},
 		},
 	}
-	graph.Nodes[15] = &sqlgraph.Node{
+	graph.Nodes[16] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   plugintableoperation.Table,
 			Columns: plugintableoperation.Columns,
@@ -413,7 +438,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			plugintableoperation.FieldRetryAt:    {Type: field.TypeInt64, Column: plugintableoperation.FieldRetryAt},
 		},
 	}
-	graph.Nodes[16] = &sqlgraph.Node{
+	graph.Nodes[17] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   plugintablestorage.Table,
 			Columns: plugintablestorage.Columns,
@@ -431,7 +456,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			plugintablestorage.FieldRevision:       {Type: field.TypeInt, Column: plugintablestorage.FieldRevision},
 		},
 	}
-	graph.Nodes[17] = &sqlgraph.Node{
+	graph.Nodes[18] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   project.Table,
 			Columns: project.Columns,
@@ -446,12 +471,13 @@ var schemaGraph = func() *sqlgraph.Schema {
 			project.FieldUpdatedAt:   {Type: field.TypeTime, Column: project.FieldUpdatedAt},
 			project.FieldDeletedAt:   {Type: field.TypeInt, Column: project.FieldDeletedAt},
 			project.FieldName:        {Type: field.TypeString, Column: project.FieldName},
+			project.FieldCompanyID:   {Type: field.TypeInt, Column: project.FieldCompanyID},
 			project.FieldDescription: {Type: field.TypeString, Column: project.FieldDescription},
 			project.FieldStatus:      {Type: field.TypeEnum, Column: project.FieldStatus},
 			project.FieldProfiles:    {Type: field.TypeJSON, Column: project.FieldProfiles},
 		},
 	}
-	graph.Nodes[18] = &sqlgraph.Node{
+	graph.Nodes[19] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   prompt.Table,
 			Columns: prompt.Columns,
@@ -475,7 +501,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			prompt.FieldSettings:    {Type: field.TypeJSON, Column: prompt.FieldSettings},
 		},
 	}
-	graph.Nodes[19] = &sqlgraph.Node{
+	graph.Nodes[20] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   promptprotectionrule.Table,
 			Columns: promptprotectionrule.Columns,
@@ -489,6 +515,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			promptprotectionrule.FieldCreatedAt:   {Type: field.TypeTime, Column: promptprotectionrule.FieldCreatedAt},
 			promptprotectionrule.FieldUpdatedAt:   {Type: field.TypeTime, Column: promptprotectionrule.FieldUpdatedAt},
 			promptprotectionrule.FieldDeletedAt:   {Type: field.TypeInt, Column: promptprotectionrule.FieldDeletedAt},
+			promptprotectionrule.FieldCompanyID:   {Type: field.TypeInt, Column: promptprotectionrule.FieldCompanyID},
 			promptprotectionrule.FieldName:        {Type: field.TypeString, Column: promptprotectionrule.FieldName},
 			promptprotectionrule.FieldDescription: {Type: field.TypeString, Column: promptprotectionrule.FieldDescription},
 			promptprotectionrule.FieldPattern:     {Type: field.TypeString, Column: promptprotectionrule.FieldPattern},
@@ -496,7 +523,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			promptprotectionrule.FieldSettings:    {Type: field.TypeJSON, Column: promptprotectionrule.FieldSettings},
 		},
 	}
-	graph.Nodes[20] = &sqlgraph.Node{
+	graph.Nodes[21] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   providerquotastatus.Table,
 			Columns: providerquotastatus.Columns,
@@ -520,7 +547,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			providerquotastatus.FieldAccountKey:   {Type: field.TypeString, Column: providerquotastatus.FieldAccountKey},
 		},
 	}
-	graph.Nodes[21] = &sqlgraph.Node{
+	graph.Nodes[22] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   request.Table,
 			Columns: request.Columns,
@@ -563,7 +590,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			request.FieldContentSavedAt:             {Type: field.TypeTime, Column: request.FieldContentSavedAt},
 		},
 	}
-	graph.Nodes[22] = &sqlgraph.Node{
+	graph.Nodes[23] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   requestbodychunk.Table,
 			Columns: requestbodychunk.Columns,
@@ -580,7 +607,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			requestbodychunk.FieldCreatedAt: {Type: field.TypeTime, Column: requestbodychunk.FieldCreatedAt},
 		},
 	}
-	graph.Nodes[23] = &sqlgraph.Node{
+	graph.Nodes[24] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   requestbodychunkref.Table,
 			Columns: requestbodychunkref.Columns,
@@ -597,7 +624,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			requestbodychunkref.FieldPosition:    {Type: field.TypeInt, Column: requestbodychunkref.FieldPosition},
 		},
 	}
-	graph.Nodes[24] = &sqlgraph.Node{
+	graph.Nodes[25] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   requestexecution.Table,
 			Columns: requestexecution.Columns,
@@ -638,7 +665,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			requestexecution.FieldPassThroughApplied:         {Type: field.TypeBool, Column: requestexecution.FieldPassThroughApplied},
 		},
 	}
-	graph.Nodes[25] = &sqlgraph.Node{
+	graph.Nodes[26] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   role.Table,
 			Columns: role.Columns,
@@ -653,12 +680,13 @@ var schemaGraph = func() *sqlgraph.Schema {
 			role.FieldUpdatedAt: {Type: field.TypeTime, Column: role.FieldUpdatedAt},
 			role.FieldDeletedAt: {Type: field.TypeInt, Column: role.FieldDeletedAt},
 			role.FieldName:      {Type: field.TypeString, Column: role.FieldName},
+			role.FieldCompanyID: {Type: field.TypeInt, Column: role.FieldCompanyID},
 			role.FieldLevel:     {Type: field.TypeEnum, Column: role.FieldLevel},
 			role.FieldProjectID: {Type: field.TypeInt, Column: role.FieldProjectID},
 			role.FieldScopes:    {Type: field.TypeJSON, Column: role.FieldScopes},
 		},
 	}
-	graph.Nodes[26] = &sqlgraph.Node{
+	graph.Nodes[27] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   system.Table,
 			Columns: system.Columns,
@@ -676,7 +704,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			system.FieldValue:     {Type: field.TypeString, Column: system.FieldValue},
 		},
 	}
-	graph.Nodes[27] = &sqlgraph.Node{
+	graph.Nodes[28] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   thread.Table,
 			Columns: thread.Columns,
@@ -694,7 +722,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			thread.FieldStatus:    {Type: field.TypeEnum, Column: thread.FieldStatus},
 		},
 	}
-	graph.Nodes[28] = &sqlgraph.Node{
+	graph.Nodes[29] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   trace.Table,
 			Columns: trace.Columns,
@@ -715,7 +743,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			trace.FieldKind:          {Type: field.TypeEnum, Column: trace.FieldKind},
 		},
 	}
-	graph.Nodes[29] = &sqlgraph.Node{
+	graph.Nodes[30] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   usagelog.Table,
 			Columns: usagelog.Columns,
@@ -753,7 +781,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			usagelog.FieldCostPriceReferenceID:               {Type: field.TypeString, Column: usagelog.FieldCostPriceReferenceID},
 		},
 	}
-	graph.Nodes[30] = &sqlgraph.Node{
+	graph.Nodes[31] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   user.Table,
 			Columns: user.Columns,
@@ -764,21 +792,23 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "User",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			user.FieldCreatedAt:      {Type: field.TypeTime, Column: user.FieldCreatedAt},
-			user.FieldUpdatedAt:      {Type: field.TypeTime, Column: user.FieldUpdatedAt},
-			user.FieldDeletedAt:      {Type: field.TypeInt, Column: user.FieldDeletedAt},
-			user.FieldEmail:          {Type: field.TypeString, Column: user.FieldEmail},
-			user.FieldStatus:         {Type: field.TypeEnum, Column: user.FieldStatus},
-			user.FieldPreferLanguage: {Type: field.TypeString, Column: user.FieldPreferLanguage},
-			user.FieldPassword:       {Type: field.TypeString, Column: user.FieldPassword},
-			user.FieldFirstName:      {Type: field.TypeString, Column: user.FieldFirstName},
-			user.FieldLastName:       {Type: field.TypeString, Column: user.FieldLastName},
-			user.FieldAvatar:         {Type: field.TypeString, Column: user.FieldAvatar},
-			user.FieldIsOwner:        {Type: field.TypeBool, Column: user.FieldIsOwner},
-			user.FieldScopes:         {Type: field.TypeJSON, Column: user.FieldScopes},
+			user.FieldCreatedAt:       {Type: field.TypeTime, Column: user.FieldCreatedAt},
+			user.FieldUpdatedAt:       {Type: field.TypeTime, Column: user.FieldUpdatedAt},
+			user.FieldDeletedAt:       {Type: field.TypeInt, Column: user.FieldDeletedAt},
+			user.FieldEmail:           {Type: field.TypeString, Column: user.FieldEmail},
+			user.FieldStatus:          {Type: field.TypeEnum, Column: user.FieldStatus},
+			user.FieldPreferLanguage:  {Type: field.TypeString, Column: user.FieldPreferLanguage},
+			user.FieldPassword:        {Type: field.TypeString, Column: user.FieldPassword},
+			user.FieldFirstName:       {Type: field.TypeString, Column: user.FieldFirstName},
+			user.FieldLastName:        {Type: field.TypeString, Column: user.FieldLastName},
+			user.FieldAvatar:          {Type: field.TypeString, Column: user.FieldAvatar},
+			user.FieldIsOwner:         {Type: field.TypeBool, Column: user.FieldIsOwner},
+			user.FieldIsPlatformAdmin: {Type: field.TypeBool, Column: user.FieldIsPlatformAdmin},
+			user.FieldCompanyID:       {Type: field.TypeInt, Column: user.FieldCompanyID},
+			user.FieldScopes:          {Type: field.TypeJSON, Column: user.FieldScopes},
 		},
 	}
-	graph.Nodes[31] = &sqlgraph.Node{
+	graph.Nodes[32] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userproject.Table,
 			Columns: userproject.Columns,
@@ -800,7 +830,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userproject.FieldSuspendedAt:   {Type: field.TypeTime, Column: userproject.FieldSuspendedAt},
 		},
 	}
-	graph.Nodes[32] = &sqlgraph.Node{
+	graph.Nodes[33] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userrole.Table,
 			Columns: userrole.Columns,
@@ -864,6 +894,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"APIKeyProfileTemplate",
 		"Project",
+	)
+	graph.MustAddE(
+		"company",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   channel.CompanyTable,
+			Columns: []string{channel.CompanyColumn},
+			Bidi:    false,
+		},
+		"Channel",
+		"Company",
 	)
 	graph.MustAddE(
 		"requests",
@@ -998,6 +1040,90 @@ var schemaGraph = func() *sqlgraph.Schema {
 		"Channel",
 	)
 	graph.MustAddE(
+		"users",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   company.UsersTable,
+			Columns: []string{company.UsersColumn},
+			Bidi:    false,
+		},
+		"Company",
+		"User",
+	)
+	graph.MustAddE(
+		"projects",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   company.ProjectsTable,
+			Columns: []string{company.ProjectsColumn},
+			Bidi:    false,
+		},
+		"Company",
+		"Project",
+	)
+	graph.MustAddE(
+		"channels",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   company.ChannelsTable,
+			Columns: []string{company.ChannelsColumn},
+			Bidi:    false,
+		},
+		"Company",
+		"Channel",
+	)
+	graph.MustAddE(
+		"models",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   company.ModelsTable,
+			Columns: []string{company.ModelsColumn},
+			Bidi:    false,
+		},
+		"Company",
+		"Model",
+	)
+	graph.MustAddE(
+		"roles",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   company.RolesTable,
+			Columns: []string{company.RolesColumn},
+			Bidi:    false,
+		},
+		"Company",
+		"Role",
+	)
+	graph.MustAddE(
+		"prompt_protection_rules",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   company.PromptProtectionRulesTable,
+			Columns: []string{company.PromptProtectionRulesColumn},
+			Bidi:    false,
+		},
+		"Company",
+		"PromptProtectionRule",
+	)
+	graph.MustAddE(
+		"invitations",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   company.InvitationsTable,
+			Columns: []string{company.InvitationsColumn},
+			Bidi:    false,
+		},
+		"Company",
+		"Invitation",
+	)
+	graph.MustAddE(
 		"requests",
 		&sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1022,6 +1148,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		"RequestExecution",
 	)
 	graph.MustAddE(
+		"company",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   invitation.CompanyTable,
+			Columns: []string{invitation.CompanyColumn},
+			Bidi:    false,
+		},
+		"Invitation",
+		"Company",
+	)
+	graph.MustAddE(
 		"project",
 		&sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -1034,6 +1172,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		"Project",
 	)
 	graph.MustAddE(
+		"company",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   model.CompanyTable,
+			Columns: []string{model.CompanyColumn},
+			Bidi:    false,
+		},
+		"Model",
+		"Company",
+	)
+	graph.MustAddE(
 		"user",
 		&sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -1044,6 +1194,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"OIDCIdentity",
 		"User",
+	)
+	graph.MustAddE(
+		"company",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   project.CompanyTable,
+			Columns: []string{project.CompanyColumn},
+			Bidi:    false,
+		},
+		"Project",
+		"Company",
 	)
 	graph.MustAddE(
 		"users",
@@ -1188,6 +1350,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"Prompt",
 		"Project",
+	)
+	graph.MustAddE(
+		"company",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   promptprotectionrule.CompanyTable,
+			Columns: []string{promptprotectionrule.CompanyColumn},
+			Bidi:    false,
+		},
+		"PromptProtectionRule",
+		"Company",
 	)
 	graph.MustAddE(
 		"channel",
@@ -1406,6 +1580,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		"User",
 	)
 	graph.MustAddE(
+		"company",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   role.CompanyTable,
+			Columns: []string{role.CompanyColumn},
+			Bidi:    false,
+		},
+		"Role",
+		"Company",
+	)
+	graph.MustAddE(
 		"project",
 		&sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -1524,6 +1710,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"UsageLog",
 		"Channel",
+	)
+	graph.MustAddE(
+		"company",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   user.CompanyTable,
+			Columns: []string{user.CompanyColumn},
+			Bidi:    false,
+		},
+		"User",
+		"Company",
 	)
 	graph.MustAddE(
 		"projects",
@@ -1967,6 +2165,11 @@ func (f *ChannelFilter) WhereBaseURL(p entql.StringP) {
 	f.Where(p.Field(channel.FieldBaseURL))
 }
 
+// WhereCompanyID applies the entql int predicate on the company_id field.
+func (f *ChannelFilter) WhereCompanyID(p entql.IntP) {
+	f.Where(p.Field(channel.FieldCompanyID))
+}
+
 // WhereName applies the entql string predicate on the name field.
 func (f *ChannelFilter) WhereName(p entql.StringP) {
 	f.Where(p.Field(channel.FieldName))
@@ -2055,6 +2258,20 @@ func (f *ChannelFilter) WhereRemark(p entql.StringP) {
 // WhereEndpoints applies the entql json.RawMessage predicate on the endpoints field.
 func (f *ChannelFilter) WhereEndpoints(p entql.BytesP) {
 	f.Where(p.Field(channel.FieldEndpoints))
+}
+
+// WhereHasCompany applies a predicate to check if query has an edge company.
+func (f *ChannelFilter) WhereHasCompany() {
+	f.Where(entql.HasEdge("company"))
+}
+
+// WhereHasCompanyWith applies a predicate to check if query has an edge company with a given conditions (other predicates).
+func (f *ChannelFilter) WhereHasCompanyWith(preds ...predicate.Company) {
+	f.Where(entql.HasEdgeWith("company", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
 }
 
 // WhereHasRequests applies a predicate to check if query has an edge requests.
@@ -2537,6 +2754,179 @@ func (f *ChannelProbeFilter) WhereHasChannelWith(preds ...predicate.Channel) {
 }
 
 // addPredicate implements the predicateAdder interface.
+func (_q *CompanyQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the CompanyQuery builder.
+func (_q *CompanyQuery) Filter() *CompanyFilter {
+	return &CompanyFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *CompanyMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the CompanyMutation builder.
+func (m *CompanyMutation) Filter() *CompanyFilter {
+	return &CompanyFilter{config: m.config, predicateAdder: m}
+}
+
+// CompanyFilter provides a generic filtering capability at runtime for CompanyQuery.
+type CompanyFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *CompanyFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[7].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql int predicate on the id field.
+func (f *CompanyFilter) WhereID(p entql.IntP) {
+	f.Where(p.Field(company.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *CompanyFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(company.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *CompanyFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(company.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql int predicate on the deleted_at field.
+func (f *CompanyFilter) WhereDeletedAt(p entql.IntP) {
+	f.Where(p.Field(company.FieldDeletedAt))
+}
+
+// WhereName applies the entql string predicate on the name field.
+func (f *CompanyFilter) WhereName(p entql.StringP) {
+	f.Where(p.Field(company.FieldName))
+}
+
+// WhereStatus applies the entql string predicate on the status field.
+func (f *CompanyFilter) WhereStatus(p entql.StringP) {
+	f.Where(p.Field(company.FieldStatus))
+}
+
+// WhereSuspendedAt applies the entql time.Time predicate on the suspended_at field.
+func (f *CompanyFilter) WhereSuspendedAt(p entql.TimeP) {
+	f.Where(p.Field(company.FieldSuspendedAt))
+}
+
+// WhereIsPlatform applies the entql bool predicate on the is_platform field.
+func (f *CompanyFilter) WhereIsPlatform(p entql.BoolP) {
+	f.Where(p.Field(company.FieldIsPlatform))
+}
+
+// WhereHasUsers applies a predicate to check if query has an edge users.
+func (f *CompanyFilter) WhereHasUsers() {
+	f.Where(entql.HasEdge("users"))
+}
+
+// WhereHasUsersWith applies a predicate to check if query has an edge users with a given conditions (other predicates).
+func (f *CompanyFilter) WhereHasUsersWith(preds ...predicate.User) {
+	f.Where(entql.HasEdgeWith("users", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasProjects applies a predicate to check if query has an edge projects.
+func (f *CompanyFilter) WhereHasProjects() {
+	f.Where(entql.HasEdge("projects"))
+}
+
+// WhereHasProjectsWith applies a predicate to check if query has an edge projects with a given conditions (other predicates).
+func (f *CompanyFilter) WhereHasProjectsWith(preds ...predicate.Project) {
+	f.Where(entql.HasEdgeWith("projects", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasChannels applies a predicate to check if query has an edge channels.
+func (f *CompanyFilter) WhereHasChannels() {
+	f.Where(entql.HasEdge("channels"))
+}
+
+// WhereHasChannelsWith applies a predicate to check if query has an edge channels with a given conditions (other predicates).
+func (f *CompanyFilter) WhereHasChannelsWith(preds ...predicate.Channel) {
+	f.Where(entql.HasEdgeWith("channels", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasModels applies a predicate to check if query has an edge models.
+func (f *CompanyFilter) WhereHasModels() {
+	f.Where(entql.HasEdge("models"))
+}
+
+// WhereHasModelsWith applies a predicate to check if query has an edge models with a given conditions (other predicates).
+func (f *CompanyFilter) WhereHasModelsWith(preds ...predicate.Model) {
+	f.Where(entql.HasEdgeWith("models", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasRoles applies a predicate to check if query has an edge roles.
+func (f *CompanyFilter) WhereHasRoles() {
+	f.Where(entql.HasEdge("roles"))
+}
+
+// WhereHasRolesWith applies a predicate to check if query has an edge roles with a given conditions (other predicates).
+func (f *CompanyFilter) WhereHasRolesWith(preds ...predicate.Role) {
+	f.Where(entql.HasEdgeWith("roles", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasPromptProtectionRules applies a predicate to check if query has an edge prompt_protection_rules.
+func (f *CompanyFilter) WhereHasPromptProtectionRules() {
+	f.Where(entql.HasEdge("prompt_protection_rules"))
+}
+
+// WhereHasPromptProtectionRulesWith applies a predicate to check if query has an edge prompt_protection_rules with a given conditions (other predicates).
+func (f *CompanyFilter) WhereHasPromptProtectionRulesWith(preds ...predicate.PromptProtectionRule) {
+	f.Where(entql.HasEdgeWith("prompt_protection_rules", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasInvitations applies a predicate to check if query has an edge invitations.
+func (f *CompanyFilter) WhereHasInvitations() {
+	f.Where(entql.HasEdge("invitations"))
+}
+
+// WhereHasInvitationsWith applies a predicate to check if query has an edge invitations with a given conditions (other predicates).
+func (f *CompanyFilter) WhereHasInvitationsWith(preds ...predicate.Invitation) {
+	f.Where(entql.HasEdgeWith("invitations", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
 func (_q *DataStorageQuery) addPredicate(pred func(s *sql.Selector)) {
 	_q.predicates = append(_q.predicates, pred)
 }
@@ -2565,7 +2955,7 @@ type DataStorageFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *DataStorageFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[7].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[8].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -2678,7 +3068,7 @@ type InvitationFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *InvitationFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[8].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[9].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -2709,6 +3099,11 @@ func (f *InvitationFilter) WhereTokenHash(p entql.StringP) {
 	f.Where(p.Field(invitation.FieldTokenHash))
 }
 
+// WhereCompanyID applies the entql int predicate on the company_id field.
+func (f *InvitationFilter) WhereCompanyID(p entql.IntP) {
+	f.Where(p.Field(invitation.FieldCompanyID))
+}
+
 // WhereProjectID applies the entql int predicate on the project_id field.
 func (f *InvitationFilter) WhereProjectID(p entql.IntP) {
 	f.Where(p.Field(invitation.FieldProjectID))
@@ -2732,6 +3127,25 @@ func (f *InvitationFilter) WhereMaxUses(p entql.IntP) {
 // WhereUsedCount applies the entql int predicate on the used_count field.
 func (f *InvitationFilter) WhereUsedCount(p entql.IntP) {
 	f.Where(p.Field(invitation.FieldUsedCount))
+}
+
+// WhereGrantsCompanyOwner applies the entql bool predicate on the grants_company_owner field.
+func (f *InvitationFilter) WhereGrantsCompanyOwner(p entql.BoolP) {
+	f.Where(p.Field(invitation.FieldGrantsCompanyOwner))
+}
+
+// WhereHasCompany applies a predicate to check if query has an edge company.
+func (f *InvitationFilter) WhereHasCompany() {
+	f.Where(entql.HasEdge("company"))
+}
+
+// WhereHasCompanyWith applies a predicate to check if query has an edge company with a given conditions (other predicates).
+func (f *InvitationFilter) WhereHasCompanyWith(preds ...predicate.Company) {
+	f.Where(entql.HasEdgeWith("company", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
 }
 
 // WhereHasProject applies a predicate to check if query has an edge project.
@@ -2777,7 +3191,7 @@ type ModelFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ModelFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[9].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[10].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -2801,6 +3215,11 @@ func (f *ModelFilter) WhereUpdatedAt(p entql.TimeP) {
 // WhereDeletedAt applies the entql int predicate on the deleted_at field.
 func (f *ModelFilter) WhereDeletedAt(p entql.IntP) {
 	f.Where(p.Field(model.FieldDeletedAt))
+}
+
+// WhereCompanyID applies the entql int predicate on the company_id field.
+func (f *ModelFilter) WhereCompanyID(p entql.IntP) {
+	f.Where(p.Field(model.FieldCompanyID))
 }
 
 // WhereDeveloper applies the entql string predicate on the developer field.
@@ -2853,6 +3272,20 @@ func (f *ModelFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(model.FieldRemark))
 }
 
+// WhereHasCompany applies a predicate to check if query has an edge company.
+func (f *ModelFilter) WhereHasCompany() {
+	f.Where(entql.HasEdge("company"))
+}
+
+// WhereHasCompanyWith applies a predicate to check if query has an edge company with a given conditions (other predicates).
+func (f *ModelFilter) WhereHasCompanyWith(preds ...predicate.Company) {
+	f.Where(entql.HasEdgeWith("company", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
 // addPredicate implements the predicateAdder interface.
 func (_q *OIDCIdentityQuery) addPredicate(pred func(s *sql.Selector)) {
 	_q.predicates = append(_q.predicates, pred)
@@ -2882,7 +3315,7 @@ type OIDCIdentityFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *OIDCIdentityFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[10].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[11].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -2981,7 +3414,7 @@ type PluginFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[11].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[12].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3096,7 +3529,7 @@ type PluginScheduleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginScheduleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[12].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[13].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3176,7 +3609,7 @@ type PluginScheduleRunFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginScheduleRunFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[13].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[14].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3241,7 +3674,7 @@ type PluginStorageFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginStorageFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[14].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[15].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3316,7 +3749,7 @@ type PluginTableOperationFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginTableOperationFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[15].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[16].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3391,7 +3824,7 @@ type PluginTableStorageFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginTableStorageFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[16].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[17].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3456,7 +3889,7 @@ type ProjectFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ProjectFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[17].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[18].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3487,6 +3920,11 @@ func (f *ProjectFilter) WhereName(p entql.StringP) {
 	f.Where(p.Field(project.FieldName))
 }
 
+// WhereCompanyID applies the entql int predicate on the company_id field.
+func (f *ProjectFilter) WhereCompanyID(p entql.IntP) {
+	f.Where(p.Field(project.FieldCompanyID))
+}
+
 // WhereDescription applies the entql string predicate on the description field.
 func (f *ProjectFilter) WhereDescription(p entql.StringP) {
 	f.Where(p.Field(project.FieldDescription))
@@ -3500,6 +3938,20 @@ func (f *ProjectFilter) WhereStatus(p entql.StringP) {
 // WhereProfiles applies the entql json.RawMessage predicate on the profiles field.
 func (f *ProjectFilter) WhereProfiles(p entql.BytesP) {
 	f.Where(p.Field(project.FieldProfiles))
+}
+
+// WhereHasCompany applies a predicate to check if query has an edge company.
+func (f *ProjectFilter) WhereHasCompany() {
+	f.Where(entql.HasEdge("company"))
+}
+
+// WhereHasCompanyWith applies a predicate to check if query has an edge company with a given conditions (other predicates).
+func (f *ProjectFilter) WhereHasCompanyWith(preds ...predicate.Company) {
+	f.Where(entql.HasEdgeWith("company", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
 }
 
 // WhereHasUsers applies a predicate to check if query has an edge users.
@@ -3685,7 +4137,7 @@ type PromptFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PromptFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[18].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[19].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3794,7 +4246,7 @@ type PromptProtectionRuleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PromptProtectionRuleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[19].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[20].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3820,6 +4272,11 @@ func (f *PromptProtectionRuleFilter) WhereDeletedAt(p entql.IntP) {
 	f.Where(p.Field(promptprotectionrule.FieldDeletedAt))
 }
 
+// WhereCompanyID applies the entql int predicate on the company_id field.
+func (f *PromptProtectionRuleFilter) WhereCompanyID(p entql.IntP) {
+	f.Where(p.Field(promptprotectionrule.FieldCompanyID))
+}
+
 // WhereName applies the entql string predicate on the name field.
 func (f *PromptProtectionRuleFilter) WhereName(p entql.StringP) {
 	f.Where(p.Field(promptprotectionrule.FieldName))
@@ -3843,6 +4300,20 @@ func (f *PromptProtectionRuleFilter) WhereStatus(p entql.StringP) {
 // WhereSettings applies the entql json.RawMessage predicate on the settings field.
 func (f *PromptProtectionRuleFilter) WhereSettings(p entql.BytesP) {
 	f.Where(p.Field(promptprotectionrule.FieldSettings))
+}
+
+// WhereHasCompany applies a predicate to check if query has an edge company.
+func (f *PromptProtectionRuleFilter) WhereHasCompany() {
+	f.Where(entql.HasEdge("company"))
+}
+
+// WhereHasCompanyWith applies a predicate to check if query has an edge company with a given conditions (other predicates).
+func (f *PromptProtectionRuleFilter) WhereHasCompanyWith(preds ...predicate.Company) {
+	f.Where(entql.HasEdgeWith("company", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
 }
 
 // addPredicate implements the predicateAdder interface.
@@ -3874,7 +4345,7 @@ type ProviderQuotaStatusFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ProviderQuotaStatusFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[20].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[21].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3983,7 +4454,7 @@ type RequestFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RequestFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[21].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[22].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4285,7 +4756,7 @@ type RequestBodyChunkFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RequestBodyChunkFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[22].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[23].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4359,7 +4830,7 @@ type RequestBodyChunkRefFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RequestBodyChunkRefFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[23].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[24].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4461,7 +4932,7 @@ type RequestExecutionFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RequestExecutionFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[24].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[25].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4697,7 +5168,7 @@ type RoleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RoleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[25].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[26].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4728,6 +5199,11 @@ func (f *RoleFilter) WhereName(p entql.StringP) {
 	f.Where(p.Field(role.FieldName))
 }
 
+// WhereCompanyID applies the entql int predicate on the company_id field.
+func (f *RoleFilter) WhereCompanyID(p entql.IntP) {
+	f.Where(p.Field(role.FieldCompanyID))
+}
+
 // WhereLevel applies the entql string predicate on the level field.
 func (f *RoleFilter) WhereLevel(p entql.StringP) {
 	f.Where(p.Field(role.FieldLevel))
@@ -4751,6 +5227,20 @@ func (f *RoleFilter) WhereHasUsers() {
 // WhereHasUsersWith applies a predicate to check if query has an edge users with a given conditions (other predicates).
 func (f *RoleFilter) WhereHasUsersWith(preds ...predicate.User) {
 	f.Where(entql.HasEdgeWith("users", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasCompany applies a predicate to check if query has an edge company.
+func (f *RoleFilter) WhereHasCompany() {
+	f.Where(entql.HasEdge("company"))
+}
+
+// WhereHasCompanyWith applies a predicate to check if query has an edge company with a given conditions (other predicates).
+func (f *RoleFilter) WhereHasCompanyWith(preds ...predicate.Company) {
+	f.Where(entql.HasEdgeWith("company", sqlgraph.WrapFunc(func(s *sql.Selector) {
 		for _, p := range preds {
 			p(s)
 		}
@@ -4814,7 +5304,7 @@ type SystemFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *SystemFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[26].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[27].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4879,7 +5369,7 @@ type ThreadFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ThreadFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[27].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[28].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4972,7 +5462,7 @@ type TraceFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *TraceFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[28].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[29].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5094,7 +5584,7 @@ type UsageLogFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UsageLogFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[29].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[30].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5301,7 +5791,7 @@ type UserFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[30].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[31].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5367,9 +5857,33 @@ func (f *UserFilter) WhereIsOwner(p entql.BoolP) {
 	f.Where(p.Field(user.FieldIsOwner))
 }
 
+// WhereIsPlatformAdmin applies the entql bool predicate on the is_platform_admin field.
+func (f *UserFilter) WhereIsPlatformAdmin(p entql.BoolP) {
+	f.Where(p.Field(user.FieldIsPlatformAdmin))
+}
+
+// WhereCompanyID applies the entql int predicate on the company_id field.
+func (f *UserFilter) WhereCompanyID(p entql.IntP) {
+	f.Where(p.Field(user.FieldCompanyID))
+}
+
 // WhereScopes applies the entql json.RawMessage predicate on the scopes field.
 func (f *UserFilter) WhereScopes(p entql.BytesP) {
 	f.Where(p.Field(user.FieldScopes))
+}
+
+// WhereHasCompany applies a predicate to check if query has an edge company.
+func (f *UserFilter) WhereHasCompany() {
+	f.Where(entql.HasEdge("company"))
+}
+
+// WhereHasCompanyWith applies a predicate to check if query has an edge company with a given conditions (other predicates).
+func (f *UserFilter) WhereHasCompanyWith(preds ...predicate.Company) {
+	f.Where(entql.HasEdgeWith("company", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
 }
 
 // WhereHasProjects applies a predicate to check if query has an edge projects.
@@ -5499,7 +6013,7 @@ type UserProjectFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserProjectFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[31].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[32].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5612,7 +6126,7 @@ type UserRoleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserRoleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[32].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[33].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})

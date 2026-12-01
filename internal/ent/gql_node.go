@@ -21,6 +21,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/ent/oidcidentity"
@@ -80,6 +81,11 @@ var channelprobeImplementors = []string{"ChannelProbe", "Node"}
 
 // IsNode implements the Node interface check for GQLGen.
 func (*ChannelProbe) IsNode() {}
+
+var companyImplementors = []string{"Company", "Node"}
+
+// IsNode implements the Node interface check for GQLGen.
+func (*Company) IsNode() {}
 
 var datastorageImplementors = []string{"DataStorage", "Node"}
 
@@ -278,6 +284,15 @@ func (c *Client) noder(ctx context.Context, table string, id int) (Noder, error)
 			Where(channelprobe.ID(id))
 		if fc := graphql.GetFieldContext(ctx); fc != nil {
 			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, channelprobeImplementors...); err != nil {
+				return nil, err
+			}
+		}
+		return query.Only(ctx)
+	case company.Table:
+		query := c.Company.Query().
+			Where(company.ID(id))
+		if fc := graphql.GetFieldContext(ctx); fc != nil {
+			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, companyImplementors...); err != nil {
 				return nil, err
 			}
 		}
@@ -599,6 +614,22 @@ func (c *Client) noders(ctx context.Context, table string, ids []int) ([]Noder, 
 		query := c.ChannelProbe.Query().
 			Where(channelprobe.IDIn(ids...))
 		query, err := query.CollectFields(ctx, channelprobeImplementors...)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
+	case company.Table:
+		query := c.Company.Query().
+			Where(company.IDIn(ids...))
+		query, err := query.CollectFields(ctx, companyImplementors...)
 		if err != nil {
 			return nil, err
 		}

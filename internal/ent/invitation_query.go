@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/project"
@@ -24,6 +25,7 @@ type InvitationQuery struct {
 	order       []invitation.OrderOption
 	inters      []Interceptor
 	predicates  []predicate.Invitation
+	withCompany *CompanyQuery
 	withProject *ProjectQuery
 	loadTotal   []func(context.Context, []*Invitation) error
 	modifiers   []func(*sql.Selector)
@@ -61,6 +63,28 @@ func (_q *InvitationQuery) Unique(unique bool) *InvitationQuery {
 func (_q *InvitationQuery) Order(o ...invitation.OrderOption) *InvitationQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryCompany chains the current query on the "company" edge.
+func (_q *InvitationQuery) QueryCompany() *CompanyQuery {
+	query := (&CompanyClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(invitation.Table, invitation.FieldID, selector),
+			sqlgraph.To(company.Table, company.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, invitation.CompanyTable, invitation.CompanyColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryProject chains the current query on the "project" edge.
@@ -277,12 +301,24 @@ func (_q *InvitationQuery) Clone() *InvitationQuery {
 		order:       append([]invitation.OrderOption{}, _q.order...),
 		inters:      append([]Interceptor{}, _q.inters...),
 		predicates:  append([]predicate.Invitation{}, _q.predicates...),
+		withCompany: _q.withCompany.Clone(),
 		withProject: _q.withProject.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithCompany tells the query-builder to eager-load the nodes that are connected to
+// the "company" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *InvitationQuery) WithCompany(opts ...func(*CompanyQuery)) *InvitationQuery {
+	query := (&CompanyClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCompany = query
+	return _q
 }
 
 // WithProject tells the query-builder to eager-load the nodes that are connected to
@@ -380,7 +416,8 @@ func (_q *InvitationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*I
 	var (
 		nodes       = []*Invitation{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
+			_q.withCompany != nil,
 			_q.withProject != nil,
 		}
 	)
@@ -405,6 +442,12 @@ func (_q *InvitationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*I
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withCompany; query != nil {
+		if err := _q.loadCompany(ctx, query, nodes, nil,
+			func(n *Invitation, e *Company) { n.Edges.Company = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withProject; query != nil {
 		if err := _q.loadProject(ctx, query, nodes, nil,
 			func(n *Invitation, e *Project) { n.Edges.Project = e }); err != nil {
@@ -419,11 +462,43 @@ func (_q *InvitationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*I
 	return nodes, nil
 }
 
+func (_q *InvitationQuery) loadCompany(ctx context.Context, query *CompanyQuery, nodes []*Invitation, init func(*Invitation), assign func(*Invitation, *Company)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*Invitation)
+	for i := range nodes {
+		fk := nodes[i].CompanyID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(company.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "company_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *InvitationQuery) loadProject(ctx context.Context, query *ProjectQuery, nodes []*Invitation, init func(*Invitation), assign func(*Invitation, *Project)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*Invitation)
 	for i := range nodes {
-		fk := nodes[i].ProjectID
+		if nodes[i].ProjectID == nil {
+			continue
+		}
+		fk := *nodes[i].ProjectID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -476,6 +551,9 @@ func (_q *InvitationQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != invitation.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withCompany != nil {
+			_spec.Node.AddColumnOnce(invitation.FieldCompanyID)
 		}
 		if _q.withProject != nil {
 			_spec.Node.AddColumnOnce(invitation.FieldProjectID)

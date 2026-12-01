@@ -23,6 +23,8 @@ const (
 	FieldDeletedAt = "deleted_at"
 	// FieldTokenHash holds the string denoting the token_hash field in the database.
 	FieldTokenHash = "token_hash"
+	// FieldCompanyID holds the string denoting the company_id field in the database.
+	FieldCompanyID = "company_id"
 	// FieldProjectID holds the string denoting the project_id field in the database.
 	FieldProjectID = "project_id"
 	// FieldRoleID holds the string denoting the role_id field in the database.
@@ -33,10 +35,21 @@ const (
 	FieldMaxUses = "max_uses"
 	// FieldUsedCount holds the string denoting the used_count field in the database.
 	FieldUsedCount = "used_count"
+	// FieldGrantsCompanyOwner holds the string denoting the grants_company_owner field in the database.
+	FieldGrantsCompanyOwner = "grants_company_owner"
+	// EdgeCompany holds the string denoting the company edge name in mutations.
+	EdgeCompany = "company"
 	// EdgeProject holds the string denoting the project edge name in mutations.
 	EdgeProject = "project"
 	// Table holds the table name of the invitation in the database.
 	Table = "invitations"
+	// CompanyTable is the table that holds the company relation/edge.
+	CompanyTable = "invitations"
+	// CompanyInverseTable is the table name for the Company entity.
+	// It exists in this package in order to avoid circular dependency with the "company" package.
+	CompanyInverseTable = "companies"
+	// CompanyColumn is the table column denoting the company relation/edge.
+	CompanyColumn = "company_id"
 	// ProjectTable is the table that holds the project relation/edge.
 	ProjectTable = "invitations"
 	// ProjectInverseTable is the table name for the Project entity.
@@ -53,11 +66,13 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldDeletedAt,
 	FieldTokenHash,
+	FieldCompanyID,
 	FieldProjectID,
 	FieldRoleID,
 	FieldExpiresAt,
 	FieldMaxUses,
 	FieldUsedCount,
+	FieldGrantsCompanyOwner,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -91,6 +106,8 @@ var (
 	DefaultMaxUses int
 	// DefaultUsedCount holds the default value on creation for the "used_count" field.
 	DefaultUsedCount int
+	// DefaultGrantsCompanyOwner holds the default value on creation for the "grants_company_owner" field.
+	DefaultGrantsCompanyOwner bool
 )
 
 // OrderOption defines the ordering options for the Invitation queries.
@@ -121,6 +138,11 @@ func ByTokenHash(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTokenHash, opts...).ToFunc()
 }
 
+// ByCompanyID orders the results by the company_id field.
+func ByCompanyID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCompanyID, opts...).ToFunc()
+}
+
 // ByProjectID orders the results by the project_id field.
 func ByProjectID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProjectID, opts...).ToFunc()
@@ -146,11 +168,30 @@ func ByUsedCount(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUsedCount, opts...).ToFunc()
 }
 
+// ByGrantsCompanyOwner orders the results by the grants_company_owner field.
+func ByGrantsCompanyOwner(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGrantsCompanyOwner, opts...).ToFunc()
+}
+
+// ByCompanyField orders the results by company field.
+func ByCompanyField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCompanyStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByProjectField orders the results by project field.
 func ByProjectField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newProjectStep(), sql.OrderByField(field, opts...))
 	}
+}
+func newCompanyStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CompanyInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, CompanyTable, CompanyColumn),
+	)
 }
 func newProjectStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(

@@ -27,8 +27,8 @@ func (Project) Mixin() []ent.Mixin {
 
 func (Project) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("name", "deleted_at").
-			StorageKey("projects_by_name").
+		index.Fields("company_id", "name", "deleted_at").
+			StorageKey("projects_by_company_name").
 			Unique(),
 	}
 }
@@ -38,6 +38,12 @@ func (Project) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("name").
 			Comment("project name"),
+		field.Int("company_id").
+			Optional().
+			Comment("owning company; nullable in the database, filled by the company write hook").
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
 		field.String("description").
 			Default("").
 			Comment("project description"),
@@ -57,6 +63,13 @@ func (Project) Fields() []ent.Field {
 // Edges of the Project.
 func (Project) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.From("company", Company.Type).
+			Ref("projects").
+			Field("company_id").
+			Unique().
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
 		edge.To("users", User.Type).
 			Through("project_users", UserProject.Type).
 			StorageKey(edge.Symbol("user_projects_by_user_id_project_id")).

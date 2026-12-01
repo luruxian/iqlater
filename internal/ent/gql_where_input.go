@@ -14,6 +14,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/ent/oidcidentity"
@@ -835,6 +836,14 @@ type ChannelWhereInput struct {
 	BaseURLEqualFold    *string  `json:"baseURLEqualFold,omitempty"`
 	BaseURLContainsFold *string  `json:"baseURLContainsFold,omitempty"`
 
+	// "company_id" field predicates.
+	CompanyID       *int  `json:"companyID,omitempty"`
+	CompanyIDNEQ    *int  `json:"companyIDNEQ,omitempty"`
+	CompanyIDIn     []int `json:"companyIDIn,omitempty"`
+	CompanyIDNotIn  []int `json:"companyIDNotIn,omitempty"`
+	CompanyIDIsNil  bool  `json:"companyIDIsNil,omitempty"`
+	CompanyIDNotNil bool  `json:"companyIDNotNil,omitempty"`
+
 	// "name" field predicates.
 	Name             *string  `json:"name,omitempty"`
 	NameNEQ          *string  `json:"nameNEQ,omitempty"`
@@ -959,6 +968,10 @@ type ChannelWhereInput struct {
 	RemarkNotNil       bool     `json:"remarkNotNil,omitempty"`
 	RemarkEqualFold    *string  `json:"remarkEqualFold,omitempty"`
 	RemarkContainsFold *string  `json:"remarkContainsFold,omitempty"`
+
+	// "company" edge predicates.
+	HasCompany     *bool                `json:"hasCompany,omitempty"`
+	HasCompanyWith []*CompanyWhereInput `json:"hasCompanyWith,omitempty"`
 
 	// "requests" edge predicates.
 	HasRequests     *bool                `json:"hasRequests,omitempty"`
@@ -1184,6 +1197,24 @@ func (i *ChannelWhereInput) P() (predicate.Channel, error) {
 	}
 	if i.BaseURLContainsFold != nil {
 		predicates = append(predicates, channel.BaseURLContainsFold(*i.BaseURLContainsFold))
+	}
+	if i.CompanyID != nil {
+		predicates = append(predicates, channel.CompanyIDEQ(*i.CompanyID))
+	}
+	if i.CompanyIDNEQ != nil {
+		predicates = append(predicates, channel.CompanyIDNEQ(*i.CompanyIDNEQ))
+	}
+	if len(i.CompanyIDIn) > 0 {
+		predicates = append(predicates, channel.CompanyIDIn(i.CompanyIDIn...))
+	}
+	if len(i.CompanyIDNotIn) > 0 {
+		predicates = append(predicates, channel.CompanyIDNotIn(i.CompanyIDNotIn...))
+	}
+	if i.CompanyIDIsNil {
+		predicates = append(predicates, channel.CompanyIDIsNil())
+	}
+	if i.CompanyIDNotNil {
+		predicates = append(predicates, channel.CompanyIDNotNil())
 	}
 	if i.Name != nil {
 		predicates = append(predicates, channel.NameEQ(*i.Name))
@@ -1501,6 +1532,24 @@ func (i *ChannelWhereInput) P() (predicate.Channel, error) {
 		predicates = append(predicates, channel.RemarkContainsFold(*i.RemarkContainsFold))
 	}
 
+	if i.HasCompany != nil {
+		p := channel.HasCompany()
+		if !*i.HasCompany {
+			p = channel.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasCompanyWith) > 0 {
+		with := make([]predicate.Company, 0, len(i.HasCompanyWith))
+		for _, w := range i.HasCompanyWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasCompanyWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, channel.HasCompanyWith(with...))
+	}
 	if i.HasRequests != nil {
 		p := channel.HasRequests()
 		if !*i.HasRequests {
@@ -3209,6 +3258,322 @@ func (i *ChannelProbeWhereInput) P() (predicate.ChannelProbe, error) {
 	}
 }
 
+// CompanyWhereInput represents a where input for filtering Company queries.
+type CompanyWhereInput struct {
+	Predicates []predicate.Company  `json:"-"`
+	Not        *CompanyWhereInput   `json:"not,omitempty"`
+	Or         []*CompanyWhereInput `json:"or,omitempty"`
+	And        []*CompanyWhereInput `json:"and,omitempty"`
+
+	// "id" field predicates.
+	ID      *int  `json:"id,omitempty"`
+	IDNEQ   *int  `json:"idNEQ,omitempty"`
+	IDIn    []int `json:"idIn,omitempty"`
+	IDNotIn []int `json:"idNotIn,omitempty"`
+	IDGT    *int  `json:"idGT,omitempty"`
+	IDGTE   *int  `json:"idGTE,omitempty"`
+	IDLT    *int  `json:"idLT,omitempty"`
+	IDLTE   *int  `json:"idLTE,omitempty"`
+
+	// "created_at" field predicates.
+	CreatedAt      *time.Time  `json:"createdAt,omitempty"`
+	CreatedAtNEQ   *time.Time  `json:"createdAtNEQ,omitempty"`
+	CreatedAtIn    []time.Time `json:"createdAtIn,omitempty"`
+	CreatedAtNotIn []time.Time `json:"createdAtNotIn,omitempty"`
+	CreatedAtGT    *time.Time  `json:"createdAtGT,omitempty"`
+	CreatedAtGTE   *time.Time  `json:"createdAtGTE,omitempty"`
+	CreatedAtLT    *time.Time  `json:"createdAtLT,omitempty"`
+	CreatedAtLTE   *time.Time  `json:"createdAtLTE,omitempty"`
+
+	// "updated_at" field predicates.
+	UpdatedAt      *time.Time  `json:"updatedAt,omitempty"`
+	UpdatedAtNEQ   *time.Time  `json:"updatedAtNEQ,omitempty"`
+	UpdatedAtIn    []time.Time `json:"updatedAtIn,omitempty"`
+	UpdatedAtNotIn []time.Time `json:"updatedAtNotIn,omitempty"`
+	UpdatedAtGT    *time.Time  `json:"updatedAtGT,omitempty"`
+	UpdatedAtGTE   *time.Time  `json:"updatedAtGTE,omitempty"`
+	UpdatedAtLT    *time.Time  `json:"updatedAtLT,omitempty"`
+	UpdatedAtLTE   *time.Time  `json:"updatedAtLTE,omitempty"`
+
+	// "name" field predicates.
+	Name             *string  `json:"name,omitempty"`
+	NameNEQ          *string  `json:"nameNEQ,omitempty"`
+	NameIn           []string `json:"nameIn,omitempty"`
+	NameNotIn        []string `json:"nameNotIn,omitempty"`
+	NameGT           *string  `json:"nameGT,omitempty"`
+	NameGTE          *string  `json:"nameGTE,omitempty"`
+	NameLT           *string  `json:"nameLT,omitempty"`
+	NameLTE          *string  `json:"nameLTE,omitempty"`
+	NameContains     *string  `json:"nameContains,omitempty"`
+	NameHasPrefix    *string  `json:"nameHasPrefix,omitempty"`
+	NameHasSuffix    *string  `json:"nameHasSuffix,omitempty"`
+	NameEqualFold    *string  `json:"nameEqualFold,omitempty"`
+	NameContainsFold *string  `json:"nameContainsFold,omitempty"`
+
+	// "status" field predicates.
+	Status      *company.Status  `json:"status,omitempty"`
+	StatusNEQ   *company.Status  `json:"statusNEQ,omitempty"`
+	StatusIn    []company.Status `json:"statusIn,omitempty"`
+	StatusNotIn []company.Status `json:"statusNotIn,omitempty"`
+
+	// "suspended_at" field predicates.
+	SuspendedAt       *time.Time  `json:"suspendedAt,omitempty"`
+	SuspendedAtNEQ    *time.Time  `json:"suspendedAtNEQ,omitempty"`
+	SuspendedAtIn     []time.Time `json:"suspendedAtIn,omitempty"`
+	SuspendedAtNotIn  []time.Time `json:"suspendedAtNotIn,omitempty"`
+	SuspendedAtGT     *time.Time  `json:"suspendedAtGT,omitempty"`
+	SuspendedAtGTE    *time.Time  `json:"suspendedAtGTE,omitempty"`
+	SuspendedAtLT     *time.Time  `json:"suspendedAtLT,omitempty"`
+	SuspendedAtLTE    *time.Time  `json:"suspendedAtLTE,omitempty"`
+	SuspendedAtIsNil  bool        `json:"suspendedAtIsNil,omitempty"`
+	SuspendedAtNotNil bool        `json:"suspendedAtNotNil,omitempty"`
+
+	// "is_platform" field predicates.
+	IsPlatform    *bool `json:"isPlatform,omitempty"`
+	IsPlatformNEQ *bool `json:"isPlatformNEQ,omitempty"`
+}
+
+// AddPredicates adds custom predicates to the where input to be used during the filtering phase.
+func (i *CompanyWhereInput) AddPredicates(predicates ...predicate.Company) {
+	i.Predicates = append(i.Predicates, predicates...)
+}
+
+// Filter applies the CompanyWhereInput filter on the CompanyQuery builder.
+func (i *CompanyWhereInput) Filter(q *CompanyQuery) (*CompanyQuery, error) {
+	if i == nil {
+		return q, nil
+	}
+	p, err := i.P()
+	if err != nil {
+		if err == ErrEmptyCompanyWhereInput {
+			return q, nil
+		}
+		return nil, err
+	}
+	return q.Where(p), nil
+}
+
+// ErrEmptyCompanyWhereInput is returned in case the CompanyWhereInput is empty.
+var ErrEmptyCompanyWhereInput = errors.New("ent: empty predicate CompanyWhereInput")
+
+// P returns a predicate for filtering companies.
+// An error is returned if the input is empty or invalid.
+func (i *CompanyWhereInput) P() (predicate.Company, error) {
+	var predicates []predicate.Company
+	if i.Not != nil {
+		p, err := i.Not.P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'not'", err)
+		}
+		predicates = append(predicates, company.Not(p))
+	}
+	switch n := len(i.Or); {
+	case n == 1:
+		p, err := i.Or[0].P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'or'", err)
+		}
+		predicates = append(predicates, p)
+	case n > 1:
+		or := make([]predicate.Company, 0, n)
+		for _, w := range i.Or {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'or'", err)
+			}
+			or = append(or, p)
+		}
+		predicates = append(predicates, company.Or(or...))
+	}
+	switch n := len(i.And); {
+	case n == 1:
+		p, err := i.And[0].P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'and'", err)
+		}
+		predicates = append(predicates, p)
+	case n > 1:
+		and := make([]predicate.Company, 0, n)
+		for _, w := range i.And {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'and'", err)
+			}
+			and = append(and, p)
+		}
+		predicates = append(predicates, company.And(and...))
+	}
+	predicates = append(predicates, i.Predicates...)
+	if i.ID != nil {
+		predicates = append(predicates, company.IDEQ(*i.ID))
+	}
+	if i.IDNEQ != nil {
+		predicates = append(predicates, company.IDNEQ(*i.IDNEQ))
+	}
+	if len(i.IDIn) > 0 {
+		predicates = append(predicates, company.IDIn(i.IDIn...))
+	}
+	if len(i.IDNotIn) > 0 {
+		predicates = append(predicates, company.IDNotIn(i.IDNotIn...))
+	}
+	if i.IDGT != nil {
+		predicates = append(predicates, company.IDGT(*i.IDGT))
+	}
+	if i.IDGTE != nil {
+		predicates = append(predicates, company.IDGTE(*i.IDGTE))
+	}
+	if i.IDLT != nil {
+		predicates = append(predicates, company.IDLT(*i.IDLT))
+	}
+	if i.IDLTE != nil {
+		predicates = append(predicates, company.IDLTE(*i.IDLTE))
+	}
+	if i.CreatedAt != nil {
+		predicates = append(predicates, company.CreatedAtEQ(*i.CreatedAt))
+	}
+	if i.CreatedAtNEQ != nil {
+		predicates = append(predicates, company.CreatedAtNEQ(*i.CreatedAtNEQ))
+	}
+	if len(i.CreatedAtIn) > 0 {
+		predicates = append(predicates, company.CreatedAtIn(i.CreatedAtIn...))
+	}
+	if len(i.CreatedAtNotIn) > 0 {
+		predicates = append(predicates, company.CreatedAtNotIn(i.CreatedAtNotIn...))
+	}
+	if i.CreatedAtGT != nil {
+		predicates = append(predicates, company.CreatedAtGT(*i.CreatedAtGT))
+	}
+	if i.CreatedAtGTE != nil {
+		predicates = append(predicates, company.CreatedAtGTE(*i.CreatedAtGTE))
+	}
+	if i.CreatedAtLT != nil {
+		predicates = append(predicates, company.CreatedAtLT(*i.CreatedAtLT))
+	}
+	if i.CreatedAtLTE != nil {
+		predicates = append(predicates, company.CreatedAtLTE(*i.CreatedAtLTE))
+	}
+	if i.UpdatedAt != nil {
+		predicates = append(predicates, company.UpdatedAtEQ(*i.UpdatedAt))
+	}
+	if i.UpdatedAtNEQ != nil {
+		predicates = append(predicates, company.UpdatedAtNEQ(*i.UpdatedAtNEQ))
+	}
+	if len(i.UpdatedAtIn) > 0 {
+		predicates = append(predicates, company.UpdatedAtIn(i.UpdatedAtIn...))
+	}
+	if len(i.UpdatedAtNotIn) > 0 {
+		predicates = append(predicates, company.UpdatedAtNotIn(i.UpdatedAtNotIn...))
+	}
+	if i.UpdatedAtGT != nil {
+		predicates = append(predicates, company.UpdatedAtGT(*i.UpdatedAtGT))
+	}
+	if i.UpdatedAtGTE != nil {
+		predicates = append(predicates, company.UpdatedAtGTE(*i.UpdatedAtGTE))
+	}
+	if i.UpdatedAtLT != nil {
+		predicates = append(predicates, company.UpdatedAtLT(*i.UpdatedAtLT))
+	}
+	if i.UpdatedAtLTE != nil {
+		predicates = append(predicates, company.UpdatedAtLTE(*i.UpdatedAtLTE))
+	}
+	if i.Name != nil {
+		predicates = append(predicates, company.NameEQ(*i.Name))
+	}
+	if i.NameNEQ != nil {
+		predicates = append(predicates, company.NameNEQ(*i.NameNEQ))
+	}
+	if len(i.NameIn) > 0 {
+		predicates = append(predicates, company.NameIn(i.NameIn...))
+	}
+	if len(i.NameNotIn) > 0 {
+		predicates = append(predicates, company.NameNotIn(i.NameNotIn...))
+	}
+	if i.NameGT != nil {
+		predicates = append(predicates, company.NameGT(*i.NameGT))
+	}
+	if i.NameGTE != nil {
+		predicates = append(predicates, company.NameGTE(*i.NameGTE))
+	}
+	if i.NameLT != nil {
+		predicates = append(predicates, company.NameLT(*i.NameLT))
+	}
+	if i.NameLTE != nil {
+		predicates = append(predicates, company.NameLTE(*i.NameLTE))
+	}
+	if i.NameContains != nil {
+		predicates = append(predicates, company.NameContains(*i.NameContains))
+	}
+	if i.NameHasPrefix != nil {
+		predicates = append(predicates, company.NameHasPrefix(*i.NameHasPrefix))
+	}
+	if i.NameHasSuffix != nil {
+		predicates = append(predicates, company.NameHasSuffix(*i.NameHasSuffix))
+	}
+	if i.NameEqualFold != nil {
+		predicates = append(predicates, company.NameEqualFold(*i.NameEqualFold))
+	}
+	if i.NameContainsFold != nil {
+		predicates = append(predicates, company.NameContainsFold(*i.NameContainsFold))
+	}
+	if i.Status != nil {
+		predicates = append(predicates, company.StatusEQ(*i.Status))
+	}
+	if i.StatusNEQ != nil {
+		predicates = append(predicates, company.StatusNEQ(*i.StatusNEQ))
+	}
+	if len(i.StatusIn) > 0 {
+		predicates = append(predicates, company.StatusIn(i.StatusIn...))
+	}
+	if len(i.StatusNotIn) > 0 {
+		predicates = append(predicates, company.StatusNotIn(i.StatusNotIn...))
+	}
+	if i.SuspendedAt != nil {
+		predicates = append(predicates, company.SuspendedAtEQ(*i.SuspendedAt))
+	}
+	if i.SuspendedAtNEQ != nil {
+		predicates = append(predicates, company.SuspendedAtNEQ(*i.SuspendedAtNEQ))
+	}
+	if len(i.SuspendedAtIn) > 0 {
+		predicates = append(predicates, company.SuspendedAtIn(i.SuspendedAtIn...))
+	}
+	if len(i.SuspendedAtNotIn) > 0 {
+		predicates = append(predicates, company.SuspendedAtNotIn(i.SuspendedAtNotIn...))
+	}
+	if i.SuspendedAtGT != nil {
+		predicates = append(predicates, company.SuspendedAtGT(*i.SuspendedAtGT))
+	}
+	if i.SuspendedAtGTE != nil {
+		predicates = append(predicates, company.SuspendedAtGTE(*i.SuspendedAtGTE))
+	}
+	if i.SuspendedAtLT != nil {
+		predicates = append(predicates, company.SuspendedAtLT(*i.SuspendedAtLT))
+	}
+	if i.SuspendedAtLTE != nil {
+		predicates = append(predicates, company.SuspendedAtLTE(*i.SuspendedAtLTE))
+	}
+	if i.SuspendedAtIsNil {
+		predicates = append(predicates, company.SuspendedAtIsNil())
+	}
+	if i.SuspendedAtNotNil {
+		predicates = append(predicates, company.SuspendedAtNotNil())
+	}
+	if i.IsPlatform != nil {
+		predicates = append(predicates, company.IsPlatformEQ(*i.IsPlatform))
+	}
+	if i.IsPlatformNEQ != nil {
+		predicates = append(predicates, company.IsPlatformNEQ(*i.IsPlatformNEQ))
+	}
+
+	switch len(predicates) {
+	case 0:
+		return nil, ErrEmptyCompanyWhereInput
+	case 1:
+		return predicates[0], nil
+	default:
+		return company.And(predicates...), nil
+	}
+}
+
 // DataStorageWhereInput represents a where input for filtering DataStorage queries.
 type DataStorageWhereInput struct {
 	Predicates []predicate.DataStorage  `json:"-"`
@@ -3636,6 +4001,14 @@ type ModelWhereInput struct {
 	UpdatedAtLT    *time.Time  `json:"updatedAtLT,omitempty"`
 	UpdatedAtLTE   *time.Time  `json:"updatedAtLTE,omitempty"`
 
+	// "company_id" field predicates.
+	CompanyID       *int  `json:"companyID,omitempty"`
+	CompanyIDNEQ    *int  `json:"companyIDNEQ,omitempty"`
+	CompanyIDIn     []int `json:"companyIDIn,omitempty"`
+	CompanyIDNotIn  []int `json:"companyIDNotIn,omitempty"`
+	CompanyIDIsNil  bool  `json:"companyIDIsNil,omitempty"`
+	CompanyIDNotNil bool  `json:"companyIDNotNil,omitempty"`
+
 	// "developer" field predicates.
 	Developer             *string  `json:"developer,omitempty"`
 	DeveloperNEQ          *string  `json:"developerNEQ,omitempty"`
@@ -3739,6 +4112,10 @@ type ModelWhereInput struct {
 	RemarkNotNil       bool     `json:"remarkNotNil,omitempty"`
 	RemarkEqualFold    *string  `json:"remarkEqualFold,omitempty"`
 	RemarkContainsFold *string  `json:"remarkContainsFold,omitempty"`
+
+	// "company" edge predicates.
+	HasCompany     *bool                `json:"hasCompany,omitempty"`
+	HasCompanyWith []*CompanyWhereInput `json:"hasCompanyWith,omitempty"`
 }
 
 // AddPredicates adds custom predicates to the where input to be used during the filtering phase.
@@ -3883,6 +4260,24 @@ func (i *ModelWhereInput) P() (predicate.Model, error) {
 	}
 	if i.UpdatedAtLTE != nil {
 		predicates = append(predicates, model.UpdatedAtLTE(*i.UpdatedAtLTE))
+	}
+	if i.CompanyID != nil {
+		predicates = append(predicates, model.CompanyIDEQ(*i.CompanyID))
+	}
+	if i.CompanyIDNEQ != nil {
+		predicates = append(predicates, model.CompanyIDNEQ(*i.CompanyIDNEQ))
+	}
+	if len(i.CompanyIDIn) > 0 {
+		predicates = append(predicates, model.CompanyIDIn(i.CompanyIDIn...))
+	}
+	if len(i.CompanyIDNotIn) > 0 {
+		predicates = append(predicates, model.CompanyIDNotIn(i.CompanyIDNotIn...))
+	}
+	if i.CompanyIDIsNil {
+		predicates = append(predicates, model.CompanyIDIsNil())
+	}
+	if i.CompanyIDNotNil {
+		predicates = append(predicates, model.CompanyIDNotNil())
 	}
 	if i.Developer != nil {
 		predicates = append(predicates, model.DeveloperEQ(*i.Developer))
@@ -4149,6 +4544,24 @@ func (i *ModelWhereInput) P() (predicate.Model, error) {
 		predicates = append(predicates, model.RemarkContainsFold(*i.RemarkContainsFold))
 	}
 
+	if i.HasCompany != nil {
+		p := model.HasCompany()
+		if !*i.HasCompany {
+			p = model.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasCompanyWith) > 0 {
+		with := make([]predicate.Company, 0, len(i.HasCompanyWith))
+		for _, w := range i.HasCompanyWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasCompanyWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, model.HasCompanyWith(with...))
+	}
 	switch len(predicates) {
 	case 0:
 		return nil, ErrEmptyModelWhereInput
@@ -4717,6 +5130,14 @@ type ProjectWhereInput struct {
 	NameEqualFold    *string  `json:"nameEqualFold,omitempty"`
 	NameContainsFold *string  `json:"nameContainsFold,omitempty"`
 
+	// "company_id" field predicates.
+	CompanyID       *int  `json:"companyID,omitempty"`
+	CompanyIDNEQ    *int  `json:"companyIDNEQ,omitempty"`
+	CompanyIDIn     []int `json:"companyIDIn,omitempty"`
+	CompanyIDNotIn  []int `json:"companyIDNotIn,omitempty"`
+	CompanyIDIsNil  bool  `json:"companyIDIsNil,omitempty"`
+	CompanyIDNotNil bool  `json:"companyIDNotNil,omitempty"`
+
 	// "description" field predicates.
 	Description             *string  `json:"description,omitempty"`
 	DescriptionNEQ          *string  `json:"descriptionNEQ,omitempty"`
@@ -4737,6 +5158,10 @@ type ProjectWhereInput struct {
 	StatusNEQ   *project.Status  `json:"statusNEQ,omitempty"`
 	StatusIn    []project.Status `json:"statusIn,omitempty"`
 	StatusNotIn []project.Status `json:"statusNotIn,omitempty"`
+
+	// "company" edge predicates.
+	HasCompany     *bool                `json:"hasCompany,omitempty"`
+	HasCompanyWith []*CompanyWhereInput `json:"hasCompanyWith,omitempty"`
 
 	// "users" edge predicates.
 	HasUsers     *bool             `json:"hasUsers,omitempty"`
@@ -4961,6 +5386,24 @@ func (i *ProjectWhereInput) P() (predicate.Project, error) {
 	if i.NameContainsFold != nil {
 		predicates = append(predicates, project.NameContainsFold(*i.NameContainsFold))
 	}
+	if i.CompanyID != nil {
+		predicates = append(predicates, project.CompanyIDEQ(*i.CompanyID))
+	}
+	if i.CompanyIDNEQ != nil {
+		predicates = append(predicates, project.CompanyIDNEQ(*i.CompanyIDNEQ))
+	}
+	if len(i.CompanyIDIn) > 0 {
+		predicates = append(predicates, project.CompanyIDIn(i.CompanyIDIn...))
+	}
+	if len(i.CompanyIDNotIn) > 0 {
+		predicates = append(predicates, project.CompanyIDNotIn(i.CompanyIDNotIn...))
+	}
+	if i.CompanyIDIsNil {
+		predicates = append(predicates, project.CompanyIDIsNil())
+	}
+	if i.CompanyIDNotNil {
+		predicates = append(predicates, project.CompanyIDNotNil())
+	}
 	if i.Description != nil {
 		predicates = append(predicates, project.DescriptionEQ(*i.Description))
 	}
@@ -5013,6 +5456,24 @@ func (i *ProjectWhereInput) P() (predicate.Project, error) {
 		predicates = append(predicates, project.StatusNotIn(i.StatusNotIn...))
 	}
 
+	if i.HasCompany != nil {
+		p := project.HasCompany()
+		if !*i.HasCompany {
+			p = project.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasCompanyWith) > 0 {
+		with := make([]predicate.Company, 0, len(i.HasCompanyWith))
+		for _, w := range i.HasCompanyWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasCompanyWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, project.HasCompanyWith(with...))
+	}
 	if i.HasUsers != nil {
 		p := project.HasUsers()
 		if !*i.HasUsers {
@@ -5740,6 +6201,14 @@ type PromptProtectionRuleWhereInput struct {
 	UpdatedAtLT    *time.Time  `json:"updatedAtLT,omitempty"`
 	UpdatedAtLTE   *time.Time  `json:"updatedAtLTE,omitempty"`
 
+	// "company_id" field predicates.
+	CompanyID       *int  `json:"companyID,omitempty"`
+	CompanyIDNEQ    *int  `json:"companyIDNEQ,omitempty"`
+	CompanyIDIn     []int `json:"companyIDIn,omitempty"`
+	CompanyIDNotIn  []int `json:"companyIDNotIn,omitempty"`
+	CompanyIDIsNil  bool  `json:"companyIDIsNil,omitempty"`
+	CompanyIDNotNil bool  `json:"companyIDNotNil,omitempty"`
+
 	// "name" field predicates.
 	Name             *string  `json:"name,omitempty"`
 	NameNEQ          *string  `json:"nameNEQ,omitempty"`
@@ -5790,6 +6259,10 @@ type PromptProtectionRuleWhereInput struct {
 	StatusNEQ   *promptprotectionrule.Status  `json:"statusNEQ,omitempty"`
 	StatusIn    []promptprotectionrule.Status `json:"statusIn,omitempty"`
 	StatusNotIn []promptprotectionrule.Status `json:"statusNotIn,omitempty"`
+
+	// "company" edge predicates.
+	HasCompany     *bool                `json:"hasCompany,omitempty"`
+	HasCompanyWith []*CompanyWhereInput `json:"hasCompanyWith,omitempty"`
 }
 
 // AddPredicates adds custom predicates to the where input to be used during the filtering phase.
@@ -5935,6 +6408,24 @@ func (i *PromptProtectionRuleWhereInput) P() (predicate.PromptProtectionRule, er
 	if i.UpdatedAtLTE != nil {
 		predicates = append(predicates, promptprotectionrule.UpdatedAtLTE(*i.UpdatedAtLTE))
 	}
+	if i.CompanyID != nil {
+		predicates = append(predicates, promptprotectionrule.CompanyIDEQ(*i.CompanyID))
+	}
+	if i.CompanyIDNEQ != nil {
+		predicates = append(predicates, promptprotectionrule.CompanyIDNEQ(*i.CompanyIDNEQ))
+	}
+	if len(i.CompanyIDIn) > 0 {
+		predicates = append(predicates, promptprotectionrule.CompanyIDIn(i.CompanyIDIn...))
+	}
+	if len(i.CompanyIDNotIn) > 0 {
+		predicates = append(predicates, promptprotectionrule.CompanyIDNotIn(i.CompanyIDNotIn...))
+	}
+	if i.CompanyIDIsNil {
+		predicates = append(predicates, promptprotectionrule.CompanyIDIsNil())
+	}
+	if i.CompanyIDNotNil {
+		predicates = append(predicates, promptprotectionrule.CompanyIDNotNil())
+	}
 	if i.Name != nil {
 		predicates = append(predicates, promptprotectionrule.NameEQ(*i.Name))
 	}
@@ -6065,6 +6556,24 @@ func (i *PromptProtectionRuleWhereInput) P() (predicate.PromptProtectionRule, er
 		predicates = append(predicates, promptprotectionrule.StatusNotIn(i.StatusNotIn...))
 	}
 
+	if i.HasCompany != nil {
+		p := promptprotectionrule.HasCompany()
+		if !*i.HasCompany {
+			p = promptprotectionrule.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasCompanyWith) > 0 {
+		with := make([]predicate.Company, 0, len(i.HasCompanyWith))
+		for _, w := range i.HasCompanyWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasCompanyWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, promptprotectionrule.HasCompanyWith(with...))
+	}
 	switch len(predicates) {
 	case 0:
 		return nil, ErrEmptyPromptProtectionRuleWhereInput
@@ -8707,6 +9216,14 @@ type RoleWhereInput struct {
 	NameEqualFold    *string  `json:"nameEqualFold,omitempty"`
 	NameContainsFold *string  `json:"nameContainsFold,omitempty"`
 
+	// "company_id" field predicates.
+	CompanyID       *int  `json:"companyID,omitempty"`
+	CompanyIDNEQ    *int  `json:"companyIDNEQ,omitempty"`
+	CompanyIDIn     []int `json:"companyIDIn,omitempty"`
+	CompanyIDNotIn  []int `json:"companyIDNotIn,omitempty"`
+	CompanyIDIsNil  bool  `json:"companyIDIsNil,omitempty"`
+	CompanyIDNotNil bool  `json:"companyIDNotNil,omitempty"`
+
 	// "level" field predicates.
 	Level      *role.Level  `json:"level,omitempty"`
 	LevelNEQ   *role.Level  `json:"levelNEQ,omitempty"`
@@ -8724,6 +9241,10 @@ type RoleWhereInput struct {
 	// "users" edge predicates.
 	HasUsers     *bool             `json:"hasUsers,omitempty"`
 	HasUsersWith []*UserWhereInput `json:"hasUsersWith,omitempty"`
+
+	// "company" edge predicates.
+	HasCompany     *bool                `json:"hasCompany,omitempty"`
+	HasCompanyWith []*CompanyWhereInput `json:"hasCompanyWith,omitempty"`
 
 	// "project" edge predicates.
 	HasProject     *bool                `json:"hasProject,omitempty"`
@@ -8916,6 +9437,24 @@ func (i *RoleWhereInput) P() (predicate.Role, error) {
 	if i.NameContainsFold != nil {
 		predicates = append(predicates, role.NameContainsFold(*i.NameContainsFold))
 	}
+	if i.CompanyID != nil {
+		predicates = append(predicates, role.CompanyIDEQ(*i.CompanyID))
+	}
+	if i.CompanyIDNEQ != nil {
+		predicates = append(predicates, role.CompanyIDNEQ(*i.CompanyIDNEQ))
+	}
+	if len(i.CompanyIDIn) > 0 {
+		predicates = append(predicates, role.CompanyIDIn(i.CompanyIDIn...))
+	}
+	if len(i.CompanyIDNotIn) > 0 {
+		predicates = append(predicates, role.CompanyIDNotIn(i.CompanyIDNotIn...))
+	}
+	if i.CompanyIDIsNil {
+		predicates = append(predicates, role.CompanyIDIsNil())
+	}
+	if i.CompanyIDNotNil {
+		predicates = append(predicates, role.CompanyIDNotNil())
+	}
 	if i.Level != nil {
 		predicates = append(predicates, role.LevelEQ(*i.Level))
 	}
@@ -8964,6 +9503,24 @@ func (i *RoleWhereInput) P() (predicate.Role, error) {
 			with = append(with, p)
 		}
 		predicates = append(predicates, role.HasUsersWith(with...))
+	}
+	if i.HasCompany != nil {
+		p := role.HasCompany()
+		if !*i.HasCompany {
+			p = role.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasCompanyWith) > 0 {
+		with := make([]predicate.Company, 0, len(i.HasCompanyWith))
+		for _, w := range i.HasCompanyWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasCompanyWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, role.HasCompanyWith(with...))
 	}
 	if i.HasProject != nil {
 		p := role.HasProject()
@@ -10974,6 +11531,22 @@ type UserWhereInput struct {
 	IsOwner    *bool `json:"isOwner,omitempty"`
 	IsOwnerNEQ *bool `json:"isOwnerNEQ,omitempty"`
 
+	// "is_platform_admin" field predicates.
+	IsPlatformAdmin    *bool `json:"isPlatformAdmin,omitempty"`
+	IsPlatformAdminNEQ *bool `json:"isPlatformAdminNEQ,omitempty"`
+
+	// "company_id" field predicates.
+	CompanyID       *int  `json:"companyID,omitempty"`
+	CompanyIDNEQ    *int  `json:"companyIDNEQ,omitempty"`
+	CompanyIDIn     []int `json:"companyIDIn,omitempty"`
+	CompanyIDNotIn  []int `json:"companyIDNotIn,omitempty"`
+	CompanyIDIsNil  bool  `json:"companyIDIsNil,omitempty"`
+	CompanyIDNotNil bool  `json:"companyIDNotNil,omitempty"`
+
+	// "company" edge predicates.
+	HasCompany     *bool                `json:"hasCompany,omitempty"`
+	HasCompanyWith []*CompanyWhereInput `json:"hasCompanyWith,omitempty"`
+
 	// "projects" edge predicates.
 	HasProjects     *bool                `json:"hasProjects,omitempty"`
 	HasProjectsWith []*ProjectWhereInput `json:"hasProjectsWith,omitempty"`
@@ -11404,7 +11977,49 @@ func (i *UserWhereInput) P() (predicate.User, error) {
 	if i.IsOwnerNEQ != nil {
 		predicates = append(predicates, user.IsOwnerNEQ(*i.IsOwnerNEQ))
 	}
+	if i.IsPlatformAdmin != nil {
+		predicates = append(predicates, user.IsPlatformAdminEQ(*i.IsPlatformAdmin))
+	}
+	if i.IsPlatformAdminNEQ != nil {
+		predicates = append(predicates, user.IsPlatformAdminNEQ(*i.IsPlatformAdminNEQ))
+	}
+	if i.CompanyID != nil {
+		predicates = append(predicates, user.CompanyIDEQ(*i.CompanyID))
+	}
+	if i.CompanyIDNEQ != nil {
+		predicates = append(predicates, user.CompanyIDNEQ(*i.CompanyIDNEQ))
+	}
+	if len(i.CompanyIDIn) > 0 {
+		predicates = append(predicates, user.CompanyIDIn(i.CompanyIDIn...))
+	}
+	if len(i.CompanyIDNotIn) > 0 {
+		predicates = append(predicates, user.CompanyIDNotIn(i.CompanyIDNotIn...))
+	}
+	if i.CompanyIDIsNil {
+		predicates = append(predicates, user.CompanyIDIsNil())
+	}
+	if i.CompanyIDNotNil {
+		predicates = append(predicates, user.CompanyIDNotNil())
+	}
 
+	if i.HasCompany != nil {
+		p := user.HasCompany()
+		if !*i.HasCompany {
+			p = user.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasCompanyWith) > 0 {
+		with := make([]predicate.Company, 0, len(i.HasCompanyWith))
+		for _, w := range i.HasCompanyWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasCompanyWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, user.HasCompanyWith(with...))
+	}
 	if i.HasProjects != nil {
 		p := user.HasProjects()
 		if !*i.HasProjects {

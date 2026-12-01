@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
 )
@@ -25,6 +26,8 @@ type Model struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt int `json:"deleted_at,omitempty"`
+	// owning company; nullable in the database, filled by the company write hook
+	CompanyID int `json:"company_id,omitempty"`
 	// developer of the model, eg. deeepseek
 	Developer string `json:"developer,omitempty"`
 	// model id, eg. deeepseek-chat
@@ -44,8 +47,33 @@ type Model struct {
 	// Status holds the value of the "status" field.
 	Status model.Status `json:"status,omitempty"`
 	// User-defined remark or note for the Model
-	Remark       *string `json:"remark,omitempty"`
+	Remark *string `json:"remark,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the ModelQuery when eager-loading is set.
+	Edges        ModelEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// ModelEdges holds the relations/edges for other nodes in the graph.
+type ModelEdges struct {
+	// Company holds the value of the company edge.
+	Company *Company `json:"company,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+	// totalCount holds the count of the edges above.
+	totalCount [1]map[string]int
+}
+
+// CompanyOrErr returns the Company value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ModelEdges) CompanyOrErr() (*Company, error) {
+	if e.Company != nil {
+		return e.Company, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: company.Label}
+	}
+	return nil, &NotLoadedError{edge: "company"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -55,7 +83,7 @@ func (*Model) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case model.FieldModelCard, model.FieldSettings:
 			values[i] = new([]byte)
-		case model.FieldID, model.FieldDeletedAt:
+		case model.FieldID, model.FieldDeletedAt, model.FieldCompanyID:
 			values[i] = new(sql.NullInt64)
 		case model.FieldDeveloper, model.FieldModelID, model.FieldType, model.FieldName, model.FieldIcon, model.FieldGroup, model.FieldStatus, model.FieldRemark:
 			values[i] = new(sql.NullString)
@@ -99,6 +127,12 @@ func (_m *Model) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
 			} else if value.Valid {
 				_m.DeletedAt = int(value.Int64)
+			}
+		case model.FieldCompanyID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field company_id", values[i])
+			} else if value.Valid {
+				_m.CompanyID = int(value.Int64)
 			}
 		case model.FieldDeveloper:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -178,6 +212,11 @@ func (_m *Model) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
+// QueryCompany queries the "company" edge of the Model entity.
+func (_m *Model) QueryCompany() *CompanyQuery {
+	return NewModelClient(_m.config).QueryCompany(_m)
+}
+
 // Update returns a builder for updating this Model.
 // Note that you need to call Model.Unwrap() before calling this method if this Model
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -209,6 +248,9 @@ func (_m *Model) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("deleted_at=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DeletedAt))
+	builder.WriteString(", ")
+	builder.WriteString("company_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CompanyID))
 	builder.WriteString(", ")
 	builder.WriteString("developer=")
 	builder.WriteString(_m.Developer)

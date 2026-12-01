@@ -9,6 +9,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/project"
 )
@@ -26,8 +27,10 @@ type Invitation struct {
 	DeletedAt int `json:"deleted_at,omitempty"`
 	// TokenHash holds the value of the "token_hash" field.
 	TokenHash string `json:"-"`
-	// ProjectID holds the value of the "project_id" field.
-	ProjectID int `json:"project_id,omitempty"`
+	// owning company; nullable in the database, filled by the company write hook
+	CompanyID int `json:"company_id,omitempty"`
+	// target project; null for company admin invitations
+	ProjectID *int `json:"project_id,omitempty"`
 	// RoleID holds the value of the "role_id" field.
 	RoleID *int `json:"role_id,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
@@ -36,6 +39,8 @@ type Invitation struct {
 	MaxUses int `json:"max_uses,omitempty"`
 	// UsedCount holds the value of the "used_count" field.
 	UsedCount int `json:"used_count,omitempty"`
+	// registering through this invitation makes the user a company admin (is_owner)
+	GrantsCompanyOwner bool `json:"grants_company_owner,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the InvitationQuery when eager-loading is set.
 	Edges        InvitationEdges `json:"edges"`
@@ -44,13 +49,26 @@ type Invitation struct {
 
 // InvitationEdges holds the relations/edges for other nodes in the graph.
 type InvitationEdges struct {
+	// Company holds the value of the company edge.
+	Company *Company `json:"company,omitempty"`
 	// Project holds the value of the project edge.
 	Project *Project `json:"project,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 	// totalCount holds the count of the edges above.
-	totalCount [1]map[string]int
+	totalCount [2]map[string]int
+}
+
+// CompanyOrErr returns the Company value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e InvitationEdges) CompanyOrErr() (*Company, error) {
+	if e.Company != nil {
+		return e.Company, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: company.Label}
+	}
+	return nil, &NotLoadedError{edge: "company"}
 }
 
 // ProjectOrErr returns the Project value or an error if the edge
@@ -58,7 +76,7 @@ type InvitationEdges struct {
 func (e InvitationEdges) ProjectOrErr() (*Project, error) {
 	if e.Project != nil {
 		return e.Project, nil
-	} else if e.loadedTypes[0] {
+	} else if e.loadedTypes[1] {
 		return nil, &NotFoundError{label: project.Label}
 	}
 	return nil, &NotLoadedError{edge: "project"}
@@ -69,7 +87,9 @@ func (*Invitation) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case invitation.FieldID, invitation.FieldDeletedAt, invitation.FieldProjectID, invitation.FieldRoleID, invitation.FieldMaxUses, invitation.FieldUsedCount:
+		case invitation.FieldGrantsCompanyOwner:
+			values[i] = new(sql.NullBool)
+		case invitation.FieldID, invitation.FieldDeletedAt, invitation.FieldCompanyID, invitation.FieldProjectID, invitation.FieldRoleID, invitation.FieldMaxUses, invitation.FieldUsedCount:
 			values[i] = new(sql.NullInt64)
 		case invitation.FieldTokenHash:
 			values[i] = new(sql.NullString)
@@ -120,11 +140,18 @@ func (_m *Invitation) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TokenHash = value.String
 			}
+		case invitation.FieldCompanyID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field company_id", values[i])
+			} else if value.Valid {
+				_m.CompanyID = int(value.Int64)
+			}
 		case invitation.FieldProjectID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field project_id", values[i])
 			} else if value.Valid {
-				_m.ProjectID = int(value.Int64)
+				_m.ProjectID = new(int)
+				*_m.ProjectID = int(value.Int64)
 			}
 		case invitation.FieldRoleID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -152,6 +179,12 @@ func (_m *Invitation) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UsedCount = int(value.Int64)
 			}
+		case invitation.FieldGrantsCompanyOwner:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field grants_company_owner", values[i])
+			} else if value.Valid {
+				_m.GrantsCompanyOwner = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -163,6 +196,11 @@ func (_m *Invitation) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Invitation) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryCompany queries the "company" edge of the Invitation entity.
+func (_m *Invitation) QueryCompany() *CompanyQuery {
+	return NewInvitationClient(_m.config).QueryCompany(_m)
 }
 
 // QueryProject queries the "project" edge of the Invitation entity.
@@ -204,8 +242,13 @@ func (_m *Invitation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("token_hash=<sensitive>")
 	builder.WriteString(", ")
-	builder.WriteString("project_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.ProjectID))
+	builder.WriteString("company_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CompanyID))
+	builder.WriteString(", ")
+	if v := _m.ProjectID; v != nil {
+		builder.WriteString("project_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	if v := _m.RoleID; v != nil {
 		builder.WriteString("role_id=")
@@ -222,6 +265,9 @@ func (_m *Invitation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("used_count=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UsedCount))
+	builder.WriteString(", ")
+	builder.WriteString("grants_company_owner=")
+	builder.WriteString(fmt.Sprintf("%v", _m.GrantsCompanyOwner))
 	builder.WriteByte(')')
 	return builder.String()
 }

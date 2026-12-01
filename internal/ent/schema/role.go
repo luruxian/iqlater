@@ -26,8 +26,8 @@ func (Role) Mixin() []ent.Mixin {
 
 func (Role) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("project_id", "name").
-			StorageKey("roles_by_project_id_name").
+		index.Fields("company_id", "project_id", "name").
+			StorageKey("roles_by_company_project_id_name").
 			Unique(),
 		index.Fields("level").
 			StorageKey("roles_by_level"),
@@ -38,6 +38,12 @@ func (Role) Indexes() []ent.Index {
 func (Role) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("name"),
+		field.Int("company_id").
+			Optional().
+			Comment("owning company; nullable in the database, filled by the company write hook").
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
 		field.Enum("level").
 			Immutable().
 			Values("system", "project").
@@ -65,6 +71,13 @@ func (Role) Edges() []ent.Edge {
 			Ref("roles").
 			Annotations(
 				entgql.RelayConnection(),
+			),
+		edge.From("company", Company.Type).
+			Ref("roles").
+			Field("company_id").
+			Unique().
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
 			),
 		edge.From("project", Project.Type).
 			Ref("roles").

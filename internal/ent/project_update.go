@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/apikeyprofiletemplate"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/project"
@@ -82,6 +83,26 @@ func (_u *ProjectUpdate) SetNillableName(v *string) *ProjectUpdate {
 	return _u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_u *ProjectUpdate) SetCompanyID(v int) *ProjectUpdate {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *ProjectUpdate) SetNillableCompanyID(v *int) *ProjectUpdate {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *ProjectUpdate) ClearCompanyID() *ProjectUpdate {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *ProjectUpdate) SetDescription(v string) *ProjectUpdate {
 	_u.mutation.SetDescription(v)
@@ -120,6 +141,11 @@ func (_u *ProjectUpdate) SetProfiles(v *objects.ProjectProfiles) *ProjectUpdate 
 func (_u *ProjectUpdate) ClearProfiles() *ProjectUpdate {
 	_u.mutation.ClearProfiles()
 	return _u
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *ProjectUpdate) SetCompany(v *Company) *ProjectUpdate {
+	return _u.SetCompanyID(v.ID)
 }
 
 // AddUserIDs adds the "users" edge to the User entity by IDs.
@@ -290,6 +316,12 @@ func (_u *ProjectUpdate) AddProjectUsers(v ...*UserProject) *ProjectUpdate {
 // Mutation returns the ProjectMutation object of the builder.
 func (_u *ProjectUpdate) Mutation() *ProjectMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *ProjectUpdate) ClearCompany() *ProjectUpdate {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearUsers clears all "users" edges to the User entity.
@@ -616,6 +648,35 @@ func (_u *ProjectUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ProfilesCleared() {
 		_spec.ClearField(project.FieldProfiles, field.TypeJSON)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   project.CompanyTable,
+			Columns: []string{project.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   project.CompanyTable,
+			Columns: []string{project.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.UsersCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1187,6 +1248,26 @@ func (_u *ProjectUpdateOne) SetNillableName(v *string) *ProjectUpdateOne {
 	return _u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_u *ProjectUpdateOne) SetCompanyID(v int) *ProjectUpdateOne {
+	_u.mutation.SetCompanyID(v)
+	return _u
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_u *ProjectUpdateOne) SetNillableCompanyID(v *int) *ProjectUpdateOne {
+	if v != nil {
+		_u.SetCompanyID(*v)
+	}
+	return _u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (_u *ProjectUpdateOne) ClearCompanyID() *ProjectUpdateOne {
+	_u.mutation.ClearCompanyID()
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *ProjectUpdateOne) SetDescription(v string) *ProjectUpdateOne {
 	_u.mutation.SetDescription(v)
@@ -1225,6 +1306,11 @@ func (_u *ProjectUpdateOne) SetProfiles(v *objects.ProjectProfiles) *ProjectUpda
 func (_u *ProjectUpdateOne) ClearProfiles() *ProjectUpdateOne {
 	_u.mutation.ClearProfiles()
 	return _u
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_u *ProjectUpdateOne) SetCompany(v *Company) *ProjectUpdateOne {
+	return _u.SetCompanyID(v.ID)
 }
 
 // AddUserIDs adds the "users" edge to the User entity by IDs.
@@ -1395,6 +1481,12 @@ func (_u *ProjectUpdateOne) AddProjectUsers(v ...*UserProject) *ProjectUpdateOne
 // Mutation returns the ProjectMutation object of the builder.
 func (_u *ProjectUpdateOne) Mutation() *ProjectMutation {
 	return _u.mutation
+}
+
+// ClearCompany clears the "company" edge to the Company entity.
+func (_u *ProjectUpdateOne) ClearCompany() *ProjectUpdateOne {
+	_u.mutation.ClearCompany()
+	return _u
 }
 
 // ClearUsers clears all "users" edges to the User entity.
@@ -1751,6 +1843,35 @@ func (_u *ProjectUpdateOne) sqlSave(ctx context.Context) (_node *Project, err er
 	}
 	if _u.mutation.ProfilesCleared() {
 		_spec.ClearField(project.FieldProfiles, field.TypeJSON)
+	}
+	if _u.mutation.CompanyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   project.CompanyTable,
+			Columns: []string{project.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   project.CompanyTable,
+			Columns: []string{project.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.UsersCleared() {
 		edge := &sqlgraph.EdgeSpec{

@@ -26,8 +26,8 @@ func (Channel) Mixin() []ent.Mixin {
 
 func (Channel) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("name", "deleted_at").
-			StorageKey("channels_by_name").
+		index.Fields("company_id", "name", "deleted_at").
+			StorageKey("channels_by_company_name").
 			Unique(),
 	}
 }
@@ -116,6 +116,13 @@ func (Channel) Fields() []ent.Field {
 				entgql.OrderField("TYPE"),
 			),
 		field.String("base_url").Optional(),
+		field.Int("company_id").
+			Optional().
+			Nillable().
+			Comment("owning company; null is reserved for future platform-level channels and is never routed or listed").
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
 		field.String("name").
 			Annotations(
 				entgql.OrderField("NAME"),
@@ -190,6 +197,13 @@ func (Channel) Fields() []ent.Field {
 
 func (Channel) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.From("company", Company.Type).
+			Ref("channels").
+			Field("company_id").
+			Unique().
+			Annotations(
+				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
+			),
 		edge.To("requests", Request.Type).
 			Annotations(
 				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),

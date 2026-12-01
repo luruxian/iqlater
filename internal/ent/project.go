@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/objects"
 )
@@ -27,6 +28,8 @@ type Project struct {
 	DeletedAt int `json:"deleted_at,omitempty"`
 	// project name
 	Name string `json:"name,omitempty"`
+	// owning company; nullable in the database, filled by the company write hook
+	CompanyID int `json:"company_id,omitempty"`
 	// project description
 	Description string `json:"description,omitempty"`
 	// project status
@@ -41,6 +44,8 @@ type Project struct {
 
 // ProjectEdges holds the relations/edges for other nodes in the graph.
 type ProjectEdges struct {
+	// Company holds the value of the company edge.
+	Company *Company `json:"company,omitempty"`
 	// Users holds the value of the users edge.
 	Users []*User `json:"users,omitempty"`
 	// Invitations holds the value of the invitations edge.
@@ -65,9 +70,9 @@ type ProjectEdges struct {
 	ProjectUsers []*UserProject `json:"project_users,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [11]bool
+	loadedTypes [12]bool
 	// totalCount holds the count of the edges above.
-	totalCount [10]map[string]int
+	totalCount [11]map[string]int
 
 	namedUsers                  map[string][]*User
 	namedInvitations            map[string][]*Invitation
@@ -82,10 +87,21 @@ type ProjectEdges struct {
 	namedProjectUsers           map[string][]*UserProject
 }
 
+// CompanyOrErr returns the Company value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ProjectEdges) CompanyOrErr() (*Company, error) {
+	if e.Company != nil {
+		return e.Company, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: company.Label}
+	}
+	return nil, &NotLoadedError{edge: "company"}
+}
+
 // UsersOrErr returns the Users value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) UsersOrErr() ([]*User, error) {
-	if e.loadedTypes[0] {
+	if e.loadedTypes[1] {
 		return e.Users, nil
 	}
 	return nil, &NotLoadedError{edge: "users"}
@@ -94,7 +110,7 @@ func (e ProjectEdges) UsersOrErr() ([]*User, error) {
 // InvitationsOrErr returns the Invitations value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) InvitationsOrErr() ([]*Invitation, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[2] {
 		return e.Invitations, nil
 	}
 	return nil, &NotLoadedError{edge: "invitations"}
@@ -103,7 +119,7 @@ func (e ProjectEdges) InvitationsOrErr() ([]*Invitation, error) {
 // RolesOrErr returns the Roles value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) RolesOrErr() ([]*Role, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.Roles, nil
 	}
 	return nil, &NotLoadedError{edge: "roles"}
@@ -112,7 +128,7 @@ func (e ProjectEdges) RolesOrErr() ([]*Role, error) {
 // APIKeysOrErr returns the APIKeys value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) APIKeysOrErr() ([]*APIKey, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[4] {
 		return e.APIKeys, nil
 	}
 	return nil, &NotLoadedError{edge: "api_keys"}
@@ -121,7 +137,7 @@ func (e ProjectEdges) APIKeysOrErr() ([]*APIKey, error) {
 // RequestsOrErr returns the Requests value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) RequestsOrErr() ([]*Request, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[5] {
 		return e.Requests, nil
 	}
 	return nil, &NotLoadedError{edge: "requests"}
@@ -130,7 +146,7 @@ func (e ProjectEdges) RequestsOrErr() ([]*Request, error) {
 // UsageLogsOrErr returns the UsageLogs value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) UsageLogsOrErr() ([]*UsageLog, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[6] {
 		return e.UsageLogs, nil
 	}
 	return nil, &NotLoadedError{edge: "usage_logs"}
@@ -139,7 +155,7 @@ func (e ProjectEdges) UsageLogsOrErr() ([]*UsageLog, error) {
 // ThreadsOrErr returns the Threads value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) ThreadsOrErr() ([]*Thread, error) {
-	if e.loadedTypes[6] {
+	if e.loadedTypes[7] {
 		return e.Threads, nil
 	}
 	return nil, &NotLoadedError{edge: "threads"}
@@ -148,7 +164,7 @@ func (e ProjectEdges) ThreadsOrErr() ([]*Thread, error) {
 // TracesOrErr returns the Traces value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) TracesOrErr() ([]*Trace, error) {
-	if e.loadedTypes[7] {
+	if e.loadedTypes[8] {
 		return e.Traces, nil
 	}
 	return nil, &NotLoadedError{edge: "traces"}
@@ -157,7 +173,7 @@ func (e ProjectEdges) TracesOrErr() ([]*Trace, error) {
 // PromptsOrErr returns the Prompts value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) PromptsOrErr() ([]*Prompt, error) {
-	if e.loadedTypes[8] {
+	if e.loadedTypes[9] {
 		return e.Prompts, nil
 	}
 	return nil, &NotLoadedError{edge: "prompts"}
@@ -166,7 +182,7 @@ func (e ProjectEdges) PromptsOrErr() ([]*Prompt, error) {
 // APIKeyProfileTemplatesOrErr returns the APIKeyProfileTemplates value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) APIKeyProfileTemplatesOrErr() ([]*APIKeyProfileTemplate, error) {
-	if e.loadedTypes[9] {
+	if e.loadedTypes[10] {
 		return e.APIKeyProfileTemplates, nil
 	}
 	return nil, &NotLoadedError{edge: "api_key_profile_templates"}
@@ -175,7 +191,7 @@ func (e ProjectEdges) APIKeyProfileTemplatesOrErr() ([]*APIKeyProfileTemplate, e
 // ProjectUsersOrErr returns the ProjectUsers value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) ProjectUsersOrErr() ([]*UserProject, error) {
-	if e.loadedTypes[10] {
+	if e.loadedTypes[11] {
 		return e.ProjectUsers, nil
 	}
 	return nil, &NotLoadedError{edge: "project_users"}
@@ -188,7 +204,7 @@ func (*Project) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case project.FieldProfiles:
 			values[i] = new([]byte)
-		case project.FieldID, project.FieldDeletedAt:
+		case project.FieldID, project.FieldDeletedAt, project.FieldCompanyID:
 			values[i] = new(sql.NullInt64)
 		case project.FieldName, project.FieldDescription, project.FieldStatus:
 			values[i] = new(sql.NullString)
@@ -239,6 +255,12 @@ func (_m *Project) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Name = value.String
 			}
+		case project.FieldCompanyID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field company_id", values[i])
+			} else if value.Valid {
+				_m.CompanyID = int(value.Int64)
+			}
 		case project.FieldDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field description", values[i])
@@ -270,6 +292,11 @@ func (_m *Project) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Project) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryCompany queries the "company" edge of the Project entity.
+func (_m *Project) QueryCompany() *CompanyQuery {
+	return NewProjectClient(_m.config).QueryCompany(_m)
 }
 
 // QueryUsers queries the "users" edge of the Project entity.
@@ -361,6 +388,9 @@ func (_m *Project) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
+	builder.WriteString(", ")
+	builder.WriteString("company_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CompanyID))
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)

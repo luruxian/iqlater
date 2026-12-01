@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/apikeyprofiletemplate"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/prompt"
@@ -82,6 +83,20 @@ func (_c *ProjectCreate) SetName(v string) *ProjectCreate {
 	return _c
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_c *ProjectCreate) SetCompanyID(v int) *ProjectCreate {
+	_c.mutation.SetCompanyID(v)
+	return _c
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_c *ProjectCreate) SetNillableCompanyID(v *int) *ProjectCreate {
+	if v != nil {
+		_c.SetCompanyID(*v)
+	}
+	return _c
+}
+
 // SetDescription sets the "description" field.
 func (_c *ProjectCreate) SetDescription(v string) *ProjectCreate {
 	_c.mutation.SetDescription(v)
@@ -114,6 +129,11 @@ func (_c *ProjectCreate) SetNillableStatus(v *project.Status) *ProjectCreate {
 func (_c *ProjectCreate) SetProfiles(v *objects.ProjectProfiles) *ProjectCreate {
 	_c.mutation.SetProfiles(v)
 	return _c
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_c *ProjectCreate) SetCompany(v *Company) *ProjectCreate {
+	return _c.SetCompanyID(v.ID)
 }
 
 // AddUserIDs adds the "users" edge to the User entity by IDs.
@@ -425,6 +445,23 @@ func (_c *ProjectCreate) createSpec() (*Project, *sqlgraph.CreateSpec) {
 		_spec.SetField(project.FieldProfiles, field.TypeJSON, value)
 		_node.Profiles = value
 	}
+	if nodes := _c.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   project.CompanyTable,
+			Columns: []string{project.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CompanyID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.UsersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -699,6 +736,24 @@ func (u *ProjectUpsert) UpdateName() *ProjectUpsert {
 	return u
 }
 
+// SetCompanyID sets the "company_id" field.
+func (u *ProjectUpsert) SetCompanyID(v int) *ProjectUpsert {
+	u.Set(project.FieldCompanyID, v)
+	return u
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ProjectUpsert) UpdateCompanyID() *ProjectUpsert {
+	u.SetExcluded(project.FieldCompanyID)
+	return u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ProjectUpsert) ClearCompanyID() *ProjectUpsert {
+	u.SetNull(project.FieldCompanyID)
+	return u
+}
+
 // SetDescription sets the "description" field.
 func (u *ProjectUpsert) SetDescription(v string) *ProjectUpsert {
 	u.Set(project.FieldDescription, v)
@@ -832,6 +887,27 @@ func (u *ProjectUpsertOne) SetName(v string) *ProjectUpsertOne {
 func (u *ProjectUpsertOne) UpdateName() *ProjectUpsertOne {
 	return u.Update(func(s *ProjectUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *ProjectUpsertOne) SetCompanyID(v int) *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ProjectUpsertOne) UpdateCompanyID() *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ProjectUpsertOne) ClearCompanyID() *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.ClearCompanyID()
 	})
 }
 
@@ -1141,6 +1217,27 @@ func (u *ProjectUpsertBulk) SetName(v string) *ProjectUpsertBulk {
 func (u *ProjectUpsertBulk) UpdateName() *ProjectUpsertBulk {
 	return u.Update(func(s *ProjectUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *ProjectUpsertBulk) SetCompanyID(v int) *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *ProjectUpsertBulk) UpdateCompanyID() *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *ProjectUpsertBulk) ClearCompanyID() *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.ClearCompanyID()
 	})
 }
 

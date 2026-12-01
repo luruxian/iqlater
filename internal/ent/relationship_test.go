@@ -41,12 +41,12 @@ func TestSystemRoleUsesDefaultProjectID(t *testing.T) {
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
-	role, err := client.Role.Create().SetName("admin").SetScopes([]string{}).Save(ctx)
+	role, err := client.Role.Create().SetCompanyID(1).SetName("admin").SetScopes([]string{}).Save(ctx)
 	require.NoError(t, err)
 	require.NotNil(t, role.ProjectID)
 	require.Zero(t, *role.ProjectID)
 
-	_, err = client.Role.Create().SetName("admin").SetScopes([]string{}).Save(ctx)
+	_, err = client.Role.Create().SetCompanyID(1).SetName("admin").SetScopes([]string{}).Save(ctx)
 	require.Error(t, err)
 	require.True(t, ent.IsConstraintError(err))
 }

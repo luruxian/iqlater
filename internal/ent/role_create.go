@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/ent/user"
@@ -73,6 +74,20 @@ func (_c *RoleCreate) SetName(v string) *RoleCreate {
 	return _c
 }
 
+// SetCompanyID sets the "company_id" field.
+func (_c *RoleCreate) SetCompanyID(v int) *RoleCreate {
+	_c.mutation.SetCompanyID(v)
+	return _c
+}
+
+// SetNillableCompanyID sets the "company_id" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableCompanyID(v *int) *RoleCreate {
+	if v != nil {
+		_c.SetCompanyID(*v)
+	}
+	return _c
+}
+
 // SetLevel sets the "level" field.
 func (_c *RoleCreate) SetLevel(v role.Level) *RoleCreate {
 	_c.mutation.SetLevel(v)
@@ -120,6 +135,11 @@ func (_c *RoleCreate) AddUsers(v ...*User) *RoleCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddUserIDs(ids...)
+}
+
+// SetCompany sets the "company" edge to the Company entity.
+func (_c *RoleCreate) SetCompany(v *Company) *RoleCreate {
+	return _c.SetCompanyID(v.ID)
 }
 
 // SetProject sets the "project" edge to the Project entity.
@@ -299,6 +319,23 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 		edge.Target.Fields = specE.Fields
 		_spec.Edges = append(_spec.Edges, edge)
 	}
+	if nodes := _c.mutation.CompanyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   role.CompanyTable,
+			Columns: []string{role.CompanyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(company.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CompanyID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.ProjectIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -423,6 +460,24 @@ func (u *RoleUpsert) SetName(v string) *RoleUpsert {
 // UpdateName sets the "name" field to the value that was provided on create.
 func (u *RoleUpsert) UpdateName() *RoleUpsert {
 	u.SetExcluded(role.FieldName)
+	return u
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *RoleUpsert) SetCompanyID(v int) *RoleUpsert {
+	u.Set(role.FieldCompanyID, v)
+	return u
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *RoleUpsert) UpdateCompanyID() *RoleUpsert {
+	u.SetExcluded(role.FieldCompanyID)
+	return u
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *RoleUpsert) ClearCompanyID() *RoleUpsert {
+	u.SetNull(role.FieldCompanyID)
 	return u
 }
 
@@ -556,6 +611,27 @@ func (u *RoleUpsertOne) SetName(v string) *RoleUpsertOne {
 func (u *RoleUpsertOne) UpdateName() *RoleUpsertOne {
 	return u.Update(func(s *RoleUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *RoleUpsertOne) SetCompanyID(v int) *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *RoleUpsertOne) UpdateCompanyID() *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *RoleUpsertOne) ClearCompanyID() *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.ClearCompanyID()
 	})
 }
 
@@ -861,6 +937,27 @@ func (u *RoleUpsertBulk) SetName(v string) *RoleUpsertBulk {
 func (u *RoleUpsertBulk) UpdateName() *RoleUpsertBulk {
 	return u.Update(func(s *RoleUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetCompanyID sets the "company_id" field.
+func (u *RoleUpsertBulk) SetCompanyID(v int) *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.SetCompanyID(v)
+	})
+}
+
+// UpdateCompanyID sets the "company_id" field to the value that was provided on create.
+func (u *RoleUpsertBulk) UpdateCompanyID() *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.UpdateCompanyID()
+	})
+}
+
+// ClearCompanyID clears the value of the "company_id" field.
+func (u *RoleUpsertBulk) ClearCompanyID() *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.ClearCompanyID()
 	})
 }
 

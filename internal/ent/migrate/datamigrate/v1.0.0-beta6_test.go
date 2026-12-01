@@ -19,7 +19,7 @@ func TestV1_0_0_Beta6_NormalizesLegacySystemRoles(t *testing.T) {
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
-	legacyRole := client.Role.Create().SetName("admin").SetScopes([]string{}).SaveX(ctx)
+	legacyRole := client.Role.Create().SetCompanyID(1).SetName("admin").SetScopes([]string{}).SaveX(ctx)
 	legacyRole = client.Role.UpdateOne(legacyRole).ClearProjectID().SaveX(ctx)
 	require.Nil(t, legacyRole.ProjectID)
 
@@ -32,7 +32,7 @@ func TestV1_0_0_Beta6_NormalizesLegacySystemRoles(t *testing.T) {
 	require.NotNil(t, legacyRole.ProjectID)
 	require.Zero(t, *legacyRole.ProjectID)
 
-	_, err = client.Role.Create().SetName("admin").SetScopes([]string{}).Save(ctx)
+	_, err = client.Role.Create().SetCompanyID(1).SetName("admin").SetScopes([]string{}).Save(ctx)
 	require.Error(t, err)
 	require.True(t, ent.IsConstraintError(err))
 }
