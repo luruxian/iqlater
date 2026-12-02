@@ -1,0 +1,688 @@
+// 职责: 按分片把溢出事件追加到本地分段 JSONL 文件，按顺序补写，并写死信文件。
+// 关联文件:
+//
+//	internal/server/chathistory/queue.go
+//	internal/server/chathistory/event.go
+//	internal/server/chathistory/metrics.go
+//
+// 注意事项:
+//
+//	Append 在请求路径上调用，不能做磁盘 IO 或等待：只把事件放进分片写入器的缓冲区，由写入器 goroutine 落盘。
+//	Pending 从事件被缓冲区接收起为真，直到它被补写且所在文件删除；写入器先登记文件再扣减缓冲计数，中间没有空档。
+//	Replay 先让写入器把缓冲区刷到磁盘并封住当前段，再按段顺序读；新追加的事件只会进新段，排在已有数据之后。
+//	溢出文件名是 {unix_nano}.jsonl，同一分片内单调递增；重启时扫描已有文件续补。
+//	worker 数量变化后，超出新分片数的 w{n} 目录不会被补写，只记 warn。
+package chathistory
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/looplj/axonhub/internal/log"
+)
+
+const (
+	// spillBufferEvents 是每个分片写入器缓冲区可容纳的事件数。
+	spillBufferEvents = 1000
+	// spillSegmentBytes 是单个溢出文件的最大字节数，超过后开新段。
+	spillSegmentBytes = 64 << 20
+	// spillChanCap 给缓冲区里的批次留足槽位，再加上 Replay 的刷盘标记，保证发送永不阻塞。
+	spillChanCap = spillBufferEvents + 8
+)
+
+type spillItem struct {
+	evs      []*Event
+	reserved int64
+	// done 非 nil 时是 Replay 的刷盘标记：写入器处理到这里说明之前的事件都已落盘。
+	done chan struct{}
+}
+
+type spillShard struct {
+	n   int
+	dir string
+
+	// appendMu 保护 closed 和向 ch 的发送，Close 在它的保护下关闭 ch。
+	appendMu sync.Mutex
+	closed   bool
+	ch       chan spillItem
+
+	// buffered 是已接收但还没落盘的事件数。
+	buffered atomic.Int64
+
+	// replayMu 让同一分片同一时刻只有一个 Replay。
+	replayMu sync.Mutex
+
+	// mu 保护下面的文件状态。
+	mu        sync.Mutex
+	files     []string
+	fileSizes map[string]int64
+	cur       *os.File
+	curPath   string
+	curSize   int64
+	lastNano  int64
+	nfiles    atomic.Int64
+	writerEnd chan struct{}
+
+	// pauseMu 只给测试用来暂停写入器。
+	pauseMu sync.Mutex
+}
+
+// Spill 管理所有分片的溢出文件和死信文件。
+type Spill struct {
+	dir          string
+	maxBytes     int64
+	segmentBytes int64
+	m            *Metrics
+	shards       []*spillShard
+
+	diskBytes     atomic.Int64
+	reservedBytes atomic.Int64
+
+	deadMu    sync.Mutex
+	closeOnce sync.Once
+}
+
+// OpenSpill 创建或打开溢出目录，扫描已有的溢出文件以便重启后续补。
+func OpenSpill(dir string, shards int, maxBytes int64, m *Metrics) (*Spill, error) {
+	if shards <= 0 {
+		return nil, fmt.Errorf("invalid spill shard count %d", shards)
+	}
+
+	if m == nil {
+		var err error
+		if m, err = NewMetrics(nil); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := os.MkdirAll(filepath.Join(dir, "dead"), 0o755); err != nil {
+		return nil, fmt.Errorf("failed to create dead letter dir: %w", err)
+	}
+
+	s := &Spill{dir: dir, maxBytes: maxBytes, segmentBytes: spillSegmentBytes, m: m}
+
+	for n := 0; n < shards; n++ {
+		sh := &spillShard{
+			n:         n,
+			dir:       filepath.Join(dir, "w"+strconv.Itoa(n)),
+			ch:        make(chan spillItem, spillChanCap),
+			fileSizes: map[string]int64{},
+			writerEnd: make(chan struct{}),
+		}
+		if err := os.MkdirAll(sh.dir, 0o755); err != nil {
+			return nil, fmt.Errorf("failed to create spill dir: %w", err)
+		}
+
+		if err := s.scanShard(sh); err != nil {
+			return nil, err
+		}
+
+		s.shards = append(s.shards, sh)
+	}
+
+	s.warnOrphanShards(shards)
+	m.SetSpillBytesFn(s.Bytes)
+
+	for _, sh := range s.shards {
+		go s.runWriter(sh)
+	}
+
+	return s, nil
+}
+
+type segmentName struct {
+	path string
+	nano int64
+}
+
+func (s *Spill) scanShard(sh *spillShard) error {
+	entries, err := os.ReadDir(sh.dir)
+	if err != nil {
+		return fmt.Errorf("failed to read spill dir: %w", err)
+	}
+
+	var segs []segmentName
+
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".jsonl") {
+			continue
+		}
+
+		nano, err := strconv.ParseInt(strings.TrimSuffix(name, ".jsonl"), 10, 64)
+		if err != nil {
+			log.Warn(context.Background(), "ignored spill file with unexpected name",
+				log.Int("shard", sh.n), log.String("file", name))
+
+			continue
+		}
+
+		segs = append(segs, segmentName{path: filepath.Join(sh.dir, name), nano: nano})
+	}
+
+	slices.SortFunc(segs, func(a, b segmentName) int { return int(sign(a.nano - b.nano)) })
+
+	for _, seg := range segs {
+		info, err := os.Stat(seg.path)
+		if err != nil {
+			return fmt.Errorf("failed to stat spill file: %w", err)
+		}
+
+		sh.files = append(sh.files, seg.path)
+		sh.fileSizes[seg.path] = info.Size()
+		sh.lastNano = seg.nano
+		s.diskBytes.Add(info.Size())
+	}
+
+	sh.nfiles.Store(int64(len(sh.files)))
+
+	return nil
+}
+
+func sign(v int64) int64 {
+	switch {
+	case v < 0:
+		return -1
+	case v > 0:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func (s *Spill) warnOrphanShards(shards int) {
+	entries, err := os.ReadDir(s.dir)
+	if err != nil {
+		return
+	}
+
+	for _, e := range entries {
+		if !e.IsDir() || !strings.HasPrefix(e.Name(), "w") {
+			continue
+		}
+
+		n, err := strconv.Atoi(strings.TrimPrefix(e.Name(), "w"))
+		if err != nil || n < shards {
+			continue
+		}
+
+		if files, _ := filepath.Glob(filepath.Join(s.dir, e.Name(), "*.jsonl")); len(files) > 0 {
+			log.Warn(context.Background(), "spill files left by a removed worker will not be replayed",
+				log.Int("shard", n), log.Int("count", len(files)))
+		}
+	}
+}
+
+// Bytes 返回磁盘上溢出文件的总字节数。
+func (s *Spill) Bytes() int64 { return s.diskBytes.Load() }
+
+func (s *Spill) shard(n int) *spillShard {
+	if s == nil || n < 0 || n >= len(s.shards) {
+		return nil
+	}
+
+	return s.shards[n]
+}
+
+// Append 把事件交给分片写入器，不做磁盘 IO。缓冲区满、超过 maxBytes 或已关闭时返回 false。
+// 缓冲区为空时允许一次放入超过 1000 个事件的批次，避免大批次永远放不进去。
+func (s *Spill) Append(shard int, evs []*Event) bool {
+	sh := s.shard(shard)
+	if sh == nil {
+		return false
+	}
+
+	if len(evs) == 0 {
+		return true
+	}
+
+	var reserve int64
+	for _, ev := range evs {
+		reserve += ev.ApproxBytes()
+	}
+
+	sh.appendMu.Lock()
+	defer sh.appendMu.Unlock()
+
+	if sh.closed {
+		return false
+	}
+
+	if n := sh.buffered.Load(); n > 0 && n+int64(len(evs)) > spillBufferEvents {
+		return false
+	}
+
+	if s.diskBytes.Load()+s.reservedBytes.Load()+reserve > s.maxBytes {
+		return false
+	}
+
+	sh.buffered.Add(int64(len(evs)))
+	s.reservedBytes.Add(reserve)
+
+	select {
+	case sh.ch <- spillItem{evs: evs, reserved: reserve}:
+	default:
+		sh.buffered.Add(-int64(len(evs)))
+		s.reservedBytes.Add(-reserve)
+
+		return false
+	}
+
+	s.m.Spilled.Add(context.Background(), int64(len(evs)))
+
+	return true
+}
+
+// Pending 报告分片是否还有未补写的数据，包括写入器缓冲区里的事件。
+func (s *Spill) Pending(shard int) bool {
+	sh := s.shard(shard)
+	if sh == nil {
+		return false
+	}
+
+	return sh.buffered.Load() > 0 || sh.nfiles.Load() > 0
+}
+
+func (s *Spill) runWriter(sh *spillShard) {
+	defer close(sh.writerEnd)
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error(context.Background(), "chat history spill writer panicked",
+				log.Int("shard", sh.n), log.Any("panic", r), log.Stack("stack"))
+		}
+	}()
+	defer func() {
+		sh.mu.Lock()
+		s.closeCurrent(sh)
+		sh.mu.Unlock()
+	}()
+
+	for item := range sh.ch {
+		s.handleItem(sh, item)
+	}
+}
+
+func (s *Spill) handleItem(sh *spillShard, item spillItem) {
+	sh.pauseMu.Lock()
+	defer sh.pauseMu.Unlock()
+
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error(context.Background(), "chat history spill writer panicked",
+				log.Int("shard", sh.n), log.Any("panic", r), log.Stack("stack"))
+		}
+	}()
+
+	if item.done != nil {
+		close(item.done)
+		return
+	}
+
+	// 先登记并写盘，最后才扣减缓冲计数，保证 Pending 没有空档。
+	defer func() {
+		sh.buffered.Add(-int64(len(item.evs)))
+		s.reservedBytes.Add(-item.reserved)
+	}()
+
+	var buf bytes.Buffer
+
+	written := 0
+
+	for _, ev := range item.evs {
+		b, err := json.Marshal(ev)
+		if err != nil {
+			s.drop(ev, sh.n, "failed to marshal spilled chat history event", err)
+			continue
+		}
+
+		buf.Write(b)
+		buf.WriteByte('\n')
+
+		written++
+	}
+
+	if written == 0 {
+		return
+	}
+
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+
+	if err := s.ensureSegment(sh); err != nil {
+		s.dropMany(item.evs, sh.n, "failed to create chat history spill file", err)
+		return
+	}
+
+	n, err := sh.cur.Write(buf.Bytes())
+	sh.curSize += int64(n)
+	sh.fileSizes[sh.curPath] += int64(n)
+	s.diskBytes.Add(int64(n))
+
+	if err != nil {
+		// 部分写入会留下半行，补写时按损坏行处理。
+		s.dropMany(item.evs, sh.n, "failed to write chat history spill file", err)
+	}
+}
+
+// ensureSegment 在没有当前段或当前段写满时开新段；调用方持有 sh.mu。
+func (s *Spill) ensureSegment(sh *spillShard) error {
+	if sh.cur != nil && sh.curSize < s.segmentBytes {
+		return nil
+	}
+
+	s.closeCurrent(sh)
+
+	nano := time.Now().UnixNano()
+	if nano <= sh.lastNano {
+		nano = sh.lastNano + 1
+	}
+
+	path := filepath.Join(sh.dir, strconv.FormatInt(nano, 10)+".jsonl")
+
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return err
+	}
+
+	sh.lastNano = nano
+	sh.cur, sh.curPath, sh.curSize = f, path, 0
+	sh.files = append(sh.files, path)
+	sh.fileSizes[path] = 0
+	sh.nfiles.Store(int64(len(sh.files)))
+
+	return nil
+}
+
+// closeCurrent 封住当前段；调用方持有 sh.mu。
+func (s *Spill) closeCurrent(sh *spillShard) {
+	if sh.cur == nil {
+		return
+	}
+
+	if err := sh.cur.Close(); err != nil {
+		log.Error(context.Background(), "failed to close chat history spill file",
+			log.Int("shard", sh.n), log.String("file", sh.curPath), log.Cause(err))
+	}
+
+	sh.cur, sh.curPath, sh.curSize = nil, "", 0
+}
+
+func (s *Spill) drop(ev *Event, shard int, msg string, err error) {
+	s.m.Dropped.Add(context.Background(), 1)
+	log.Error(context.Background(), msg,
+		log.Int("shard", shard),
+		log.String("llm_request_id", ev.LLMRequestID.String()),
+		log.Int("company_id", ev.CompanyID),
+		log.Int("project_id", ev.ProjectID),
+		log.Cause(err))
+}
+
+func (s *Spill) dropMany(evs []*Event, shard int, msg string, err error) {
+	for _, ev := range evs {
+		s.drop(ev, shard, msg, err)
+	}
+}
+
+// flush 等写入器把此前接收的事件都写到磁盘。
+func (s *Spill) flush(ctx context.Context, sh *spillShard) error {
+	done := make(chan struct{})
+
+	sh.appendMu.Lock()
+	if sh.closed {
+		sh.appendMu.Unlock()
+		// Close 已经等写入器退出，缓冲区已落盘。
+		<-sh.writerEnd
+
+		return nil
+	}
+
+	select {
+	case sh.ch <- spillItem{done: done}:
+	default:
+		sh.appendMu.Unlock()
+		return errors.New("chat history spill writer channel is full")
+	}
+	sh.appendMu.Unlock()
+
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// sealAndList 封住当前段并返回待补写的文件快照。
+func (s *Spill) sealAndList(sh *spillShard) []string {
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+
+	s.closeCurrent(sh)
+
+	return slices.Clone(sh.files)
+}
+
+// Replay 按文件顺序、文件内按行顺序，每 batch 个事件调用一次 fn。fn 返回错误时立即返回，文件保留；
+// 一个文件全部成功后删除。会一直补写到分片没有待补写数据为止。
+// 损坏的行（崩溃时写了一半）记 error 日志并写进死信，不会卡住补写。
+func (s *Spill) Replay(ctx context.Context, shard, batch int, fn func([]*Event) error) error {
+	sh := s.shard(shard)
+	if sh == nil {
+		return fmt.Errorf("invalid spill shard %d", shard)
+	}
+
+	if batch <= 0 {
+		batch = 1
+	}
+
+	sh.replayMu.Lock()
+	defer sh.replayMu.Unlock()
+
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		if err := s.flush(ctx, sh); err != nil {
+			return err
+		}
+
+		files := s.sealAndList(sh)
+		if len(files) == 0 {
+			if sh.buffered.Load() == 0 {
+				return nil
+			}
+
+			continue
+		}
+
+		for _, path := range files {
+			if err := s.replayFile(ctx, sh, path, batch, fn); err != nil {
+				return err
+			}
+
+			if err := s.removeFile(sh, path); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func (s *Spill) replayFile(ctx context.Context, sh *spillShard, path string, batch int, fn func([]*Event) error) error {
+	f, err := os.Open(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+
+		return fmt.Errorf("failed to open spill file: %w", err)
+	}
+	defer f.Close()
+
+	r := bufio.NewReaderSize(f, 1<<20)
+	evs := make([]*Event, 0, batch)
+	lineNo := 0
+
+	for {
+		line, readErr := r.ReadBytes('\n')
+		if readErr != nil && !errors.Is(readErr, io.EOF) {
+			return fmt.Errorf("failed to read spill file: %w", readErr)
+		}
+
+		line = bytes.TrimRight(line, "\r\n")
+		if len(line) > 0 {
+			lineNo++
+
+			var ev Event
+			if err := json.Unmarshal(line, &ev); err != nil {
+				log.Error(ctx, "skipped corrupt chat history spill line",
+					log.Int("shard", sh.n), log.String("file", filepath.Base(path)),
+					log.Int("line", lineNo), log.Cause(err))
+
+				if dlErr := s.deadLetterRaw(line, err); dlErr != nil {
+					return dlErr
+				}
+			} else {
+				evs = append(evs, &ev)
+			}
+		}
+
+		if len(evs) >= batch || (errors.Is(readErr, io.EOF) && len(evs) > 0) {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+
+			if err := fn(evs); err != nil {
+				return err
+			}
+
+			evs = make([]*Event, 0, batch)
+		}
+
+		if errors.Is(readErr, io.EOF) {
+			return nil
+		}
+	}
+}
+
+func (s *Spill) removeFile(sh *spillShard, path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("failed to remove spill file: %w", err)
+	}
+
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+
+	sh.files = slices.DeleteFunc(sh.files, func(p string) bool { return p == path })
+	s.diskBytes.Add(-sh.fileSizes[path])
+	delete(sh.fileSizes, path)
+	sh.nfiles.Store(int64(len(sh.files)))
+
+	return nil
+}
+
+type deadRecord struct {
+	Event *Event    `json:"event,omitempty"`
+	Raw   string    `json:"raw,omitempty"`
+	Error string    `json:"error"`
+	At    time.Time `json:"at"`
+}
+
+// DeadLetter 把事件和错误写入 {dir}/dead/{yyyy-mm-dd}.jsonl（UTC 日期）。
+func (s *Spill) DeadLetter(ev *Event, cause error) error {
+	if ev == nil {
+		return nil
+	}
+
+	if err := s.writeDead(deadRecord{Event: ev, Error: errString(cause)}); err != nil {
+		return err
+	}
+
+	log.Error(context.Background(), "chat history event sent to dead letter",
+		log.String("llm_request_id", ev.LLMRequestID.String()),
+		log.Int("company_id", ev.CompanyID),
+		log.Int("project_id", ev.ProjectID),
+		log.Cause(cause))
+
+	return nil
+}
+
+func (s *Spill) deadLetterRaw(line []byte, cause error) error {
+	return s.writeDead(deadRecord{Raw: string(line), Error: errString(cause)})
+}
+
+func (s *Spill) writeDead(rec deadRecord) error {
+	rec.At = time.Now().UTC()
+
+	b, err := json.Marshal(rec)
+	if err != nil {
+		return fmt.Errorf("failed to marshal dead letter: %w", err)
+	}
+
+	b = append(b, '\n')
+
+	s.deadMu.Lock()
+	defer s.deadMu.Unlock()
+
+	path := filepath.Join(s.dir, "dead", rec.At.Format("2006-01-02")+".jsonl")
+
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return fmt.Errorf("failed to open dead letter file: %w", err)
+	}
+
+	if _, err := f.Write(b); err != nil {
+		_ = f.Close()
+		return fmt.Errorf("failed to write dead letter file: %w", err)
+	}
+
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("failed to close dead letter file: %w", err)
+	}
+
+	s.m.DeadLetter.Add(context.Background(), 1)
+
+	return nil
+}
+
+func errString(err error) string {
+	if err == nil {
+		return ""
+	}
+
+	return err.Error()
+}
+
+// Close 停止接收新事件，把缓冲区写完并关闭文件。之后 Append 返回 false。
+func (s *Spill) Close() error {
+	s.closeOnce.Do(func() {
+		for _, sh := range s.shards {
+			sh.appendMu.Lock()
+			sh.closed = true
+			close(sh.ch)
+			sh.appendMu.Unlock()
+		}
+
+		for _, sh := range s.shards {
+			<-sh.writerEnd
+		}
+	})
+
+	return nil
+}
+
+func (s *Spill) pauseWriter(shard int)  { s.shards[shard].pauseMu.Lock() }
+func (s *Spill) resumeWriter(shard int) { s.shards[shard].pauseMu.Unlock() }
