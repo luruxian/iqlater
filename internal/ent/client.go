@@ -9,6 +9,7 @@ import (
 	"log"
 	"reflect"
 
+	"github.com/google/uuid"
 	"github.com/looplj/axonhub/internal/ent/migrate"
 
 	"entgo.io/ent"
@@ -22,6 +23,13 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/chatattachment"
+	"github.com/looplj/axonhub/internal/ent/chatclassification"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatfeedback"
+	"github.com/looplj/axonhub/internal/ent/chatllmattempt"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
+	"github.com/looplj/axonhub/internal/ent/chatmessage"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
@@ -49,6 +57,8 @@ import (
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/ent/userproject"
 	"github.com/looplj/axonhub/internal/ent/userrole"
+
+	stdsql "database/sql"
 )
 
 // Client is the client that holds all ent builders.
@@ -70,6 +80,20 @@ type Client struct {
 	ChannelOverrideTemplate *ChannelOverrideTemplateClient
 	// ChannelProbe is the client for interacting with the ChannelProbe builders.
 	ChannelProbe *ChannelProbeClient
+	// ChatAttachment is the client for interacting with the ChatAttachment builders.
+	ChatAttachment *ChatAttachmentClient
+	// ChatClassification is the client for interacting with the ChatClassification builders.
+	ChatClassification *ChatClassificationClient
+	// ChatConversation is the client for interacting with the ChatConversation builders.
+	ChatConversation *ChatConversationClient
+	// ChatFeedback is the client for interacting with the ChatFeedback builders.
+	ChatFeedback *ChatFeedbackClient
+	// ChatLLMAttempt is the client for interacting with the ChatLLMAttempt builders.
+	ChatLLMAttempt *ChatLLMAttemptClient
+	// ChatLLMRequest is the client for interacting with the ChatLLMRequest builders.
+	ChatLLMRequest *ChatLLMRequestClient
+	// ChatMessage is the client for interacting with the ChatMessage builders.
+	ChatMessage *ChatMessageClient
 	// Company is the client for interacting with the Company builders.
 	Company *CompanyClient
 	// DataStorage is the client for interacting with the DataStorage builders.
@@ -144,6 +168,13 @@ func (c *Client) init() {
 	c.ChannelModelPriceVersion = NewChannelModelPriceVersionClient(c.config)
 	c.ChannelOverrideTemplate = NewChannelOverrideTemplateClient(c.config)
 	c.ChannelProbe = NewChannelProbeClient(c.config)
+	c.ChatAttachment = NewChatAttachmentClient(c.config)
+	c.ChatClassification = NewChatClassificationClient(c.config)
+	c.ChatConversation = NewChatConversationClient(c.config)
+	c.ChatFeedback = NewChatFeedbackClient(c.config)
+	c.ChatLLMAttempt = NewChatLLMAttemptClient(c.config)
+	c.ChatLLMRequest = NewChatLLMRequestClient(c.config)
+	c.ChatMessage = NewChatMessageClient(c.config)
 	c.Company = NewCompanyClient(c.config)
 	c.DataStorage = NewDataStorageClient(c.config)
 	c.Invitation = NewInvitationClient(c.config)
@@ -270,6 +301,13 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ChannelModelPriceVersion: NewChannelModelPriceVersionClient(cfg),
 		ChannelOverrideTemplate:  NewChannelOverrideTemplateClient(cfg),
 		ChannelProbe:             NewChannelProbeClient(cfg),
+		ChatAttachment:           NewChatAttachmentClient(cfg),
+		ChatClassification:       NewChatClassificationClient(cfg),
+		ChatConversation:         NewChatConversationClient(cfg),
+		ChatFeedback:             NewChatFeedbackClient(cfg),
+		ChatLLMAttempt:           NewChatLLMAttemptClient(cfg),
+		ChatLLMRequest:           NewChatLLMRequestClient(cfg),
+		ChatMessage:              NewChatMessageClient(cfg),
 		Company:                  NewCompanyClient(cfg),
 		DataStorage:              NewDataStorageClient(cfg),
 		Invitation:               NewInvitationClient(cfg),
@@ -323,6 +361,13 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ChannelModelPriceVersion: NewChannelModelPriceVersionClient(cfg),
 		ChannelOverrideTemplate:  NewChannelOverrideTemplateClient(cfg),
 		ChannelProbe:             NewChannelProbeClient(cfg),
+		ChatAttachment:           NewChatAttachmentClient(cfg),
+		ChatClassification:       NewChatClassificationClient(cfg),
+		ChatConversation:         NewChatConversationClient(cfg),
+		ChatFeedback:             NewChatFeedbackClient(cfg),
+		ChatLLMAttempt:           NewChatLLMAttemptClient(cfg),
+		ChatLLMRequest:           NewChatLLMRequestClient(cfg),
+		ChatMessage:              NewChatMessageClient(cfg),
 		Company:                  NewCompanyClient(cfg),
 		DataStorage:              NewDataStorageClient(cfg),
 		Invitation:               NewInvitationClient(cfg),
@@ -381,8 +426,10 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.APIKey, c.APIKeyProfileTemplate, c.Channel, c.ChannelModelPrice,
 		c.ChannelModelPriceVersion, c.ChannelOverrideTemplate, c.ChannelProbe,
-		c.Company, c.DataStorage, c.Invitation, c.Model, c.OIDCIdentity, c.Plugin,
-		c.PluginSchedule, c.PluginScheduleRun, c.PluginStorage, c.PluginTableOperation,
+		c.ChatAttachment, c.ChatClassification, c.ChatConversation, c.ChatFeedback,
+		c.ChatLLMAttempt, c.ChatLLMRequest, c.ChatMessage, c.Company, c.DataStorage,
+		c.Invitation, c.Model, c.OIDCIdentity, c.Plugin, c.PluginSchedule,
+		c.PluginScheduleRun, c.PluginStorage, c.PluginTableOperation,
 		c.PluginTableStorage, c.Project, c.Prompt, c.PromptProtectionRule,
 		c.ProviderQuotaStatus, c.Request, c.RequestBodyChunk, c.RequestBodyChunkRef,
 		c.RequestExecution, c.Role, c.System, c.Thread, c.Trace, c.UsageLog, c.User,
@@ -398,8 +445,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.APIKey, c.APIKeyProfileTemplate, c.Channel, c.ChannelModelPrice,
 		c.ChannelModelPriceVersion, c.ChannelOverrideTemplate, c.ChannelProbe,
-		c.Company, c.DataStorage, c.Invitation, c.Model, c.OIDCIdentity, c.Plugin,
-		c.PluginSchedule, c.PluginScheduleRun, c.PluginStorage, c.PluginTableOperation,
+		c.ChatAttachment, c.ChatClassification, c.ChatConversation, c.ChatFeedback,
+		c.ChatLLMAttempt, c.ChatLLMRequest, c.ChatMessage, c.Company, c.DataStorage,
+		c.Invitation, c.Model, c.OIDCIdentity, c.Plugin, c.PluginSchedule,
+		c.PluginScheduleRun, c.PluginStorage, c.PluginTableOperation,
 		c.PluginTableStorage, c.Project, c.Prompt, c.PromptProtectionRule,
 		c.ProviderQuotaStatus, c.Request, c.RequestBodyChunk, c.RequestBodyChunkRef,
 		c.RequestExecution, c.Role, c.System, c.Thread, c.Trace, c.UsageLog, c.User,
@@ -426,6 +475,20 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ChannelOverrideTemplate.mutate(ctx, m)
 	case *ChannelProbeMutation:
 		return c.ChannelProbe.mutate(ctx, m)
+	case *ChatAttachmentMutation:
+		return c.ChatAttachment.mutate(ctx, m)
+	case *ChatClassificationMutation:
+		return c.ChatClassification.mutate(ctx, m)
+	case *ChatConversationMutation:
+		return c.ChatConversation.mutate(ctx, m)
+	case *ChatFeedbackMutation:
+		return c.ChatFeedback.mutate(ctx, m)
+	case *ChatLLMAttemptMutation:
+		return c.ChatLLMAttempt.mutate(ctx, m)
+	case *ChatLLMRequestMutation:
+		return c.ChatLLMRequest.mutate(ctx, m)
+	case *ChatMessageMutation:
+		return c.ChatMessage.mutate(ctx, m)
 	case *CompanyMutation:
 		return c.Company.mutate(ctx, m)
 	case *DataStorageMutation:
@@ -1683,6 +1746,1303 @@ func (c *ChannelProbeClient) mutate(ctx context.Context, m *ChannelProbeMutation
 		return (&ChannelProbeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ChannelProbe mutation op: %q", m.Op())
+	}
+}
+
+// ChatAttachmentClient is a client for the ChatAttachment schema.
+type ChatAttachmentClient struct {
+	config
+}
+
+// NewChatAttachmentClient returns a client for the ChatAttachment from the given config.
+func NewChatAttachmentClient(c config) *ChatAttachmentClient {
+	return &ChatAttachmentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `chatattachment.Hooks(f(g(h())))`.
+func (c *ChatAttachmentClient) Use(hooks ...Hook) {
+	c.hooks.ChatAttachment = append(c.hooks.ChatAttachment, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `chatattachment.Intercept(f(g(h())))`.
+func (c *ChatAttachmentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ChatAttachment = append(c.inters.ChatAttachment, interceptors...)
+}
+
+// Create returns a builder for creating a ChatAttachment entity.
+func (c *ChatAttachmentClient) Create() *ChatAttachmentCreate {
+	mutation := newChatAttachmentMutation(c.config, OpCreate)
+	return &ChatAttachmentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ChatAttachment entities.
+func (c *ChatAttachmentClient) CreateBulk(builders ...*ChatAttachmentCreate) *ChatAttachmentCreateBulk {
+	return &ChatAttachmentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ChatAttachmentClient) MapCreateBulk(slice any, setFunc func(*ChatAttachmentCreate, int)) *ChatAttachmentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ChatAttachmentCreateBulk{err: fmt.Errorf("calling to ChatAttachmentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ChatAttachmentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ChatAttachmentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ChatAttachment.
+func (c *ChatAttachmentClient) Update() *ChatAttachmentUpdate {
+	mutation := newChatAttachmentMutation(c.config, OpUpdate)
+	return &ChatAttachmentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ChatAttachmentClient) UpdateOne(_m *ChatAttachment) *ChatAttachmentUpdateOne {
+	mutation := newChatAttachmentMutation(c.config, OpUpdateOne, withChatAttachment(_m))
+	return &ChatAttachmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ChatAttachmentClient) UpdateOneID(id uuid.UUID) *ChatAttachmentUpdateOne {
+	mutation := newChatAttachmentMutation(c.config, OpUpdateOne, withChatAttachmentID(id))
+	return &ChatAttachmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ChatAttachment.
+func (c *ChatAttachmentClient) Delete() *ChatAttachmentDelete {
+	mutation := newChatAttachmentMutation(c.config, OpDelete)
+	return &ChatAttachmentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ChatAttachmentClient) DeleteOne(_m *ChatAttachment) *ChatAttachmentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ChatAttachmentClient) DeleteOneID(id uuid.UUID) *ChatAttachmentDeleteOne {
+	builder := c.Delete().Where(chatattachment.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ChatAttachmentDeleteOne{builder}
+}
+
+// Query returns a query builder for ChatAttachment.
+func (c *ChatAttachmentClient) Query() *ChatAttachmentQuery {
+	return &ChatAttachmentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeChatAttachment},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ChatAttachment entity by its id.
+func (c *ChatAttachmentClient) Get(ctx context.Context, id uuid.UUID) (*ChatAttachment, error) {
+	return c.Query().Where(chatattachment.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ChatAttachmentClient) GetX(ctx context.Context, id uuid.UUID) *ChatAttachment {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryMessage queries the message edge of a ChatAttachment.
+func (c *ChatAttachmentClient) QueryMessage(_m *ChatAttachment) *ChatMessageQuery {
+	query := (&ChatMessageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatattachment.Table, chatattachment.FieldID, id),
+			sqlgraph.To(chatmessage.Table, chatmessage.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatattachment.MessageTable, chatattachment.MessageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ChatAttachmentClient) Hooks() []Hook {
+	hooks := c.hooks.ChatAttachment
+	return append(hooks[:len(hooks):len(hooks)], chatattachment.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ChatAttachmentClient) Interceptors() []Interceptor {
+	inters := c.inters.ChatAttachment
+	return append(inters[:len(inters):len(inters)], chatattachment.Interceptors[:]...)
+}
+
+func (c *ChatAttachmentClient) mutate(ctx context.Context, m *ChatAttachmentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ChatAttachmentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ChatAttachmentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ChatAttachmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ChatAttachmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ChatAttachment mutation op: %q", m.Op())
+	}
+}
+
+// ChatClassificationClient is a client for the ChatClassification schema.
+type ChatClassificationClient struct {
+	config
+}
+
+// NewChatClassificationClient returns a client for the ChatClassification from the given config.
+func NewChatClassificationClient(c config) *ChatClassificationClient {
+	return &ChatClassificationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `chatclassification.Hooks(f(g(h())))`.
+func (c *ChatClassificationClient) Use(hooks ...Hook) {
+	c.hooks.ChatClassification = append(c.hooks.ChatClassification, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `chatclassification.Intercept(f(g(h())))`.
+func (c *ChatClassificationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ChatClassification = append(c.inters.ChatClassification, interceptors...)
+}
+
+// Create returns a builder for creating a ChatClassification entity.
+func (c *ChatClassificationClient) Create() *ChatClassificationCreate {
+	mutation := newChatClassificationMutation(c.config, OpCreate)
+	return &ChatClassificationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ChatClassification entities.
+func (c *ChatClassificationClient) CreateBulk(builders ...*ChatClassificationCreate) *ChatClassificationCreateBulk {
+	return &ChatClassificationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ChatClassificationClient) MapCreateBulk(slice any, setFunc func(*ChatClassificationCreate, int)) *ChatClassificationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ChatClassificationCreateBulk{err: fmt.Errorf("calling to ChatClassificationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ChatClassificationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ChatClassificationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ChatClassification.
+func (c *ChatClassificationClient) Update() *ChatClassificationUpdate {
+	mutation := newChatClassificationMutation(c.config, OpUpdate)
+	return &ChatClassificationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ChatClassificationClient) UpdateOne(_m *ChatClassification) *ChatClassificationUpdateOne {
+	mutation := newChatClassificationMutation(c.config, OpUpdateOne, withChatClassification(_m))
+	return &ChatClassificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ChatClassificationClient) UpdateOneID(id uuid.UUID) *ChatClassificationUpdateOne {
+	mutation := newChatClassificationMutation(c.config, OpUpdateOne, withChatClassificationID(id))
+	return &ChatClassificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ChatClassification.
+func (c *ChatClassificationClient) Delete() *ChatClassificationDelete {
+	mutation := newChatClassificationMutation(c.config, OpDelete)
+	return &ChatClassificationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ChatClassificationClient) DeleteOne(_m *ChatClassification) *ChatClassificationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ChatClassificationClient) DeleteOneID(id uuid.UUID) *ChatClassificationDeleteOne {
+	builder := c.Delete().Where(chatclassification.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ChatClassificationDeleteOne{builder}
+}
+
+// Query returns a query builder for ChatClassification.
+func (c *ChatClassificationClient) Query() *ChatClassificationQuery {
+	return &ChatClassificationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeChatClassification},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ChatClassification entity by its id.
+func (c *ChatClassificationClient) Get(ctx context.Context, id uuid.UUID) (*ChatClassification, error) {
+	return c.Query().Where(chatclassification.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ChatClassificationClient) GetX(ctx context.Context, id uuid.UUID) *ChatClassification {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryLlmRequest queries the llm_request edge of a ChatClassification.
+func (c *ChatClassificationClient) QueryLlmRequest(_m *ChatClassification) *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatclassification.Table, chatclassification.FieldID, id),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatclassification.LlmRequestTable, chatclassification.LlmRequestColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySelectedByLlmRequests queries the selected_by_llm_requests edge of a ChatClassification.
+func (c *ChatClassificationClient) QuerySelectedByLlmRequests(_m *ChatClassification) *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatclassification.Table, chatclassification.FieldID, id),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatclassification.SelectedByLlmRequestsTable, chatclassification.SelectedByLlmRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ChatClassificationClient) Hooks() []Hook {
+	hooks := c.hooks.ChatClassification
+	return append(hooks[:len(hooks):len(hooks)], chatclassification.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ChatClassificationClient) Interceptors() []Interceptor {
+	inters := c.inters.ChatClassification
+	return append(inters[:len(inters):len(inters)], chatclassification.Interceptors[:]...)
+}
+
+func (c *ChatClassificationClient) mutate(ctx context.Context, m *ChatClassificationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ChatClassificationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ChatClassificationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ChatClassificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ChatClassificationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ChatClassification mutation op: %q", m.Op())
+	}
+}
+
+// ChatConversationClient is a client for the ChatConversation schema.
+type ChatConversationClient struct {
+	config
+}
+
+// NewChatConversationClient returns a client for the ChatConversation from the given config.
+func NewChatConversationClient(c config) *ChatConversationClient {
+	return &ChatConversationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `chatconversation.Hooks(f(g(h())))`.
+func (c *ChatConversationClient) Use(hooks ...Hook) {
+	c.hooks.ChatConversation = append(c.hooks.ChatConversation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `chatconversation.Intercept(f(g(h())))`.
+func (c *ChatConversationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ChatConversation = append(c.inters.ChatConversation, interceptors...)
+}
+
+// Create returns a builder for creating a ChatConversation entity.
+func (c *ChatConversationClient) Create() *ChatConversationCreate {
+	mutation := newChatConversationMutation(c.config, OpCreate)
+	return &ChatConversationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ChatConversation entities.
+func (c *ChatConversationClient) CreateBulk(builders ...*ChatConversationCreate) *ChatConversationCreateBulk {
+	return &ChatConversationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ChatConversationClient) MapCreateBulk(slice any, setFunc func(*ChatConversationCreate, int)) *ChatConversationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ChatConversationCreateBulk{err: fmt.Errorf("calling to ChatConversationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ChatConversationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ChatConversationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ChatConversation.
+func (c *ChatConversationClient) Update() *ChatConversationUpdate {
+	mutation := newChatConversationMutation(c.config, OpUpdate)
+	return &ChatConversationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ChatConversationClient) UpdateOne(_m *ChatConversation) *ChatConversationUpdateOne {
+	mutation := newChatConversationMutation(c.config, OpUpdateOne, withChatConversation(_m))
+	return &ChatConversationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ChatConversationClient) UpdateOneID(id uuid.UUID) *ChatConversationUpdateOne {
+	mutation := newChatConversationMutation(c.config, OpUpdateOne, withChatConversationID(id))
+	return &ChatConversationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ChatConversation.
+func (c *ChatConversationClient) Delete() *ChatConversationDelete {
+	mutation := newChatConversationMutation(c.config, OpDelete)
+	return &ChatConversationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ChatConversationClient) DeleteOne(_m *ChatConversation) *ChatConversationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ChatConversationClient) DeleteOneID(id uuid.UUID) *ChatConversationDeleteOne {
+	builder := c.Delete().Where(chatconversation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ChatConversationDeleteOne{builder}
+}
+
+// Query returns a query builder for ChatConversation.
+func (c *ChatConversationClient) Query() *ChatConversationQuery {
+	return &ChatConversationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeChatConversation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ChatConversation entity by its id.
+func (c *ChatConversationClient) Get(ctx context.Context, id uuid.UUID) (*ChatConversation, error) {
+	return c.Query().Where(chatconversation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ChatConversationClient) GetX(ctx context.Context, id uuid.UUID) *ChatConversation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryProject queries the project edge of a ChatConversation.
+func (c *ChatConversationClient) QueryProject(_m *ChatConversation) *ProjectQuery {
+	query := (&ProjectClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatconversation.Table, chatconversation.FieldID, id),
+			sqlgraph.To(project.Table, project.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatconversation.ProjectTable, chatconversation.ProjectColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a ChatConversation.
+func (c *ChatConversationClient) QueryUser(_m *ChatConversation) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatconversation.Table, chatconversation.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatconversation.UserTable, chatconversation.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMessages queries the messages edge of a ChatConversation.
+func (c *ChatConversationClient) QueryMessages(_m *ChatConversation) *ChatMessageQuery {
+	query := (&ChatMessageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatconversation.Table, chatconversation.FieldID, id),
+			sqlgraph.To(chatmessage.Table, chatmessage.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatconversation.MessagesTable, chatconversation.MessagesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLlmRequests queries the llm_requests edge of a ChatConversation.
+func (c *ChatConversationClient) QueryLlmRequests(_m *ChatConversation) *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatconversation.Table, chatconversation.FieldID, id),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatconversation.LlmRequestsTable, chatconversation.LlmRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ChatConversationClient) Hooks() []Hook {
+	hooks := c.hooks.ChatConversation
+	return append(hooks[:len(hooks):len(hooks)], chatconversation.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ChatConversationClient) Interceptors() []Interceptor {
+	inters := c.inters.ChatConversation
+	return append(inters[:len(inters):len(inters)], chatconversation.Interceptors[:]...)
+}
+
+func (c *ChatConversationClient) mutate(ctx context.Context, m *ChatConversationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ChatConversationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ChatConversationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ChatConversationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ChatConversationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ChatConversation mutation op: %q", m.Op())
+	}
+}
+
+// ChatFeedbackClient is a client for the ChatFeedback schema.
+type ChatFeedbackClient struct {
+	config
+}
+
+// NewChatFeedbackClient returns a client for the ChatFeedback from the given config.
+func NewChatFeedbackClient(c config) *ChatFeedbackClient {
+	return &ChatFeedbackClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `chatfeedback.Hooks(f(g(h())))`.
+func (c *ChatFeedbackClient) Use(hooks ...Hook) {
+	c.hooks.ChatFeedback = append(c.hooks.ChatFeedback, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `chatfeedback.Intercept(f(g(h())))`.
+func (c *ChatFeedbackClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ChatFeedback = append(c.inters.ChatFeedback, interceptors...)
+}
+
+// Create returns a builder for creating a ChatFeedback entity.
+func (c *ChatFeedbackClient) Create() *ChatFeedbackCreate {
+	mutation := newChatFeedbackMutation(c.config, OpCreate)
+	return &ChatFeedbackCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ChatFeedback entities.
+func (c *ChatFeedbackClient) CreateBulk(builders ...*ChatFeedbackCreate) *ChatFeedbackCreateBulk {
+	return &ChatFeedbackCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ChatFeedbackClient) MapCreateBulk(slice any, setFunc func(*ChatFeedbackCreate, int)) *ChatFeedbackCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ChatFeedbackCreateBulk{err: fmt.Errorf("calling to ChatFeedbackClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ChatFeedbackCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ChatFeedbackCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ChatFeedback.
+func (c *ChatFeedbackClient) Update() *ChatFeedbackUpdate {
+	mutation := newChatFeedbackMutation(c.config, OpUpdate)
+	return &ChatFeedbackUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ChatFeedbackClient) UpdateOne(_m *ChatFeedback) *ChatFeedbackUpdateOne {
+	mutation := newChatFeedbackMutation(c.config, OpUpdateOne, withChatFeedback(_m))
+	return &ChatFeedbackUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ChatFeedbackClient) UpdateOneID(id uuid.UUID) *ChatFeedbackUpdateOne {
+	mutation := newChatFeedbackMutation(c.config, OpUpdateOne, withChatFeedbackID(id))
+	return &ChatFeedbackUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ChatFeedback.
+func (c *ChatFeedbackClient) Delete() *ChatFeedbackDelete {
+	mutation := newChatFeedbackMutation(c.config, OpDelete)
+	return &ChatFeedbackDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ChatFeedbackClient) DeleteOne(_m *ChatFeedback) *ChatFeedbackDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ChatFeedbackClient) DeleteOneID(id uuid.UUID) *ChatFeedbackDeleteOne {
+	builder := c.Delete().Where(chatfeedback.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ChatFeedbackDeleteOne{builder}
+}
+
+// Query returns a query builder for ChatFeedback.
+func (c *ChatFeedbackClient) Query() *ChatFeedbackQuery {
+	return &ChatFeedbackQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeChatFeedback},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ChatFeedback entity by its id.
+func (c *ChatFeedbackClient) Get(ctx context.Context, id uuid.UUID) (*ChatFeedback, error) {
+	return c.Query().Where(chatfeedback.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ChatFeedbackClient) GetX(ctx context.Context, id uuid.UUID) *ChatFeedback {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ChatFeedbackClient) Hooks() []Hook {
+	hooks := c.hooks.ChatFeedback
+	return append(hooks[:len(hooks):len(hooks)], chatfeedback.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ChatFeedbackClient) Interceptors() []Interceptor {
+	inters := c.inters.ChatFeedback
+	return append(inters[:len(inters):len(inters)], chatfeedback.Interceptors[:]...)
+}
+
+func (c *ChatFeedbackClient) mutate(ctx context.Context, m *ChatFeedbackMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ChatFeedbackCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ChatFeedbackUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ChatFeedbackUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ChatFeedbackDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ChatFeedback mutation op: %q", m.Op())
+	}
+}
+
+// ChatLLMAttemptClient is a client for the ChatLLMAttempt schema.
+type ChatLLMAttemptClient struct {
+	config
+}
+
+// NewChatLLMAttemptClient returns a client for the ChatLLMAttempt from the given config.
+func NewChatLLMAttemptClient(c config) *ChatLLMAttemptClient {
+	return &ChatLLMAttemptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `chatllmattempt.Hooks(f(g(h())))`.
+func (c *ChatLLMAttemptClient) Use(hooks ...Hook) {
+	c.hooks.ChatLLMAttempt = append(c.hooks.ChatLLMAttempt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `chatllmattempt.Intercept(f(g(h())))`.
+func (c *ChatLLMAttemptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ChatLLMAttempt = append(c.inters.ChatLLMAttempt, interceptors...)
+}
+
+// Create returns a builder for creating a ChatLLMAttempt entity.
+func (c *ChatLLMAttemptClient) Create() *ChatLLMAttemptCreate {
+	mutation := newChatLLMAttemptMutation(c.config, OpCreate)
+	return &ChatLLMAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ChatLLMAttempt entities.
+func (c *ChatLLMAttemptClient) CreateBulk(builders ...*ChatLLMAttemptCreate) *ChatLLMAttemptCreateBulk {
+	return &ChatLLMAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ChatLLMAttemptClient) MapCreateBulk(slice any, setFunc func(*ChatLLMAttemptCreate, int)) *ChatLLMAttemptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ChatLLMAttemptCreateBulk{err: fmt.Errorf("calling to ChatLLMAttemptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ChatLLMAttemptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ChatLLMAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ChatLLMAttempt.
+func (c *ChatLLMAttemptClient) Update() *ChatLLMAttemptUpdate {
+	mutation := newChatLLMAttemptMutation(c.config, OpUpdate)
+	return &ChatLLMAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ChatLLMAttemptClient) UpdateOne(_m *ChatLLMAttempt) *ChatLLMAttemptUpdateOne {
+	mutation := newChatLLMAttemptMutation(c.config, OpUpdateOne, withChatLLMAttempt(_m))
+	return &ChatLLMAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ChatLLMAttemptClient) UpdateOneID(id uuid.UUID) *ChatLLMAttemptUpdateOne {
+	mutation := newChatLLMAttemptMutation(c.config, OpUpdateOne, withChatLLMAttemptID(id))
+	return &ChatLLMAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ChatLLMAttempt.
+func (c *ChatLLMAttemptClient) Delete() *ChatLLMAttemptDelete {
+	mutation := newChatLLMAttemptMutation(c.config, OpDelete)
+	return &ChatLLMAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ChatLLMAttemptClient) DeleteOne(_m *ChatLLMAttempt) *ChatLLMAttemptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ChatLLMAttemptClient) DeleteOneID(id uuid.UUID) *ChatLLMAttemptDeleteOne {
+	builder := c.Delete().Where(chatllmattempt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ChatLLMAttemptDeleteOne{builder}
+}
+
+// Query returns a query builder for ChatLLMAttempt.
+func (c *ChatLLMAttemptClient) Query() *ChatLLMAttemptQuery {
+	return &ChatLLMAttemptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeChatLLMAttempt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ChatLLMAttempt entity by its id.
+func (c *ChatLLMAttemptClient) Get(ctx context.Context, id uuid.UUID) (*ChatLLMAttempt, error) {
+	return c.Query().Where(chatllmattempt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ChatLLMAttemptClient) GetX(ctx context.Context, id uuid.UUID) *ChatLLMAttempt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryLlmRequest queries the llm_request edge of a ChatLLMAttempt.
+func (c *ChatLLMAttemptClient) QueryLlmRequest(_m *ChatLLMAttempt) *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmattempt.Table, chatllmattempt.FieldID, id),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatllmattempt.LlmRequestTable, chatllmattempt.LlmRequestColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ChatLLMAttemptClient) Hooks() []Hook {
+	hooks := c.hooks.ChatLLMAttempt
+	return append(hooks[:len(hooks):len(hooks)], chatllmattempt.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ChatLLMAttemptClient) Interceptors() []Interceptor {
+	inters := c.inters.ChatLLMAttempt
+	return append(inters[:len(inters):len(inters)], chatllmattempt.Interceptors[:]...)
+}
+
+func (c *ChatLLMAttemptClient) mutate(ctx context.Context, m *ChatLLMAttemptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ChatLLMAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ChatLLMAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ChatLLMAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ChatLLMAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ChatLLMAttempt mutation op: %q", m.Op())
+	}
+}
+
+// ChatLLMRequestClient is a client for the ChatLLMRequest schema.
+type ChatLLMRequestClient struct {
+	config
+}
+
+// NewChatLLMRequestClient returns a client for the ChatLLMRequest from the given config.
+func NewChatLLMRequestClient(c config) *ChatLLMRequestClient {
+	return &ChatLLMRequestClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `chatllmrequest.Hooks(f(g(h())))`.
+func (c *ChatLLMRequestClient) Use(hooks ...Hook) {
+	c.hooks.ChatLLMRequest = append(c.hooks.ChatLLMRequest, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `chatllmrequest.Intercept(f(g(h())))`.
+func (c *ChatLLMRequestClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ChatLLMRequest = append(c.inters.ChatLLMRequest, interceptors...)
+}
+
+// Create returns a builder for creating a ChatLLMRequest entity.
+func (c *ChatLLMRequestClient) Create() *ChatLLMRequestCreate {
+	mutation := newChatLLMRequestMutation(c.config, OpCreate)
+	return &ChatLLMRequestCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ChatLLMRequest entities.
+func (c *ChatLLMRequestClient) CreateBulk(builders ...*ChatLLMRequestCreate) *ChatLLMRequestCreateBulk {
+	return &ChatLLMRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ChatLLMRequestClient) MapCreateBulk(slice any, setFunc func(*ChatLLMRequestCreate, int)) *ChatLLMRequestCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ChatLLMRequestCreateBulk{err: fmt.Errorf("calling to ChatLLMRequestClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ChatLLMRequestCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ChatLLMRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ChatLLMRequest.
+func (c *ChatLLMRequestClient) Update() *ChatLLMRequestUpdate {
+	mutation := newChatLLMRequestMutation(c.config, OpUpdate)
+	return &ChatLLMRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ChatLLMRequestClient) UpdateOne(_m *ChatLLMRequest) *ChatLLMRequestUpdateOne {
+	mutation := newChatLLMRequestMutation(c.config, OpUpdateOne, withChatLLMRequest(_m))
+	return &ChatLLMRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ChatLLMRequestClient) UpdateOneID(id uuid.UUID) *ChatLLMRequestUpdateOne {
+	mutation := newChatLLMRequestMutation(c.config, OpUpdateOne, withChatLLMRequestID(id))
+	return &ChatLLMRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ChatLLMRequest.
+func (c *ChatLLMRequestClient) Delete() *ChatLLMRequestDelete {
+	mutation := newChatLLMRequestMutation(c.config, OpDelete)
+	return &ChatLLMRequestDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ChatLLMRequestClient) DeleteOne(_m *ChatLLMRequest) *ChatLLMRequestDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ChatLLMRequestClient) DeleteOneID(id uuid.UUID) *ChatLLMRequestDeleteOne {
+	builder := c.Delete().Where(chatllmrequest.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ChatLLMRequestDeleteOne{builder}
+}
+
+// Query returns a query builder for ChatLLMRequest.
+func (c *ChatLLMRequestClient) Query() *ChatLLMRequestQuery {
+	return &ChatLLMRequestQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeChatLLMRequest},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ChatLLMRequest entity by its id.
+func (c *ChatLLMRequestClient) Get(ctx context.Context, id uuid.UUID) (*ChatLLMRequest, error) {
+	return c.Query().Where(chatllmrequest.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ChatLLMRequestClient) GetX(ctx context.Context, id uuid.UUID) *ChatLLMRequest {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryProject queries the project edge of a ChatLLMRequest.
+func (c *ChatLLMRequestClient) QueryProject(_m *ChatLLMRequest) *ProjectQuery {
+	query := (&ProjectClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmrequest.Table, chatllmrequest.FieldID, id),
+			sqlgraph.To(project.Table, project.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatllmrequest.ProjectTable, chatllmrequest.ProjectColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a ChatLLMRequest.
+func (c *ChatLLMRequestClient) QueryUser(_m *ChatLLMRequest) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmrequest.Table, chatllmrequest.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatllmrequest.UserTable, chatllmrequest.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConversation queries the conversation edge of a ChatLLMRequest.
+func (c *ChatLLMRequestClient) QueryConversation(_m *ChatLLMRequest) *ChatConversationQuery {
+	query := (&ChatConversationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmrequest.Table, chatllmrequest.FieldID, id),
+			sqlgraph.To(chatconversation.Table, chatconversation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatllmrequest.ConversationTable, chatllmrequest.ConversationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInputMessage queries the input_message edge of a ChatLLMRequest.
+func (c *ChatLLMRequestClient) QueryInputMessage(_m *ChatLLMRequest) *ChatMessageQuery {
+	query := (&ChatMessageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmrequest.Table, chatllmrequest.FieldID, id),
+			sqlgraph.To(chatmessage.Table, chatmessage.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatllmrequest.InputMessageTable, chatllmrequest.InputMessageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOutputMessage queries the output_message edge of a ChatLLMRequest.
+func (c *ChatLLMRequestClient) QueryOutputMessage(_m *ChatLLMRequest) *ChatMessageQuery {
+	query := (&ChatMessageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmrequest.Table, chatllmrequest.FieldID, id),
+			sqlgraph.To(chatmessage.Table, chatmessage.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatllmrequest.OutputMessageTable, chatllmrequest.OutputMessageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClassification queries the classification edge of a ChatLLMRequest.
+func (c *ChatLLMRequestClient) QueryClassification(_m *ChatLLMRequest) *ChatClassificationQuery {
+	query := (&ChatClassificationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmrequest.Table, chatllmrequest.FieldID, id),
+			sqlgraph.To(chatclassification.Table, chatclassification.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatllmrequest.ClassificationTable, chatllmrequest.ClassificationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttempts queries the attempts edge of a ChatLLMRequest.
+func (c *ChatLLMRequestClient) QueryAttempts(_m *ChatLLMRequest) *ChatLLMAttemptQuery {
+	query := (&ChatLLMAttemptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmrequest.Table, chatllmrequest.FieldID, id),
+			sqlgraph.To(chatllmattempt.Table, chatllmattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatllmrequest.AttemptsTable, chatllmrequest.AttemptsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClassifications queries the classifications edge of a ChatLLMRequest.
+func (c *ChatLLMRequestClient) QueryClassifications(_m *ChatLLMRequest) *ChatClassificationQuery {
+	query := (&ChatClassificationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatllmrequest.Table, chatllmrequest.FieldID, id),
+			sqlgraph.To(chatclassification.Table, chatclassification.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatllmrequest.ClassificationsTable, chatllmrequest.ClassificationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ChatLLMRequestClient) Hooks() []Hook {
+	hooks := c.hooks.ChatLLMRequest
+	return append(hooks[:len(hooks):len(hooks)], chatllmrequest.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ChatLLMRequestClient) Interceptors() []Interceptor {
+	inters := c.inters.ChatLLMRequest
+	return append(inters[:len(inters):len(inters)], chatllmrequest.Interceptors[:]...)
+}
+
+func (c *ChatLLMRequestClient) mutate(ctx context.Context, m *ChatLLMRequestMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ChatLLMRequestCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ChatLLMRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ChatLLMRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ChatLLMRequestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ChatLLMRequest mutation op: %q", m.Op())
+	}
+}
+
+// ChatMessageClient is a client for the ChatMessage schema.
+type ChatMessageClient struct {
+	config
+}
+
+// NewChatMessageClient returns a client for the ChatMessage from the given config.
+func NewChatMessageClient(c config) *ChatMessageClient {
+	return &ChatMessageClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `chatmessage.Hooks(f(g(h())))`.
+func (c *ChatMessageClient) Use(hooks ...Hook) {
+	c.hooks.ChatMessage = append(c.hooks.ChatMessage, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `chatmessage.Intercept(f(g(h())))`.
+func (c *ChatMessageClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ChatMessage = append(c.inters.ChatMessage, interceptors...)
+}
+
+// Create returns a builder for creating a ChatMessage entity.
+func (c *ChatMessageClient) Create() *ChatMessageCreate {
+	mutation := newChatMessageMutation(c.config, OpCreate)
+	return &ChatMessageCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ChatMessage entities.
+func (c *ChatMessageClient) CreateBulk(builders ...*ChatMessageCreate) *ChatMessageCreateBulk {
+	return &ChatMessageCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ChatMessageClient) MapCreateBulk(slice any, setFunc func(*ChatMessageCreate, int)) *ChatMessageCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ChatMessageCreateBulk{err: fmt.Errorf("calling to ChatMessageClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ChatMessageCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ChatMessageCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ChatMessage.
+func (c *ChatMessageClient) Update() *ChatMessageUpdate {
+	mutation := newChatMessageMutation(c.config, OpUpdate)
+	return &ChatMessageUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ChatMessageClient) UpdateOne(_m *ChatMessage) *ChatMessageUpdateOne {
+	mutation := newChatMessageMutation(c.config, OpUpdateOne, withChatMessage(_m))
+	return &ChatMessageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ChatMessageClient) UpdateOneID(id uuid.UUID) *ChatMessageUpdateOne {
+	mutation := newChatMessageMutation(c.config, OpUpdateOne, withChatMessageID(id))
+	return &ChatMessageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ChatMessage.
+func (c *ChatMessageClient) Delete() *ChatMessageDelete {
+	mutation := newChatMessageMutation(c.config, OpDelete)
+	return &ChatMessageDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ChatMessageClient) DeleteOne(_m *ChatMessage) *ChatMessageDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ChatMessageClient) DeleteOneID(id uuid.UUID) *ChatMessageDeleteOne {
+	builder := c.Delete().Where(chatmessage.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ChatMessageDeleteOne{builder}
+}
+
+// Query returns a query builder for ChatMessage.
+func (c *ChatMessageClient) Query() *ChatMessageQuery {
+	return &ChatMessageQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeChatMessage},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ChatMessage entity by its id.
+func (c *ChatMessageClient) Get(ctx context.Context, id uuid.UUID) (*ChatMessage, error) {
+	return c.Query().Where(chatmessage.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ChatMessageClient) GetX(ctx context.Context, id uuid.UUID) *ChatMessage {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryConversation queries the conversation edge of a ChatMessage.
+func (c *ChatMessageClient) QueryConversation(_m *ChatMessage) *ChatConversationQuery {
+	query := (&ChatConversationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatmessage.Table, chatmessage.FieldID, id),
+			sqlgraph.To(chatconversation.Table, chatconversation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatmessage.ConversationTable, chatmessage.ConversationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryParent queries the parent edge of a ChatMessage.
+func (c *ChatMessageClient) QueryParent(_m *ChatMessage) *ChatMessageQuery {
+	query := (&ChatMessageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatmessage.Table, chatmessage.FieldID, id),
+			sqlgraph.To(chatmessage.Table, chatmessage.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chatmessage.ParentTable, chatmessage.ParentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryChildren queries the children edge of a ChatMessage.
+func (c *ChatMessageClient) QueryChildren(_m *ChatMessage) *ChatMessageQuery {
+	query := (&ChatMessageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatmessage.Table, chatmessage.FieldID, id),
+			sqlgraph.To(chatmessage.Table, chatmessage.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatmessage.ChildrenTable, chatmessage.ChildrenColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttachments queries the attachments edge of a ChatMessage.
+func (c *ChatMessageClient) QueryAttachments(_m *ChatMessage) *ChatAttachmentQuery {
+	query := (&ChatAttachmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatmessage.Table, chatmessage.FieldID, id),
+			sqlgraph.To(chatattachment.Table, chatattachment.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatmessage.AttachmentsTable, chatmessage.AttachmentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInputLlmRequests queries the input_llm_requests edge of a ChatMessage.
+func (c *ChatMessageClient) QueryInputLlmRequests(_m *ChatMessage) *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatmessage.Table, chatmessage.FieldID, id),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatmessage.InputLlmRequestsTable, chatmessage.InputLlmRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOutputLlmRequests queries the output_llm_requests edge of a ChatMessage.
+func (c *ChatMessageClient) QueryOutputLlmRequests(_m *ChatMessage) *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chatmessage.Table, chatmessage.FieldID, id),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chatmessage.OutputLlmRequestsTable, chatmessage.OutputLlmRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ChatMessageClient) Hooks() []Hook {
+	hooks := c.hooks.ChatMessage
+	return append(hooks[:len(hooks):len(hooks)], chatmessage.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ChatMessageClient) Interceptors() []Interceptor {
+	inters := c.inters.ChatMessage
+	return append(inters[:len(inters):len(inters)], chatmessage.Interceptors[:]...)
+}
+
+func (c *ChatMessageClient) mutate(ctx context.Context, m *ChatMessageMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ChatMessageCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ChatMessageUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ChatMessageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ChatMessageDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ChatMessage mutation op: %q", m.Op())
 	}
 }
 
@@ -3651,6 +5011,38 @@ func (c *ProjectClient) QueryAPIKeyProfileTemplates(_m *Project) *APIKeyProfileT
 			sqlgraph.From(project.Table, project.FieldID, id),
 			sqlgraph.To(apikeyprofiletemplate.Table, apikeyprofiletemplate.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, project.APIKeyProfileTemplatesTable, project.APIKeyProfileTemplatesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryChatConversations queries the chat_conversations edge of a Project.
+func (c *ProjectClient) QueryChatConversations(_m *Project) *ChatConversationQuery {
+	query := (&ChatConversationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(project.Table, project.FieldID, id),
+			sqlgraph.To(chatconversation.Table, chatconversation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, project.ChatConversationsTable, project.ChatConversationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryChatLlmRequests queries the chat_llm_requests edge of a Project.
+func (c *ProjectClient) QueryChatLlmRequests(_m *Project) *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(project.Table, project.FieldID, id),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, project.ChatLlmRequestsTable, project.ChatLlmRequestsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -6020,6 +7412,38 @@ func (c *UserClient) QueryOidcIdentities(_m *User) *OIDCIdentityQuery {
 	return query
 }
 
+// QueryChatConversations queries the chat_conversations edge of a User.
+func (c *UserClient) QueryChatConversations(_m *User) *ChatConversationQuery {
+	query := (&ChatConversationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(chatconversation.Table, chatconversation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ChatConversationsTable, user.ChatConversationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryChatLlmRequests queries the chat_llm_requests edge of a User.
+func (c *UserClient) QueryChatLlmRequests(_m *User) *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ChatLlmRequestsTable, user.ChatLlmRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryProjectUsers queries the project_users edge of a User.
 func (c *UserClient) QueryProjectUsers(_m *User) *UserProjectQuery {
 	query := (&UserProjectClient{config: c.config}).Query()
@@ -6417,20 +7841,48 @@ func (c *UserRoleClient) mutate(ctx context.Context, m *UserRoleMutation) (Value
 type (
 	hooks struct {
 		APIKey, APIKeyProfileTemplate, Channel, ChannelModelPrice,
-		ChannelModelPriceVersion, ChannelOverrideTemplate, ChannelProbe, Company,
-		DataStorage, Invitation, Model, OIDCIdentity, Plugin, PluginSchedule,
-		PluginScheduleRun, PluginStorage, PluginTableOperation, PluginTableStorage,
-		Project, Prompt, PromptProtectionRule, ProviderQuotaStatus, Request,
-		RequestBodyChunk, RequestBodyChunkRef, RequestExecution, Role, System, Thread,
-		Trace, UsageLog, User, UserProject, UserRole []ent.Hook
+		ChannelModelPriceVersion, ChannelOverrideTemplate, ChannelProbe,
+		ChatAttachment, ChatClassification, ChatConversation, ChatFeedback,
+		ChatLLMAttempt, ChatLLMRequest, ChatMessage, Company, DataStorage, Invitation,
+		Model, OIDCIdentity, Plugin, PluginSchedule, PluginScheduleRun, PluginStorage,
+		PluginTableOperation, PluginTableStorage, Project, Prompt,
+		PromptProtectionRule, ProviderQuotaStatus, Request, RequestBodyChunk,
+		RequestBodyChunkRef, RequestExecution, Role, System, Thread, Trace, UsageLog,
+		User, UserProject, UserRole []ent.Hook
 	}
 	inters struct {
 		APIKey, APIKeyProfileTemplate, Channel, ChannelModelPrice,
-		ChannelModelPriceVersion, ChannelOverrideTemplate, ChannelProbe, Company,
-		DataStorage, Invitation, Model, OIDCIdentity, Plugin, PluginSchedule,
-		PluginScheduleRun, PluginStorage, PluginTableOperation, PluginTableStorage,
-		Project, Prompt, PromptProtectionRule, ProviderQuotaStatus, Request,
-		RequestBodyChunk, RequestBodyChunkRef, RequestExecution, Role, System, Thread,
-		Trace, UsageLog, User, UserProject, UserRole []ent.Interceptor
+		ChannelModelPriceVersion, ChannelOverrideTemplate, ChannelProbe,
+		ChatAttachment, ChatClassification, ChatConversation, ChatFeedback,
+		ChatLLMAttempt, ChatLLMRequest, ChatMessage, Company, DataStorage, Invitation,
+		Model, OIDCIdentity, Plugin, PluginSchedule, PluginScheduleRun, PluginStorage,
+		PluginTableOperation, PluginTableStorage, Project, Prompt,
+		PromptProtectionRule, ProviderQuotaStatus, Request, RequestBodyChunk,
+		RequestBodyChunkRef, RequestExecution, Role, System, Thread, Trace, UsageLog,
+		User, UserProject, UserRole []ent.Interceptor
 	}
 )
+
+// ExecContext allows calling the underlying ExecContext method of the driver if it is supported by it.
+// See, database/sql#DB.ExecContext for more information.
+func (c *config) ExecContext(ctx context.Context, query string, args ...any) (stdsql.Result, error) {
+	ex, ok := c.driver.(interface {
+		ExecContext(context.Context, string, ...any) (stdsql.Result, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("Driver.ExecContext is not supported")
+	}
+	return ex.ExecContext(ctx, query, args...)
+}
+
+// QueryContext allows calling the underlying QueryContext method of the driver if it is supported by it.
+// See, database/sql#DB.QueryContext for more information.
+func (c *config) QueryContext(ctx context.Context, query string, args ...any) (*stdsql.Rows, error) {
+	q, ok := c.driver.(interface {
+		QueryContext(context.Context, string, ...any) (*stdsql.Rows, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("Driver.QueryContext is not supported")
+	}
+	return q.QueryContext(ctx, query, args...)
+}

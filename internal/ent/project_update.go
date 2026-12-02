@@ -11,8 +11,11 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/apikeyprofiletemplate"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/predicate"
@@ -298,6 +301,36 @@ func (_u *ProjectUpdate) AddAPIKeyProfileTemplates(v ...*APIKeyProfileTemplate) 
 	return _u.AddAPIKeyProfileTemplateIDs(ids...)
 }
 
+// AddChatConversationIDs adds the "chat_conversations" edge to the ChatConversation entity by IDs.
+func (_u *ProjectUpdate) AddChatConversationIDs(ids ...uuid.UUID) *ProjectUpdate {
+	_u.mutation.AddChatConversationIDs(ids...)
+	return _u
+}
+
+// AddChatConversations adds the "chat_conversations" edges to the ChatConversation entity.
+func (_u *ProjectUpdate) AddChatConversations(v ...*ChatConversation) *ProjectUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddChatConversationIDs(ids...)
+}
+
+// AddChatLlmRequestIDs adds the "chat_llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (_u *ProjectUpdate) AddChatLlmRequestIDs(ids ...uuid.UUID) *ProjectUpdate {
+	_u.mutation.AddChatLlmRequestIDs(ids...)
+	return _u
+}
+
+// AddChatLlmRequests adds the "chat_llm_requests" edges to the ChatLLMRequest entity.
+func (_u *ProjectUpdate) AddChatLlmRequests(v ...*ChatLLMRequest) *ProjectUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddChatLlmRequestIDs(ids...)
+}
+
 // AddProjectUserIDs adds the "project_users" edge to the UserProject entity by IDs.
 func (_u *ProjectUpdate) AddProjectUserIDs(ids ...int) *ProjectUpdate {
 	_u.mutation.AddProjectUserIDs(ids...)
@@ -532,6 +565,48 @@ func (_u *ProjectUpdate) RemoveAPIKeyProfileTemplates(v ...*APIKeyProfileTemplat
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAPIKeyProfileTemplateIDs(ids...)
+}
+
+// ClearChatConversations clears all "chat_conversations" edges to the ChatConversation entity.
+func (_u *ProjectUpdate) ClearChatConversations() *ProjectUpdate {
+	_u.mutation.ClearChatConversations()
+	return _u
+}
+
+// RemoveChatConversationIDs removes the "chat_conversations" edge to ChatConversation entities by IDs.
+func (_u *ProjectUpdate) RemoveChatConversationIDs(ids ...uuid.UUID) *ProjectUpdate {
+	_u.mutation.RemoveChatConversationIDs(ids...)
+	return _u
+}
+
+// RemoveChatConversations removes "chat_conversations" edges to ChatConversation entities.
+func (_u *ProjectUpdate) RemoveChatConversations(v ...*ChatConversation) *ProjectUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveChatConversationIDs(ids...)
+}
+
+// ClearChatLlmRequests clears all "chat_llm_requests" edges to the ChatLLMRequest entity.
+func (_u *ProjectUpdate) ClearChatLlmRequests() *ProjectUpdate {
+	_u.mutation.ClearChatLlmRequests()
+	return _u
+}
+
+// RemoveChatLlmRequestIDs removes the "chat_llm_requests" edge to ChatLLMRequest entities by IDs.
+func (_u *ProjectUpdate) RemoveChatLlmRequestIDs(ids ...uuid.UUID) *ProjectUpdate {
+	_u.mutation.RemoveChatLlmRequestIDs(ids...)
+	return _u
+}
+
+// RemoveChatLlmRequests removes "chat_llm_requests" edges to ChatLLMRequest entities.
+func (_u *ProjectUpdate) RemoveChatLlmRequests(v ...*ChatLLMRequest) *ProjectUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveChatLlmRequestIDs(ids...)
 }
 
 // ClearProjectUsers clears all "project_users" edges to the UserProject entity.
@@ -1140,6 +1215,96 @@ func (_u *ProjectUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ChatConversationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatConversationsTable,
+			Columns: []string{project.ChatConversationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatconversation.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedChatConversationsIDs(); len(nodes) > 0 && !_u.mutation.ChatConversationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatConversationsTable,
+			Columns: []string{project.ChatConversationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatconversation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ChatConversationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatConversationsTable,
+			Columns: []string{project.ChatConversationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatconversation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ChatLlmRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatLlmRequestsTable,
+			Columns: []string{project.ChatLlmRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatllmrequest.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedChatLlmRequestsIDs(); len(nodes) > 0 && !_u.mutation.ChatLlmRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatLlmRequestsTable,
+			Columns: []string{project.ChatLlmRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatllmrequest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ChatLlmRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatLlmRequestsTable,
+			Columns: []string{project.ChatLlmRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatllmrequest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.ProjectUsersCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1463,6 +1628,36 @@ func (_u *ProjectUpdateOne) AddAPIKeyProfileTemplates(v ...*APIKeyProfileTemplat
 	return _u.AddAPIKeyProfileTemplateIDs(ids...)
 }
 
+// AddChatConversationIDs adds the "chat_conversations" edge to the ChatConversation entity by IDs.
+func (_u *ProjectUpdateOne) AddChatConversationIDs(ids ...uuid.UUID) *ProjectUpdateOne {
+	_u.mutation.AddChatConversationIDs(ids...)
+	return _u
+}
+
+// AddChatConversations adds the "chat_conversations" edges to the ChatConversation entity.
+func (_u *ProjectUpdateOne) AddChatConversations(v ...*ChatConversation) *ProjectUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddChatConversationIDs(ids...)
+}
+
+// AddChatLlmRequestIDs adds the "chat_llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (_u *ProjectUpdateOne) AddChatLlmRequestIDs(ids ...uuid.UUID) *ProjectUpdateOne {
+	_u.mutation.AddChatLlmRequestIDs(ids...)
+	return _u
+}
+
+// AddChatLlmRequests adds the "chat_llm_requests" edges to the ChatLLMRequest entity.
+func (_u *ProjectUpdateOne) AddChatLlmRequests(v ...*ChatLLMRequest) *ProjectUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddChatLlmRequestIDs(ids...)
+}
+
 // AddProjectUserIDs adds the "project_users" edge to the UserProject entity by IDs.
 func (_u *ProjectUpdateOne) AddProjectUserIDs(ids ...int) *ProjectUpdateOne {
 	_u.mutation.AddProjectUserIDs(ids...)
@@ -1697,6 +1892,48 @@ func (_u *ProjectUpdateOne) RemoveAPIKeyProfileTemplates(v ...*APIKeyProfileTemp
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAPIKeyProfileTemplateIDs(ids...)
+}
+
+// ClearChatConversations clears all "chat_conversations" edges to the ChatConversation entity.
+func (_u *ProjectUpdateOne) ClearChatConversations() *ProjectUpdateOne {
+	_u.mutation.ClearChatConversations()
+	return _u
+}
+
+// RemoveChatConversationIDs removes the "chat_conversations" edge to ChatConversation entities by IDs.
+func (_u *ProjectUpdateOne) RemoveChatConversationIDs(ids ...uuid.UUID) *ProjectUpdateOne {
+	_u.mutation.RemoveChatConversationIDs(ids...)
+	return _u
+}
+
+// RemoveChatConversations removes "chat_conversations" edges to ChatConversation entities.
+func (_u *ProjectUpdateOne) RemoveChatConversations(v ...*ChatConversation) *ProjectUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveChatConversationIDs(ids...)
+}
+
+// ClearChatLlmRequests clears all "chat_llm_requests" edges to the ChatLLMRequest entity.
+func (_u *ProjectUpdateOne) ClearChatLlmRequests() *ProjectUpdateOne {
+	_u.mutation.ClearChatLlmRequests()
+	return _u
+}
+
+// RemoveChatLlmRequestIDs removes the "chat_llm_requests" edge to ChatLLMRequest entities by IDs.
+func (_u *ProjectUpdateOne) RemoveChatLlmRequestIDs(ids ...uuid.UUID) *ProjectUpdateOne {
+	_u.mutation.RemoveChatLlmRequestIDs(ids...)
+	return _u
+}
+
+// RemoveChatLlmRequests removes "chat_llm_requests" edges to ChatLLMRequest entities.
+func (_u *ProjectUpdateOne) RemoveChatLlmRequests(v ...*ChatLLMRequest) *ProjectUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveChatLlmRequestIDs(ids...)
 }
 
 // ClearProjectUsers clears all "project_users" edges to the UserProject entity.
@@ -2328,6 +2565,96 @@ func (_u *ProjectUpdateOne) sqlSave(ctx context.Context) (_node *Project, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(apikeyprofiletemplate.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ChatConversationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatConversationsTable,
+			Columns: []string{project.ChatConversationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatconversation.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedChatConversationsIDs(); len(nodes) > 0 && !_u.mutation.ChatConversationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatConversationsTable,
+			Columns: []string{project.ChatConversationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatconversation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ChatConversationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatConversationsTable,
+			Columns: []string{project.ChatConversationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatconversation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ChatLlmRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatLlmRequestsTable,
+			Columns: []string{project.ChatLlmRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatllmrequest.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedChatLlmRequestsIDs(); len(nodes) > 0 && !_u.mutation.ChatLlmRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatLlmRequestsTable,
+			Columns: []string{project.ChatLlmRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatllmrequest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ChatLlmRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatLlmRequestsTable,
+			Columns: []string{project.ChatLlmRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatllmrequest.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

@@ -67,13 +67,17 @@ type UserEdges struct {
 	ChannelOverrideTemplates []*ChannelOverrideTemplate `json:"channel_override_templates,omitempty"`
 	// OidcIdentities holds the value of the oidc_identities edge.
 	OidcIdentities []*OIDCIdentity `json:"oidc_identities,omitempty"`
+	// ChatConversations holds the value of the chat_conversations edge.
+	ChatConversations []*ChatConversation `json:"chat_conversations,omitempty"`
+	// ChatLlmRequests holds the value of the chat_llm_requests edge.
+	ChatLlmRequests []*ChatLLMRequest `json:"chat_llm_requests,omitempty"`
 	// ProjectUsers holds the value of the project_users edge.
 	ProjectUsers []*UserProject `json:"project_users,omitempty"`
 	// UserRoles holds the value of the user_roles edge.
 	UserRoles []*UserRole `json:"user_roles,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [10]bool
 	// totalCount holds the count of the edges above.
 	totalCount [8]map[string]int
 
@@ -82,6 +86,8 @@ type UserEdges struct {
 	namedRoles                    map[string][]*Role
 	namedChannelOverrideTemplates map[string][]*ChannelOverrideTemplate
 	namedOidcIdentities           map[string][]*OIDCIdentity
+	namedChatConversations        map[string][]*ChatConversation
+	namedChatLlmRequests          map[string][]*ChatLLMRequest
 	namedProjectUsers             map[string][]*UserProject
 	namedUserRoles                map[string][]*UserRole
 }
@@ -142,10 +148,28 @@ func (e UserEdges) OidcIdentitiesOrErr() ([]*OIDCIdentity, error) {
 	return nil, &NotLoadedError{edge: "oidc_identities"}
 }
 
+// ChatConversationsOrErr returns the ChatConversations value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ChatConversationsOrErr() ([]*ChatConversation, error) {
+	if e.loadedTypes[6] {
+		return e.ChatConversations, nil
+	}
+	return nil, &NotLoadedError{edge: "chat_conversations"}
+}
+
+// ChatLlmRequestsOrErr returns the ChatLlmRequests value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ChatLlmRequestsOrErr() ([]*ChatLLMRequest, error) {
+	if e.loadedTypes[7] {
+		return e.ChatLlmRequests, nil
+	}
+	return nil, &NotLoadedError{edge: "chat_llm_requests"}
+}
+
 // ProjectUsersOrErr returns the ProjectUsers value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) ProjectUsersOrErr() ([]*UserProject, error) {
-	if e.loadedTypes[6] {
+	if e.loadedTypes[8] {
 		return e.ProjectUsers, nil
 	}
 	return nil, &NotLoadedError{edge: "project_users"}
@@ -154,7 +178,7 @@ func (e UserEdges) ProjectUsersOrErr() ([]*UserProject, error) {
 // UserRolesOrErr returns the UserRoles value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) UserRolesOrErr() ([]*UserRole, error) {
-	if e.loadedTypes[7] {
+	if e.loadedTypes[9] {
 		return e.UserRoles, nil
 	}
 	return nil, &NotLoadedError{edge: "user_roles"}
@@ -323,6 +347,16 @@ func (_m *User) QueryChannelOverrideTemplates() *ChannelOverrideTemplateQuery {
 // QueryOidcIdentities queries the "oidc_identities" edge of the User entity.
 func (_m *User) QueryOidcIdentities() *OIDCIdentityQuery {
 	return NewUserClient(_m.config).QueryOidcIdentities(_m)
+}
+
+// QueryChatConversations queries the "chat_conversations" edge of the User entity.
+func (_m *User) QueryChatConversations() *ChatConversationQuery {
+	return NewUserClient(_m.config).QueryChatConversations(_m)
+}
+
+// QueryChatLlmRequests queries the "chat_llm_requests" edge of the User entity.
+func (_m *User) QueryChatLlmRequests() *ChatLLMRequestQuery {
+	return NewUserClient(_m.config).QueryChatLlmRequests(_m)
 }
 
 // QueryProjectUsers queries the "project_users" edge of the User entity.
@@ -519,6 +553,54 @@ func (_m *User) appendNamedOidcIdentities(name string, edges ...*OIDCIdentity) {
 		_m.Edges.namedOidcIdentities[name] = []*OIDCIdentity{}
 	} else {
 		_m.Edges.namedOidcIdentities[name] = append(_m.Edges.namedOidcIdentities[name], edges...)
+	}
+}
+
+// NamedChatConversations returns the ChatConversations named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *User) NamedChatConversations(name string) ([]*ChatConversation, error) {
+	if _m.Edges.namedChatConversations == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedChatConversations[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *User) appendNamedChatConversations(name string, edges ...*ChatConversation) {
+	if _m.Edges.namedChatConversations == nil {
+		_m.Edges.namedChatConversations = make(map[string][]*ChatConversation)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedChatConversations[name] = []*ChatConversation{}
+	} else {
+		_m.Edges.namedChatConversations[name] = append(_m.Edges.namedChatConversations[name], edges...)
+	}
+}
+
+// NamedChatLlmRequests returns the ChatLlmRequests named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *User) NamedChatLlmRequests(name string) ([]*ChatLLMRequest, error) {
+	if _m.Edges.namedChatLlmRequests == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedChatLlmRequests[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *User) appendNamedChatLlmRequests(name string, edges ...*ChatLLMRequest) {
+	if _m.Edges.namedChatLlmRequests == nil {
+		_m.Edges.namedChatLlmRequests = make(map[string][]*ChatLLMRequest)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedChatLlmRequests[name] = []*ChatLLMRequest{}
+	} else {
+		_m.Edges.namedChatLlmRequests[name] = append(_m.Edges.namedChatLlmRequests[name], edges...)
 	}
 }
 

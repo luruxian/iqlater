@@ -66,11 +66,15 @@ type ProjectEdges struct {
 	Prompts []*Prompt `json:"prompts,omitempty"`
 	// APIKeyProfileTemplates holds the value of the api_key_profile_templates edge.
 	APIKeyProfileTemplates []*APIKeyProfileTemplate `json:"api_key_profile_templates,omitempty"`
+	// ChatConversations holds the value of the chat_conversations edge.
+	ChatConversations []*ChatConversation `json:"chat_conversations,omitempty"`
+	// ChatLlmRequests holds the value of the chat_llm_requests edge.
+	ChatLlmRequests []*ChatLLMRequest `json:"chat_llm_requests,omitempty"`
 	// ProjectUsers holds the value of the project_users edge.
 	ProjectUsers []*UserProject `json:"project_users,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [12]bool
+	loadedTypes [14]bool
 	// totalCount holds the count of the edges above.
 	totalCount [11]map[string]int
 
@@ -84,6 +88,8 @@ type ProjectEdges struct {
 	namedTraces                 map[string][]*Trace
 	namedPrompts                map[string][]*Prompt
 	namedAPIKeyProfileTemplates map[string][]*APIKeyProfileTemplate
+	namedChatConversations      map[string][]*ChatConversation
+	namedChatLlmRequests        map[string][]*ChatLLMRequest
 	namedProjectUsers           map[string][]*UserProject
 }
 
@@ -188,10 +194,28 @@ func (e ProjectEdges) APIKeyProfileTemplatesOrErr() ([]*APIKeyProfileTemplate, e
 	return nil, &NotLoadedError{edge: "api_key_profile_templates"}
 }
 
+// ChatConversationsOrErr returns the ChatConversations value or an error if the edge
+// was not loaded in eager-loading.
+func (e ProjectEdges) ChatConversationsOrErr() ([]*ChatConversation, error) {
+	if e.loadedTypes[11] {
+		return e.ChatConversations, nil
+	}
+	return nil, &NotLoadedError{edge: "chat_conversations"}
+}
+
+// ChatLlmRequestsOrErr returns the ChatLlmRequests value or an error if the edge
+// was not loaded in eager-loading.
+func (e ProjectEdges) ChatLlmRequestsOrErr() ([]*ChatLLMRequest, error) {
+	if e.loadedTypes[12] {
+		return e.ChatLlmRequests, nil
+	}
+	return nil, &NotLoadedError{edge: "chat_llm_requests"}
+}
+
 // ProjectUsersOrErr returns the ProjectUsers value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProjectEdges) ProjectUsersOrErr() ([]*UserProject, error) {
-	if e.loadedTypes[11] {
+	if e.loadedTypes[13] {
 		return e.ProjectUsers, nil
 	}
 	return nil, &NotLoadedError{edge: "project_users"}
@@ -347,6 +371,16 @@ func (_m *Project) QueryPrompts() *PromptQuery {
 // QueryAPIKeyProfileTemplates queries the "api_key_profile_templates" edge of the Project entity.
 func (_m *Project) QueryAPIKeyProfileTemplates() *APIKeyProfileTemplateQuery {
 	return NewProjectClient(_m.config).QueryAPIKeyProfileTemplates(_m)
+}
+
+// QueryChatConversations queries the "chat_conversations" edge of the Project entity.
+func (_m *Project) QueryChatConversations() *ChatConversationQuery {
+	return NewProjectClient(_m.config).QueryChatConversations(_m)
+}
+
+// QueryChatLlmRequests queries the "chat_llm_requests" edge of the Project entity.
+func (_m *Project) QueryChatLlmRequests() *ChatLLMRequestQuery {
+	return NewProjectClient(_m.config).QueryChatLlmRequests(_m)
 }
 
 // QueryProjectUsers queries the "project_users" edge of the Project entity.
@@ -641,6 +675,54 @@ func (_m *Project) appendNamedAPIKeyProfileTemplates(name string, edges ...*APIK
 		_m.Edges.namedAPIKeyProfileTemplates[name] = []*APIKeyProfileTemplate{}
 	} else {
 		_m.Edges.namedAPIKeyProfileTemplates[name] = append(_m.Edges.namedAPIKeyProfileTemplates[name], edges...)
+	}
+}
+
+// NamedChatConversations returns the ChatConversations named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *Project) NamedChatConversations(name string) ([]*ChatConversation, error) {
+	if _m.Edges.namedChatConversations == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedChatConversations[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *Project) appendNamedChatConversations(name string, edges ...*ChatConversation) {
+	if _m.Edges.namedChatConversations == nil {
+		_m.Edges.namedChatConversations = make(map[string][]*ChatConversation)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedChatConversations[name] = []*ChatConversation{}
+	} else {
+		_m.Edges.namedChatConversations[name] = append(_m.Edges.namedChatConversations[name], edges...)
+	}
+}
+
+// NamedChatLlmRequests returns the ChatLlmRequests named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *Project) NamedChatLlmRequests(name string) ([]*ChatLLMRequest, error) {
+	if _m.Edges.namedChatLlmRequests == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedChatLlmRequests[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *Project) appendNamedChatLlmRequests(name string, edges ...*ChatLLMRequest) {
+	if _m.Edges.namedChatLlmRequests == nil {
+		_m.Edges.namedChatLlmRequests = make(map[string][]*ChatLLMRequest)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedChatLlmRequests[name] = []*ChatLLMRequest{}
+	} else {
+		_m.Edges.namedChatLlmRequests[name] = append(_m.Edges.namedChatLlmRequests[name], edges...)
 	}
 }
 

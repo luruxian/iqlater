@@ -853,6 +853,52 @@ func HasOidcIdentitiesWith(preds ...predicate.OIDCIdentity) predicate.User {
 	})
 }
 
+// HasChatConversations applies the HasEdge predicate on the "chat_conversations" edge.
+func HasChatConversations() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ChatConversationsTable, ChatConversationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasChatConversationsWith applies the HasEdge predicate on the "chat_conversations" edge with a given conditions (other predicates).
+func HasChatConversationsWith(preds ...predicate.ChatConversation) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newChatConversationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasChatLlmRequests applies the HasEdge predicate on the "chat_llm_requests" edge.
+func HasChatLlmRequests() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ChatLlmRequestsTable, ChatLlmRequestsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasChatLlmRequestsWith applies the HasEdge predicate on the "chat_llm_requests" edge with a given conditions (other predicates).
+func HasChatLlmRequestsWith(preds ...predicate.ChatLLMRequest) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newChatLlmRequestsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasProjectUsers applies the HasEdge predicate on the "project_users" edge.
 func HasProjectUsers() predicate.User {
 	return predicate.User(func(s *sql.Selector) {

@@ -57,6 +57,10 @@ const (
 	EdgePrompts = "prompts"
 	// EdgeAPIKeyProfileTemplates holds the string denoting the api_key_profile_templates edge name in mutations.
 	EdgeAPIKeyProfileTemplates = "api_key_profile_templates"
+	// EdgeChatConversations holds the string denoting the chat_conversations edge name in mutations.
+	EdgeChatConversations = "chat_conversations"
+	// EdgeChatLlmRequests holds the string denoting the chat_llm_requests edge name in mutations.
+	EdgeChatLlmRequests = "chat_llm_requests"
 	// EdgeProjectUsers holds the string denoting the project_users edge name in mutations.
 	EdgeProjectUsers = "project_users"
 	// Table holds the table name of the project in the database.
@@ -136,6 +140,20 @@ const (
 	APIKeyProfileTemplatesInverseTable = "api_key_profile_templates"
 	// APIKeyProfileTemplatesColumn is the table column denoting the api_key_profile_templates relation/edge.
 	APIKeyProfileTemplatesColumn = "project_id"
+	// ChatConversationsTable is the table that holds the chat_conversations relation/edge.
+	ChatConversationsTable = "chat_conversations"
+	// ChatConversationsInverseTable is the table name for the ChatConversation entity.
+	// It exists in this package in order to avoid circular dependency with the "chatconversation" package.
+	ChatConversationsInverseTable = "chat_conversations"
+	// ChatConversationsColumn is the table column denoting the chat_conversations relation/edge.
+	ChatConversationsColumn = "project_id"
+	// ChatLlmRequestsTable is the table that holds the chat_llm_requests relation/edge.
+	ChatLlmRequestsTable = "chat_llm_requests"
+	// ChatLlmRequestsInverseTable is the table name for the ChatLLMRequest entity.
+	// It exists in this package in order to avoid circular dependency with the "chatllmrequest" package.
+	ChatLlmRequestsInverseTable = "chat_llm_requests"
+	// ChatLlmRequestsColumn is the table column denoting the chat_llm_requests relation/edge.
+	ChatLlmRequestsColumn = "project_id"
 	// ProjectUsersTable is the table that holds the project_users relation/edge.
 	ProjectUsersTable = "user_projects"
 	// ProjectUsersInverseTable is the table name for the UserProject entity.
@@ -413,6 +431,34 @@ func ByAPIKeyProfileTemplates(term sql.OrderTerm, terms ...sql.OrderTerm) OrderO
 	}
 }
 
+// ByChatConversationsCount orders the results by chat_conversations count.
+func ByChatConversationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newChatConversationsStep(), opts...)
+	}
+}
+
+// ByChatConversations orders the results by chat_conversations terms.
+func ByChatConversations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newChatConversationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByChatLlmRequestsCount orders the results by chat_llm_requests count.
+func ByChatLlmRequestsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newChatLlmRequestsStep(), opts...)
+	}
+}
+
+// ByChatLlmRequests orders the results by chat_llm_requests terms.
+func ByChatLlmRequests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newChatLlmRequestsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByProjectUsersCount orders the results by project_users count.
 func ByProjectUsersCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -501,6 +547,20 @@ func newAPIKeyProfileTemplatesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(APIKeyProfileTemplatesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, APIKeyProfileTemplatesTable, APIKeyProfileTemplatesColumn),
+	)
+}
+func newChatConversationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ChatConversationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ChatConversationsTable, ChatConversationsColumn),
+	)
+}
+func newChatLlmRequestsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ChatLlmRequestsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ChatLlmRequestsTable, ChatLlmRequestsColumn),
 	)
 }
 func newProjectUsersStep() *sqlgraph.Step {

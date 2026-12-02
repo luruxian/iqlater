@@ -10,6 +10,13 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/chatattachment"
+	"github.com/looplj/axonhub/internal/ent/chatclassification"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatfeedback"
+	"github.com/looplj/axonhub/internal/ent/chatllmattempt"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
+	"github.com/looplj/axonhub/internal/ent/chatmessage"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
@@ -47,7 +54,7 @@ import (
 
 // schemaGraph holds a representation of ent/schema at runtime.
 var schemaGraph = func() *sqlgraph.Schema {
-	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 34)}
+	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 41)}
 	graph.Nodes[0] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   apikey.Table,
@@ -218,6 +225,296 @@ var schemaGraph = func() *sqlgraph.Schema {
 	}
 	graph.Nodes[7] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
+			Table:   chatattachment.Table,
+			Columns: chatattachment.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeUUID,
+				Column: chatattachment.FieldID,
+			},
+		},
+		Type: "ChatAttachment",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			chatattachment.FieldCreatedAt:    {Type: field.TypeTime, Column: chatattachment.FieldCreatedAt},
+			chatattachment.FieldUpdatedAt:    {Type: field.TypeTime, Column: chatattachment.FieldUpdatedAt},
+			chatattachment.FieldDeletedAt:    {Type: field.TypeInt, Column: chatattachment.FieldDeletedAt},
+			chatattachment.FieldProjectID:    {Type: field.TypeInt, Column: chatattachment.FieldProjectID},
+			chatattachment.FieldMessageID:    {Type: field.TypeUUID, Column: chatattachment.FieldMessageID},
+			chatattachment.FieldPartIndex:    {Type: field.TypeInt32, Column: chatattachment.FieldPartIndex},
+			chatattachment.FieldKind:         {Type: field.TypeString, Column: chatattachment.FieldKind},
+			chatattachment.FieldDirection:    {Type: field.TypeString, Column: chatattachment.FieldDirection},
+			chatattachment.FieldMimeType:     {Type: field.TypeString, Column: chatattachment.FieldMimeType},
+			chatattachment.FieldSizeBytes:    {Type: field.TypeInt64, Column: chatattachment.FieldSizeBytes},
+			chatattachment.FieldSha256:       {Type: field.TypeString, Column: chatattachment.FieldSha256},
+			chatattachment.FieldBucket:       {Type: field.TypeString, Column: chatattachment.FieldBucket},
+			chatattachment.FieldObjectKey:    {Type: field.TypeString, Column: chatattachment.FieldObjectKey},
+			chatattachment.FieldOriginalName: {Type: field.TypeString, Column: chatattachment.FieldOriginalName},
+			chatattachment.FieldSourceURL:    {Type: field.TypeString, Column: chatattachment.FieldSourceURL},
+			chatattachment.FieldWidth:        {Type: field.TypeInt32, Column: chatattachment.FieldWidth},
+			chatattachment.FieldHeight:       {Type: field.TypeInt32, Column: chatattachment.FieldHeight},
+			chatattachment.FieldStatus:       {Type: field.TypeString, Column: chatattachment.FieldStatus},
+			chatattachment.FieldError:        {Type: field.TypeString, Column: chatattachment.FieldError},
+		},
+	}
+	graph.Nodes[8] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   chatclassification.Table,
+			Columns: chatclassification.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeUUID,
+				Column: chatclassification.FieldID,
+			},
+		},
+		Type: "ChatClassification",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			chatclassification.FieldCreatedAt:             {Type: field.TypeTime, Column: chatclassification.FieldCreatedAt},
+			chatclassification.FieldUpdatedAt:             {Type: field.TypeTime, Column: chatclassification.FieldUpdatedAt},
+			chatclassification.FieldDeletedAt:             {Type: field.TypeInt, Column: chatclassification.FieldDeletedAt},
+			chatclassification.FieldLlmRequestID:          {Type: field.TypeUUID, Column: chatclassification.FieldLlmRequestID},
+			chatclassification.FieldProjectID:             {Type: field.TypeInt, Column: chatclassification.FieldProjectID},
+			chatclassification.FieldStage:                 {Type: field.TypeString, Column: chatclassification.FieldStage},
+			chatclassification.FieldClassifierModel:       {Type: field.TypeString, Column: chatclassification.FieldClassifierModel},
+			chatclassification.FieldClassifierVersion:     {Type: field.TypeString, Column: chatclassification.FieldClassifierVersion},
+			chatclassification.FieldCategory:              {Type: field.TypeString, Column: chatclassification.FieldCategory},
+			chatclassification.FieldSubcategory:           {Type: field.TypeString, Column: chatclassification.FieldSubcategory},
+			chatclassification.FieldComplexity:            {Type: field.TypeString, Column: chatclassification.FieldComplexity},
+			chatclassification.FieldComplexityScore:       {Type: field.TypeFloat64, Column: chatclassification.FieldComplexityScore},
+			chatclassification.FieldConfidence:            {Type: field.TypeFloat64, Column: chatclassification.FieldConfidence},
+			chatclassification.FieldLanguage:              {Type: field.TypeString, Column: chatclassification.FieldLanguage},
+			chatclassification.FieldRequiresReasoning:     {Type: field.TypeBool, Column: chatclassification.FieldRequiresReasoning},
+			chatclassification.FieldRequiresTools:         {Type: field.TypeBool, Column: chatclassification.FieldRequiresTools},
+			chatclassification.FieldRequiresVision:        {Type: field.TypeBool, Column: chatclassification.FieldRequiresVision},
+			chatclassification.FieldRequiresWebSearch:     {Type: field.TypeBool, Column: chatclassification.FieldRequiresWebSearch},
+			chatclassification.FieldEstimatedOutputTokens: {Type: field.TypeInt32, Column: chatclassification.FieldEstimatedOutputTokens},
+			chatclassification.FieldInputTokens:           {Type: field.TypeInt64, Column: chatclassification.FieldInputTokens},
+			chatclassification.FieldOutputTokens:          {Type: field.TypeInt64, Column: chatclassification.FieldOutputTokens},
+			chatclassification.FieldCost:                  {Type: field.TypeFloat64, Column: chatclassification.FieldCost},
+			chatclassification.FieldLatencyMs:             {Type: field.TypeInt32, Column: chatclassification.FieldLatencyMs},
+			chatclassification.FieldRawOutput:             {Type: field.TypeJSON, Column: chatclassification.FieldRawOutput},
+		},
+	}
+	graph.Nodes[9] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   chatconversation.Table,
+			Columns: chatconversation.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeUUID,
+				Column: chatconversation.FieldID,
+			},
+		},
+		Type: "ChatConversation",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			chatconversation.FieldCreatedAt:           {Type: field.TypeTime, Column: chatconversation.FieldCreatedAt},
+			chatconversation.FieldUpdatedAt:           {Type: field.TypeTime, Column: chatconversation.FieldUpdatedAt},
+			chatconversation.FieldDeletedAt:           {Type: field.TypeInt, Column: chatconversation.FieldDeletedAt},
+			chatconversation.FieldSchemaVersion:       {Type: field.TypeInt16, Column: chatconversation.FieldSchemaVersion},
+			chatconversation.FieldProjectID:           {Type: field.TypeInt, Column: chatconversation.FieldProjectID},
+			chatconversation.FieldUserID:              {Type: field.TypeInt, Column: chatconversation.FieldUserID},
+			chatconversation.FieldAPIKeyID:            {Type: field.TypeInt, Column: chatconversation.FieldAPIKeyID},
+			chatconversation.FieldEndUserID:           {Type: field.TypeString, Column: chatconversation.FieldEndUserID},
+			chatconversation.FieldExternalID:          {Type: field.TypeString, Column: chatconversation.FieldExternalID},
+			chatconversation.FieldTitle:               {Type: field.TypeString, Column: chatconversation.FieldTitle},
+			chatconversation.FieldStatus:              {Type: field.TypeString, Column: chatconversation.FieldStatus},
+			chatconversation.FieldPlatform:            {Type: field.TypeString, Column: chatconversation.FieldPlatform},
+			chatconversation.FieldApplication:         {Type: field.TypeString, Column: chatconversation.FieldApplication},
+			chatconversation.FieldApplicationVersion:  {Type: field.TypeString, Column: chatconversation.FieldApplicationVersion},
+			chatconversation.FieldUserAgent:           {Type: field.TypeString, Column: chatconversation.FieldUserAgent},
+			chatconversation.FieldRoutingMode:         {Type: field.TypeString, Column: chatconversation.FieldRoutingMode},
+			chatconversation.FieldPreferredModel:      {Type: field.TypeString, Column: chatconversation.FieldPreferredModel},
+			chatconversation.FieldLanguage:            {Type: field.TypeString, Column: chatconversation.FieldLanguage},
+			chatconversation.FieldSystemPromptVersion: {Type: field.TypeString, Column: chatconversation.FieldSystemPromptVersion},
+			chatconversation.FieldTags:                {Type: field.TypeJSON, Column: chatconversation.FieldTags},
+			chatconversation.FieldMetadata:            {Type: field.TypeJSON, Column: chatconversation.FieldMetadata},
+			chatconversation.FieldMessageCount:        {Type: field.TypeInt32, Column: chatconversation.FieldMessageCount},
+			chatconversation.FieldLastMessageAt:       {Type: field.TypeTime, Column: chatconversation.FieldLastMessageAt},
+		},
+	}
+	graph.Nodes[10] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   chatfeedback.Table,
+			Columns: chatfeedback.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeUUID,
+				Column: chatfeedback.FieldID,
+			},
+		},
+		Type: "ChatFeedback",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			chatfeedback.FieldCreatedAt:           {Type: field.TypeTime, Column: chatfeedback.FieldCreatedAt},
+			chatfeedback.FieldUpdatedAt:           {Type: field.TypeTime, Column: chatfeedback.FieldUpdatedAt},
+			chatfeedback.FieldDeletedAt:           {Type: field.TypeInt, Column: chatfeedback.FieldDeletedAt},
+			chatfeedback.FieldProjectID:           {Type: field.TypeInt, Column: chatfeedback.FieldProjectID},
+			chatfeedback.FieldMessageID:           {Type: field.TypeUUID, Column: chatfeedback.FieldMessageID},
+			chatfeedback.FieldLlmRequestID:        {Type: field.TypeUUID, Column: chatfeedback.FieldLlmRequestID},
+			chatfeedback.FieldSource:              {Type: field.TypeString, Column: chatfeedback.FieldSource},
+			chatfeedback.FieldUserID:              {Type: field.TypeInt, Column: chatfeedback.FieldUserID},
+			chatfeedback.FieldAPIKeyID:            {Type: field.TypeInt, Column: chatfeedback.FieldAPIKeyID},
+			chatfeedback.FieldEndUserID:           {Type: field.TypeString, Column: chatfeedback.FieldEndUserID},
+			chatfeedback.FieldRating:              {Type: field.TypeString, Column: chatfeedback.FieldRating},
+			chatfeedback.FieldScore:               {Type: field.TypeInt16, Column: chatfeedback.FieldScore},
+			chatfeedback.FieldComment:             {Type: field.TypeString, Column: chatfeedback.FieldComment},
+			chatfeedback.FieldRegenerated:         {Type: field.TypeBool, Column: chatfeedback.FieldRegenerated},
+			chatfeedback.FieldUserChangedModel:    {Type: field.TypeBool, Column: chatfeedback.FieldUserChangedModel},
+			chatfeedback.FieldUserCorrectedAnswer: {Type: field.TypeBool, Column: chatfeedback.FieldUserCorrectedAnswer},
+			chatfeedback.FieldCorrectedText:       {Type: field.TypeString, Column: chatfeedback.FieldCorrectedText},
+			chatfeedback.FieldEvaluationModel:     {Type: field.TypeString, Column: chatfeedback.FieldEvaluationModel},
+			chatfeedback.FieldQualityScore:        {Type: field.TypeFloat64, Column: chatfeedback.FieldQualityScore},
+			chatfeedback.FieldAccuracyScore:       {Type: field.TypeFloat64, Column: chatfeedback.FieldAccuracyScore},
+			chatfeedback.FieldRelevanceScore:      {Type: field.TypeFloat64, Column: chatfeedback.FieldRelevanceScore},
+			chatfeedback.FieldMetadata:            {Type: field.TypeJSON, Column: chatfeedback.FieldMetadata},
+		},
+	}
+	graph.Nodes[11] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   chatllmattempt.Table,
+			Columns: chatllmattempt.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeUUID,
+				Column: chatllmattempt.FieldID,
+			},
+		},
+		Type: "ChatLLMAttempt",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			chatllmattempt.FieldCreatedAt:          {Type: field.TypeTime, Column: chatllmattempt.FieldCreatedAt},
+			chatllmattempt.FieldUpdatedAt:          {Type: field.TypeTime, Column: chatllmattempt.FieldUpdatedAt},
+			chatllmattempt.FieldDeletedAt:          {Type: field.TypeInt, Column: chatllmattempt.FieldDeletedAt},
+			chatllmattempt.FieldLlmRequestID:       {Type: field.TypeUUID, Column: chatllmattempt.FieldLlmRequestID},
+			chatllmattempt.FieldProjectID:          {Type: field.TypeInt, Column: chatllmattempt.FieldProjectID},
+			chatllmattempt.FieldExecutionID:        {Type: field.TypeInt, Column: chatllmattempt.FieldExecutionID},
+			chatllmattempt.FieldAttemptNumber:      {Type: field.TypeInt32, Column: chatllmattempt.FieldAttemptNumber},
+			chatllmattempt.FieldPurpose:            {Type: field.TypeString, Column: chatllmattempt.FieldPurpose},
+			chatllmattempt.FieldProvider:           {Type: field.TypeString, Column: chatllmattempt.FieldProvider},
+			chatllmattempt.FieldModel:              {Type: field.TypeString, Column: chatllmattempt.FieldModel},
+			chatllmattempt.FieldChannelID:          {Type: field.TypeInt, Column: chatllmattempt.FieldChannelID},
+			chatllmattempt.FieldStatus:             {Type: field.TypeString, Column: chatllmattempt.FieldStatus},
+			chatllmattempt.FieldHTTPStatus:         {Type: field.TypeInt32, Column: chatllmattempt.FieldHTTPStatus},
+			chatllmattempt.FieldInputTokens:        {Type: field.TypeInt64, Column: chatllmattempt.FieldInputTokens},
+			chatllmattempt.FieldOutputTokens:       {Type: field.TypeInt64, Column: chatllmattempt.FieldOutputTokens},
+			chatllmattempt.FieldQueueMs:            {Type: field.TypeInt32, Column: chatllmattempt.FieldQueueMs},
+			chatllmattempt.FieldExecutionMs:        {Type: field.TypeInt64, Column: chatllmattempt.FieldExecutionMs},
+			chatllmattempt.FieldTimeToFirstTokenMs: {Type: field.TypeInt64, Column: chatllmattempt.FieldTimeToFirstTokenMs},
+			chatllmattempt.FieldError:              {Type: field.TypeJSON, Column: chatllmattempt.FieldError},
+			chatllmattempt.FieldMetadata:           {Type: field.TypeJSON, Column: chatllmattempt.FieldMetadata},
+			chatllmattempt.FieldStartedAt:          {Type: field.TypeTime, Column: chatllmattempt.FieldStartedAt},
+			chatllmattempt.FieldFinishedAt:         {Type: field.TypeTime, Column: chatllmattempt.FieldFinishedAt},
+		},
+	}
+	graph.Nodes[12] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   chatllmrequest.Table,
+			Columns: chatllmrequest.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeUUID,
+				Column: chatllmrequest.FieldID,
+			},
+		},
+		Type: "ChatLLMRequest",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			chatllmrequest.FieldCreatedAt:              {Type: field.TypeTime, Column: chatllmrequest.FieldCreatedAt},
+			chatllmrequest.FieldUpdatedAt:              {Type: field.TypeTime, Column: chatllmrequest.FieldUpdatedAt},
+			chatllmrequest.FieldDeletedAt:              {Type: field.TypeInt, Column: chatllmrequest.FieldDeletedAt},
+			chatllmrequest.FieldSchemaVersion:          {Type: field.TypeInt16, Column: chatllmrequest.FieldSchemaVersion},
+			chatllmrequest.FieldProjectID:              {Type: field.TypeInt, Column: chatllmrequest.FieldProjectID},
+			chatllmrequest.FieldUserID:                 {Type: field.TypeInt, Column: chatllmrequest.FieldUserID},
+			chatllmrequest.FieldAPIKeyID:               {Type: field.TypeInt, Column: chatllmrequest.FieldAPIKeyID},
+			chatllmrequest.FieldConversationID:         {Type: field.TypeUUID, Column: chatllmrequest.FieldConversationID},
+			chatllmrequest.FieldRequestID:              {Type: field.TypeInt, Column: chatllmrequest.FieldRequestID},
+			chatllmrequest.FieldTraceID:                {Type: field.TypeString, Column: chatllmrequest.FieldTraceID},
+			chatllmrequest.FieldInputMessageID:         {Type: field.TypeUUID, Column: chatllmrequest.FieldInputMessageID},
+			chatllmrequest.FieldOutputMessageID:        {Type: field.TypeUUID, Column: chatllmrequest.FieldOutputMessageID},
+			chatllmrequest.FieldContextMessageIds:      {Type: field.TypeJSON, Column: chatllmrequest.FieldContextMessageIds},
+			chatllmrequest.FieldSource:                 {Type: field.TypeString, Column: chatllmrequest.FieldSource},
+			chatllmrequest.FieldAPIFormat:              {Type: field.TypeString, Column: chatllmrequest.FieldAPIFormat},
+			chatllmrequest.FieldRequestedModel:         {Type: field.TypeString, Column: chatllmrequest.FieldRequestedModel},
+			chatllmrequest.FieldRoutingMode:            {Type: field.TypeString, Column: chatllmrequest.FieldRoutingMode},
+			chatllmrequest.FieldStream:                 {Type: field.TypeBool, Column: chatllmrequest.FieldStream},
+			chatllmrequest.FieldParameters:             {Type: field.TypeJSON, Column: chatllmrequest.FieldParameters},
+			chatllmrequest.FieldSystemPromptVersion:    {Type: field.TypeString, Column: chatllmrequest.FieldSystemPromptVersion},
+			chatllmrequest.FieldClassificationID:       {Type: field.TypeUUID, Column: chatllmrequest.FieldClassificationID},
+			chatllmrequest.FieldSecurityPolicyVersion:  {Type: field.TypeString, Column: chatllmrequest.FieldSecurityPolicyVersion},
+			chatllmrequest.FieldSecurityDecision:       {Type: field.TypeString, Column: chatllmrequest.FieldSecurityDecision},
+			chatllmrequest.FieldSecurityFlags:          {Type: field.TypeJSON, Column: chatllmrequest.FieldSecurityFlags},
+			chatllmrequest.FieldSecurityCheckMs:        {Type: field.TypeInt32, Column: chatllmrequest.FieldSecurityCheckMs},
+			chatllmrequest.FieldRoutingStrategy:        {Type: field.TypeString, Column: chatllmrequest.FieldRoutingStrategy},
+			chatllmrequest.FieldRoutingStrategyVersion: {Type: field.TypeString, Column: chatllmrequest.FieldRoutingStrategyVersion},
+			chatllmrequest.FieldRoutingReasonCode:      {Type: field.TypeString, Column: chatllmrequest.FieldRoutingReasonCode},
+			chatllmrequest.FieldRoutingReason:          {Type: field.TypeString, Column: chatllmrequest.FieldRoutingReason},
+			chatllmrequest.FieldCandidateModels:        {Type: field.TypeJSON, Column: chatllmrequest.FieldCandidateModels},
+			chatllmrequest.FieldRoutingMs:              {Type: field.TypeInt32, Column: chatllmrequest.FieldRoutingMs},
+			chatllmrequest.FieldSelectedProvider:       {Type: field.TypeString, Column: chatllmrequest.FieldSelectedProvider},
+			chatllmrequest.FieldSelectedModel:          {Type: field.TypeString, Column: chatllmrequest.FieldSelectedModel},
+			chatllmrequest.FieldChannelID:              {Type: field.TypeInt, Column: chatllmrequest.FieldChannelID},
+			chatllmrequest.FieldChannelType:            {Type: field.TypeString, Column: chatllmrequest.FieldChannelType},
+			chatllmrequest.FieldFallbackUsed:           {Type: field.TypeBool, Column: chatllmrequest.FieldFallbackUsed},
+			chatllmrequest.FieldAttemptCount:           {Type: field.TypeInt32, Column: chatllmrequest.FieldAttemptCount},
+			chatllmrequest.FieldCacheHit:               {Type: field.TypeBool, Column: chatllmrequest.FieldCacheHit},
+			chatllmrequest.FieldInputTokens:            {Type: field.TypeInt64, Column: chatllmrequest.FieldInputTokens},
+			chatllmrequest.FieldOutputTokens:           {Type: field.TypeInt64, Column: chatllmrequest.FieldOutputTokens},
+			chatllmrequest.FieldTotalTokens:            {Type: field.TypeInt64, Column: chatllmrequest.FieldTotalTokens},
+			chatllmrequest.FieldCachedInputTokens:      {Type: field.TypeInt64, Column: chatllmrequest.FieldCachedInputTokens},
+			chatllmrequest.FieldCacheWriteTokens:       {Type: field.TypeInt64, Column: chatllmrequest.FieldCacheWriteTokens},
+			chatllmrequest.FieldReasoningTokens:        {Type: field.TypeInt64, Column: chatllmrequest.FieldReasoningTokens},
+			chatllmrequest.FieldTokenCountSource:       {Type: field.TypeString, Column: chatllmrequest.FieldTokenCountSource},
+			chatllmrequest.FieldCurrency:               {Type: field.TypeString, Column: chatllmrequest.FieldCurrency},
+			chatllmrequest.FieldProviderCost:           {Type: field.TypeFloat64, Column: chatllmrequest.FieldProviderCost},
+			chatllmrequest.FieldClassifierCost:         {Type: field.TypeFloat64, Column: chatllmrequest.FieldClassifierCost},
+			chatllmrequest.FieldInfrastructureCost:     {Type: field.TypeFloat64, Column: chatllmrequest.FieldInfrastructureCost},
+			chatllmrequest.FieldTotalCost:              {Type: field.TypeFloat64, Column: chatllmrequest.FieldTotalCost},
+			chatllmrequest.FieldCustomerCharge:         {Type: field.TypeFloat64, Column: chatllmrequest.FieldCustomerCharge},
+			chatllmrequest.FieldBaselineEstimatedCost:  {Type: field.TypeFloat64, Column: chatllmrequest.FieldBaselineEstimatedCost},
+			chatllmrequest.FieldEstimatedSavings:       {Type: field.TypeFloat64, Column: chatllmrequest.FieldEstimatedSavings},
+			chatllmrequest.FieldPricingVersion:         {Type: field.TypeString, Column: chatllmrequest.FieldPricingVersion},
+			chatllmrequest.FieldCostIsEstimated:        {Type: field.TypeBool, Column: chatllmrequest.FieldCostIsEstimated},
+			chatllmrequest.FieldQueueMs:                {Type: field.TypeInt32, Column: chatllmrequest.FieldQueueMs},
+			chatllmrequest.FieldTimeToFirstTokenMs:     {Type: field.TypeInt64, Column: chatllmrequest.FieldTimeToFirstTokenMs},
+			chatllmrequest.FieldTotalLatencyMs:         {Type: field.TypeInt64, Column: chatllmrequest.FieldTotalLatencyMs},
+			chatllmrequest.FieldOutputTokensPerSecond:  {Type: field.TypeFloat64, Column: chatllmrequest.FieldOutputTokensPerSecond},
+			chatllmrequest.FieldStatus:                 {Type: field.TypeString, Column: chatllmrequest.FieldStatus},
+			chatllmrequest.FieldHTTPStatus:             {Type: field.TypeInt32, Column: chatllmrequest.FieldHTTPStatus},
+			chatllmrequest.FieldFinishReason:           {Type: field.TypeString, Column: chatllmrequest.FieldFinishReason},
+			chatllmrequest.FieldError:                  {Type: field.TypeJSON, Column: chatllmrequest.FieldError},
+			chatllmrequest.FieldTrainingEligible:       {Type: field.TypeBool, Column: chatllmrequest.FieldTrainingEligible},
+			chatllmrequest.FieldTrainingReviewStatus:   {Type: field.TypeString, Column: chatllmrequest.FieldTrainingReviewStatus},
+			chatllmrequest.FieldMetadata:               {Type: field.TypeJSON, Column: chatllmrequest.FieldMetadata},
+			chatllmrequest.FieldStartedAt:              {Type: field.TypeTime, Column: chatllmrequest.FieldStartedAt},
+			chatllmrequest.FieldFinishedAt:             {Type: field.TypeTime, Column: chatllmrequest.FieldFinishedAt},
+		},
+	}
+	graph.Nodes[13] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   chatmessage.Table,
+			Columns: chatmessage.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeUUID,
+				Column: chatmessage.FieldID,
+			},
+		},
+		Type: "ChatMessage",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			chatmessage.FieldCreatedAt:       {Type: field.TypeTime, Column: chatmessage.FieldCreatedAt},
+			chatmessage.FieldUpdatedAt:       {Type: field.TypeTime, Column: chatmessage.FieldUpdatedAt},
+			chatmessage.FieldDeletedAt:       {Type: field.TypeInt, Column: chatmessage.FieldDeletedAt},
+			chatmessage.FieldSchemaVersion:   {Type: field.TypeInt16, Column: chatmessage.FieldSchemaVersion},
+			chatmessage.FieldConversationID:  {Type: field.TypeUUID, Column: chatmessage.FieldConversationID},
+			chatmessage.FieldProjectID:       {Type: field.TypeInt, Column: chatmessage.FieldProjectID},
+			chatmessage.FieldSequence:        {Type: field.TypeInt32, Column: chatmessage.FieldSequence},
+			chatmessage.FieldParentMessageID: {Type: field.TypeUUID, Column: chatmessage.FieldParentMessageID},
+			chatmessage.FieldRole:            {Type: field.TypeString, Column: chatmessage.FieldRole},
+			chatmessage.FieldContent:         {Type: field.TypeJSON, Column: chatmessage.FieldContent},
+			chatmessage.FieldContentText:     {Type: field.TypeString, Column: chatmessage.FieldContentText},
+			chatmessage.FieldContentHash:     {Type: field.TypeString, Column: chatmessage.FieldContentHash},
+			chatmessage.FieldPrefixHash:      {Type: field.TypeString, Column: chatmessage.FieldPrefixHash},
+			chatmessage.FieldTokenCount:      {Type: field.TypeInt32, Column: chatmessage.FieldTokenCount},
+			chatmessage.FieldLanguage:        {Type: field.TypeString, Column: chatmessage.FieldLanguage},
+			chatmessage.FieldStatus:          {Type: field.TypeString, Column: chatmessage.FieldStatus},
+			chatmessage.FieldFinishReason:    {Type: field.TypeString, Column: chatmessage.FieldFinishReason},
+			chatmessage.FieldModelProvider:   {Type: field.TypeString, Column: chatmessage.FieldModelProvider},
+			chatmessage.FieldModelName:       {Type: field.TypeString, Column: chatmessage.FieldModelName},
+			chatmessage.FieldLlmRequestID:    {Type: field.TypeUUID, Column: chatmessage.FieldLlmRequestID},
+			chatmessage.FieldMetadata:        {Type: field.TypeJSON, Column: chatmessage.FieldMetadata},
+		},
+	}
+	graph.Nodes[14] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
 			Table:   company.Table,
 			Columns: company.Columns,
 			ID: &sqlgraph.FieldSpec{
@@ -236,7 +533,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			company.FieldIsPlatform:  {Type: field.TypeBool, Column: company.FieldIsPlatform},
 		},
 	}
-	graph.Nodes[8] = &sqlgraph.Node{
+	graph.Nodes[15] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   datastorage.Table,
 			Columns: datastorage.Columns,
@@ -258,7 +555,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			datastorage.FieldStatus:      {Type: field.TypeEnum, Column: datastorage.FieldStatus},
 		},
 	}
-	graph.Nodes[9] = &sqlgraph.Node{
+	graph.Nodes[16] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   invitation.Table,
 			Columns: invitation.Columns,
@@ -282,7 +579,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			invitation.FieldGrantsCompanyOwner: {Type: field.TypeBool, Column: invitation.FieldGrantsCompanyOwner},
 		},
 	}
-	graph.Nodes[10] = &sqlgraph.Node{
+	graph.Nodes[17] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   model.Table,
 			Columns: model.Columns,
@@ -309,7 +606,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			model.FieldRemark:    {Type: field.TypeString, Column: model.FieldRemark},
 		},
 	}
-	graph.Nodes[11] = &sqlgraph.Node{
+	graph.Nodes[18] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   oidcidentity.Table,
 			Columns: oidcidentity.Columns,
@@ -331,7 +628,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			oidcidentity.FieldUserID:      {Type: field.TypeInt, Column: oidcidentity.FieldUserID},
 		},
 	}
-	graph.Nodes[12] = &sqlgraph.Node{
+	graph.Nodes[19] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   plugin.Table,
 			Columns: plugin.Columns,
@@ -359,7 +656,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			plugin.FieldConfig:             {Type: field.TypeJSON, Column: plugin.FieldConfig},
 		},
 	}
-	graph.Nodes[13] = &sqlgraph.Node{
+	graph.Nodes[20] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   pluginschedule.Table,
 			Columns: pluginschedule.Columns,
@@ -380,7 +677,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			pluginschedule.FieldLeaseUntil:       {Type: field.TypeInt64, Column: pluginschedule.FieldLeaseUntil},
 		},
 	}
-	graph.Nodes[14] = &sqlgraph.Node{
+	graph.Nodes[21] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   pluginschedulerun.Table,
 			Columns: pluginschedulerun.Columns,
@@ -398,7 +695,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			pluginschedulerun.FieldStatus:      {Type: field.TypeString, Column: pluginschedulerun.FieldStatus},
 		},
 	}
-	graph.Nodes[15] = &sqlgraph.Node{
+	graph.Nodes[22] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   pluginstorage.Table,
 			Columns: pluginstorage.Columns,
@@ -418,7 +715,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			pluginstorage.FieldExpiresAt:      {Type: field.TypeTime, Column: pluginstorage.FieldExpiresAt},
 		},
 	}
-	graph.Nodes[16] = &sqlgraph.Node{
+	graph.Nodes[23] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   plugintableoperation.Table,
 			Columns: plugintableoperation.Columns,
@@ -438,7 +735,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			plugintableoperation.FieldRetryAt:    {Type: field.TypeInt64, Column: plugintableoperation.FieldRetryAt},
 		},
 	}
-	graph.Nodes[17] = &sqlgraph.Node{
+	graph.Nodes[24] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   plugintablestorage.Table,
 			Columns: plugintablestorage.Columns,
@@ -456,7 +753,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			plugintablestorage.FieldRevision:       {Type: field.TypeInt, Column: plugintablestorage.FieldRevision},
 		},
 	}
-	graph.Nodes[18] = &sqlgraph.Node{
+	graph.Nodes[25] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   project.Table,
 			Columns: project.Columns,
@@ -477,7 +774,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			project.FieldProfiles:    {Type: field.TypeJSON, Column: project.FieldProfiles},
 		},
 	}
-	graph.Nodes[19] = &sqlgraph.Node{
+	graph.Nodes[26] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   prompt.Table,
 			Columns: prompt.Columns,
@@ -501,7 +798,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			prompt.FieldSettings:    {Type: field.TypeJSON, Column: prompt.FieldSettings},
 		},
 	}
-	graph.Nodes[20] = &sqlgraph.Node{
+	graph.Nodes[27] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   promptprotectionrule.Table,
 			Columns: promptprotectionrule.Columns,
@@ -523,7 +820,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			promptprotectionrule.FieldSettings:    {Type: field.TypeJSON, Column: promptprotectionrule.FieldSettings},
 		},
 	}
-	graph.Nodes[21] = &sqlgraph.Node{
+	graph.Nodes[28] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   providerquotastatus.Table,
 			Columns: providerquotastatus.Columns,
@@ -547,7 +844,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			providerquotastatus.FieldAccountKey:   {Type: field.TypeString, Column: providerquotastatus.FieldAccountKey},
 		},
 	}
-	graph.Nodes[22] = &sqlgraph.Node{
+	graph.Nodes[29] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   request.Table,
 			Columns: request.Columns,
@@ -590,7 +887,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			request.FieldContentSavedAt:             {Type: field.TypeTime, Column: request.FieldContentSavedAt},
 		},
 	}
-	graph.Nodes[23] = &sqlgraph.Node{
+	graph.Nodes[30] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   requestbodychunk.Table,
 			Columns: requestbodychunk.Columns,
@@ -607,7 +904,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			requestbodychunk.FieldCreatedAt: {Type: field.TypeTime, Column: requestbodychunk.FieldCreatedAt},
 		},
 	}
-	graph.Nodes[24] = &sqlgraph.Node{
+	graph.Nodes[31] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   requestbodychunkref.Table,
 			Columns: requestbodychunkref.Columns,
@@ -624,7 +921,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			requestbodychunkref.FieldPosition:    {Type: field.TypeInt, Column: requestbodychunkref.FieldPosition},
 		},
 	}
-	graph.Nodes[25] = &sqlgraph.Node{
+	graph.Nodes[32] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   requestexecution.Table,
 			Columns: requestexecution.Columns,
@@ -665,7 +962,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			requestexecution.FieldPassThroughApplied:         {Type: field.TypeBool, Column: requestexecution.FieldPassThroughApplied},
 		},
 	}
-	graph.Nodes[26] = &sqlgraph.Node{
+	graph.Nodes[33] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   role.Table,
 			Columns: role.Columns,
@@ -686,7 +983,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			role.FieldScopes:    {Type: field.TypeJSON, Column: role.FieldScopes},
 		},
 	}
-	graph.Nodes[27] = &sqlgraph.Node{
+	graph.Nodes[34] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   system.Table,
 			Columns: system.Columns,
@@ -704,7 +1001,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			system.FieldValue:     {Type: field.TypeString, Column: system.FieldValue},
 		},
 	}
-	graph.Nodes[28] = &sqlgraph.Node{
+	graph.Nodes[35] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   thread.Table,
 			Columns: thread.Columns,
@@ -722,7 +1019,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			thread.FieldStatus:    {Type: field.TypeEnum, Column: thread.FieldStatus},
 		},
 	}
-	graph.Nodes[29] = &sqlgraph.Node{
+	graph.Nodes[36] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   trace.Table,
 			Columns: trace.Columns,
@@ -743,7 +1040,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			trace.FieldKind:          {Type: field.TypeEnum, Column: trace.FieldKind},
 		},
 	}
-	graph.Nodes[30] = &sqlgraph.Node{
+	graph.Nodes[37] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   usagelog.Table,
 			Columns: usagelog.Columns,
@@ -781,7 +1078,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			usagelog.FieldCostPriceReferenceID:               {Type: field.TypeString, Column: usagelog.FieldCostPriceReferenceID},
 		},
 	}
-	graph.Nodes[31] = &sqlgraph.Node{
+	graph.Nodes[38] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   user.Table,
 			Columns: user.Columns,
@@ -808,7 +1105,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			user.FieldScopes:          {Type: field.TypeJSON, Column: user.FieldScopes},
 		},
 	}
-	graph.Nodes[32] = &sqlgraph.Node{
+	graph.Nodes[39] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userproject.Table,
 			Columns: userproject.Columns,
@@ -830,7 +1127,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userproject.FieldSuspendedAt:   {Type: field.TypeTime, Column: userproject.FieldSuspendedAt},
 		},
 	}
-	graph.Nodes[33] = &sqlgraph.Node{
+	graph.Nodes[40] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   userrole.Table,
 			Columns: userrole.Columns,
@@ -1038,6 +1335,270 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"ChannelProbe",
 		"Channel",
+	)
+	graph.MustAddE(
+		"message",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatattachment.MessageTable,
+			Columns: []string{chatattachment.MessageColumn},
+			Bidi:    false,
+		},
+		"ChatAttachment",
+		"ChatMessage",
+	)
+	graph.MustAddE(
+		"llm_request",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatclassification.LlmRequestTable,
+			Columns: []string{chatclassification.LlmRequestColumn},
+			Bidi:    false,
+		},
+		"ChatClassification",
+		"ChatLLMRequest",
+	)
+	graph.MustAddE(
+		"selected_by_llm_requests",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatclassification.SelectedByLlmRequestsTable,
+			Columns: []string{chatclassification.SelectedByLlmRequestsColumn},
+			Bidi:    false,
+		},
+		"ChatClassification",
+		"ChatLLMRequest",
+	)
+	graph.MustAddE(
+		"project",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatconversation.ProjectTable,
+			Columns: []string{chatconversation.ProjectColumn},
+			Bidi:    false,
+		},
+		"ChatConversation",
+		"Project",
+	)
+	graph.MustAddE(
+		"user",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatconversation.UserTable,
+			Columns: []string{chatconversation.UserColumn},
+			Bidi:    false,
+		},
+		"ChatConversation",
+		"User",
+	)
+	graph.MustAddE(
+		"messages",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatconversation.MessagesTable,
+			Columns: []string{chatconversation.MessagesColumn},
+			Bidi:    false,
+		},
+		"ChatConversation",
+		"ChatMessage",
+	)
+	graph.MustAddE(
+		"llm_requests",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatconversation.LlmRequestsTable,
+			Columns: []string{chatconversation.LlmRequestsColumn},
+			Bidi:    false,
+		},
+		"ChatConversation",
+		"ChatLLMRequest",
+	)
+	graph.MustAddE(
+		"llm_request",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatllmattempt.LlmRequestTable,
+			Columns: []string{chatllmattempt.LlmRequestColumn},
+			Bidi:    false,
+		},
+		"ChatLLMAttempt",
+		"ChatLLMRequest",
+	)
+	graph.MustAddE(
+		"project",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatllmrequest.ProjectTable,
+			Columns: []string{chatllmrequest.ProjectColumn},
+			Bidi:    false,
+		},
+		"ChatLLMRequest",
+		"Project",
+	)
+	graph.MustAddE(
+		"user",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatllmrequest.UserTable,
+			Columns: []string{chatllmrequest.UserColumn},
+			Bidi:    false,
+		},
+		"ChatLLMRequest",
+		"User",
+	)
+	graph.MustAddE(
+		"conversation",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatllmrequest.ConversationTable,
+			Columns: []string{chatllmrequest.ConversationColumn},
+			Bidi:    false,
+		},
+		"ChatLLMRequest",
+		"ChatConversation",
+	)
+	graph.MustAddE(
+		"input_message",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatllmrequest.InputMessageTable,
+			Columns: []string{chatllmrequest.InputMessageColumn},
+			Bidi:    false,
+		},
+		"ChatLLMRequest",
+		"ChatMessage",
+	)
+	graph.MustAddE(
+		"output_message",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatllmrequest.OutputMessageTable,
+			Columns: []string{chatllmrequest.OutputMessageColumn},
+			Bidi:    false,
+		},
+		"ChatLLMRequest",
+		"ChatMessage",
+	)
+	graph.MustAddE(
+		"classification",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatllmrequest.ClassificationTable,
+			Columns: []string{chatllmrequest.ClassificationColumn},
+			Bidi:    false,
+		},
+		"ChatLLMRequest",
+		"ChatClassification",
+	)
+	graph.MustAddE(
+		"attempts",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatllmrequest.AttemptsTable,
+			Columns: []string{chatllmrequest.AttemptsColumn},
+			Bidi:    false,
+		},
+		"ChatLLMRequest",
+		"ChatLLMAttempt",
+	)
+	graph.MustAddE(
+		"classifications",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatllmrequest.ClassificationsTable,
+			Columns: []string{chatllmrequest.ClassificationsColumn},
+			Bidi:    false,
+		},
+		"ChatLLMRequest",
+		"ChatClassification",
+	)
+	graph.MustAddE(
+		"conversation",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatmessage.ConversationTable,
+			Columns: []string{chatmessage.ConversationColumn},
+			Bidi:    false,
+		},
+		"ChatMessage",
+		"ChatConversation",
+	)
+	graph.MustAddE(
+		"parent",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chatmessage.ParentTable,
+			Columns: []string{chatmessage.ParentColumn},
+			Bidi:    false,
+		},
+		"ChatMessage",
+		"ChatMessage",
+	)
+	graph.MustAddE(
+		"children",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatmessage.ChildrenTable,
+			Columns: []string{chatmessage.ChildrenColumn},
+			Bidi:    false,
+		},
+		"ChatMessage",
+		"ChatMessage",
+	)
+	graph.MustAddE(
+		"attachments",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatmessage.AttachmentsTable,
+			Columns: []string{chatmessage.AttachmentsColumn},
+			Bidi:    false,
+		},
+		"ChatMessage",
+		"ChatAttachment",
+	)
+	graph.MustAddE(
+		"input_llm_requests",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatmessage.InputLlmRequestsTable,
+			Columns: []string{chatmessage.InputLlmRequestsColumn},
+			Bidi:    false,
+		},
+		"ChatMessage",
+		"ChatLLMRequest",
+	)
+	graph.MustAddE(
+		"output_llm_requests",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chatmessage.OutputLlmRequestsTable,
+			Columns: []string{chatmessage.OutputLlmRequestsColumn},
+			Bidi:    false,
+		},
+		"ChatMessage",
+		"ChatLLMRequest",
 	)
 	graph.MustAddE(
 		"users",
@@ -1326,6 +1887,30 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"Project",
 		"APIKeyProfileTemplate",
+	)
+	graph.MustAddE(
+		"chat_conversations",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatConversationsTable,
+			Columns: []string{project.ChatConversationsColumn},
+			Bidi:    false,
+		},
+		"Project",
+		"ChatConversation",
+	)
+	graph.MustAddE(
+		"chat_llm_requests",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatLlmRequestsTable,
+			Columns: []string{project.ChatLlmRequestsColumn},
+			Bidi:    false,
+		},
+		"Project",
+		"ChatLLMRequest",
 	)
 	graph.MustAddE(
 		"project_users",
@@ -1782,6 +2367,30 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"User",
 		"OIDCIdentity",
+	)
+	graph.MustAddE(
+		"chat_conversations",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ChatConversationsTable,
+			Columns: []string{user.ChatConversationsColumn},
+			Bidi:    false,
+		},
+		"User",
+		"ChatConversation",
+	)
+	graph.MustAddE(
+		"chat_llm_requests",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ChatLlmRequestsTable,
+			Columns: []string{user.ChatLlmRequestsColumn},
+			Bidi:    false,
+		},
+		"User",
+		"ChatLLMRequest",
 	)
 	graph.MustAddE(
 		"project_users",
@@ -2754,6 +3363,1589 @@ func (f *ChannelProbeFilter) WhereHasChannelWith(preds ...predicate.Channel) {
 }
 
 // addPredicate implements the predicateAdder interface.
+func (_q *ChatAttachmentQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the ChatAttachmentQuery builder.
+func (_q *ChatAttachmentQuery) Filter() *ChatAttachmentFilter {
+	return &ChatAttachmentFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *ChatAttachmentMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the ChatAttachmentMutation builder.
+func (m *ChatAttachmentMutation) Filter() *ChatAttachmentFilter {
+	return &ChatAttachmentFilter{config: m.config, predicateAdder: m}
+}
+
+// ChatAttachmentFilter provides a generic filtering capability at runtime for ChatAttachmentQuery.
+type ChatAttachmentFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *ChatAttachmentFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[7].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql [16]byte predicate on the id field.
+func (f *ChatAttachmentFilter) WhereID(p entql.ValueP) {
+	f.Where(p.Field(chatattachment.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *ChatAttachmentFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatattachment.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *ChatAttachmentFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatattachment.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql int predicate on the deleted_at field.
+func (f *ChatAttachmentFilter) WhereDeletedAt(p entql.IntP) {
+	f.Where(p.Field(chatattachment.FieldDeletedAt))
+}
+
+// WhereProjectID applies the entql int predicate on the project_id field.
+func (f *ChatAttachmentFilter) WhereProjectID(p entql.IntP) {
+	f.Where(p.Field(chatattachment.FieldProjectID))
+}
+
+// WhereMessageID applies the entql [16]byte predicate on the message_id field.
+func (f *ChatAttachmentFilter) WhereMessageID(p entql.ValueP) {
+	f.Where(p.Field(chatattachment.FieldMessageID))
+}
+
+// WherePartIndex applies the entql int32 predicate on the part_index field.
+func (f *ChatAttachmentFilter) WherePartIndex(p entql.Int32P) {
+	f.Where(p.Field(chatattachment.FieldPartIndex))
+}
+
+// WhereKind applies the entql string predicate on the kind field.
+func (f *ChatAttachmentFilter) WhereKind(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldKind))
+}
+
+// WhereDirection applies the entql string predicate on the direction field.
+func (f *ChatAttachmentFilter) WhereDirection(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldDirection))
+}
+
+// WhereMimeType applies the entql string predicate on the mime_type field.
+func (f *ChatAttachmentFilter) WhereMimeType(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldMimeType))
+}
+
+// WhereSizeBytes applies the entql int64 predicate on the size_bytes field.
+func (f *ChatAttachmentFilter) WhereSizeBytes(p entql.Int64P) {
+	f.Where(p.Field(chatattachment.FieldSizeBytes))
+}
+
+// WhereSha256 applies the entql string predicate on the sha256 field.
+func (f *ChatAttachmentFilter) WhereSha256(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldSha256))
+}
+
+// WhereBucket applies the entql string predicate on the bucket field.
+func (f *ChatAttachmentFilter) WhereBucket(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldBucket))
+}
+
+// WhereObjectKey applies the entql string predicate on the object_key field.
+func (f *ChatAttachmentFilter) WhereObjectKey(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldObjectKey))
+}
+
+// WhereOriginalName applies the entql string predicate on the original_name field.
+func (f *ChatAttachmentFilter) WhereOriginalName(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldOriginalName))
+}
+
+// WhereSourceURL applies the entql string predicate on the source_url field.
+func (f *ChatAttachmentFilter) WhereSourceURL(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldSourceURL))
+}
+
+// WhereWidth applies the entql int32 predicate on the width field.
+func (f *ChatAttachmentFilter) WhereWidth(p entql.Int32P) {
+	f.Where(p.Field(chatattachment.FieldWidth))
+}
+
+// WhereHeight applies the entql int32 predicate on the height field.
+func (f *ChatAttachmentFilter) WhereHeight(p entql.Int32P) {
+	f.Where(p.Field(chatattachment.FieldHeight))
+}
+
+// WhereStatus applies the entql string predicate on the status field.
+func (f *ChatAttachmentFilter) WhereStatus(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldStatus))
+}
+
+// WhereError applies the entql string predicate on the error field.
+func (f *ChatAttachmentFilter) WhereError(p entql.StringP) {
+	f.Where(p.Field(chatattachment.FieldError))
+}
+
+// WhereHasMessage applies a predicate to check if query has an edge message.
+func (f *ChatAttachmentFilter) WhereHasMessage() {
+	f.Where(entql.HasEdge("message"))
+}
+
+// WhereHasMessageWith applies a predicate to check if query has an edge message with a given conditions (other predicates).
+func (f *ChatAttachmentFilter) WhereHasMessageWith(preds ...predicate.ChatMessage) {
+	f.Where(entql.HasEdgeWith("message", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *ChatClassificationQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the ChatClassificationQuery builder.
+func (_q *ChatClassificationQuery) Filter() *ChatClassificationFilter {
+	return &ChatClassificationFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *ChatClassificationMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the ChatClassificationMutation builder.
+func (m *ChatClassificationMutation) Filter() *ChatClassificationFilter {
+	return &ChatClassificationFilter{config: m.config, predicateAdder: m}
+}
+
+// ChatClassificationFilter provides a generic filtering capability at runtime for ChatClassificationQuery.
+type ChatClassificationFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *ChatClassificationFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[8].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql [16]byte predicate on the id field.
+func (f *ChatClassificationFilter) WhereID(p entql.ValueP) {
+	f.Where(p.Field(chatclassification.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *ChatClassificationFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatclassification.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *ChatClassificationFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatclassification.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql int predicate on the deleted_at field.
+func (f *ChatClassificationFilter) WhereDeletedAt(p entql.IntP) {
+	f.Where(p.Field(chatclassification.FieldDeletedAt))
+}
+
+// WhereLlmRequestID applies the entql [16]byte predicate on the llm_request_id field.
+func (f *ChatClassificationFilter) WhereLlmRequestID(p entql.ValueP) {
+	f.Where(p.Field(chatclassification.FieldLlmRequestID))
+}
+
+// WhereProjectID applies the entql int predicate on the project_id field.
+func (f *ChatClassificationFilter) WhereProjectID(p entql.IntP) {
+	f.Where(p.Field(chatclassification.FieldProjectID))
+}
+
+// WhereStage applies the entql string predicate on the stage field.
+func (f *ChatClassificationFilter) WhereStage(p entql.StringP) {
+	f.Where(p.Field(chatclassification.FieldStage))
+}
+
+// WhereClassifierModel applies the entql string predicate on the classifier_model field.
+func (f *ChatClassificationFilter) WhereClassifierModel(p entql.StringP) {
+	f.Where(p.Field(chatclassification.FieldClassifierModel))
+}
+
+// WhereClassifierVersion applies the entql string predicate on the classifier_version field.
+func (f *ChatClassificationFilter) WhereClassifierVersion(p entql.StringP) {
+	f.Where(p.Field(chatclassification.FieldClassifierVersion))
+}
+
+// WhereCategory applies the entql string predicate on the category field.
+func (f *ChatClassificationFilter) WhereCategory(p entql.StringP) {
+	f.Where(p.Field(chatclassification.FieldCategory))
+}
+
+// WhereSubcategory applies the entql string predicate on the subcategory field.
+func (f *ChatClassificationFilter) WhereSubcategory(p entql.StringP) {
+	f.Where(p.Field(chatclassification.FieldSubcategory))
+}
+
+// WhereComplexity applies the entql string predicate on the complexity field.
+func (f *ChatClassificationFilter) WhereComplexity(p entql.StringP) {
+	f.Where(p.Field(chatclassification.FieldComplexity))
+}
+
+// WhereComplexityScore applies the entql float64 predicate on the complexity_score field.
+func (f *ChatClassificationFilter) WhereComplexityScore(p entql.Float64P) {
+	f.Where(p.Field(chatclassification.FieldComplexityScore))
+}
+
+// WhereConfidence applies the entql float64 predicate on the confidence field.
+func (f *ChatClassificationFilter) WhereConfidence(p entql.Float64P) {
+	f.Where(p.Field(chatclassification.FieldConfidence))
+}
+
+// WhereLanguage applies the entql string predicate on the language field.
+func (f *ChatClassificationFilter) WhereLanguage(p entql.StringP) {
+	f.Where(p.Field(chatclassification.FieldLanguage))
+}
+
+// WhereRequiresReasoning applies the entql bool predicate on the requires_reasoning field.
+func (f *ChatClassificationFilter) WhereRequiresReasoning(p entql.BoolP) {
+	f.Where(p.Field(chatclassification.FieldRequiresReasoning))
+}
+
+// WhereRequiresTools applies the entql bool predicate on the requires_tools field.
+func (f *ChatClassificationFilter) WhereRequiresTools(p entql.BoolP) {
+	f.Where(p.Field(chatclassification.FieldRequiresTools))
+}
+
+// WhereRequiresVision applies the entql bool predicate on the requires_vision field.
+func (f *ChatClassificationFilter) WhereRequiresVision(p entql.BoolP) {
+	f.Where(p.Field(chatclassification.FieldRequiresVision))
+}
+
+// WhereRequiresWebSearch applies the entql bool predicate on the requires_web_search field.
+func (f *ChatClassificationFilter) WhereRequiresWebSearch(p entql.BoolP) {
+	f.Where(p.Field(chatclassification.FieldRequiresWebSearch))
+}
+
+// WhereEstimatedOutputTokens applies the entql int32 predicate on the estimated_output_tokens field.
+func (f *ChatClassificationFilter) WhereEstimatedOutputTokens(p entql.Int32P) {
+	f.Where(p.Field(chatclassification.FieldEstimatedOutputTokens))
+}
+
+// WhereInputTokens applies the entql int64 predicate on the input_tokens field.
+func (f *ChatClassificationFilter) WhereInputTokens(p entql.Int64P) {
+	f.Where(p.Field(chatclassification.FieldInputTokens))
+}
+
+// WhereOutputTokens applies the entql int64 predicate on the output_tokens field.
+func (f *ChatClassificationFilter) WhereOutputTokens(p entql.Int64P) {
+	f.Where(p.Field(chatclassification.FieldOutputTokens))
+}
+
+// WhereCost applies the entql float64 predicate on the cost field.
+func (f *ChatClassificationFilter) WhereCost(p entql.Float64P) {
+	f.Where(p.Field(chatclassification.FieldCost))
+}
+
+// WhereLatencyMs applies the entql int32 predicate on the latency_ms field.
+func (f *ChatClassificationFilter) WhereLatencyMs(p entql.Int32P) {
+	f.Where(p.Field(chatclassification.FieldLatencyMs))
+}
+
+// WhereRawOutput applies the entql json.RawMessage predicate on the raw_output field.
+func (f *ChatClassificationFilter) WhereRawOutput(p entql.BytesP) {
+	f.Where(p.Field(chatclassification.FieldRawOutput))
+}
+
+// WhereHasLlmRequest applies a predicate to check if query has an edge llm_request.
+func (f *ChatClassificationFilter) WhereHasLlmRequest() {
+	f.Where(entql.HasEdge("llm_request"))
+}
+
+// WhereHasLlmRequestWith applies a predicate to check if query has an edge llm_request with a given conditions (other predicates).
+func (f *ChatClassificationFilter) WhereHasLlmRequestWith(preds ...predicate.ChatLLMRequest) {
+	f.Where(entql.HasEdgeWith("llm_request", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasSelectedByLlmRequests applies a predicate to check if query has an edge selected_by_llm_requests.
+func (f *ChatClassificationFilter) WhereHasSelectedByLlmRequests() {
+	f.Where(entql.HasEdge("selected_by_llm_requests"))
+}
+
+// WhereHasSelectedByLlmRequestsWith applies a predicate to check if query has an edge selected_by_llm_requests with a given conditions (other predicates).
+func (f *ChatClassificationFilter) WhereHasSelectedByLlmRequestsWith(preds ...predicate.ChatLLMRequest) {
+	f.Where(entql.HasEdgeWith("selected_by_llm_requests", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *ChatConversationQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the ChatConversationQuery builder.
+func (_q *ChatConversationQuery) Filter() *ChatConversationFilter {
+	return &ChatConversationFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *ChatConversationMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the ChatConversationMutation builder.
+func (m *ChatConversationMutation) Filter() *ChatConversationFilter {
+	return &ChatConversationFilter{config: m.config, predicateAdder: m}
+}
+
+// ChatConversationFilter provides a generic filtering capability at runtime for ChatConversationQuery.
+type ChatConversationFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *ChatConversationFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[9].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql [16]byte predicate on the id field.
+func (f *ChatConversationFilter) WhereID(p entql.ValueP) {
+	f.Where(p.Field(chatconversation.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *ChatConversationFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatconversation.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *ChatConversationFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatconversation.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql int predicate on the deleted_at field.
+func (f *ChatConversationFilter) WhereDeletedAt(p entql.IntP) {
+	f.Where(p.Field(chatconversation.FieldDeletedAt))
+}
+
+// WhereSchemaVersion applies the entql int16 predicate on the schema_version field.
+func (f *ChatConversationFilter) WhereSchemaVersion(p entql.Int16P) {
+	f.Where(p.Field(chatconversation.FieldSchemaVersion))
+}
+
+// WhereProjectID applies the entql int predicate on the project_id field.
+func (f *ChatConversationFilter) WhereProjectID(p entql.IntP) {
+	f.Where(p.Field(chatconversation.FieldProjectID))
+}
+
+// WhereUserID applies the entql int predicate on the user_id field.
+func (f *ChatConversationFilter) WhereUserID(p entql.IntP) {
+	f.Where(p.Field(chatconversation.FieldUserID))
+}
+
+// WhereAPIKeyID applies the entql int predicate on the api_key_id field.
+func (f *ChatConversationFilter) WhereAPIKeyID(p entql.IntP) {
+	f.Where(p.Field(chatconversation.FieldAPIKeyID))
+}
+
+// WhereEndUserID applies the entql string predicate on the end_user_id field.
+func (f *ChatConversationFilter) WhereEndUserID(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldEndUserID))
+}
+
+// WhereExternalID applies the entql string predicate on the external_id field.
+func (f *ChatConversationFilter) WhereExternalID(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldExternalID))
+}
+
+// WhereTitle applies the entql string predicate on the title field.
+func (f *ChatConversationFilter) WhereTitle(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldTitle))
+}
+
+// WhereStatus applies the entql string predicate on the status field.
+func (f *ChatConversationFilter) WhereStatus(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldStatus))
+}
+
+// WherePlatform applies the entql string predicate on the platform field.
+func (f *ChatConversationFilter) WherePlatform(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldPlatform))
+}
+
+// WhereApplication applies the entql string predicate on the application field.
+func (f *ChatConversationFilter) WhereApplication(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldApplication))
+}
+
+// WhereApplicationVersion applies the entql string predicate on the application_version field.
+func (f *ChatConversationFilter) WhereApplicationVersion(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldApplicationVersion))
+}
+
+// WhereUserAgent applies the entql string predicate on the user_agent field.
+func (f *ChatConversationFilter) WhereUserAgent(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldUserAgent))
+}
+
+// WhereRoutingMode applies the entql string predicate on the routing_mode field.
+func (f *ChatConversationFilter) WhereRoutingMode(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldRoutingMode))
+}
+
+// WherePreferredModel applies the entql string predicate on the preferred_model field.
+func (f *ChatConversationFilter) WherePreferredModel(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldPreferredModel))
+}
+
+// WhereLanguage applies the entql string predicate on the language field.
+func (f *ChatConversationFilter) WhereLanguage(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldLanguage))
+}
+
+// WhereSystemPromptVersion applies the entql string predicate on the system_prompt_version field.
+func (f *ChatConversationFilter) WhereSystemPromptVersion(p entql.StringP) {
+	f.Where(p.Field(chatconversation.FieldSystemPromptVersion))
+}
+
+// WhereTags applies the entql json.RawMessage predicate on the tags field.
+func (f *ChatConversationFilter) WhereTags(p entql.BytesP) {
+	f.Where(p.Field(chatconversation.FieldTags))
+}
+
+// WhereMetadata applies the entql json.RawMessage predicate on the metadata field.
+func (f *ChatConversationFilter) WhereMetadata(p entql.BytesP) {
+	f.Where(p.Field(chatconversation.FieldMetadata))
+}
+
+// WhereMessageCount applies the entql int32 predicate on the message_count field.
+func (f *ChatConversationFilter) WhereMessageCount(p entql.Int32P) {
+	f.Where(p.Field(chatconversation.FieldMessageCount))
+}
+
+// WhereLastMessageAt applies the entql time.Time predicate on the last_message_at field.
+func (f *ChatConversationFilter) WhereLastMessageAt(p entql.TimeP) {
+	f.Where(p.Field(chatconversation.FieldLastMessageAt))
+}
+
+// WhereHasProject applies a predicate to check if query has an edge project.
+func (f *ChatConversationFilter) WhereHasProject() {
+	f.Where(entql.HasEdge("project"))
+}
+
+// WhereHasProjectWith applies a predicate to check if query has an edge project with a given conditions (other predicates).
+func (f *ChatConversationFilter) WhereHasProjectWith(preds ...predicate.Project) {
+	f.Where(entql.HasEdgeWith("project", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasUser applies a predicate to check if query has an edge user.
+func (f *ChatConversationFilter) WhereHasUser() {
+	f.Where(entql.HasEdge("user"))
+}
+
+// WhereHasUserWith applies a predicate to check if query has an edge user with a given conditions (other predicates).
+func (f *ChatConversationFilter) WhereHasUserWith(preds ...predicate.User) {
+	f.Where(entql.HasEdgeWith("user", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasMessages applies a predicate to check if query has an edge messages.
+func (f *ChatConversationFilter) WhereHasMessages() {
+	f.Where(entql.HasEdge("messages"))
+}
+
+// WhereHasMessagesWith applies a predicate to check if query has an edge messages with a given conditions (other predicates).
+func (f *ChatConversationFilter) WhereHasMessagesWith(preds ...predicate.ChatMessage) {
+	f.Where(entql.HasEdgeWith("messages", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasLlmRequests applies a predicate to check if query has an edge llm_requests.
+func (f *ChatConversationFilter) WhereHasLlmRequests() {
+	f.Where(entql.HasEdge("llm_requests"))
+}
+
+// WhereHasLlmRequestsWith applies a predicate to check if query has an edge llm_requests with a given conditions (other predicates).
+func (f *ChatConversationFilter) WhereHasLlmRequestsWith(preds ...predicate.ChatLLMRequest) {
+	f.Where(entql.HasEdgeWith("llm_requests", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *ChatFeedbackQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the ChatFeedbackQuery builder.
+func (_q *ChatFeedbackQuery) Filter() *ChatFeedbackFilter {
+	return &ChatFeedbackFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *ChatFeedbackMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the ChatFeedbackMutation builder.
+func (m *ChatFeedbackMutation) Filter() *ChatFeedbackFilter {
+	return &ChatFeedbackFilter{config: m.config, predicateAdder: m}
+}
+
+// ChatFeedbackFilter provides a generic filtering capability at runtime for ChatFeedbackQuery.
+type ChatFeedbackFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *ChatFeedbackFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[10].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql [16]byte predicate on the id field.
+func (f *ChatFeedbackFilter) WhereID(p entql.ValueP) {
+	f.Where(p.Field(chatfeedback.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *ChatFeedbackFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatfeedback.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *ChatFeedbackFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatfeedback.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql int predicate on the deleted_at field.
+func (f *ChatFeedbackFilter) WhereDeletedAt(p entql.IntP) {
+	f.Where(p.Field(chatfeedback.FieldDeletedAt))
+}
+
+// WhereProjectID applies the entql int predicate on the project_id field.
+func (f *ChatFeedbackFilter) WhereProjectID(p entql.IntP) {
+	f.Where(p.Field(chatfeedback.FieldProjectID))
+}
+
+// WhereMessageID applies the entql [16]byte predicate on the message_id field.
+func (f *ChatFeedbackFilter) WhereMessageID(p entql.ValueP) {
+	f.Where(p.Field(chatfeedback.FieldMessageID))
+}
+
+// WhereLlmRequestID applies the entql [16]byte predicate on the llm_request_id field.
+func (f *ChatFeedbackFilter) WhereLlmRequestID(p entql.ValueP) {
+	f.Where(p.Field(chatfeedback.FieldLlmRequestID))
+}
+
+// WhereSource applies the entql string predicate on the source field.
+func (f *ChatFeedbackFilter) WhereSource(p entql.StringP) {
+	f.Where(p.Field(chatfeedback.FieldSource))
+}
+
+// WhereUserID applies the entql int predicate on the user_id field.
+func (f *ChatFeedbackFilter) WhereUserID(p entql.IntP) {
+	f.Where(p.Field(chatfeedback.FieldUserID))
+}
+
+// WhereAPIKeyID applies the entql int predicate on the api_key_id field.
+func (f *ChatFeedbackFilter) WhereAPIKeyID(p entql.IntP) {
+	f.Where(p.Field(chatfeedback.FieldAPIKeyID))
+}
+
+// WhereEndUserID applies the entql string predicate on the end_user_id field.
+func (f *ChatFeedbackFilter) WhereEndUserID(p entql.StringP) {
+	f.Where(p.Field(chatfeedback.FieldEndUserID))
+}
+
+// WhereRating applies the entql string predicate on the rating field.
+func (f *ChatFeedbackFilter) WhereRating(p entql.StringP) {
+	f.Where(p.Field(chatfeedback.FieldRating))
+}
+
+// WhereScore applies the entql int16 predicate on the score field.
+func (f *ChatFeedbackFilter) WhereScore(p entql.Int16P) {
+	f.Where(p.Field(chatfeedback.FieldScore))
+}
+
+// WhereComment applies the entql string predicate on the comment field.
+func (f *ChatFeedbackFilter) WhereComment(p entql.StringP) {
+	f.Where(p.Field(chatfeedback.FieldComment))
+}
+
+// WhereRegenerated applies the entql bool predicate on the regenerated field.
+func (f *ChatFeedbackFilter) WhereRegenerated(p entql.BoolP) {
+	f.Where(p.Field(chatfeedback.FieldRegenerated))
+}
+
+// WhereUserChangedModel applies the entql bool predicate on the user_changed_model field.
+func (f *ChatFeedbackFilter) WhereUserChangedModel(p entql.BoolP) {
+	f.Where(p.Field(chatfeedback.FieldUserChangedModel))
+}
+
+// WhereUserCorrectedAnswer applies the entql bool predicate on the user_corrected_answer field.
+func (f *ChatFeedbackFilter) WhereUserCorrectedAnswer(p entql.BoolP) {
+	f.Where(p.Field(chatfeedback.FieldUserCorrectedAnswer))
+}
+
+// WhereCorrectedText applies the entql string predicate on the corrected_text field.
+func (f *ChatFeedbackFilter) WhereCorrectedText(p entql.StringP) {
+	f.Where(p.Field(chatfeedback.FieldCorrectedText))
+}
+
+// WhereEvaluationModel applies the entql string predicate on the evaluation_model field.
+func (f *ChatFeedbackFilter) WhereEvaluationModel(p entql.StringP) {
+	f.Where(p.Field(chatfeedback.FieldEvaluationModel))
+}
+
+// WhereQualityScore applies the entql float64 predicate on the quality_score field.
+func (f *ChatFeedbackFilter) WhereQualityScore(p entql.Float64P) {
+	f.Where(p.Field(chatfeedback.FieldQualityScore))
+}
+
+// WhereAccuracyScore applies the entql float64 predicate on the accuracy_score field.
+func (f *ChatFeedbackFilter) WhereAccuracyScore(p entql.Float64P) {
+	f.Where(p.Field(chatfeedback.FieldAccuracyScore))
+}
+
+// WhereRelevanceScore applies the entql float64 predicate on the relevance_score field.
+func (f *ChatFeedbackFilter) WhereRelevanceScore(p entql.Float64P) {
+	f.Where(p.Field(chatfeedback.FieldRelevanceScore))
+}
+
+// WhereMetadata applies the entql json.RawMessage predicate on the metadata field.
+func (f *ChatFeedbackFilter) WhereMetadata(p entql.BytesP) {
+	f.Where(p.Field(chatfeedback.FieldMetadata))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *ChatLLMAttemptQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the ChatLLMAttemptQuery builder.
+func (_q *ChatLLMAttemptQuery) Filter() *ChatLLMAttemptFilter {
+	return &ChatLLMAttemptFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *ChatLLMAttemptMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the ChatLLMAttemptMutation builder.
+func (m *ChatLLMAttemptMutation) Filter() *ChatLLMAttemptFilter {
+	return &ChatLLMAttemptFilter{config: m.config, predicateAdder: m}
+}
+
+// ChatLLMAttemptFilter provides a generic filtering capability at runtime for ChatLLMAttemptQuery.
+type ChatLLMAttemptFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *ChatLLMAttemptFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[11].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql [16]byte predicate on the id field.
+func (f *ChatLLMAttemptFilter) WhereID(p entql.ValueP) {
+	f.Where(p.Field(chatllmattempt.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *ChatLLMAttemptFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatllmattempt.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *ChatLLMAttemptFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatllmattempt.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql int predicate on the deleted_at field.
+func (f *ChatLLMAttemptFilter) WhereDeletedAt(p entql.IntP) {
+	f.Where(p.Field(chatllmattempt.FieldDeletedAt))
+}
+
+// WhereLlmRequestID applies the entql [16]byte predicate on the llm_request_id field.
+func (f *ChatLLMAttemptFilter) WhereLlmRequestID(p entql.ValueP) {
+	f.Where(p.Field(chatllmattempt.FieldLlmRequestID))
+}
+
+// WhereProjectID applies the entql int predicate on the project_id field.
+func (f *ChatLLMAttemptFilter) WhereProjectID(p entql.IntP) {
+	f.Where(p.Field(chatllmattempt.FieldProjectID))
+}
+
+// WhereExecutionID applies the entql int predicate on the execution_id field.
+func (f *ChatLLMAttemptFilter) WhereExecutionID(p entql.IntP) {
+	f.Where(p.Field(chatllmattempt.FieldExecutionID))
+}
+
+// WhereAttemptNumber applies the entql int32 predicate on the attempt_number field.
+func (f *ChatLLMAttemptFilter) WhereAttemptNumber(p entql.Int32P) {
+	f.Where(p.Field(chatllmattempt.FieldAttemptNumber))
+}
+
+// WherePurpose applies the entql string predicate on the purpose field.
+func (f *ChatLLMAttemptFilter) WherePurpose(p entql.StringP) {
+	f.Where(p.Field(chatllmattempt.FieldPurpose))
+}
+
+// WhereProvider applies the entql string predicate on the provider field.
+func (f *ChatLLMAttemptFilter) WhereProvider(p entql.StringP) {
+	f.Where(p.Field(chatllmattempt.FieldProvider))
+}
+
+// WhereModel applies the entql string predicate on the model field.
+func (f *ChatLLMAttemptFilter) WhereModel(p entql.StringP) {
+	f.Where(p.Field(chatllmattempt.FieldModel))
+}
+
+// WhereChannelID applies the entql int predicate on the channel_id field.
+func (f *ChatLLMAttemptFilter) WhereChannelID(p entql.IntP) {
+	f.Where(p.Field(chatllmattempt.FieldChannelID))
+}
+
+// WhereStatus applies the entql string predicate on the status field.
+func (f *ChatLLMAttemptFilter) WhereStatus(p entql.StringP) {
+	f.Where(p.Field(chatllmattempt.FieldStatus))
+}
+
+// WhereHTTPStatus applies the entql int32 predicate on the http_status field.
+func (f *ChatLLMAttemptFilter) WhereHTTPStatus(p entql.Int32P) {
+	f.Where(p.Field(chatllmattempt.FieldHTTPStatus))
+}
+
+// WhereInputTokens applies the entql int64 predicate on the input_tokens field.
+func (f *ChatLLMAttemptFilter) WhereInputTokens(p entql.Int64P) {
+	f.Where(p.Field(chatllmattempt.FieldInputTokens))
+}
+
+// WhereOutputTokens applies the entql int64 predicate on the output_tokens field.
+func (f *ChatLLMAttemptFilter) WhereOutputTokens(p entql.Int64P) {
+	f.Where(p.Field(chatllmattempt.FieldOutputTokens))
+}
+
+// WhereQueueMs applies the entql int32 predicate on the queue_ms field.
+func (f *ChatLLMAttemptFilter) WhereQueueMs(p entql.Int32P) {
+	f.Where(p.Field(chatllmattempt.FieldQueueMs))
+}
+
+// WhereExecutionMs applies the entql int64 predicate on the execution_ms field.
+func (f *ChatLLMAttemptFilter) WhereExecutionMs(p entql.Int64P) {
+	f.Where(p.Field(chatllmattempt.FieldExecutionMs))
+}
+
+// WhereTimeToFirstTokenMs applies the entql int64 predicate on the time_to_first_token_ms field.
+func (f *ChatLLMAttemptFilter) WhereTimeToFirstTokenMs(p entql.Int64P) {
+	f.Where(p.Field(chatllmattempt.FieldTimeToFirstTokenMs))
+}
+
+// WhereError applies the entql json.RawMessage predicate on the error field.
+func (f *ChatLLMAttemptFilter) WhereError(p entql.BytesP) {
+	f.Where(p.Field(chatllmattempt.FieldError))
+}
+
+// WhereMetadata applies the entql json.RawMessage predicate on the metadata field.
+func (f *ChatLLMAttemptFilter) WhereMetadata(p entql.BytesP) {
+	f.Where(p.Field(chatllmattempt.FieldMetadata))
+}
+
+// WhereStartedAt applies the entql time.Time predicate on the started_at field.
+func (f *ChatLLMAttemptFilter) WhereStartedAt(p entql.TimeP) {
+	f.Where(p.Field(chatllmattempt.FieldStartedAt))
+}
+
+// WhereFinishedAt applies the entql time.Time predicate on the finished_at field.
+func (f *ChatLLMAttemptFilter) WhereFinishedAt(p entql.TimeP) {
+	f.Where(p.Field(chatllmattempt.FieldFinishedAt))
+}
+
+// WhereHasLlmRequest applies a predicate to check if query has an edge llm_request.
+func (f *ChatLLMAttemptFilter) WhereHasLlmRequest() {
+	f.Where(entql.HasEdge("llm_request"))
+}
+
+// WhereHasLlmRequestWith applies a predicate to check if query has an edge llm_request with a given conditions (other predicates).
+func (f *ChatLLMAttemptFilter) WhereHasLlmRequestWith(preds ...predicate.ChatLLMRequest) {
+	f.Where(entql.HasEdgeWith("llm_request", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *ChatLLMRequestQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the ChatLLMRequestQuery builder.
+func (_q *ChatLLMRequestQuery) Filter() *ChatLLMRequestFilter {
+	return &ChatLLMRequestFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *ChatLLMRequestMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the ChatLLMRequestMutation builder.
+func (m *ChatLLMRequestMutation) Filter() *ChatLLMRequestFilter {
+	return &ChatLLMRequestFilter{config: m.config, predicateAdder: m}
+}
+
+// ChatLLMRequestFilter provides a generic filtering capability at runtime for ChatLLMRequestQuery.
+type ChatLLMRequestFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *ChatLLMRequestFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[12].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql [16]byte predicate on the id field.
+func (f *ChatLLMRequestFilter) WhereID(p entql.ValueP) {
+	f.Where(p.Field(chatllmrequest.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *ChatLLMRequestFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatllmrequest.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *ChatLLMRequestFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatllmrequest.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql int predicate on the deleted_at field.
+func (f *ChatLLMRequestFilter) WhereDeletedAt(p entql.IntP) {
+	f.Where(p.Field(chatllmrequest.FieldDeletedAt))
+}
+
+// WhereSchemaVersion applies the entql int16 predicate on the schema_version field.
+func (f *ChatLLMRequestFilter) WhereSchemaVersion(p entql.Int16P) {
+	f.Where(p.Field(chatllmrequest.FieldSchemaVersion))
+}
+
+// WhereProjectID applies the entql int predicate on the project_id field.
+func (f *ChatLLMRequestFilter) WhereProjectID(p entql.IntP) {
+	f.Where(p.Field(chatllmrequest.FieldProjectID))
+}
+
+// WhereUserID applies the entql int predicate on the user_id field.
+func (f *ChatLLMRequestFilter) WhereUserID(p entql.IntP) {
+	f.Where(p.Field(chatllmrequest.FieldUserID))
+}
+
+// WhereAPIKeyID applies the entql int predicate on the api_key_id field.
+func (f *ChatLLMRequestFilter) WhereAPIKeyID(p entql.IntP) {
+	f.Where(p.Field(chatllmrequest.FieldAPIKeyID))
+}
+
+// WhereConversationID applies the entql [16]byte predicate on the conversation_id field.
+func (f *ChatLLMRequestFilter) WhereConversationID(p entql.ValueP) {
+	f.Where(p.Field(chatllmrequest.FieldConversationID))
+}
+
+// WhereRequestID applies the entql int predicate on the request_id field.
+func (f *ChatLLMRequestFilter) WhereRequestID(p entql.IntP) {
+	f.Where(p.Field(chatllmrequest.FieldRequestID))
+}
+
+// WhereTraceID applies the entql string predicate on the trace_id field.
+func (f *ChatLLMRequestFilter) WhereTraceID(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldTraceID))
+}
+
+// WhereInputMessageID applies the entql [16]byte predicate on the input_message_id field.
+func (f *ChatLLMRequestFilter) WhereInputMessageID(p entql.ValueP) {
+	f.Where(p.Field(chatllmrequest.FieldInputMessageID))
+}
+
+// WhereOutputMessageID applies the entql [16]byte predicate on the output_message_id field.
+func (f *ChatLLMRequestFilter) WhereOutputMessageID(p entql.ValueP) {
+	f.Where(p.Field(chatllmrequest.FieldOutputMessageID))
+}
+
+// WhereContextMessageIds applies the entql json.RawMessage predicate on the context_message_ids field.
+func (f *ChatLLMRequestFilter) WhereContextMessageIds(p entql.BytesP) {
+	f.Where(p.Field(chatllmrequest.FieldContextMessageIds))
+}
+
+// WhereSource applies the entql string predicate on the source field.
+func (f *ChatLLMRequestFilter) WhereSource(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldSource))
+}
+
+// WhereAPIFormat applies the entql string predicate on the api_format field.
+func (f *ChatLLMRequestFilter) WhereAPIFormat(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldAPIFormat))
+}
+
+// WhereRequestedModel applies the entql string predicate on the requested_model field.
+func (f *ChatLLMRequestFilter) WhereRequestedModel(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldRequestedModel))
+}
+
+// WhereRoutingMode applies the entql string predicate on the routing_mode field.
+func (f *ChatLLMRequestFilter) WhereRoutingMode(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldRoutingMode))
+}
+
+// WhereStream applies the entql bool predicate on the stream field.
+func (f *ChatLLMRequestFilter) WhereStream(p entql.BoolP) {
+	f.Where(p.Field(chatllmrequest.FieldStream))
+}
+
+// WhereParameters applies the entql json.RawMessage predicate on the parameters field.
+func (f *ChatLLMRequestFilter) WhereParameters(p entql.BytesP) {
+	f.Where(p.Field(chatllmrequest.FieldParameters))
+}
+
+// WhereSystemPromptVersion applies the entql string predicate on the system_prompt_version field.
+func (f *ChatLLMRequestFilter) WhereSystemPromptVersion(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldSystemPromptVersion))
+}
+
+// WhereClassificationID applies the entql [16]byte predicate on the classification_id field.
+func (f *ChatLLMRequestFilter) WhereClassificationID(p entql.ValueP) {
+	f.Where(p.Field(chatllmrequest.FieldClassificationID))
+}
+
+// WhereSecurityPolicyVersion applies the entql string predicate on the security_policy_version field.
+func (f *ChatLLMRequestFilter) WhereSecurityPolicyVersion(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldSecurityPolicyVersion))
+}
+
+// WhereSecurityDecision applies the entql string predicate on the security_decision field.
+func (f *ChatLLMRequestFilter) WhereSecurityDecision(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldSecurityDecision))
+}
+
+// WhereSecurityFlags applies the entql json.RawMessage predicate on the security_flags field.
+func (f *ChatLLMRequestFilter) WhereSecurityFlags(p entql.BytesP) {
+	f.Where(p.Field(chatllmrequest.FieldSecurityFlags))
+}
+
+// WhereSecurityCheckMs applies the entql int32 predicate on the security_check_ms field.
+func (f *ChatLLMRequestFilter) WhereSecurityCheckMs(p entql.Int32P) {
+	f.Where(p.Field(chatllmrequest.FieldSecurityCheckMs))
+}
+
+// WhereRoutingStrategy applies the entql string predicate on the routing_strategy field.
+func (f *ChatLLMRequestFilter) WhereRoutingStrategy(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldRoutingStrategy))
+}
+
+// WhereRoutingStrategyVersion applies the entql string predicate on the routing_strategy_version field.
+func (f *ChatLLMRequestFilter) WhereRoutingStrategyVersion(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldRoutingStrategyVersion))
+}
+
+// WhereRoutingReasonCode applies the entql string predicate on the routing_reason_code field.
+func (f *ChatLLMRequestFilter) WhereRoutingReasonCode(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldRoutingReasonCode))
+}
+
+// WhereRoutingReason applies the entql string predicate on the routing_reason field.
+func (f *ChatLLMRequestFilter) WhereRoutingReason(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldRoutingReason))
+}
+
+// WhereCandidateModels applies the entql json.RawMessage predicate on the candidate_models field.
+func (f *ChatLLMRequestFilter) WhereCandidateModels(p entql.BytesP) {
+	f.Where(p.Field(chatllmrequest.FieldCandidateModels))
+}
+
+// WhereRoutingMs applies the entql int32 predicate on the routing_ms field.
+func (f *ChatLLMRequestFilter) WhereRoutingMs(p entql.Int32P) {
+	f.Where(p.Field(chatllmrequest.FieldRoutingMs))
+}
+
+// WhereSelectedProvider applies the entql string predicate on the selected_provider field.
+func (f *ChatLLMRequestFilter) WhereSelectedProvider(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldSelectedProvider))
+}
+
+// WhereSelectedModel applies the entql string predicate on the selected_model field.
+func (f *ChatLLMRequestFilter) WhereSelectedModel(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldSelectedModel))
+}
+
+// WhereChannelID applies the entql int predicate on the channel_id field.
+func (f *ChatLLMRequestFilter) WhereChannelID(p entql.IntP) {
+	f.Where(p.Field(chatllmrequest.FieldChannelID))
+}
+
+// WhereChannelType applies the entql string predicate on the channel_type field.
+func (f *ChatLLMRequestFilter) WhereChannelType(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldChannelType))
+}
+
+// WhereFallbackUsed applies the entql bool predicate on the fallback_used field.
+func (f *ChatLLMRequestFilter) WhereFallbackUsed(p entql.BoolP) {
+	f.Where(p.Field(chatllmrequest.FieldFallbackUsed))
+}
+
+// WhereAttemptCount applies the entql int32 predicate on the attempt_count field.
+func (f *ChatLLMRequestFilter) WhereAttemptCount(p entql.Int32P) {
+	f.Where(p.Field(chatllmrequest.FieldAttemptCount))
+}
+
+// WhereCacheHit applies the entql bool predicate on the cache_hit field.
+func (f *ChatLLMRequestFilter) WhereCacheHit(p entql.BoolP) {
+	f.Where(p.Field(chatllmrequest.FieldCacheHit))
+}
+
+// WhereInputTokens applies the entql int64 predicate on the input_tokens field.
+func (f *ChatLLMRequestFilter) WhereInputTokens(p entql.Int64P) {
+	f.Where(p.Field(chatllmrequest.FieldInputTokens))
+}
+
+// WhereOutputTokens applies the entql int64 predicate on the output_tokens field.
+func (f *ChatLLMRequestFilter) WhereOutputTokens(p entql.Int64P) {
+	f.Where(p.Field(chatllmrequest.FieldOutputTokens))
+}
+
+// WhereTotalTokens applies the entql int64 predicate on the total_tokens field.
+func (f *ChatLLMRequestFilter) WhereTotalTokens(p entql.Int64P) {
+	f.Where(p.Field(chatllmrequest.FieldTotalTokens))
+}
+
+// WhereCachedInputTokens applies the entql int64 predicate on the cached_input_tokens field.
+func (f *ChatLLMRequestFilter) WhereCachedInputTokens(p entql.Int64P) {
+	f.Where(p.Field(chatllmrequest.FieldCachedInputTokens))
+}
+
+// WhereCacheWriteTokens applies the entql int64 predicate on the cache_write_tokens field.
+func (f *ChatLLMRequestFilter) WhereCacheWriteTokens(p entql.Int64P) {
+	f.Where(p.Field(chatllmrequest.FieldCacheWriteTokens))
+}
+
+// WhereReasoningTokens applies the entql int64 predicate on the reasoning_tokens field.
+func (f *ChatLLMRequestFilter) WhereReasoningTokens(p entql.Int64P) {
+	f.Where(p.Field(chatllmrequest.FieldReasoningTokens))
+}
+
+// WhereTokenCountSource applies the entql string predicate on the token_count_source field.
+func (f *ChatLLMRequestFilter) WhereTokenCountSource(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldTokenCountSource))
+}
+
+// WhereCurrency applies the entql string predicate on the currency field.
+func (f *ChatLLMRequestFilter) WhereCurrency(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldCurrency))
+}
+
+// WhereProviderCost applies the entql float64 predicate on the provider_cost field.
+func (f *ChatLLMRequestFilter) WhereProviderCost(p entql.Float64P) {
+	f.Where(p.Field(chatllmrequest.FieldProviderCost))
+}
+
+// WhereClassifierCost applies the entql float64 predicate on the classifier_cost field.
+func (f *ChatLLMRequestFilter) WhereClassifierCost(p entql.Float64P) {
+	f.Where(p.Field(chatllmrequest.FieldClassifierCost))
+}
+
+// WhereInfrastructureCost applies the entql float64 predicate on the infrastructure_cost field.
+func (f *ChatLLMRequestFilter) WhereInfrastructureCost(p entql.Float64P) {
+	f.Where(p.Field(chatllmrequest.FieldInfrastructureCost))
+}
+
+// WhereTotalCost applies the entql float64 predicate on the total_cost field.
+func (f *ChatLLMRequestFilter) WhereTotalCost(p entql.Float64P) {
+	f.Where(p.Field(chatllmrequest.FieldTotalCost))
+}
+
+// WhereCustomerCharge applies the entql float64 predicate on the customer_charge field.
+func (f *ChatLLMRequestFilter) WhereCustomerCharge(p entql.Float64P) {
+	f.Where(p.Field(chatllmrequest.FieldCustomerCharge))
+}
+
+// WhereBaselineEstimatedCost applies the entql float64 predicate on the baseline_estimated_cost field.
+func (f *ChatLLMRequestFilter) WhereBaselineEstimatedCost(p entql.Float64P) {
+	f.Where(p.Field(chatllmrequest.FieldBaselineEstimatedCost))
+}
+
+// WhereEstimatedSavings applies the entql float64 predicate on the estimated_savings field.
+func (f *ChatLLMRequestFilter) WhereEstimatedSavings(p entql.Float64P) {
+	f.Where(p.Field(chatllmrequest.FieldEstimatedSavings))
+}
+
+// WherePricingVersion applies the entql string predicate on the pricing_version field.
+func (f *ChatLLMRequestFilter) WherePricingVersion(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldPricingVersion))
+}
+
+// WhereCostIsEstimated applies the entql bool predicate on the cost_is_estimated field.
+func (f *ChatLLMRequestFilter) WhereCostIsEstimated(p entql.BoolP) {
+	f.Where(p.Field(chatllmrequest.FieldCostIsEstimated))
+}
+
+// WhereQueueMs applies the entql int32 predicate on the queue_ms field.
+func (f *ChatLLMRequestFilter) WhereQueueMs(p entql.Int32P) {
+	f.Where(p.Field(chatllmrequest.FieldQueueMs))
+}
+
+// WhereTimeToFirstTokenMs applies the entql int64 predicate on the time_to_first_token_ms field.
+func (f *ChatLLMRequestFilter) WhereTimeToFirstTokenMs(p entql.Int64P) {
+	f.Where(p.Field(chatllmrequest.FieldTimeToFirstTokenMs))
+}
+
+// WhereTotalLatencyMs applies the entql int64 predicate on the total_latency_ms field.
+func (f *ChatLLMRequestFilter) WhereTotalLatencyMs(p entql.Int64P) {
+	f.Where(p.Field(chatllmrequest.FieldTotalLatencyMs))
+}
+
+// WhereOutputTokensPerSecond applies the entql float64 predicate on the output_tokens_per_second field.
+func (f *ChatLLMRequestFilter) WhereOutputTokensPerSecond(p entql.Float64P) {
+	f.Where(p.Field(chatllmrequest.FieldOutputTokensPerSecond))
+}
+
+// WhereStatus applies the entql string predicate on the status field.
+func (f *ChatLLMRequestFilter) WhereStatus(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldStatus))
+}
+
+// WhereHTTPStatus applies the entql int32 predicate on the http_status field.
+func (f *ChatLLMRequestFilter) WhereHTTPStatus(p entql.Int32P) {
+	f.Where(p.Field(chatllmrequest.FieldHTTPStatus))
+}
+
+// WhereFinishReason applies the entql string predicate on the finish_reason field.
+func (f *ChatLLMRequestFilter) WhereFinishReason(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldFinishReason))
+}
+
+// WhereError applies the entql json.RawMessage predicate on the error field.
+func (f *ChatLLMRequestFilter) WhereError(p entql.BytesP) {
+	f.Where(p.Field(chatllmrequest.FieldError))
+}
+
+// WhereTrainingEligible applies the entql bool predicate on the training_eligible field.
+func (f *ChatLLMRequestFilter) WhereTrainingEligible(p entql.BoolP) {
+	f.Where(p.Field(chatllmrequest.FieldTrainingEligible))
+}
+
+// WhereTrainingReviewStatus applies the entql string predicate on the training_review_status field.
+func (f *ChatLLMRequestFilter) WhereTrainingReviewStatus(p entql.StringP) {
+	f.Where(p.Field(chatllmrequest.FieldTrainingReviewStatus))
+}
+
+// WhereMetadata applies the entql json.RawMessage predicate on the metadata field.
+func (f *ChatLLMRequestFilter) WhereMetadata(p entql.BytesP) {
+	f.Where(p.Field(chatllmrequest.FieldMetadata))
+}
+
+// WhereStartedAt applies the entql time.Time predicate on the started_at field.
+func (f *ChatLLMRequestFilter) WhereStartedAt(p entql.TimeP) {
+	f.Where(p.Field(chatllmrequest.FieldStartedAt))
+}
+
+// WhereFinishedAt applies the entql time.Time predicate on the finished_at field.
+func (f *ChatLLMRequestFilter) WhereFinishedAt(p entql.TimeP) {
+	f.Where(p.Field(chatllmrequest.FieldFinishedAt))
+}
+
+// WhereHasProject applies a predicate to check if query has an edge project.
+func (f *ChatLLMRequestFilter) WhereHasProject() {
+	f.Where(entql.HasEdge("project"))
+}
+
+// WhereHasProjectWith applies a predicate to check if query has an edge project with a given conditions (other predicates).
+func (f *ChatLLMRequestFilter) WhereHasProjectWith(preds ...predicate.Project) {
+	f.Where(entql.HasEdgeWith("project", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasUser applies a predicate to check if query has an edge user.
+func (f *ChatLLMRequestFilter) WhereHasUser() {
+	f.Where(entql.HasEdge("user"))
+}
+
+// WhereHasUserWith applies a predicate to check if query has an edge user with a given conditions (other predicates).
+func (f *ChatLLMRequestFilter) WhereHasUserWith(preds ...predicate.User) {
+	f.Where(entql.HasEdgeWith("user", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasConversation applies a predicate to check if query has an edge conversation.
+func (f *ChatLLMRequestFilter) WhereHasConversation() {
+	f.Where(entql.HasEdge("conversation"))
+}
+
+// WhereHasConversationWith applies a predicate to check if query has an edge conversation with a given conditions (other predicates).
+func (f *ChatLLMRequestFilter) WhereHasConversationWith(preds ...predicate.ChatConversation) {
+	f.Where(entql.HasEdgeWith("conversation", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasInputMessage applies a predicate to check if query has an edge input_message.
+func (f *ChatLLMRequestFilter) WhereHasInputMessage() {
+	f.Where(entql.HasEdge("input_message"))
+}
+
+// WhereHasInputMessageWith applies a predicate to check if query has an edge input_message with a given conditions (other predicates).
+func (f *ChatLLMRequestFilter) WhereHasInputMessageWith(preds ...predicate.ChatMessage) {
+	f.Where(entql.HasEdgeWith("input_message", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasOutputMessage applies a predicate to check if query has an edge output_message.
+func (f *ChatLLMRequestFilter) WhereHasOutputMessage() {
+	f.Where(entql.HasEdge("output_message"))
+}
+
+// WhereHasOutputMessageWith applies a predicate to check if query has an edge output_message with a given conditions (other predicates).
+func (f *ChatLLMRequestFilter) WhereHasOutputMessageWith(preds ...predicate.ChatMessage) {
+	f.Where(entql.HasEdgeWith("output_message", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasClassification applies a predicate to check if query has an edge classification.
+func (f *ChatLLMRequestFilter) WhereHasClassification() {
+	f.Where(entql.HasEdge("classification"))
+}
+
+// WhereHasClassificationWith applies a predicate to check if query has an edge classification with a given conditions (other predicates).
+func (f *ChatLLMRequestFilter) WhereHasClassificationWith(preds ...predicate.ChatClassification) {
+	f.Where(entql.HasEdgeWith("classification", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasAttempts applies a predicate to check if query has an edge attempts.
+func (f *ChatLLMRequestFilter) WhereHasAttempts() {
+	f.Where(entql.HasEdge("attempts"))
+}
+
+// WhereHasAttemptsWith applies a predicate to check if query has an edge attempts with a given conditions (other predicates).
+func (f *ChatLLMRequestFilter) WhereHasAttemptsWith(preds ...predicate.ChatLLMAttempt) {
+	f.Where(entql.HasEdgeWith("attempts", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasClassifications applies a predicate to check if query has an edge classifications.
+func (f *ChatLLMRequestFilter) WhereHasClassifications() {
+	f.Where(entql.HasEdge("classifications"))
+}
+
+// WhereHasClassificationsWith applies a predicate to check if query has an edge classifications with a given conditions (other predicates).
+func (f *ChatLLMRequestFilter) WhereHasClassificationsWith(preds ...predicate.ChatClassification) {
+	f.Where(entql.HasEdgeWith("classifications", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *ChatMessageQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the ChatMessageQuery builder.
+func (_q *ChatMessageQuery) Filter() *ChatMessageFilter {
+	return &ChatMessageFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *ChatMessageMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the ChatMessageMutation builder.
+func (m *ChatMessageMutation) Filter() *ChatMessageFilter {
+	return &ChatMessageFilter{config: m.config, predicateAdder: m}
+}
+
+// ChatMessageFilter provides a generic filtering capability at runtime for ChatMessageQuery.
+type ChatMessageFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *ChatMessageFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[13].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql [16]byte predicate on the id field.
+func (f *ChatMessageFilter) WhereID(p entql.ValueP) {
+	f.Where(p.Field(chatmessage.FieldID))
+}
+
+// WhereCreatedAt applies the entql time.Time predicate on the created_at field.
+func (f *ChatMessageFilter) WhereCreatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatmessage.FieldCreatedAt))
+}
+
+// WhereUpdatedAt applies the entql time.Time predicate on the updated_at field.
+func (f *ChatMessageFilter) WhereUpdatedAt(p entql.TimeP) {
+	f.Where(p.Field(chatmessage.FieldUpdatedAt))
+}
+
+// WhereDeletedAt applies the entql int predicate on the deleted_at field.
+func (f *ChatMessageFilter) WhereDeletedAt(p entql.IntP) {
+	f.Where(p.Field(chatmessage.FieldDeletedAt))
+}
+
+// WhereSchemaVersion applies the entql int16 predicate on the schema_version field.
+func (f *ChatMessageFilter) WhereSchemaVersion(p entql.Int16P) {
+	f.Where(p.Field(chatmessage.FieldSchemaVersion))
+}
+
+// WhereConversationID applies the entql [16]byte predicate on the conversation_id field.
+func (f *ChatMessageFilter) WhereConversationID(p entql.ValueP) {
+	f.Where(p.Field(chatmessage.FieldConversationID))
+}
+
+// WhereProjectID applies the entql int predicate on the project_id field.
+func (f *ChatMessageFilter) WhereProjectID(p entql.IntP) {
+	f.Where(p.Field(chatmessage.FieldProjectID))
+}
+
+// WhereSequence applies the entql int32 predicate on the sequence field.
+func (f *ChatMessageFilter) WhereSequence(p entql.Int32P) {
+	f.Where(p.Field(chatmessage.FieldSequence))
+}
+
+// WhereParentMessageID applies the entql [16]byte predicate on the parent_message_id field.
+func (f *ChatMessageFilter) WhereParentMessageID(p entql.ValueP) {
+	f.Where(p.Field(chatmessage.FieldParentMessageID))
+}
+
+// WhereRole applies the entql string predicate on the role field.
+func (f *ChatMessageFilter) WhereRole(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldRole))
+}
+
+// WhereContent applies the entql json.RawMessage predicate on the content field.
+func (f *ChatMessageFilter) WhereContent(p entql.BytesP) {
+	f.Where(p.Field(chatmessage.FieldContent))
+}
+
+// WhereContentText applies the entql string predicate on the content_text field.
+func (f *ChatMessageFilter) WhereContentText(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldContentText))
+}
+
+// WhereContentHash applies the entql string predicate on the content_hash field.
+func (f *ChatMessageFilter) WhereContentHash(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldContentHash))
+}
+
+// WherePrefixHash applies the entql string predicate on the prefix_hash field.
+func (f *ChatMessageFilter) WherePrefixHash(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldPrefixHash))
+}
+
+// WhereTokenCount applies the entql int32 predicate on the token_count field.
+func (f *ChatMessageFilter) WhereTokenCount(p entql.Int32P) {
+	f.Where(p.Field(chatmessage.FieldTokenCount))
+}
+
+// WhereLanguage applies the entql string predicate on the language field.
+func (f *ChatMessageFilter) WhereLanguage(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldLanguage))
+}
+
+// WhereStatus applies the entql string predicate on the status field.
+func (f *ChatMessageFilter) WhereStatus(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldStatus))
+}
+
+// WhereFinishReason applies the entql string predicate on the finish_reason field.
+func (f *ChatMessageFilter) WhereFinishReason(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldFinishReason))
+}
+
+// WhereModelProvider applies the entql string predicate on the model_provider field.
+func (f *ChatMessageFilter) WhereModelProvider(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldModelProvider))
+}
+
+// WhereModelName applies the entql string predicate on the model_name field.
+func (f *ChatMessageFilter) WhereModelName(p entql.StringP) {
+	f.Where(p.Field(chatmessage.FieldModelName))
+}
+
+// WhereLlmRequestID applies the entql [16]byte predicate on the llm_request_id field.
+func (f *ChatMessageFilter) WhereLlmRequestID(p entql.ValueP) {
+	f.Where(p.Field(chatmessage.FieldLlmRequestID))
+}
+
+// WhereMetadata applies the entql json.RawMessage predicate on the metadata field.
+func (f *ChatMessageFilter) WhereMetadata(p entql.BytesP) {
+	f.Where(p.Field(chatmessage.FieldMetadata))
+}
+
+// WhereHasConversation applies a predicate to check if query has an edge conversation.
+func (f *ChatMessageFilter) WhereHasConversation() {
+	f.Where(entql.HasEdge("conversation"))
+}
+
+// WhereHasConversationWith applies a predicate to check if query has an edge conversation with a given conditions (other predicates).
+func (f *ChatMessageFilter) WhereHasConversationWith(preds ...predicate.ChatConversation) {
+	f.Where(entql.HasEdgeWith("conversation", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasParent applies a predicate to check if query has an edge parent.
+func (f *ChatMessageFilter) WhereHasParent() {
+	f.Where(entql.HasEdge("parent"))
+}
+
+// WhereHasParentWith applies a predicate to check if query has an edge parent with a given conditions (other predicates).
+func (f *ChatMessageFilter) WhereHasParentWith(preds ...predicate.ChatMessage) {
+	f.Where(entql.HasEdgeWith("parent", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasChildren applies a predicate to check if query has an edge children.
+func (f *ChatMessageFilter) WhereHasChildren() {
+	f.Where(entql.HasEdge("children"))
+}
+
+// WhereHasChildrenWith applies a predicate to check if query has an edge children with a given conditions (other predicates).
+func (f *ChatMessageFilter) WhereHasChildrenWith(preds ...predicate.ChatMessage) {
+	f.Where(entql.HasEdgeWith("children", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasAttachments applies a predicate to check if query has an edge attachments.
+func (f *ChatMessageFilter) WhereHasAttachments() {
+	f.Where(entql.HasEdge("attachments"))
+}
+
+// WhereHasAttachmentsWith applies a predicate to check if query has an edge attachments with a given conditions (other predicates).
+func (f *ChatMessageFilter) WhereHasAttachmentsWith(preds ...predicate.ChatAttachment) {
+	f.Where(entql.HasEdgeWith("attachments", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasInputLlmRequests applies a predicate to check if query has an edge input_llm_requests.
+func (f *ChatMessageFilter) WhereHasInputLlmRequests() {
+	f.Where(entql.HasEdge("input_llm_requests"))
+}
+
+// WhereHasInputLlmRequestsWith applies a predicate to check if query has an edge input_llm_requests with a given conditions (other predicates).
+func (f *ChatMessageFilter) WhereHasInputLlmRequestsWith(preds ...predicate.ChatLLMRequest) {
+	f.Where(entql.HasEdgeWith("input_llm_requests", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasOutputLlmRequests applies a predicate to check if query has an edge output_llm_requests.
+func (f *ChatMessageFilter) WhereHasOutputLlmRequests() {
+	f.Where(entql.HasEdge("output_llm_requests"))
+}
+
+// WhereHasOutputLlmRequestsWith applies a predicate to check if query has an edge output_llm_requests with a given conditions (other predicates).
+func (f *ChatMessageFilter) WhereHasOutputLlmRequestsWith(preds ...predicate.ChatLLMRequest) {
+	f.Where(entql.HasEdgeWith("output_llm_requests", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
 func (_q *CompanyQuery) addPredicate(pred func(s *sql.Selector)) {
 	_q.predicates = append(_q.predicates, pred)
 }
@@ -2782,7 +4974,7 @@ type CompanyFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *CompanyFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[7].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[14].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -2955,7 +5147,7 @@ type DataStorageFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *DataStorageFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[8].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[15].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3068,7 +5260,7 @@ type InvitationFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *InvitationFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[9].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[16].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3191,7 +5383,7 @@ type ModelFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ModelFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[10].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[17].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3315,7 +5507,7 @@ type OIDCIdentityFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *OIDCIdentityFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[11].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[18].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3414,7 +5606,7 @@ type PluginFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[12].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[19].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3529,7 +5721,7 @@ type PluginScheduleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginScheduleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[13].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[20].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3609,7 +5801,7 @@ type PluginScheduleRunFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginScheduleRunFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[14].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[21].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3674,7 +5866,7 @@ type PluginStorageFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginStorageFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[15].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[22].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3749,7 +5941,7 @@ type PluginTableOperationFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginTableOperationFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[16].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[23].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3824,7 +6016,7 @@ type PluginTableStorageFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PluginTableStorageFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[17].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[24].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -3889,7 +6081,7 @@ type ProjectFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ProjectFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[18].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[25].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4094,6 +6286,34 @@ func (f *ProjectFilter) WhereHasAPIKeyProfileTemplatesWith(preds ...predicate.AP
 	})))
 }
 
+// WhereHasChatConversations applies a predicate to check if query has an edge chat_conversations.
+func (f *ProjectFilter) WhereHasChatConversations() {
+	f.Where(entql.HasEdge("chat_conversations"))
+}
+
+// WhereHasChatConversationsWith applies a predicate to check if query has an edge chat_conversations with a given conditions (other predicates).
+func (f *ProjectFilter) WhereHasChatConversationsWith(preds ...predicate.ChatConversation) {
+	f.Where(entql.HasEdgeWith("chat_conversations", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasChatLlmRequests applies a predicate to check if query has an edge chat_llm_requests.
+func (f *ProjectFilter) WhereHasChatLlmRequests() {
+	f.Where(entql.HasEdge("chat_llm_requests"))
+}
+
+// WhereHasChatLlmRequestsWith applies a predicate to check if query has an edge chat_llm_requests with a given conditions (other predicates).
+func (f *ProjectFilter) WhereHasChatLlmRequestsWith(preds ...predicate.ChatLLMRequest) {
+	f.Where(entql.HasEdgeWith("chat_llm_requests", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
 // WhereHasProjectUsers applies a predicate to check if query has an edge project_users.
 func (f *ProjectFilter) WhereHasProjectUsers() {
 	f.Where(entql.HasEdge("project_users"))
@@ -4137,7 +6357,7 @@ type PromptFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PromptFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[19].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[26].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4246,7 +6466,7 @@ type PromptProtectionRuleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *PromptProtectionRuleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[20].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[27].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4345,7 +6565,7 @@ type ProviderQuotaStatusFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ProviderQuotaStatusFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[21].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[28].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4454,7 +6674,7 @@ type RequestFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RequestFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[22].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[29].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4756,7 +6976,7 @@ type RequestBodyChunkFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RequestBodyChunkFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[23].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[30].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4830,7 +7050,7 @@ type RequestBodyChunkRefFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RequestBodyChunkRefFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[24].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[31].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -4932,7 +7152,7 @@ type RequestExecutionFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RequestExecutionFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[25].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[32].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5168,7 +7388,7 @@ type RoleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *RoleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[26].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[33].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5304,7 +7524,7 @@ type SystemFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *SystemFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[27].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[34].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5369,7 +7589,7 @@ type ThreadFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *ThreadFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[28].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[35].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5462,7 +7682,7 @@ type TraceFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *TraceFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[29].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[36].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5584,7 +7804,7 @@ type UsageLogFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UsageLogFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[30].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[37].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5791,7 +8011,7 @@ type UserFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[31].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[38].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -5956,6 +8176,34 @@ func (f *UserFilter) WhereHasOidcIdentitiesWith(preds ...predicate.OIDCIdentity)
 	})))
 }
 
+// WhereHasChatConversations applies a predicate to check if query has an edge chat_conversations.
+func (f *UserFilter) WhereHasChatConversations() {
+	f.Where(entql.HasEdge("chat_conversations"))
+}
+
+// WhereHasChatConversationsWith applies a predicate to check if query has an edge chat_conversations with a given conditions (other predicates).
+func (f *UserFilter) WhereHasChatConversationsWith(preds ...predicate.ChatConversation) {
+	f.Where(entql.HasEdgeWith("chat_conversations", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasChatLlmRequests applies a predicate to check if query has an edge chat_llm_requests.
+func (f *UserFilter) WhereHasChatLlmRequests() {
+	f.Where(entql.HasEdge("chat_llm_requests"))
+}
+
+// WhereHasChatLlmRequestsWith applies a predicate to check if query has an edge chat_llm_requests with a given conditions (other predicates).
+func (f *UserFilter) WhereHasChatLlmRequestsWith(preds ...predicate.ChatLLMRequest) {
+	f.Where(entql.HasEdgeWith("chat_llm_requests", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
 // WhereHasProjectUsers applies a predicate to check if query has an edge project_users.
 func (f *UserFilter) WhereHasProjectUsers() {
 	f.Where(entql.HasEdge("project_users"))
@@ -6013,7 +8261,7 @@ type UserProjectFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserProjectFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[32].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[39].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6126,7 +8374,7 @@ type UserRoleFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *UserRoleFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[33].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[40].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})

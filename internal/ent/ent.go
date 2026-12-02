@@ -19,6 +19,13 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/chatattachment"
+	"github.com/looplj/axonhub/internal/ent/chatclassification"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatfeedback"
+	"github.com/looplj/axonhub/internal/ent/chatllmattempt"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
+	"github.com/looplj/axonhub/internal/ent/chatmessage"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
@@ -113,6 +120,13 @@ func checkColumn(t, c string) error {
 			channelmodelpriceversion.Table: channelmodelpriceversion.ValidColumn,
 			channeloverridetemplate.Table:  channeloverridetemplate.ValidColumn,
 			channelprobe.Table:             channelprobe.ValidColumn,
+			chatattachment.Table:           chatattachment.ValidColumn,
+			chatclassification.Table:       chatclassification.ValidColumn,
+			chatconversation.Table:         chatconversation.ValidColumn,
+			chatfeedback.Table:             chatfeedback.ValidColumn,
+			chatllmattempt.Table:           chatllmattempt.ValidColumn,
+			chatllmrequest.Table:           chatllmrequest.ValidColumn,
+			chatmessage.Table:              chatmessage.ValidColumn,
 			company.Table:                  company.ValidColumn,
 			datastorage.Table:              datastorage.ValidColumn,
 			invitation.Table:               invitation.ValidColumn,

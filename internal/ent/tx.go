@@ -4,6 +4,8 @@ package ent
 
 import (
 	"context"
+	stdsql "database/sql"
+	"fmt"
 	"sync"
 
 	"entgo.io/ent/dialect"
@@ -26,6 +28,20 @@ type Tx struct {
 	ChannelOverrideTemplate *ChannelOverrideTemplateClient
 	// ChannelProbe is the client for interacting with the ChannelProbe builders.
 	ChannelProbe *ChannelProbeClient
+	// ChatAttachment is the client for interacting with the ChatAttachment builders.
+	ChatAttachment *ChatAttachmentClient
+	// ChatClassification is the client for interacting with the ChatClassification builders.
+	ChatClassification *ChatClassificationClient
+	// ChatConversation is the client for interacting with the ChatConversation builders.
+	ChatConversation *ChatConversationClient
+	// ChatFeedback is the client for interacting with the ChatFeedback builders.
+	ChatFeedback *ChatFeedbackClient
+	// ChatLLMAttempt is the client for interacting with the ChatLLMAttempt builders.
+	ChatLLMAttempt *ChatLLMAttemptClient
+	// ChatLLMRequest is the client for interacting with the ChatLLMRequest builders.
+	ChatLLMRequest *ChatLLMRequestClient
+	// ChatMessage is the client for interacting with the ChatMessage builders.
+	ChatMessage *ChatMessageClient
 	// Company is the client for interacting with the Company builders.
 	Company *CompanyClient
 	// DataStorage is the client for interacting with the DataStorage builders.
@@ -218,6 +234,13 @@ func (tx *Tx) init() {
 	tx.ChannelModelPriceVersion = NewChannelModelPriceVersionClient(tx.config)
 	tx.ChannelOverrideTemplate = NewChannelOverrideTemplateClient(tx.config)
 	tx.ChannelProbe = NewChannelProbeClient(tx.config)
+	tx.ChatAttachment = NewChatAttachmentClient(tx.config)
+	tx.ChatClassification = NewChatClassificationClient(tx.config)
+	tx.ChatConversation = NewChatConversationClient(tx.config)
+	tx.ChatFeedback = NewChatFeedbackClient(tx.config)
+	tx.ChatLLMAttempt = NewChatLLMAttemptClient(tx.config)
+	tx.ChatLLMRequest = NewChatLLMRequestClient(tx.config)
+	tx.ChatMessage = NewChatMessageClient(tx.config)
 	tx.Company = NewCompanyClient(tx.config)
 	tx.DataStorage = NewDataStorageClient(tx.config)
 	tx.Invitation = NewInvitationClient(tx.config)
@@ -307,3 +330,27 @@ func (tx *txDriver) Query(ctx context.Context, query string, args, v any) error 
 }
 
 var _ dialect.Driver = (*txDriver)(nil)
+
+// ExecContext allows calling the underlying ExecContext method of the transaction if it is supported by it.
+// See, database/sql#Tx.ExecContext for more information.
+func (tx *txDriver) ExecContext(ctx context.Context, query string, args ...any) (stdsql.Result, error) {
+	ex, ok := tx.tx.(interface {
+		ExecContext(context.Context, string, ...any) (stdsql.Result, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("Tx.ExecContext is not supported")
+	}
+	return ex.ExecContext(ctx, query, args...)
+}
+
+// QueryContext allows calling the underlying QueryContext method of the transaction if it is supported by it.
+// See, database/sql#Tx.QueryContext for more information.
+func (tx *txDriver) QueryContext(ctx context.Context, query string, args ...any) (*stdsql.Rows, error) {
+	q, ok := tx.tx.(interface {
+		QueryContext(context.Context, string, ...any) (*stdsql.Rows, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("Tx.QueryContext is not supported")
+	}
+	return q.QueryContext(ctx, query, args...)
+}

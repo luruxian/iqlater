@@ -11,8 +11,11 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/apikeyprofiletemplate"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/project"
@@ -284,6 +287,36 @@ func (_c *ProjectCreate) AddAPIKeyProfileTemplates(v ...*APIKeyProfileTemplate) 
 		ids[i] = v[i].ID
 	}
 	return _c.AddAPIKeyProfileTemplateIDs(ids...)
+}
+
+// AddChatConversationIDs adds the "chat_conversations" edge to the ChatConversation entity by IDs.
+func (_c *ProjectCreate) AddChatConversationIDs(ids ...uuid.UUID) *ProjectCreate {
+	_c.mutation.AddChatConversationIDs(ids...)
+	return _c
+}
+
+// AddChatConversations adds the "chat_conversations" edges to the ChatConversation entity.
+func (_c *ProjectCreate) AddChatConversations(v ...*ChatConversation) *ProjectCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddChatConversationIDs(ids...)
+}
+
+// AddChatLlmRequestIDs adds the "chat_llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (_c *ProjectCreate) AddChatLlmRequestIDs(ids ...uuid.UUID) *ProjectCreate {
+	_c.mutation.AddChatLlmRequestIDs(ids...)
+	return _c
+}
+
+// AddChatLlmRequests adds the "chat_llm_requests" edges to the ChatLLMRequest entity.
+func (_c *ProjectCreate) AddChatLlmRequests(v ...*ChatLLMRequest) *ProjectCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddChatLlmRequestIDs(ids...)
 }
 
 // AddProjectUserIDs adds the "project_users" edge to the UserProject entity by IDs.
@@ -619,6 +652,38 @@ func (_c *ProjectCreate) createSpec() (*Project, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(apikeyprofiletemplate.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ChatConversationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatConversationsTable,
+			Columns: []string{project.ChatConversationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatconversation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ChatLlmRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   project.ChatLlmRequestsTable,
+			Columns: []string{project.ChatLlmRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chatllmrequest.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

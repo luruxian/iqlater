@@ -47,7 +47,7 @@ func main() {
 		log.Fatalf("creating entgql extension: %v", err)
 	}
 	opts := []entc.Option{
-		entc.FeatureNames("intercept", "schema/snapshot", "sql/upsert", "sql/modifier", "entql", "privacy"),
+		entc.FeatureNames("intercept", "schema/snapshot", "sql/upsert", "sql/modifier", "entql", "privacy", "sql/execquery"),
 		entc.Extensions(ex),
 	}
 	// rt := reflect.TypeOf(objects.GUID{})

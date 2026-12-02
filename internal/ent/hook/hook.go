@@ -93,6 +93,90 @@ func (f ChannelProbeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChannelProbeMutation", m)
 }
 
+// The ChatAttachmentFunc type is an adapter to allow the use of ordinary
+// function as ChatAttachment mutator.
+type ChatAttachmentFunc func(context.Context, *ent.ChatAttachmentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ChatAttachmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ChatAttachmentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatAttachmentMutation", m)
+}
+
+// The ChatClassificationFunc type is an adapter to allow the use of ordinary
+// function as ChatClassification mutator.
+type ChatClassificationFunc func(context.Context, *ent.ChatClassificationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ChatClassificationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ChatClassificationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatClassificationMutation", m)
+}
+
+// The ChatConversationFunc type is an adapter to allow the use of ordinary
+// function as ChatConversation mutator.
+type ChatConversationFunc func(context.Context, *ent.ChatConversationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ChatConversationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ChatConversationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatConversationMutation", m)
+}
+
+// The ChatFeedbackFunc type is an adapter to allow the use of ordinary
+// function as ChatFeedback mutator.
+type ChatFeedbackFunc func(context.Context, *ent.ChatFeedbackMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ChatFeedbackFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ChatFeedbackMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatFeedbackMutation", m)
+}
+
+// The ChatLLMAttemptFunc type is an adapter to allow the use of ordinary
+// function as ChatLLMAttempt mutator.
+type ChatLLMAttemptFunc func(context.Context, *ent.ChatLLMAttemptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ChatLLMAttemptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ChatLLMAttemptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatLLMAttemptMutation", m)
+}
+
+// The ChatLLMRequestFunc type is an adapter to allow the use of ordinary
+// function as ChatLLMRequest mutator.
+type ChatLLMRequestFunc func(context.Context, *ent.ChatLLMRequestMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ChatLLMRequestFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ChatLLMRequestMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatLLMRequestMutation", m)
+}
+
+// The ChatMessageFunc type is an adapter to allow the use of ordinary
+// function as ChatMessage mutator.
+type ChatMessageFunc func(context.Context, *ent.ChatMessageMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ChatMessageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ChatMessageMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatMessageMutation", m)
+}
+
 // The CompanyFunc type is an adapter to allow the use of ordinary
 // function as Company mutator.
 type CompanyFunc func(context.Context, *ent.CompanyMutation) (ent.Value, error)

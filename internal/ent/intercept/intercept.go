@@ -15,6 +15,13 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/chatattachment"
+	"github.com/looplj/axonhub/internal/ent/chatclassification"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatfeedback"
+	"github.com/looplj/axonhub/internal/ent/chatllmattempt"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
+	"github.com/looplj/axonhub/internal/ent/chatmessage"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
@@ -288,6 +295,195 @@ func (f TraverseChannelProbe) Traverse(ctx context.Context, q ent.Query) error {
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *ent.ChannelProbeQuery", q)
+}
+
+// The ChatAttachmentFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ChatAttachmentFunc func(context.Context, *ent.ChatAttachmentQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ChatAttachmentFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ChatAttachmentQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ChatAttachmentQuery", q)
+}
+
+// The TraverseChatAttachment type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseChatAttachment func(context.Context, *ent.ChatAttachmentQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseChatAttachment) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseChatAttachment) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatAttachmentQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ChatAttachmentQuery", q)
+}
+
+// The ChatClassificationFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ChatClassificationFunc func(context.Context, *ent.ChatClassificationQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ChatClassificationFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ChatClassificationQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ChatClassificationQuery", q)
+}
+
+// The TraverseChatClassification type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseChatClassification func(context.Context, *ent.ChatClassificationQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseChatClassification) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseChatClassification) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatClassificationQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ChatClassificationQuery", q)
+}
+
+// The ChatConversationFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ChatConversationFunc func(context.Context, *ent.ChatConversationQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ChatConversationFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ChatConversationQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ChatConversationQuery", q)
+}
+
+// The TraverseChatConversation type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseChatConversation func(context.Context, *ent.ChatConversationQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseChatConversation) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseChatConversation) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatConversationQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ChatConversationQuery", q)
+}
+
+// The ChatFeedbackFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ChatFeedbackFunc func(context.Context, *ent.ChatFeedbackQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ChatFeedbackFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ChatFeedbackQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ChatFeedbackQuery", q)
+}
+
+// The TraverseChatFeedback type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseChatFeedback func(context.Context, *ent.ChatFeedbackQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseChatFeedback) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseChatFeedback) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatFeedbackQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ChatFeedbackQuery", q)
+}
+
+// The ChatLLMAttemptFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ChatLLMAttemptFunc func(context.Context, *ent.ChatLLMAttemptQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ChatLLMAttemptFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ChatLLMAttemptQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ChatLLMAttemptQuery", q)
+}
+
+// The TraverseChatLLMAttempt type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseChatLLMAttempt func(context.Context, *ent.ChatLLMAttemptQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseChatLLMAttempt) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseChatLLMAttempt) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatLLMAttemptQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ChatLLMAttemptQuery", q)
+}
+
+// The ChatLLMRequestFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ChatLLMRequestFunc func(context.Context, *ent.ChatLLMRequestQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ChatLLMRequestFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ChatLLMRequestQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ChatLLMRequestQuery", q)
+}
+
+// The TraverseChatLLMRequest type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseChatLLMRequest func(context.Context, *ent.ChatLLMRequestQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseChatLLMRequest) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseChatLLMRequest) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatLLMRequestQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ChatLLMRequestQuery", q)
+}
+
+// The ChatMessageFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ChatMessageFunc func(context.Context, *ent.ChatMessageQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ChatMessageFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ChatMessageQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ChatMessageQuery", q)
+}
+
+// The TraverseChatMessage type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseChatMessage func(context.Context, *ent.ChatMessageQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseChatMessage) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseChatMessage) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatMessageQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ChatMessageQuery", q)
 }
 
 // The CompanyFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -1036,6 +1232,20 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.ChannelOverrideTemplateQuery, predicate.ChannelOverrideTemplate, channeloverridetemplate.OrderOption]{typ: ent.TypeChannelOverrideTemplate, tq: q}, nil
 	case *ent.ChannelProbeQuery:
 		return &query[*ent.ChannelProbeQuery, predicate.ChannelProbe, channelprobe.OrderOption]{typ: ent.TypeChannelProbe, tq: q}, nil
+	case *ent.ChatAttachmentQuery:
+		return &query[*ent.ChatAttachmentQuery, predicate.ChatAttachment, chatattachment.OrderOption]{typ: ent.TypeChatAttachment, tq: q}, nil
+	case *ent.ChatClassificationQuery:
+		return &query[*ent.ChatClassificationQuery, predicate.ChatClassification, chatclassification.OrderOption]{typ: ent.TypeChatClassification, tq: q}, nil
+	case *ent.ChatConversationQuery:
+		return &query[*ent.ChatConversationQuery, predicate.ChatConversation, chatconversation.OrderOption]{typ: ent.TypeChatConversation, tq: q}, nil
+	case *ent.ChatFeedbackQuery:
+		return &query[*ent.ChatFeedbackQuery, predicate.ChatFeedback, chatfeedback.OrderOption]{typ: ent.TypeChatFeedback, tq: q}, nil
+	case *ent.ChatLLMAttemptQuery:
+		return &query[*ent.ChatLLMAttemptQuery, predicate.ChatLLMAttempt, chatllmattempt.OrderOption]{typ: ent.TypeChatLLMAttempt, tq: q}, nil
+	case *ent.ChatLLMRequestQuery:
+		return &query[*ent.ChatLLMRequestQuery, predicate.ChatLLMRequest, chatllmrequest.OrderOption]{typ: ent.TypeChatLLMRequest, tq: q}, nil
+	case *ent.ChatMessageQuery:
+		return &query[*ent.ChatMessageQuery, predicate.ChatMessage, chatmessage.OrderOption]{typ: ent.TypeChatMessage, tq: q}, nil
 	case *ent.CompanyQuery:
 		return &query[*ent.CompanyQuery, predicate.Company, company.OrderOption]{typ: ent.TypeCompany, tq: q}, nil
 	case *ent.DataStorageQuery:

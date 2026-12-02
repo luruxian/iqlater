@@ -6,6 +6,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/apikeyprofiletemplate"
 	"github.com/looplj/axonhub/internal/ent/channel"
@@ -13,6 +14,13 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/chatattachment"
+	"github.com/looplj/axonhub/internal/ent/chatclassification"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatfeedback"
+	"github.com/looplj/axonhub/internal/ent/chatllmattempt"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
+	"github.com/looplj/axonhub/internal/ent/chatmessage"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
@@ -382,6 +390,666 @@ func init() {
 	channelprobe.Hooks[1] = channelprobeMixinHooks0[1]
 	channelprobeMixinInters0 := channelprobeMixin[0].Interceptors()
 	channelprobe.Interceptors[0] = channelprobeMixinInters0[0]
+	chatattachmentMixin := schema.ChatAttachment{}.Mixin()
+	chatattachment.Policy = privacy.NewPolicies(schema.ChatAttachment{})
+	chatattachment.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := chatattachment.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	chatattachmentMixinHooks1 := chatattachmentMixin[1].Hooks()
+	chatattachmentMixinHooks2 := chatattachmentMixin[2].Hooks()
+
+	chatattachment.Hooks[1] = chatattachmentMixinHooks1[0]
+
+	chatattachment.Hooks[2] = chatattachmentMixinHooks2[0]
+
+	chatattachment.Hooks[3] = chatattachmentMixinHooks2[1]
+	chatattachmentMixinInters1 := chatattachmentMixin[1].Interceptors()
+	chatattachmentMixinInters2 := chatattachmentMixin[2].Interceptors()
+	chatattachment.Interceptors[0] = chatattachmentMixinInters1[0]
+	chatattachment.Interceptors[1] = chatattachmentMixinInters2[0]
+	chatattachmentMixinFields0 := chatattachmentMixin[0].Fields()
+	_ = chatattachmentMixinFields0
+	chatattachmentMixinFields1 := chatattachmentMixin[1].Fields()
+	_ = chatattachmentMixinFields1
+	chatattachmentFields := schema.ChatAttachment{}.Fields()
+	_ = chatattachmentFields
+	// chatattachmentDescCreatedAt is the schema descriptor for created_at field.
+	chatattachmentDescCreatedAt := chatattachmentMixinFields0[0].Descriptor()
+	// chatattachment.DefaultCreatedAt holds the default value on creation for the created_at field.
+	chatattachment.DefaultCreatedAt = chatattachmentDescCreatedAt.Default.(func() time.Time)
+	// chatattachmentDescUpdatedAt is the schema descriptor for updated_at field.
+	chatattachmentDescUpdatedAt := chatattachmentMixinFields0[1].Descriptor()
+	// chatattachment.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	chatattachment.DefaultUpdatedAt = chatattachmentDescUpdatedAt.Default.(func() time.Time)
+	// chatattachment.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	chatattachment.UpdateDefaultUpdatedAt = chatattachmentDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// chatattachmentDescDeletedAt is the schema descriptor for deleted_at field.
+	chatattachmentDescDeletedAt := chatattachmentMixinFields1[0].Descriptor()
+	// chatattachment.DefaultDeletedAt holds the default value on creation for the deleted_at field.
+	chatattachment.DefaultDeletedAt = chatattachmentDescDeletedAt.Default.(int)
+	// chatattachmentDescKind is the schema descriptor for kind field.
+	chatattachmentDescKind := chatattachmentFields[4].Descriptor()
+	// chatattachment.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	chatattachment.KindValidator = chatattachmentDescKind.Validators[0].(func(string) error)
+	// chatattachmentDescDirection is the schema descriptor for direction field.
+	chatattachmentDescDirection := chatattachmentFields[5].Descriptor()
+	// chatattachment.DirectionValidator is a validator for the "direction" field. It is called by the builders before save.
+	chatattachment.DirectionValidator = chatattachmentDescDirection.Validators[0].(func(string) error)
+	// chatattachmentDescMimeType is the schema descriptor for mime_type field.
+	chatattachmentDescMimeType := chatattachmentFields[6].Descriptor()
+	// chatattachment.MimeTypeValidator is a validator for the "mime_type" field. It is called by the builders before save.
+	chatattachment.MimeTypeValidator = chatattachmentDescMimeType.Validators[0].(func(string) error)
+	// chatattachmentDescSha256 is the schema descriptor for sha256 field.
+	chatattachmentDescSha256 := chatattachmentFields[8].Descriptor()
+	// chatattachment.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	chatattachment.Sha256Validator = chatattachmentDescSha256.Validators[0].(func(string) error)
+	// chatattachmentDescBucket is the schema descriptor for bucket field.
+	chatattachmentDescBucket := chatattachmentFields[9].Descriptor()
+	// chatattachment.BucketValidator is a validator for the "bucket" field. It is called by the builders before save.
+	chatattachment.BucketValidator = chatattachmentDescBucket.Validators[0].(func(string) error)
+	// chatattachmentDescObjectKey is the schema descriptor for object_key field.
+	chatattachmentDescObjectKey := chatattachmentFields[10].Descriptor()
+	// chatattachment.ObjectKeyValidator is a validator for the "object_key" field. It is called by the builders before save.
+	chatattachment.ObjectKeyValidator = chatattachmentDescObjectKey.Validators[0].(func(string) error)
+	// chatattachmentDescStatus is the schema descriptor for status field.
+	chatattachmentDescStatus := chatattachmentFields[15].Descriptor()
+	// chatattachment.DefaultStatus holds the default value on creation for the status field.
+	chatattachment.DefaultStatus = chatattachmentDescStatus.Default.(string)
+	// chatattachment.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	chatattachment.StatusValidator = chatattachmentDescStatus.Validators[0].(func(string) error)
+	// chatattachmentDescID is the schema descriptor for id field.
+	chatattachmentDescID := chatattachmentFields[0].Descriptor()
+	// chatattachment.DefaultID holds the default value on creation for the id field.
+	chatattachment.DefaultID = chatattachmentDescID.Default.(func() uuid.UUID)
+	chatclassificationMixin := schema.ChatClassification{}.Mixin()
+	chatclassification.Policy = privacy.NewPolicies(schema.ChatClassification{})
+	chatclassification.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := chatclassification.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	chatclassificationMixinHooks1 := chatclassificationMixin[1].Hooks()
+	chatclassificationMixinHooks2 := chatclassificationMixin[2].Hooks()
+
+	chatclassification.Hooks[1] = chatclassificationMixinHooks1[0]
+
+	chatclassification.Hooks[2] = chatclassificationMixinHooks2[0]
+
+	chatclassification.Hooks[3] = chatclassificationMixinHooks2[1]
+	chatclassificationMixinInters1 := chatclassificationMixin[1].Interceptors()
+	chatclassificationMixinInters2 := chatclassificationMixin[2].Interceptors()
+	chatclassification.Interceptors[0] = chatclassificationMixinInters1[0]
+	chatclassification.Interceptors[1] = chatclassificationMixinInters2[0]
+	chatclassificationMixinFields0 := chatclassificationMixin[0].Fields()
+	_ = chatclassificationMixinFields0
+	chatclassificationMixinFields1 := chatclassificationMixin[1].Fields()
+	_ = chatclassificationMixinFields1
+	chatclassificationFields := schema.ChatClassification{}.Fields()
+	_ = chatclassificationFields
+	// chatclassificationDescCreatedAt is the schema descriptor for created_at field.
+	chatclassificationDescCreatedAt := chatclassificationMixinFields0[0].Descriptor()
+	// chatclassification.DefaultCreatedAt holds the default value on creation for the created_at field.
+	chatclassification.DefaultCreatedAt = chatclassificationDescCreatedAt.Default.(func() time.Time)
+	// chatclassificationDescUpdatedAt is the schema descriptor for updated_at field.
+	chatclassificationDescUpdatedAt := chatclassificationMixinFields0[1].Descriptor()
+	// chatclassification.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	chatclassification.DefaultUpdatedAt = chatclassificationDescUpdatedAt.Default.(func() time.Time)
+	// chatclassification.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	chatclassification.UpdateDefaultUpdatedAt = chatclassificationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// chatclassificationDescDeletedAt is the schema descriptor for deleted_at field.
+	chatclassificationDescDeletedAt := chatclassificationMixinFields1[0].Descriptor()
+	// chatclassification.DefaultDeletedAt holds the default value on creation for the deleted_at field.
+	chatclassification.DefaultDeletedAt = chatclassificationDescDeletedAt.Default.(int)
+	// chatclassificationDescStage is the schema descriptor for stage field.
+	chatclassificationDescStage := chatclassificationFields[3].Descriptor()
+	// chatclassification.StageValidator is a validator for the "stage" field. It is called by the builders before save.
+	chatclassification.StageValidator = chatclassificationDescStage.Validators[0].(func(string) error)
+	// chatclassificationDescClassifierModel is the schema descriptor for classifier_model field.
+	chatclassificationDescClassifierModel := chatclassificationFields[4].Descriptor()
+	// chatclassification.ClassifierModelValidator is a validator for the "classifier_model" field. It is called by the builders before save.
+	chatclassification.ClassifierModelValidator = chatclassificationDescClassifierModel.Validators[0].(func(string) error)
+	// chatclassificationDescClassifierVersion is the schema descriptor for classifier_version field.
+	chatclassificationDescClassifierVersion := chatclassificationFields[5].Descriptor()
+	// chatclassification.ClassifierVersionValidator is a validator for the "classifier_version" field. It is called by the builders before save.
+	chatclassification.ClassifierVersionValidator = chatclassificationDescClassifierVersion.Validators[0].(func(string) error)
+	// chatclassificationDescCategory is the schema descriptor for category field.
+	chatclassificationDescCategory := chatclassificationFields[6].Descriptor()
+	// chatclassification.CategoryValidator is a validator for the "category" field. It is called by the builders before save.
+	chatclassification.CategoryValidator = chatclassificationDescCategory.Validators[0].(func(string) error)
+	// chatclassificationDescSubcategory is the schema descriptor for subcategory field.
+	chatclassificationDescSubcategory := chatclassificationFields[7].Descriptor()
+	// chatclassification.SubcategoryValidator is a validator for the "subcategory" field. It is called by the builders before save.
+	chatclassification.SubcategoryValidator = chatclassificationDescSubcategory.Validators[0].(func(string) error)
+	// chatclassificationDescComplexity is the schema descriptor for complexity field.
+	chatclassificationDescComplexity := chatclassificationFields[8].Descriptor()
+	// chatclassification.ComplexityValidator is a validator for the "complexity" field. It is called by the builders before save.
+	chatclassification.ComplexityValidator = chatclassificationDescComplexity.Validators[0].(func(string) error)
+	// chatclassificationDescLanguage is the schema descriptor for language field.
+	chatclassificationDescLanguage := chatclassificationFields[11].Descriptor()
+	// chatclassification.LanguageValidator is a validator for the "language" field. It is called by the builders before save.
+	chatclassification.LanguageValidator = chatclassificationDescLanguage.Validators[0].(func(string) error)
+	// chatclassificationDescRequiresReasoning is the schema descriptor for requires_reasoning field.
+	chatclassificationDescRequiresReasoning := chatclassificationFields[12].Descriptor()
+	// chatclassification.DefaultRequiresReasoning holds the default value on creation for the requires_reasoning field.
+	chatclassification.DefaultRequiresReasoning = chatclassificationDescRequiresReasoning.Default.(bool)
+	// chatclassificationDescRequiresTools is the schema descriptor for requires_tools field.
+	chatclassificationDescRequiresTools := chatclassificationFields[13].Descriptor()
+	// chatclassification.DefaultRequiresTools holds the default value on creation for the requires_tools field.
+	chatclassification.DefaultRequiresTools = chatclassificationDescRequiresTools.Default.(bool)
+	// chatclassificationDescRequiresVision is the schema descriptor for requires_vision field.
+	chatclassificationDescRequiresVision := chatclassificationFields[14].Descriptor()
+	// chatclassification.DefaultRequiresVision holds the default value on creation for the requires_vision field.
+	chatclassification.DefaultRequiresVision = chatclassificationDescRequiresVision.Default.(bool)
+	// chatclassificationDescRequiresWebSearch is the schema descriptor for requires_web_search field.
+	chatclassificationDescRequiresWebSearch := chatclassificationFields[15].Descriptor()
+	// chatclassification.DefaultRequiresWebSearch holds the default value on creation for the requires_web_search field.
+	chatclassification.DefaultRequiresWebSearch = chatclassificationDescRequiresWebSearch.Default.(bool)
+	// chatclassificationDescID is the schema descriptor for id field.
+	chatclassificationDescID := chatclassificationFields[0].Descriptor()
+	// chatclassification.DefaultID holds the default value on creation for the id field.
+	chatclassification.DefaultID = chatclassificationDescID.Default.(func() uuid.UUID)
+	chatconversationMixin := schema.ChatConversation{}.Mixin()
+	chatconversation.Policy = privacy.NewPolicies(schema.ChatConversation{})
+	chatconversation.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := chatconversation.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	chatconversationMixinHooks1 := chatconversationMixin[1].Hooks()
+	chatconversationMixinHooks2 := chatconversationMixin[2].Hooks()
+
+	chatconversation.Hooks[1] = chatconversationMixinHooks1[0]
+
+	chatconversation.Hooks[2] = chatconversationMixinHooks2[0]
+
+	chatconversation.Hooks[3] = chatconversationMixinHooks2[1]
+	chatconversationMixinInters1 := chatconversationMixin[1].Interceptors()
+	chatconversationMixinInters2 := chatconversationMixin[2].Interceptors()
+	chatconversation.Interceptors[0] = chatconversationMixinInters1[0]
+	chatconversation.Interceptors[1] = chatconversationMixinInters2[0]
+	chatconversationMixinFields0 := chatconversationMixin[0].Fields()
+	_ = chatconversationMixinFields0
+	chatconversationMixinFields1 := chatconversationMixin[1].Fields()
+	_ = chatconversationMixinFields1
+	chatconversationFields := schema.ChatConversation{}.Fields()
+	_ = chatconversationFields
+	// chatconversationDescCreatedAt is the schema descriptor for created_at field.
+	chatconversationDescCreatedAt := chatconversationMixinFields0[0].Descriptor()
+	// chatconversation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	chatconversation.DefaultCreatedAt = chatconversationDescCreatedAt.Default.(func() time.Time)
+	// chatconversationDescUpdatedAt is the schema descriptor for updated_at field.
+	chatconversationDescUpdatedAt := chatconversationMixinFields0[1].Descriptor()
+	// chatconversation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	chatconversation.DefaultUpdatedAt = chatconversationDescUpdatedAt.Default.(func() time.Time)
+	// chatconversation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	chatconversation.UpdateDefaultUpdatedAt = chatconversationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// chatconversationDescDeletedAt is the schema descriptor for deleted_at field.
+	chatconversationDescDeletedAt := chatconversationMixinFields1[0].Descriptor()
+	// chatconversation.DefaultDeletedAt holds the default value on creation for the deleted_at field.
+	chatconversation.DefaultDeletedAt = chatconversationDescDeletedAt.Default.(int)
+	// chatconversationDescSchemaVersion is the schema descriptor for schema_version field.
+	chatconversationDescSchemaVersion := chatconversationFields[1].Descriptor()
+	// chatconversation.DefaultSchemaVersion holds the default value on creation for the schema_version field.
+	chatconversation.DefaultSchemaVersion = chatconversationDescSchemaVersion.Default.(int16)
+	// chatconversationDescEndUserID is the schema descriptor for end_user_id field.
+	chatconversationDescEndUserID := chatconversationFields[5].Descriptor()
+	// chatconversation.EndUserIDValidator is a validator for the "end_user_id" field. It is called by the builders before save.
+	chatconversation.EndUserIDValidator = chatconversationDescEndUserID.Validators[0].(func(string) error)
+	// chatconversationDescExternalID is the schema descriptor for external_id field.
+	chatconversationDescExternalID := chatconversationFields[6].Descriptor()
+	// chatconversation.ExternalIDValidator is a validator for the "external_id" field. It is called by the builders before save.
+	chatconversation.ExternalIDValidator = chatconversationDescExternalID.Validators[0].(func(string) error)
+	// chatconversationDescTitle is the schema descriptor for title field.
+	chatconversationDescTitle := chatconversationFields[7].Descriptor()
+	// chatconversation.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	chatconversation.TitleValidator = chatconversationDescTitle.Validators[0].(func(string) error)
+	// chatconversationDescStatus is the schema descriptor for status field.
+	chatconversationDescStatus := chatconversationFields[8].Descriptor()
+	// chatconversation.DefaultStatus holds the default value on creation for the status field.
+	chatconversation.DefaultStatus = chatconversationDescStatus.Default.(string)
+	// chatconversation.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	chatconversation.StatusValidator = chatconversationDescStatus.Validators[0].(func(string) error)
+	// chatconversationDescPlatform is the schema descriptor for platform field.
+	chatconversationDescPlatform := chatconversationFields[9].Descriptor()
+	// chatconversation.PlatformValidator is a validator for the "platform" field. It is called by the builders before save.
+	chatconversation.PlatformValidator = chatconversationDescPlatform.Validators[0].(func(string) error)
+	// chatconversationDescApplication is the schema descriptor for application field.
+	chatconversationDescApplication := chatconversationFields[10].Descriptor()
+	// chatconversation.ApplicationValidator is a validator for the "application" field. It is called by the builders before save.
+	chatconversation.ApplicationValidator = chatconversationDescApplication.Validators[0].(func(string) error)
+	// chatconversationDescApplicationVersion is the schema descriptor for application_version field.
+	chatconversationDescApplicationVersion := chatconversationFields[11].Descriptor()
+	// chatconversation.ApplicationVersionValidator is a validator for the "application_version" field. It is called by the builders before save.
+	chatconversation.ApplicationVersionValidator = chatconversationDescApplicationVersion.Validators[0].(func(string) error)
+	// chatconversationDescRoutingMode is the schema descriptor for routing_mode field.
+	chatconversationDescRoutingMode := chatconversationFields[13].Descriptor()
+	// chatconversation.RoutingModeValidator is a validator for the "routing_mode" field. It is called by the builders before save.
+	chatconversation.RoutingModeValidator = chatconversationDescRoutingMode.Validators[0].(func(string) error)
+	// chatconversationDescPreferredModel is the schema descriptor for preferred_model field.
+	chatconversationDescPreferredModel := chatconversationFields[14].Descriptor()
+	// chatconversation.PreferredModelValidator is a validator for the "preferred_model" field. It is called by the builders before save.
+	chatconversation.PreferredModelValidator = chatconversationDescPreferredModel.Validators[0].(func(string) error)
+	// chatconversationDescLanguage is the schema descriptor for language field.
+	chatconversationDescLanguage := chatconversationFields[15].Descriptor()
+	// chatconversation.LanguageValidator is a validator for the "language" field. It is called by the builders before save.
+	chatconversation.LanguageValidator = chatconversationDescLanguage.Validators[0].(func(string) error)
+	// chatconversationDescSystemPromptVersion is the schema descriptor for system_prompt_version field.
+	chatconversationDescSystemPromptVersion := chatconversationFields[16].Descriptor()
+	// chatconversation.SystemPromptVersionValidator is a validator for the "system_prompt_version" field. It is called by the builders before save.
+	chatconversation.SystemPromptVersionValidator = chatconversationDescSystemPromptVersion.Validators[0].(func(string) error)
+	// chatconversationDescMessageCount is the schema descriptor for message_count field.
+	chatconversationDescMessageCount := chatconversationFields[19].Descriptor()
+	// chatconversation.DefaultMessageCount holds the default value on creation for the message_count field.
+	chatconversation.DefaultMessageCount = chatconversationDescMessageCount.Default.(int32)
+	// chatconversationDescLastMessageAt is the schema descriptor for last_message_at field.
+	chatconversationDescLastMessageAt := chatconversationFields[20].Descriptor()
+	// chatconversation.DefaultLastMessageAt holds the default value on creation for the last_message_at field.
+	chatconversation.DefaultLastMessageAt = chatconversationDescLastMessageAt.Default.(func() time.Time)
+	// chatconversationDescID is the schema descriptor for id field.
+	chatconversationDescID := chatconversationFields[0].Descriptor()
+	// chatconversation.DefaultID holds the default value on creation for the id field.
+	chatconversation.DefaultID = chatconversationDescID.Default.(func() uuid.UUID)
+	chatfeedbackMixin := schema.ChatFeedback{}.Mixin()
+	chatfeedback.Policy = privacy.NewPolicies(schema.ChatFeedback{})
+	chatfeedback.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := chatfeedback.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	chatfeedbackMixinHooks1 := chatfeedbackMixin[1].Hooks()
+	chatfeedbackMixinHooks2 := chatfeedbackMixin[2].Hooks()
+
+	chatfeedback.Hooks[1] = chatfeedbackMixinHooks1[0]
+
+	chatfeedback.Hooks[2] = chatfeedbackMixinHooks2[0]
+
+	chatfeedback.Hooks[3] = chatfeedbackMixinHooks2[1]
+	chatfeedbackMixinInters1 := chatfeedbackMixin[1].Interceptors()
+	chatfeedbackMixinInters2 := chatfeedbackMixin[2].Interceptors()
+	chatfeedback.Interceptors[0] = chatfeedbackMixinInters1[0]
+	chatfeedback.Interceptors[1] = chatfeedbackMixinInters2[0]
+	chatfeedbackMixinFields0 := chatfeedbackMixin[0].Fields()
+	_ = chatfeedbackMixinFields0
+	chatfeedbackMixinFields1 := chatfeedbackMixin[1].Fields()
+	_ = chatfeedbackMixinFields1
+	chatfeedbackFields := schema.ChatFeedback{}.Fields()
+	_ = chatfeedbackFields
+	// chatfeedbackDescCreatedAt is the schema descriptor for created_at field.
+	chatfeedbackDescCreatedAt := chatfeedbackMixinFields0[0].Descriptor()
+	// chatfeedback.DefaultCreatedAt holds the default value on creation for the created_at field.
+	chatfeedback.DefaultCreatedAt = chatfeedbackDescCreatedAt.Default.(func() time.Time)
+	// chatfeedbackDescUpdatedAt is the schema descriptor for updated_at field.
+	chatfeedbackDescUpdatedAt := chatfeedbackMixinFields0[1].Descriptor()
+	// chatfeedback.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	chatfeedback.DefaultUpdatedAt = chatfeedbackDescUpdatedAt.Default.(func() time.Time)
+	// chatfeedback.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	chatfeedback.UpdateDefaultUpdatedAt = chatfeedbackDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// chatfeedbackDescDeletedAt is the schema descriptor for deleted_at field.
+	chatfeedbackDescDeletedAt := chatfeedbackMixinFields1[0].Descriptor()
+	// chatfeedback.DefaultDeletedAt holds the default value on creation for the deleted_at field.
+	chatfeedback.DefaultDeletedAt = chatfeedbackDescDeletedAt.Default.(int)
+	// chatfeedbackDescSource is the schema descriptor for source field.
+	chatfeedbackDescSource := chatfeedbackFields[4].Descriptor()
+	// chatfeedback.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	chatfeedback.SourceValidator = chatfeedbackDescSource.Validators[0].(func(string) error)
+	// chatfeedbackDescEndUserID is the schema descriptor for end_user_id field.
+	chatfeedbackDescEndUserID := chatfeedbackFields[7].Descriptor()
+	// chatfeedback.EndUserIDValidator is a validator for the "end_user_id" field. It is called by the builders before save.
+	chatfeedback.EndUserIDValidator = chatfeedbackDescEndUserID.Validators[0].(func(string) error)
+	// chatfeedbackDescRating is the schema descriptor for rating field.
+	chatfeedbackDescRating := chatfeedbackFields[8].Descriptor()
+	// chatfeedback.RatingValidator is a validator for the "rating" field. It is called by the builders before save.
+	chatfeedback.RatingValidator = chatfeedbackDescRating.Validators[0].(func(string) error)
+	// chatfeedbackDescRegenerated is the schema descriptor for regenerated field.
+	chatfeedbackDescRegenerated := chatfeedbackFields[11].Descriptor()
+	// chatfeedback.DefaultRegenerated holds the default value on creation for the regenerated field.
+	chatfeedback.DefaultRegenerated = chatfeedbackDescRegenerated.Default.(bool)
+	// chatfeedbackDescUserChangedModel is the schema descriptor for user_changed_model field.
+	chatfeedbackDescUserChangedModel := chatfeedbackFields[12].Descriptor()
+	// chatfeedback.DefaultUserChangedModel holds the default value on creation for the user_changed_model field.
+	chatfeedback.DefaultUserChangedModel = chatfeedbackDescUserChangedModel.Default.(bool)
+	// chatfeedbackDescUserCorrectedAnswer is the schema descriptor for user_corrected_answer field.
+	chatfeedbackDescUserCorrectedAnswer := chatfeedbackFields[13].Descriptor()
+	// chatfeedback.DefaultUserCorrectedAnswer holds the default value on creation for the user_corrected_answer field.
+	chatfeedback.DefaultUserCorrectedAnswer = chatfeedbackDescUserCorrectedAnswer.Default.(bool)
+	// chatfeedbackDescEvaluationModel is the schema descriptor for evaluation_model field.
+	chatfeedbackDescEvaluationModel := chatfeedbackFields[15].Descriptor()
+	// chatfeedback.EvaluationModelValidator is a validator for the "evaluation_model" field. It is called by the builders before save.
+	chatfeedback.EvaluationModelValidator = chatfeedbackDescEvaluationModel.Validators[0].(func(string) error)
+	// chatfeedbackDescID is the schema descriptor for id field.
+	chatfeedbackDescID := chatfeedbackFields[0].Descriptor()
+	// chatfeedback.DefaultID holds the default value on creation for the id field.
+	chatfeedback.DefaultID = chatfeedbackDescID.Default.(func() uuid.UUID)
+	chatllmattemptMixin := schema.ChatLLMAttempt{}.Mixin()
+	chatllmattempt.Policy = privacy.NewPolicies(schema.ChatLLMAttempt{})
+	chatllmattempt.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := chatllmattempt.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	chatllmattemptMixinHooks1 := chatllmattemptMixin[1].Hooks()
+	chatllmattemptMixinHooks2 := chatllmattemptMixin[2].Hooks()
+
+	chatllmattempt.Hooks[1] = chatllmattemptMixinHooks1[0]
+
+	chatllmattempt.Hooks[2] = chatllmattemptMixinHooks2[0]
+
+	chatllmattempt.Hooks[3] = chatllmattemptMixinHooks2[1]
+	chatllmattemptMixinInters1 := chatllmattemptMixin[1].Interceptors()
+	chatllmattemptMixinInters2 := chatllmattemptMixin[2].Interceptors()
+	chatllmattempt.Interceptors[0] = chatllmattemptMixinInters1[0]
+	chatllmattempt.Interceptors[1] = chatllmattemptMixinInters2[0]
+	chatllmattemptMixinFields0 := chatllmattemptMixin[0].Fields()
+	_ = chatllmattemptMixinFields0
+	chatllmattemptMixinFields1 := chatllmattemptMixin[1].Fields()
+	_ = chatllmattemptMixinFields1
+	chatllmattemptFields := schema.ChatLLMAttempt{}.Fields()
+	_ = chatllmattemptFields
+	// chatllmattemptDescCreatedAt is the schema descriptor for created_at field.
+	chatllmattemptDescCreatedAt := chatllmattemptMixinFields0[0].Descriptor()
+	// chatllmattempt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	chatllmattempt.DefaultCreatedAt = chatllmattemptDescCreatedAt.Default.(func() time.Time)
+	// chatllmattemptDescUpdatedAt is the schema descriptor for updated_at field.
+	chatllmattemptDescUpdatedAt := chatllmattemptMixinFields0[1].Descriptor()
+	// chatllmattempt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	chatllmattempt.DefaultUpdatedAt = chatllmattemptDescUpdatedAt.Default.(func() time.Time)
+	// chatllmattempt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	chatllmattempt.UpdateDefaultUpdatedAt = chatllmattemptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// chatllmattemptDescDeletedAt is the schema descriptor for deleted_at field.
+	chatllmattemptDescDeletedAt := chatllmattemptMixinFields1[0].Descriptor()
+	// chatllmattempt.DefaultDeletedAt holds the default value on creation for the deleted_at field.
+	chatllmattempt.DefaultDeletedAt = chatllmattemptDescDeletedAt.Default.(int)
+	// chatllmattemptDescPurpose is the schema descriptor for purpose field.
+	chatllmattemptDescPurpose := chatllmattemptFields[5].Descriptor()
+	// chatllmattempt.DefaultPurpose holds the default value on creation for the purpose field.
+	chatllmattempt.DefaultPurpose = chatllmattemptDescPurpose.Default.(string)
+	// chatllmattempt.PurposeValidator is a validator for the "purpose" field. It is called by the builders before save.
+	chatllmattempt.PurposeValidator = chatllmattemptDescPurpose.Validators[0].(func(string) error)
+	// chatllmattemptDescProvider is the schema descriptor for provider field.
+	chatllmattemptDescProvider := chatllmattemptFields[6].Descriptor()
+	// chatllmattempt.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
+	chatllmattempt.ProviderValidator = chatllmattemptDescProvider.Validators[0].(func(string) error)
+	// chatllmattemptDescModel is the schema descriptor for model field.
+	chatllmattemptDescModel := chatllmattemptFields[7].Descriptor()
+	// chatllmattempt.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	chatllmattempt.ModelValidator = chatllmattemptDescModel.Validators[0].(func(string) error)
+	// chatllmattemptDescStatus is the schema descriptor for status field.
+	chatllmattemptDescStatus := chatllmattemptFields[9].Descriptor()
+	// chatllmattempt.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	chatllmattempt.StatusValidator = chatllmattemptDescStatus.Validators[0].(func(string) error)
+	// chatllmattemptDescStartedAt is the schema descriptor for started_at field.
+	chatllmattemptDescStartedAt := chatllmattemptFields[18].Descriptor()
+	// chatllmattempt.DefaultStartedAt holds the default value on creation for the started_at field.
+	chatllmattempt.DefaultStartedAt = chatllmattemptDescStartedAt.Default.(func() time.Time)
+	// chatllmattemptDescID is the schema descriptor for id field.
+	chatllmattemptDescID := chatllmattemptFields[0].Descriptor()
+	// chatllmattempt.DefaultID holds the default value on creation for the id field.
+	chatllmattempt.DefaultID = chatllmattemptDescID.Default.(func() uuid.UUID)
+	chatllmrequestMixin := schema.ChatLLMRequest{}.Mixin()
+	chatllmrequest.Policy = privacy.NewPolicies(schema.ChatLLMRequest{})
+	chatllmrequest.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := chatllmrequest.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	chatllmrequestMixinHooks1 := chatllmrequestMixin[1].Hooks()
+	chatllmrequestMixinHooks2 := chatllmrequestMixin[2].Hooks()
+
+	chatllmrequest.Hooks[1] = chatllmrequestMixinHooks1[0]
+
+	chatllmrequest.Hooks[2] = chatllmrequestMixinHooks2[0]
+
+	chatllmrequest.Hooks[3] = chatllmrequestMixinHooks2[1]
+	chatllmrequestMixinInters1 := chatllmrequestMixin[1].Interceptors()
+	chatllmrequestMixinInters2 := chatllmrequestMixin[2].Interceptors()
+	chatllmrequest.Interceptors[0] = chatllmrequestMixinInters1[0]
+	chatllmrequest.Interceptors[1] = chatllmrequestMixinInters2[0]
+	chatllmrequestMixinFields0 := chatllmrequestMixin[0].Fields()
+	_ = chatllmrequestMixinFields0
+	chatllmrequestMixinFields1 := chatllmrequestMixin[1].Fields()
+	_ = chatllmrequestMixinFields1
+	chatllmrequestFields := schema.ChatLLMRequest{}.Fields()
+	_ = chatllmrequestFields
+	// chatllmrequestDescCreatedAt is the schema descriptor for created_at field.
+	chatllmrequestDescCreatedAt := chatllmrequestMixinFields0[0].Descriptor()
+	// chatllmrequest.DefaultCreatedAt holds the default value on creation for the created_at field.
+	chatllmrequest.DefaultCreatedAt = chatllmrequestDescCreatedAt.Default.(func() time.Time)
+	// chatllmrequestDescUpdatedAt is the schema descriptor for updated_at field.
+	chatllmrequestDescUpdatedAt := chatllmrequestMixinFields0[1].Descriptor()
+	// chatllmrequest.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	chatllmrequest.DefaultUpdatedAt = chatllmrequestDescUpdatedAt.Default.(func() time.Time)
+	// chatllmrequest.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	chatllmrequest.UpdateDefaultUpdatedAt = chatllmrequestDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// chatllmrequestDescDeletedAt is the schema descriptor for deleted_at field.
+	chatllmrequestDescDeletedAt := chatllmrequestMixinFields1[0].Descriptor()
+	// chatllmrequest.DefaultDeletedAt holds the default value on creation for the deleted_at field.
+	chatllmrequest.DefaultDeletedAt = chatllmrequestDescDeletedAt.Default.(int)
+	// chatllmrequestDescSchemaVersion is the schema descriptor for schema_version field.
+	chatllmrequestDescSchemaVersion := chatllmrequestFields[1].Descriptor()
+	// chatllmrequest.DefaultSchemaVersion holds the default value on creation for the schema_version field.
+	chatllmrequest.DefaultSchemaVersion = chatllmrequestDescSchemaVersion.Default.(int16)
+	// chatllmrequestDescTraceID is the schema descriptor for trace_id field.
+	chatllmrequestDescTraceID := chatllmrequestFields[7].Descriptor()
+	// chatllmrequest.TraceIDValidator is a validator for the "trace_id" field. It is called by the builders before save.
+	chatllmrequest.TraceIDValidator = chatllmrequestDescTraceID.Validators[0].(func(string) error)
+	// chatllmrequestDescSource is the schema descriptor for source field.
+	chatllmrequestDescSource := chatllmrequestFields[11].Descriptor()
+	// chatllmrequest.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	chatllmrequest.SourceValidator = chatllmrequestDescSource.Validators[0].(func(string) error)
+	// chatllmrequestDescAPIFormat is the schema descriptor for api_format field.
+	chatllmrequestDescAPIFormat := chatllmrequestFields[12].Descriptor()
+	// chatllmrequest.APIFormatValidator is a validator for the "api_format" field. It is called by the builders before save.
+	chatllmrequest.APIFormatValidator = chatllmrequestDescAPIFormat.Validators[0].(func(string) error)
+	// chatllmrequestDescRequestedModel is the schema descriptor for requested_model field.
+	chatllmrequestDescRequestedModel := chatllmrequestFields[13].Descriptor()
+	// chatllmrequest.RequestedModelValidator is a validator for the "requested_model" field. It is called by the builders before save.
+	chatllmrequest.RequestedModelValidator = chatllmrequestDescRequestedModel.Validators[0].(func(string) error)
+	// chatllmrequestDescRoutingMode is the schema descriptor for routing_mode field.
+	chatllmrequestDescRoutingMode := chatllmrequestFields[14].Descriptor()
+	// chatllmrequest.RoutingModeValidator is a validator for the "routing_mode" field. It is called by the builders before save.
+	chatllmrequest.RoutingModeValidator = chatllmrequestDescRoutingMode.Validators[0].(func(string) error)
+	// chatllmrequestDescStream is the schema descriptor for stream field.
+	chatllmrequestDescStream := chatllmrequestFields[15].Descriptor()
+	// chatllmrequest.DefaultStream holds the default value on creation for the stream field.
+	chatllmrequest.DefaultStream = chatllmrequestDescStream.Default.(bool)
+	// chatllmrequestDescSystemPromptVersion is the schema descriptor for system_prompt_version field.
+	chatllmrequestDescSystemPromptVersion := chatllmrequestFields[17].Descriptor()
+	// chatllmrequest.SystemPromptVersionValidator is a validator for the "system_prompt_version" field. It is called by the builders before save.
+	chatllmrequest.SystemPromptVersionValidator = chatllmrequestDescSystemPromptVersion.Validators[0].(func(string) error)
+	// chatllmrequestDescSecurityPolicyVersion is the schema descriptor for security_policy_version field.
+	chatllmrequestDescSecurityPolicyVersion := chatllmrequestFields[19].Descriptor()
+	// chatllmrequest.SecurityPolicyVersionValidator is a validator for the "security_policy_version" field. It is called by the builders before save.
+	chatllmrequest.SecurityPolicyVersionValidator = chatllmrequestDescSecurityPolicyVersion.Validators[0].(func(string) error)
+	// chatllmrequestDescSecurityDecision is the schema descriptor for security_decision field.
+	chatllmrequestDescSecurityDecision := chatllmrequestFields[20].Descriptor()
+	// chatllmrequest.SecurityDecisionValidator is a validator for the "security_decision" field. It is called by the builders before save.
+	chatllmrequest.SecurityDecisionValidator = chatllmrequestDescSecurityDecision.Validators[0].(func(string) error)
+	// chatllmrequestDescRoutingStrategy is the schema descriptor for routing_strategy field.
+	chatllmrequestDescRoutingStrategy := chatllmrequestFields[23].Descriptor()
+	// chatllmrequest.RoutingStrategyValidator is a validator for the "routing_strategy" field. It is called by the builders before save.
+	chatllmrequest.RoutingStrategyValidator = chatllmrequestDescRoutingStrategy.Validators[0].(func(string) error)
+	// chatllmrequestDescRoutingStrategyVersion is the schema descriptor for routing_strategy_version field.
+	chatllmrequestDescRoutingStrategyVersion := chatllmrequestFields[24].Descriptor()
+	// chatllmrequest.RoutingStrategyVersionValidator is a validator for the "routing_strategy_version" field. It is called by the builders before save.
+	chatllmrequest.RoutingStrategyVersionValidator = chatllmrequestDescRoutingStrategyVersion.Validators[0].(func(string) error)
+	// chatllmrequestDescRoutingReasonCode is the schema descriptor for routing_reason_code field.
+	chatllmrequestDescRoutingReasonCode := chatllmrequestFields[25].Descriptor()
+	// chatllmrequest.RoutingReasonCodeValidator is a validator for the "routing_reason_code" field. It is called by the builders before save.
+	chatllmrequest.RoutingReasonCodeValidator = chatllmrequestDescRoutingReasonCode.Validators[0].(func(string) error)
+	// chatllmrequestDescSelectedProvider is the schema descriptor for selected_provider field.
+	chatllmrequestDescSelectedProvider := chatllmrequestFields[29].Descriptor()
+	// chatllmrequest.SelectedProviderValidator is a validator for the "selected_provider" field. It is called by the builders before save.
+	chatllmrequest.SelectedProviderValidator = chatllmrequestDescSelectedProvider.Validators[0].(func(string) error)
+	// chatllmrequestDescSelectedModel is the schema descriptor for selected_model field.
+	chatllmrequestDescSelectedModel := chatllmrequestFields[30].Descriptor()
+	// chatllmrequest.SelectedModelValidator is a validator for the "selected_model" field. It is called by the builders before save.
+	chatllmrequest.SelectedModelValidator = chatllmrequestDescSelectedModel.Validators[0].(func(string) error)
+	// chatllmrequestDescChannelType is the schema descriptor for channel_type field.
+	chatllmrequestDescChannelType := chatllmrequestFields[32].Descriptor()
+	// chatllmrequest.ChannelTypeValidator is a validator for the "channel_type" field. It is called by the builders before save.
+	chatllmrequest.ChannelTypeValidator = chatllmrequestDescChannelType.Validators[0].(func(string) error)
+	// chatllmrequestDescFallbackUsed is the schema descriptor for fallback_used field.
+	chatllmrequestDescFallbackUsed := chatllmrequestFields[33].Descriptor()
+	// chatllmrequest.DefaultFallbackUsed holds the default value on creation for the fallback_used field.
+	chatllmrequest.DefaultFallbackUsed = chatllmrequestDescFallbackUsed.Default.(bool)
+	// chatllmrequestDescAttemptCount is the schema descriptor for attempt_count field.
+	chatllmrequestDescAttemptCount := chatllmrequestFields[34].Descriptor()
+	// chatllmrequest.DefaultAttemptCount holds the default value on creation for the attempt_count field.
+	chatllmrequest.DefaultAttemptCount = chatllmrequestDescAttemptCount.Default.(int32)
+	// chatllmrequestDescCacheHit is the schema descriptor for cache_hit field.
+	chatllmrequestDescCacheHit := chatllmrequestFields[35].Descriptor()
+	// chatllmrequest.DefaultCacheHit holds the default value on creation for the cache_hit field.
+	chatllmrequest.DefaultCacheHit = chatllmrequestDescCacheHit.Default.(bool)
+	// chatllmrequestDescTokenCountSource is the schema descriptor for token_count_source field.
+	chatllmrequestDescTokenCountSource := chatllmrequestFields[42].Descriptor()
+	// chatllmrequest.TokenCountSourceValidator is a validator for the "token_count_source" field. It is called by the builders before save.
+	chatllmrequest.TokenCountSourceValidator = chatllmrequestDescTokenCountSource.Validators[0].(func(string) error)
+	// chatllmrequestDescCurrency is the schema descriptor for currency field.
+	chatllmrequestDescCurrency := chatllmrequestFields[43].Descriptor()
+	// chatllmrequest.CurrencyValidator is a validator for the "currency" field. It is called by the builders before save.
+	chatllmrequest.CurrencyValidator = chatllmrequestDescCurrency.Validators[0].(func(string) error)
+	// chatllmrequestDescPricingVersion is the schema descriptor for pricing_version field.
+	chatllmrequestDescPricingVersion := chatllmrequestFields[51].Descriptor()
+	// chatllmrequest.PricingVersionValidator is a validator for the "pricing_version" field. It is called by the builders before save.
+	chatllmrequest.PricingVersionValidator = chatllmrequestDescPricingVersion.Validators[0].(func(string) error)
+	// chatllmrequestDescCostIsEstimated is the schema descriptor for cost_is_estimated field.
+	chatllmrequestDescCostIsEstimated := chatllmrequestFields[52].Descriptor()
+	// chatllmrequest.DefaultCostIsEstimated holds the default value on creation for the cost_is_estimated field.
+	chatllmrequest.DefaultCostIsEstimated = chatllmrequestDescCostIsEstimated.Default.(bool)
+	// chatllmrequestDescStatus is the schema descriptor for status field.
+	chatllmrequestDescStatus := chatllmrequestFields[57].Descriptor()
+	// chatllmrequest.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	chatllmrequest.StatusValidator = chatllmrequestDescStatus.Validators[0].(func(string) error)
+	// chatllmrequestDescFinishReason is the schema descriptor for finish_reason field.
+	chatllmrequestDescFinishReason := chatllmrequestFields[59].Descriptor()
+	// chatllmrequest.FinishReasonValidator is a validator for the "finish_reason" field. It is called by the builders before save.
+	chatllmrequest.FinishReasonValidator = chatllmrequestDescFinishReason.Validators[0].(func(string) error)
+	// chatllmrequestDescTrainingEligible is the schema descriptor for training_eligible field.
+	chatllmrequestDescTrainingEligible := chatllmrequestFields[61].Descriptor()
+	// chatllmrequest.DefaultTrainingEligible holds the default value on creation for the training_eligible field.
+	chatllmrequest.DefaultTrainingEligible = chatllmrequestDescTrainingEligible.Default.(bool)
+	// chatllmrequestDescTrainingReviewStatus is the schema descriptor for training_review_status field.
+	chatllmrequestDescTrainingReviewStatus := chatllmrequestFields[62].Descriptor()
+	// chatllmrequest.DefaultTrainingReviewStatus holds the default value on creation for the training_review_status field.
+	chatllmrequest.DefaultTrainingReviewStatus = chatllmrequestDescTrainingReviewStatus.Default.(string)
+	// chatllmrequest.TrainingReviewStatusValidator is a validator for the "training_review_status" field. It is called by the builders before save.
+	chatllmrequest.TrainingReviewStatusValidator = chatllmrequestDescTrainingReviewStatus.Validators[0].(func(string) error)
+	// chatllmrequestDescStartedAt is the schema descriptor for started_at field.
+	chatllmrequestDescStartedAt := chatllmrequestFields[64].Descriptor()
+	// chatllmrequest.DefaultStartedAt holds the default value on creation for the started_at field.
+	chatllmrequest.DefaultStartedAt = chatllmrequestDescStartedAt.Default.(func() time.Time)
+	// chatllmrequestDescID is the schema descriptor for id field.
+	chatllmrequestDescID := chatllmrequestFields[0].Descriptor()
+	// chatllmrequest.DefaultID holds the default value on creation for the id field.
+	chatllmrequest.DefaultID = chatllmrequestDescID.Default.(func() uuid.UUID)
+	chatmessageMixin := schema.ChatMessage{}.Mixin()
+	chatmessage.Policy = privacy.NewPolicies(schema.ChatMessage{})
+	chatmessage.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := chatmessage.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	chatmessageMixinHooks1 := chatmessageMixin[1].Hooks()
+	chatmessageMixinHooks2 := chatmessageMixin[2].Hooks()
+
+	chatmessage.Hooks[1] = chatmessageMixinHooks1[0]
+
+	chatmessage.Hooks[2] = chatmessageMixinHooks2[0]
+
+	chatmessage.Hooks[3] = chatmessageMixinHooks2[1]
+	chatmessageMixinInters1 := chatmessageMixin[1].Interceptors()
+	chatmessageMixinInters2 := chatmessageMixin[2].Interceptors()
+	chatmessage.Interceptors[0] = chatmessageMixinInters1[0]
+	chatmessage.Interceptors[1] = chatmessageMixinInters2[0]
+	chatmessageMixinFields0 := chatmessageMixin[0].Fields()
+	_ = chatmessageMixinFields0
+	chatmessageMixinFields1 := chatmessageMixin[1].Fields()
+	_ = chatmessageMixinFields1
+	chatmessageFields := schema.ChatMessage{}.Fields()
+	_ = chatmessageFields
+	// chatmessageDescCreatedAt is the schema descriptor for created_at field.
+	chatmessageDescCreatedAt := chatmessageMixinFields0[0].Descriptor()
+	// chatmessage.DefaultCreatedAt holds the default value on creation for the created_at field.
+	chatmessage.DefaultCreatedAt = chatmessageDescCreatedAt.Default.(func() time.Time)
+	// chatmessageDescUpdatedAt is the schema descriptor for updated_at field.
+	chatmessageDescUpdatedAt := chatmessageMixinFields0[1].Descriptor()
+	// chatmessage.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	chatmessage.DefaultUpdatedAt = chatmessageDescUpdatedAt.Default.(func() time.Time)
+	// chatmessage.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	chatmessage.UpdateDefaultUpdatedAt = chatmessageDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// chatmessageDescDeletedAt is the schema descriptor for deleted_at field.
+	chatmessageDescDeletedAt := chatmessageMixinFields1[0].Descriptor()
+	// chatmessage.DefaultDeletedAt holds the default value on creation for the deleted_at field.
+	chatmessage.DefaultDeletedAt = chatmessageDescDeletedAt.Default.(int)
+	// chatmessageDescSchemaVersion is the schema descriptor for schema_version field.
+	chatmessageDescSchemaVersion := chatmessageFields[1].Descriptor()
+	// chatmessage.DefaultSchemaVersion holds the default value on creation for the schema_version field.
+	chatmessage.DefaultSchemaVersion = chatmessageDescSchemaVersion.Default.(int16)
+	// chatmessageDescRole is the schema descriptor for role field.
+	chatmessageDescRole := chatmessageFields[6].Descriptor()
+	// chatmessage.RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	chatmessage.RoleValidator = chatmessageDescRole.Validators[0].(func(string) error)
+	// chatmessageDescContentText is the schema descriptor for content_text field.
+	chatmessageDescContentText := chatmessageFields[8].Descriptor()
+	// chatmessage.DefaultContentText holds the default value on creation for the content_text field.
+	chatmessage.DefaultContentText = chatmessageDescContentText.Default.(string)
+	// chatmessageDescContentHash is the schema descriptor for content_hash field.
+	chatmessageDescContentHash := chatmessageFields[9].Descriptor()
+	// chatmessage.ContentHashValidator is a validator for the "content_hash" field. It is called by the builders before save.
+	chatmessage.ContentHashValidator = chatmessageDescContentHash.Validators[0].(func(string) error)
+	// chatmessageDescPrefixHash is the schema descriptor for prefix_hash field.
+	chatmessageDescPrefixHash := chatmessageFields[10].Descriptor()
+	// chatmessage.PrefixHashValidator is a validator for the "prefix_hash" field. It is called by the builders before save.
+	chatmessage.PrefixHashValidator = chatmessageDescPrefixHash.Validators[0].(func(string) error)
+	// chatmessageDescLanguage is the schema descriptor for language field.
+	chatmessageDescLanguage := chatmessageFields[12].Descriptor()
+	// chatmessage.LanguageValidator is a validator for the "language" field. It is called by the builders before save.
+	chatmessage.LanguageValidator = chatmessageDescLanguage.Validators[0].(func(string) error)
+	// chatmessageDescStatus is the schema descriptor for status field.
+	chatmessageDescStatus := chatmessageFields[13].Descriptor()
+	// chatmessage.DefaultStatus holds the default value on creation for the status field.
+	chatmessage.DefaultStatus = chatmessageDescStatus.Default.(string)
+	// chatmessage.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	chatmessage.StatusValidator = chatmessageDescStatus.Validators[0].(func(string) error)
+	// chatmessageDescFinishReason is the schema descriptor for finish_reason field.
+	chatmessageDescFinishReason := chatmessageFields[14].Descriptor()
+	// chatmessage.FinishReasonValidator is a validator for the "finish_reason" field. It is called by the builders before save.
+	chatmessage.FinishReasonValidator = chatmessageDescFinishReason.Validators[0].(func(string) error)
+	// chatmessageDescModelProvider is the schema descriptor for model_provider field.
+	chatmessageDescModelProvider := chatmessageFields[15].Descriptor()
+	// chatmessage.ModelProviderValidator is a validator for the "model_provider" field. It is called by the builders before save.
+	chatmessage.ModelProviderValidator = chatmessageDescModelProvider.Validators[0].(func(string) error)
+	// chatmessageDescModelName is the schema descriptor for model_name field.
+	chatmessageDescModelName := chatmessageFields[16].Descriptor()
+	// chatmessage.ModelNameValidator is a validator for the "model_name" field. It is called by the builders before save.
+	chatmessage.ModelNameValidator = chatmessageDescModelName.Validators[0].(func(string) error)
+	// chatmessageDescID is the schema descriptor for id field.
+	chatmessageDescID := chatmessageFields[0].Descriptor()
+	// chatmessage.DefaultID holds the default value on creation for the id field.
+	chatmessage.DefaultID = chatmessageDescID.Default.(func() uuid.UUID)
 	companyMixin := schema.Company{}.Mixin()
 	company.Policy = privacy.NewPolicies(schema.Company{})
 	company.Hooks[0] = func(next ent.Mutator) ent.Mutator {

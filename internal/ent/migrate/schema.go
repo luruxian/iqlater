@@ -3,6 +3,7 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
@@ -266,6 +267,473 @@ var (
 				Name:    "channel_probes_by_channel_id_timestamp",
 				Unique:  false,
 				Columns: []*schema.Column{ChannelProbesColumns[6], ChannelProbesColumns[5]},
+			},
+		},
+	}
+	// ChatAttachmentsColumns holds the columns for the "chat_attachments" table.
+	ChatAttachmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "deleted_at", Type: field.TypeInt, Default: 0},
+		{Name: "project_id", Type: field.TypeInt},
+		{Name: "part_index", Type: field.TypeInt32},
+		{Name: "kind", Type: field.TypeString, Size: 32},
+		{Name: "direction", Type: field.TypeString, Size: 32},
+		{Name: "mime_type", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "size_bytes", Type: field.TypeInt64, Nullable: true},
+		{Name: "sha256", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "bucket", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "object_key", Type: field.TypeString, Nullable: true, Size: 1024},
+		{Name: "original_name", Type: field.TypeString, Nullable: true},
+		{Name: "source_url", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "width", Type: field.TypeInt32, Nullable: true},
+		{Name: "height", Type: field.TypeInt32, Nullable: true},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "pending"},
+		{Name: "error", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "message_id", Type: field.TypeUUID},
+	}
+	// ChatAttachmentsTable holds the schema information for the "chat_attachments" table.
+	ChatAttachmentsTable = &schema.Table{
+		Name:       "chat_attachments",
+		Columns:    ChatAttachmentsColumns,
+		PrimaryKey: []*schema.Column{ChatAttachmentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "chat_attachments_chat_messages_attachments",
+				Columns:    []*schema.Column{ChatAttachmentsColumns[19]},
+				RefColumns: []*schema.Column{ChatMessagesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "chat_attachments_by_message_part_index",
+				Unique:  false,
+				Columns: []*schema.Column{ChatAttachmentsColumns[19], ChatAttachmentsColumns[5]},
+			},
+			{
+				Name:    "chat_attachments_by_project_sha256",
+				Unique:  false,
+				Columns: []*schema.Column{ChatAttachmentsColumns[4], ChatAttachmentsColumns[10]},
+			},
+		},
+	}
+	// ChatClassificationsColumns holds the columns for the "chat_classifications" table.
+	ChatClassificationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "deleted_at", Type: field.TypeInt, Default: 0},
+		{Name: "project_id", Type: field.TypeInt},
+		{Name: "stage", Type: field.TypeString, Size: 32},
+		{Name: "classifier_model", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "classifier_version", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "category", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "subcategory", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "complexity", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "complexity_score", Type: field.TypeFloat64, Nullable: true},
+		{Name: "confidence", Type: field.TypeFloat64, Nullable: true},
+		{Name: "language", Type: field.TypeString, Nullable: true, Size: 35},
+		{Name: "requires_reasoning", Type: field.TypeBool, Default: false},
+		{Name: "requires_tools", Type: field.TypeBool, Default: false},
+		{Name: "requires_vision", Type: field.TypeBool, Default: false},
+		{Name: "requires_web_search", Type: field.TypeBool, Default: false},
+		{Name: "estimated_output_tokens", Type: field.TypeInt32, Nullable: true},
+		{Name: "input_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "output_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "cost", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "numeric"}},
+		{Name: "latency_ms", Type: field.TypeInt32, Nullable: true},
+		{Name: "raw_output", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "llm_request_id", Type: field.TypeUUID},
+	}
+	// ChatClassificationsTable holds the schema information for the "chat_classifications" table.
+	ChatClassificationsTable = &schema.Table{
+		Name:       "chat_classifications",
+		Columns:    ChatClassificationsColumns,
+		PrimaryKey: []*schema.Column{ChatClassificationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "chat_classifications_chat_llm_requests_classifications",
+				Columns:    []*schema.Column{ChatClassificationsColumns[24]},
+				RefColumns: []*schema.Column{ChatLlmRequestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "chat_classifications_by_llm_request_stage",
+				Unique:  false,
+				Columns: []*schema.Column{ChatClassificationsColumns[24], ChatClassificationsColumns[5]},
+			},
+			{
+				Name:    "chat_classifications_by_version_category",
+				Unique:  false,
+				Columns: []*schema.Column{ChatClassificationsColumns[7], ChatClassificationsColumns[8]},
+			},
+		},
+	}
+	// ChatConversationsColumns holds the columns for the "chat_conversations" table.
+	ChatConversationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "deleted_at", Type: field.TypeInt, Default: 0},
+		{Name: "schema_version", Type: field.TypeInt16, Default: 1},
+		{Name: "api_key_id", Type: field.TypeInt, Nullable: true},
+		{Name: "end_user_id", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "external_id", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "title", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "active"},
+		{Name: "platform", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "application", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "application_version", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "user_agent", Type: field.TypeString, Nullable: true},
+		{Name: "routing_mode", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "preferred_model", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "language", Type: field.TypeString, Nullable: true, Size: 35},
+		{Name: "system_prompt_version", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "tags", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "metadata", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "message_count", Type: field.TypeInt32, Default: 0},
+		{Name: "last_message_at", Type: field.TypeTime},
+		{Name: "project_id", Type: field.TypeInt},
+		{Name: "user_id", Type: field.TypeInt},
+	}
+	// ChatConversationsTable holds the schema information for the "chat_conversations" table.
+	ChatConversationsTable = &schema.Table{
+		Name:       "chat_conversations",
+		Columns:    ChatConversationsColumns,
+		PrimaryKey: []*schema.Column{ChatConversationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "chat_conversations_projects_chat_conversations",
+				Columns:    []*schema.Column{ChatConversationsColumns[22]},
+				RefColumns: []*schema.Column{ProjectsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "chat_conversations_users_chat_conversations",
+				Columns:    []*schema.Column{ChatConversationsColumns[23]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "chat_conversations_by_project_user_external_id",
+				Unique:  true,
+				Columns: []*schema.Column{ChatConversationsColumns[22], ChatConversationsColumns[23], ChatConversationsColumns[7], ChatConversationsColumns[3]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "external_id IS NOT NULL",
+				},
+			},
+			{
+				Name:    "chat_conversations_by_project_user_last_message_at",
+				Unique:  false,
+				Columns: []*schema.Column{ChatConversationsColumns[22], ChatConversationsColumns[23], ChatConversationsColumns[21]},
+			},
+			{
+				Name:    "chat_conversations_by_project_user_api_key_end_user",
+				Unique:  false,
+				Columns: []*schema.Column{ChatConversationsColumns[22], ChatConversationsColumns[23], ChatConversationsColumns[5], ChatConversationsColumns[6]},
+			},
+		},
+	}
+	// ChatFeedbacksColumns holds the columns for the "chat_feedbacks" table.
+	ChatFeedbacksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "deleted_at", Type: field.TypeInt, Default: 0},
+		{Name: "project_id", Type: field.TypeInt},
+		{Name: "message_id", Type: field.TypeUUID},
+		{Name: "llm_request_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "source", Type: field.TypeString, Size: 32},
+		{Name: "user_id", Type: field.TypeInt, Nullable: true},
+		{Name: "api_key_id", Type: field.TypeInt, Nullable: true},
+		{Name: "end_user_id", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "rating", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "score", Type: field.TypeInt16, Nullable: true},
+		{Name: "comment", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "regenerated", Type: field.TypeBool, Default: false},
+		{Name: "user_changed_model", Type: field.TypeBool, Default: false},
+		{Name: "user_corrected_answer", Type: field.TypeBool, Default: false},
+		{Name: "corrected_text", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "evaluation_model", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "quality_score", Type: field.TypeFloat64, Nullable: true},
+		{Name: "accuracy_score", Type: field.TypeFloat64, Nullable: true},
+		{Name: "relevance_score", Type: field.TypeFloat64, Nullable: true},
+		{Name: "metadata", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+	}
+	// ChatFeedbacksTable holds the schema information for the "chat_feedbacks" table.
+	ChatFeedbacksTable = &schema.Table{
+		Name:       "chat_feedbacks",
+		Columns:    ChatFeedbacksColumns,
+		PrimaryKey: []*schema.Column{ChatFeedbacksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "chat_feedbacks_by_message_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{ChatFeedbacksColumns[5], ChatFeedbacksColumns[1]},
+			},
+			{
+				Name:    "chat_feedbacks_by_project_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{ChatFeedbacksColumns[4], ChatFeedbacksColumns[1]},
+			},
+		},
+	}
+	// ChatLlmAttemptsColumns holds the columns for the "chat_llm_attempts" table.
+	ChatLlmAttemptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "deleted_at", Type: field.TypeInt, Default: 0},
+		{Name: "project_id", Type: field.TypeInt},
+		{Name: "execution_id", Type: field.TypeInt, Nullable: true},
+		{Name: "attempt_number", Type: field.TypeInt32},
+		{Name: "purpose", Type: field.TypeString, Size: 32, Default: "generation"},
+		{Name: "provider", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "model", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "channel_id", Type: field.TypeInt, Nullable: true},
+		{Name: "status", Type: field.TypeString, Size: 32},
+		{Name: "http_status", Type: field.TypeInt32, Nullable: true},
+		{Name: "input_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "output_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "queue_ms", Type: field.TypeInt32, Nullable: true},
+		{Name: "execution_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "time_to_first_token_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "error", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "metadata", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+		{Name: "llm_request_id", Type: field.TypeUUID},
+	}
+	// ChatLlmAttemptsTable holds the schema information for the "chat_llm_attempts" table.
+	ChatLlmAttemptsTable = &schema.Table{
+		Name:       "chat_llm_attempts",
+		Columns:    ChatLlmAttemptsColumns,
+		PrimaryKey: []*schema.Column{ChatLlmAttemptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "chat_llm_attempts_chat_llm_requests_attempts",
+				Columns:    []*schema.Column{ChatLlmAttemptsColumns[22]},
+				RefColumns: []*schema.Column{ChatLlmRequestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "chat_llm_attempts_by_llm_request_id",
+				Unique:  false,
+				Columns: []*schema.Column{ChatLlmAttemptsColumns[22]},
+			},
+		},
+	}
+	// ChatLlmRequestsColumns holds the columns for the "chat_llm_requests" table.
+	ChatLlmRequestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "deleted_at", Type: field.TypeInt, Default: 0},
+		{Name: "schema_version", Type: field.TypeInt16, Default: 1},
+		{Name: "api_key_id", Type: field.TypeInt, Nullable: true},
+		{Name: "request_id", Type: field.TypeInt, Nullable: true},
+		{Name: "trace_id", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "context_message_ids", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "source", Type: field.TypeString, Size: 32},
+		{Name: "api_format", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "requested_model", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "routing_mode", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "stream", Type: field.TypeBool, Default: false},
+		{Name: "parameters", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "system_prompt_version", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "security_policy_version", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "security_decision", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "security_flags", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "security_check_ms", Type: field.TypeInt32, Nullable: true},
+		{Name: "routing_strategy", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "routing_strategy_version", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "routing_reason_code", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "routing_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "candidate_models", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "routing_ms", Type: field.TypeInt32, Nullable: true},
+		{Name: "selected_provider", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "selected_model", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "channel_id", Type: field.TypeInt, Nullable: true},
+		{Name: "channel_type", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "fallback_used", Type: field.TypeBool, Default: false},
+		{Name: "attempt_count", Type: field.TypeInt32, Default: 0},
+		{Name: "cache_hit", Type: field.TypeBool, Default: false},
+		{Name: "input_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "output_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "total_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "cached_input_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "cache_write_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "reasoning_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "token_count_source", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "currency", Type: field.TypeString, Nullable: true, Size: 3},
+		{Name: "provider_cost", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "numeric"}},
+		{Name: "classifier_cost", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "numeric"}},
+		{Name: "infrastructure_cost", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "numeric"}},
+		{Name: "total_cost", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "numeric"}},
+		{Name: "customer_charge", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "numeric"}},
+		{Name: "baseline_estimated_cost", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "numeric"}},
+		{Name: "estimated_savings", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "numeric"}},
+		{Name: "pricing_version", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "cost_is_estimated", Type: field.TypeBool, Default: false},
+		{Name: "queue_ms", Type: field.TypeInt32, Nullable: true},
+		{Name: "time_to_first_token_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "total_latency_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "output_tokens_per_second", Type: field.TypeFloat64, Nullable: true},
+		{Name: "status", Type: field.TypeString, Size: 32},
+		{Name: "http_status", Type: field.TypeInt32, Nullable: true},
+		{Name: "finish_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "error", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "training_eligible", Type: field.TypeBool, Default: false},
+		{Name: "training_review_status", Type: field.TypeString, Size: 32, Default: "pending"},
+		{Name: "metadata", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+		{Name: "classification_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "conversation_id", Type: field.TypeUUID},
+		{Name: "input_message_id", Type: field.TypeUUID},
+		{Name: "output_message_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "project_id", Type: field.TypeInt},
+		{Name: "user_id", Type: field.TypeInt},
+	}
+	// ChatLlmRequestsTable holds the schema information for the "chat_llm_requests" table.
+	ChatLlmRequestsTable = &schema.Table{
+		Name:       "chat_llm_requests",
+		Columns:    ChatLlmRequestsColumns,
+		PrimaryKey: []*schema.Column{ChatLlmRequestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "chat_llm_requests_chat_classifications_selected_by_llm_requests",
+				Columns:    []*schema.Column{ChatLlmRequestsColumns[63]},
+				RefColumns: []*schema.Column{ChatClassificationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "chat_llm_requests_chat_conversations_llm_requests",
+				Columns:    []*schema.Column{ChatLlmRequestsColumns[64]},
+				RefColumns: []*schema.Column{ChatConversationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "chat_llm_requests_chat_messages_input_llm_requests",
+				Columns:    []*schema.Column{ChatLlmRequestsColumns[65]},
+				RefColumns: []*schema.Column{ChatMessagesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "chat_llm_requests_chat_messages_output_llm_requests",
+				Columns:    []*schema.Column{ChatLlmRequestsColumns[66]},
+				RefColumns: []*schema.Column{ChatMessagesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "chat_llm_requests_projects_chat_llm_requests",
+				Columns:    []*schema.Column{ChatLlmRequestsColumns[67]},
+				RefColumns: []*schema.Column{ProjectsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "chat_llm_requests_users_chat_llm_requests",
+				Columns:    []*schema.Column{ChatLlmRequestsColumns[68]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "chat_llm_requests_by_project_started_at",
+				Unique:  false,
+				Columns: []*schema.Column{ChatLlmRequestsColumns[67], ChatLlmRequestsColumns[61]},
+			},
+			{
+				Name:    "chat_llm_requests_by_conversation_id",
+				Unique:  false,
+				Columns: []*schema.Column{ChatLlmRequestsColumns[64]},
+			},
+			{
+				Name:    "chat_llm_requests_by_request_id",
+				Unique:  false,
+				Columns: []*schema.Column{ChatLlmRequestsColumns[6]},
+			},
+		},
+	}
+	// ChatMessagesColumns holds the columns for the "chat_messages" table.
+	ChatMessagesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "deleted_at", Type: field.TypeInt, Default: 0},
+		{Name: "schema_version", Type: field.TypeInt16, Default: 1},
+		{Name: "project_id", Type: field.TypeInt},
+		{Name: "sequence", Type: field.TypeInt32},
+		{Name: "role", Type: field.TypeString, Size: 32},
+		{Name: "content", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "content_text", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "content_hash", Type: field.TypeString, Size: 64},
+		{Name: "prefix_hash", Type: field.TypeString, Size: 64},
+		{Name: "token_count", Type: field.TypeInt32, Nullable: true},
+		{Name: "language", Type: field.TypeString, Nullable: true, Size: 35},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "completed"},
+		{Name: "finish_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "model_provider", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "model_name", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "llm_request_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "metadata", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "conversation_id", Type: field.TypeUUID},
+		{Name: "parent_message_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ChatMessagesTable holds the schema information for the "chat_messages" table.
+	ChatMessagesTable = &schema.Table{
+		Name:       "chat_messages",
+		Columns:    ChatMessagesColumns,
+		PrimaryKey: []*schema.Column{ChatMessagesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "chat_messages_chat_conversations_messages",
+				Columns:    []*schema.Column{ChatMessagesColumns[20]},
+				RefColumns: []*schema.Column{ChatConversationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "chat_messages_chat_messages_children",
+				Columns:    []*schema.Column{ChatMessagesColumns[21]},
+				RefColumns: []*schema.Column{ChatMessagesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "chat_messages_by_conversation_prefix_hash",
+				Unique:  true,
+				Columns: []*schema.Column{ChatMessagesColumns[20], ChatMessagesColumns[11], ChatMessagesColumns[3]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "role <> 'assistant'",
+				},
+			},
+			{
+				Name:    "chat_messages_by_project_prefix_hash",
+				Unique:  false,
+				Columns: []*schema.Column{ChatMessagesColumns[5], ChatMessagesColumns[11]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "role <> 'assistant'",
+				},
+			},
+			{
+				Name:    "chat_messages_by_parent_message_id",
+				Unique:  false,
+				Columns: []*schema.Column{ChatMessagesColumns[21]},
+			},
+			{
+				Name:    "chat_messages_by_conversation_sequence",
+				Unique:  false,
+				Columns: []*schema.Column{ChatMessagesColumns[20], ChatMessagesColumns[6]},
 			},
 		},
 	}
@@ -1394,6 +1862,13 @@ var (
 		ChannelModelPriceVersionsTable,
 		ChannelOverrideTemplatesTable,
 		ChannelProbesTable,
+		ChatAttachmentsTable,
+		ChatClassificationsTable,
+		ChatConversationsTable,
+		ChatFeedbacksTable,
+		ChatLlmAttemptsTable,
+		ChatLlmRequestsTable,
+		ChatMessagesTable,
 		CompaniesTable,
 		DataStoragesTable,
 		InvitationsTable,
@@ -1433,6 +1908,19 @@ func init() {
 	ChannelModelPriceVersionsTable.ForeignKeys[0].RefTable = ChannelModelPricesTable
 	ChannelOverrideTemplatesTable.ForeignKeys[0].RefTable = UsersTable
 	ChannelProbesTable.ForeignKeys[0].RefTable = ChannelsTable
+	ChatAttachmentsTable.ForeignKeys[0].RefTable = ChatMessagesTable
+	ChatClassificationsTable.ForeignKeys[0].RefTable = ChatLlmRequestsTable
+	ChatConversationsTable.ForeignKeys[0].RefTable = ProjectsTable
+	ChatConversationsTable.ForeignKeys[1].RefTable = UsersTable
+	ChatLlmAttemptsTable.ForeignKeys[0].RefTable = ChatLlmRequestsTable
+	ChatLlmRequestsTable.ForeignKeys[0].RefTable = ChatClassificationsTable
+	ChatLlmRequestsTable.ForeignKeys[1].RefTable = ChatConversationsTable
+	ChatLlmRequestsTable.ForeignKeys[2].RefTable = ChatMessagesTable
+	ChatLlmRequestsTable.ForeignKeys[3].RefTable = ChatMessagesTable
+	ChatLlmRequestsTable.ForeignKeys[4].RefTable = ProjectsTable
+	ChatLlmRequestsTable.ForeignKeys[5].RefTable = UsersTable
+	ChatMessagesTable.ForeignKeys[0].RefTable = ChatConversationsTable
+	ChatMessagesTable.ForeignKeys[1].RefTable = ChatMessagesTable
 	InvitationsTable.ForeignKeys[0].RefTable = CompaniesTable
 	InvitationsTable.ForeignKeys[1].RefTable = ProjectsTable
 	ModelsTable.ForeignKeys[0].RefTable = CompaniesTable

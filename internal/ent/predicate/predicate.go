@@ -27,6 +27,27 @@ type ChannelOverrideTemplate func(*sql.Selector)
 // ChannelProbe is the predicate function for channelprobe builders.
 type ChannelProbe func(*sql.Selector)
 
+// ChatAttachment is the predicate function for chatattachment builders.
+type ChatAttachment func(*sql.Selector)
+
+// ChatClassification is the predicate function for chatclassification builders.
+type ChatClassification func(*sql.Selector)
+
+// ChatConversation is the predicate function for chatconversation builders.
+type ChatConversation func(*sql.Selector)
+
+// ChatFeedback is the predicate function for chatfeedback builders.
+type ChatFeedback func(*sql.Selector)
+
+// ChatLLMAttempt is the predicate function for chatllmattempt builders.
+type ChatLLMAttempt func(*sql.Selector)
+
+// ChatLLMRequest is the predicate function for chatllmrequest builders.
+type ChatLLMRequest func(*sql.Selector)
+
+// ChatMessage is the predicate function for chatmessage builders.
+type ChatMessage func(*sql.Selector)
+
 // Company is the predicate function for company builders.
 type Company func(*sql.Selector)
 

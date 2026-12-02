@@ -106,6 +106,10 @@ func (User) Edges() []ent.Edge {
 				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
 				entgql.RelayConnection(),
 			),
+		edge.To("chat_conversations", ChatConversation.Type).
+			Annotations(entgql.Skip(entgql.SkipAll)),
+		edge.To("chat_llm_requests", ChatLLMRequest.Type).
+			Annotations(entgql.Skip(entgql.SkipAll)),
 	}
 }
 

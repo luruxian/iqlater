@@ -279,6 +279,174 @@ func (f ChannelProbeMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mu
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ChannelProbeMutation", m)
 }
 
+// The ChatAttachmentQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ChatAttachmentQueryRuleFunc func(context.Context, *ent.ChatAttachmentQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ChatAttachmentQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatAttachmentQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ChatAttachmentQuery", q)
+}
+
+// The ChatAttachmentMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ChatAttachmentMutationRuleFunc func(context.Context, *ent.ChatAttachmentMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ChatAttachmentMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ChatAttachmentMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ChatAttachmentMutation", m)
+}
+
+// The ChatClassificationQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ChatClassificationQueryRuleFunc func(context.Context, *ent.ChatClassificationQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ChatClassificationQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatClassificationQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ChatClassificationQuery", q)
+}
+
+// The ChatClassificationMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ChatClassificationMutationRuleFunc func(context.Context, *ent.ChatClassificationMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ChatClassificationMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ChatClassificationMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ChatClassificationMutation", m)
+}
+
+// The ChatConversationQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ChatConversationQueryRuleFunc func(context.Context, *ent.ChatConversationQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ChatConversationQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatConversationQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ChatConversationQuery", q)
+}
+
+// The ChatConversationMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ChatConversationMutationRuleFunc func(context.Context, *ent.ChatConversationMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ChatConversationMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ChatConversationMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ChatConversationMutation", m)
+}
+
+// The ChatFeedbackQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ChatFeedbackQueryRuleFunc func(context.Context, *ent.ChatFeedbackQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ChatFeedbackQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatFeedbackQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ChatFeedbackQuery", q)
+}
+
+// The ChatFeedbackMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ChatFeedbackMutationRuleFunc func(context.Context, *ent.ChatFeedbackMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ChatFeedbackMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ChatFeedbackMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ChatFeedbackMutation", m)
+}
+
+// The ChatLLMAttemptQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ChatLLMAttemptQueryRuleFunc func(context.Context, *ent.ChatLLMAttemptQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ChatLLMAttemptQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatLLMAttemptQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ChatLLMAttemptQuery", q)
+}
+
+// The ChatLLMAttemptMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ChatLLMAttemptMutationRuleFunc func(context.Context, *ent.ChatLLMAttemptMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ChatLLMAttemptMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ChatLLMAttemptMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ChatLLMAttemptMutation", m)
+}
+
+// The ChatLLMRequestQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ChatLLMRequestQueryRuleFunc func(context.Context, *ent.ChatLLMRequestQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ChatLLMRequestQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatLLMRequestQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ChatLLMRequestQuery", q)
+}
+
+// The ChatLLMRequestMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ChatLLMRequestMutationRuleFunc func(context.Context, *ent.ChatLLMRequestMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ChatLLMRequestMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ChatLLMRequestMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ChatLLMRequestMutation", m)
+}
+
+// The ChatMessageQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type ChatMessageQueryRuleFunc func(context.Context, *ent.ChatMessageQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f ChatMessageQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChatMessageQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.ChatMessageQuery", q)
+}
+
+// The ChatMessageMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type ChatMessageMutationRuleFunc func(context.Context, *ent.ChatMessageMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f ChatMessageMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.ChatMessageMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.ChatMessageMutation", m)
+}
+
 // The CompanyQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type CompanyQueryRuleFunc func(context.Context, *ent.CompanyQuery) error
@@ -976,6 +1144,20 @@ func queryFilter(q ent.Query) (Filter, error) {
 		return q.Filter(), nil
 	case *ent.ChannelProbeQuery:
 		return q.Filter(), nil
+	case *ent.ChatAttachmentQuery:
+		return q.Filter(), nil
+	case *ent.ChatClassificationQuery:
+		return q.Filter(), nil
+	case *ent.ChatConversationQuery:
+		return q.Filter(), nil
+	case *ent.ChatFeedbackQuery:
+		return q.Filter(), nil
+	case *ent.ChatLLMAttemptQuery:
+		return q.Filter(), nil
+	case *ent.ChatLLMRequestQuery:
+		return q.Filter(), nil
+	case *ent.ChatMessageQuery:
+		return q.Filter(), nil
 	case *ent.CompanyQuery:
 		return q.Filter(), nil
 	case *ent.DataStorageQuery:
@@ -1050,6 +1232,20 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 	case *ent.ChannelOverrideTemplateMutation:
 		return m.Filter(), nil
 	case *ent.ChannelProbeMutation:
+		return m.Filter(), nil
+	case *ent.ChatAttachmentMutation:
+		return m.Filter(), nil
+	case *ent.ChatClassificationMutation:
+		return m.Filter(), nil
+	case *ent.ChatConversationMutation:
+		return m.Filter(), nil
+	case *ent.ChatFeedbackMutation:
+		return m.Filter(), nil
+	case *ent.ChatLLMAttemptMutation:
+		return m.Filter(), nil
+	case *ent.ChatLLMRequestMutation:
+		return m.Filter(), nil
+	case *ent.ChatMessageMutation:
 		return m.Filter(), nil
 	case *ent.CompanyMutation:
 		return m.Filter(), nil

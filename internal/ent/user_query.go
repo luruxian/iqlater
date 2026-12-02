@@ -15,6 +15,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/oidcidentity"
 	"github.com/looplj/axonhub/internal/ent/predicate"
@@ -38,6 +40,8 @@ type UserQuery struct {
 	withRoles                         *RoleQuery
 	withChannelOverrideTemplates      *ChannelOverrideTemplateQuery
 	withOidcIdentities                *OIDCIdentityQuery
+	withChatConversations             *ChatConversationQuery
+	withChatLlmRequests               *ChatLLMRequestQuery
 	withProjectUsers                  *UserProjectQuery
 	withUserRoles                     *UserRoleQuery
 	loadTotal                         []func(context.Context, []*User) error
@@ -47,6 +51,8 @@ type UserQuery struct {
 	withNamedRoles                    map[string]*RoleQuery
 	withNamedChannelOverrideTemplates map[string]*ChannelOverrideTemplateQuery
 	withNamedOidcIdentities           map[string]*OIDCIdentityQuery
+	withNamedChatConversations        map[string]*ChatConversationQuery
+	withNamedChatLlmRequests          map[string]*ChatLLMRequestQuery
 	withNamedProjectUsers             map[string]*UserProjectQuery
 	withNamedUserRoles                map[string]*UserRoleQuery
 	// intermediate query (i.e. traversal path).
@@ -210,6 +216,50 @@ func (_q *UserQuery) QueryOidcIdentities() *OIDCIdentityQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(oidcidentity.Table, oidcidentity.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, user.OidcIdentitiesTable, user.OidcIdentitiesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryChatConversations chains the current query on the "chat_conversations" edge.
+func (_q *UserQuery) QueryChatConversations() *ChatConversationQuery {
+	query := (&ChatConversationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(chatconversation.Table, chatconversation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ChatConversationsTable, user.ChatConversationsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryChatLlmRequests chains the current query on the "chat_llm_requests" edge.
+func (_q *UserQuery) QueryChatLlmRequests() *ChatLLMRequestQuery {
+	query := (&ChatLLMRequestClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(chatllmrequest.Table, chatllmrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ChatLlmRequestsTable, user.ChatLlmRequestsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -459,6 +509,8 @@ func (_q *UserQuery) Clone() *UserQuery {
 		withRoles:                    _q.withRoles.Clone(),
 		withChannelOverrideTemplates: _q.withChannelOverrideTemplates.Clone(),
 		withOidcIdentities:           _q.withOidcIdentities.Clone(),
+		withChatConversations:        _q.withChatConversations.Clone(),
+		withChatLlmRequests:          _q.withChatLlmRequests.Clone(),
 		withProjectUsers:             _q.withProjectUsers.Clone(),
 		withUserRoles:                _q.withUserRoles.Clone(),
 		// clone intermediate query.
@@ -531,6 +583,28 @@ func (_q *UserQuery) WithOidcIdentities(opts ...func(*OIDCIdentityQuery)) *UserQ
 		opt(query)
 	}
 	_q.withOidcIdentities = query
+	return _q
+}
+
+// WithChatConversations tells the query-builder to eager-load the nodes that are connected to
+// the "chat_conversations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithChatConversations(opts ...func(*ChatConversationQuery)) *UserQuery {
+	query := (&ChatConversationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withChatConversations = query
+	return _q
+}
+
+// WithChatLlmRequests tells the query-builder to eager-load the nodes that are connected to
+// the "chat_llm_requests" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithChatLlmRequests(opts ...func(*ChatLLMRequestQuery)) *UserQuery {
+	query := (&ChatLLMRequestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withChatLlmRequests = query
 	return _q
 }
 
@@ -640,13 +714,15 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [8]bool{
+		loadedTypes = [10]bool{
 			_q.withCompany != nil,
 			_q.withProjects != nil,
 			_q.withAPIKeys != nil,
 			_q.withRoles != nil,
 			_q.withChannelOverrideTemplates != nil,
 			_q.withOidcIdentities != nil,
+			_q.withChatConversations != nil,
+			_q.withChatLlmRequests != nil,
 			_q.withProjectUsers != nil,
 			_q.withUserRoles != nil,
 		}
@@ -715,6 +791,20 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			return nil, err
 		}
 	}
+	if query := _q.withChatConversations; query != nil {
+		if err := _q.loadChatConversations(ctx, query, nodes,
+			func(n *User) { n.Edges.ChatConversations = []*ChatConversation{} },
+			func(n *User, e *ChatConversation) { n.Edges.ChatConversations = append(n.Edges.ChatConversations, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withChatLlmRequests; query != nil {
+		if err := _q.loadChatLlmRequests(ctx, query, nodes,
+			func(n *User) { n.Edges.ChatLlmRequests = []*ChatLLMRequest{} },
+			func(n *User, e *ChatLLMRequest) { n.Edges.ChatLlmRequests = append(n.Edges.ChatLlmRequests, e) }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withProjectUsers; query != nil {
 		if err := _q.loadProjectUsers(ctx, query, nodes,
 			func(n *User) { n.Edges.ProjectUsers = []*UserProject{} },
@@ -761,6 +851,20 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := _q.loadOidcIdentities(ctx, query, nodes,
 			func(n *User) { n.appendNamedOidcIdentities(name) },
 			func(n *User, e *OIDCIdentity) { n.appendNamedOidcIdentities(name, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedChatConversations {
+		if err := _q.loadChatConversations(ctx, query, nodes,
+			func(n *User) { n.appendNamedChatConversations(name) },
+			func(n *User, e *ChatConversation) { n.appendNamedChatConversations(name, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedChatLlmRequests {
+		if err := _q.loadChatLlmRequests(ctx, query, nodes,
+			func(n *User) { n.appendNamedChatLlmRequests(name) },
+			func(n *User, e *ChatLLMRequest) { n.appendNamedChatLlmRequests(name, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1027,6 +1131,66 @@ func (_q *UserQuery) loadOidcIdentities(ctx context.Context, query *OIDCIdentity
 	}
 	return nil
 }
+func (_q *UserQuery) loadChatConversations(ctx context.Context, query *ChatConversationQuery, nodes []*User, init func(*User), assign func(*User, *ChatConversation)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(chatconversation.FieldUserID)
+	}
+	query.Where(predicate.ChatConversation(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ChatConversationsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadChatLlmRequests(ctx context.Context, query *ChatLLMRequestQuery, nodes []*User, init func(*User), assign func(*User, *ChatLLMRequest)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(chatllmrequest.FieldUserID)
+	}
+	query.Where(predicate.ChatLLMRequest(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ChatLlmRequestsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 func (_q *UserQuery) loadProjectUsers(ctx context.Context, query *UserProjectQuery, nodes []*User, init func(*User), assign func(*User, *UserProject)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*User)
@@ -1251,6 +1415,34 @@ func (_q *UserQuery) WithNamedOidcIdentities(name string, opts ...func(*OIDCIden
 		_q.withNamedOidcIdentities = make(map[string]*OIDCIdentityQuery)
 	}
 	_q.withNamedOidcIdentities[name] = query
+	return _q
+}
+
+// WithNamedChatConversations tells the query-builder to eager-load the nodes that are connected to the "chat_conversations"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithNamedChatConversations(name string, opts ...func(*ChatConversationQuery)) *UserQuery {
+	query := (&ChatConversationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedChatConversations == nil {
+		_q.withNamedChatConversations = make(map[string]*ChatConversationQuery)
+	}
+	_q.withNamedChatConversations[name] = query
+	return _q
+}
+
+// WithNamedChatLlmRequests tells the query-builder to eager-load the nodes that are connected to the "chat_llm_requests"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithNamedChatLlmRequests(name string, opts ...func(*ChatLLMRequestQuery)) *UserQuery {
+	query := (&ChatLLMRequestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedChatLlmRequests == nil {
+		_q.withNamedChatLlmRequests = make(map[string]*ChatLLMRequestQuery)
+	}
+	_q.withNamedChatLlmRequests[name] = query
 	return _q
 }
 

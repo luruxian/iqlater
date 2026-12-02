@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"sync"
@@ -11,6 +12,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/apikeyprofiletemplate"
 	"github.com/looplj/axonhub/internal/ent/channel"
@@ -18,6 +20,13 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/channeloverridetemplate"
 	"github.com/looplj/axonhub/internal/ent/channelprobe"
+	"github.com/looplj/axonhub/internal/ent/chatattachment"
+	"github.com/looplj/axonhub/internal/ent/chatclassification"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatfeedback"
+	"github.com/looplj/axonhub/internal/ent/chatllmattempt"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
+	"github.com/looplj/axonhub/internal/ent/chatmessage"
 	"github.com/looplj/axonhub/internal/ent/company"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
 	"github.com/looplj/axonhub/internal/ent/invitation"
@@ -65,6 +74,13 @@ const (
 	TypeChannelModelPriceVersion = "ChannelModelPriceVersion"
 	TypeChannelOverrideTemplate  = "ChannelOverrideTemplate"
 	TypeChannelProbe             = "ChannelProbe"
+	TypeChatAttachment           = "ChatAttachment"
+	TypeChatClassification       = "ChatClassification"
+	TypeChatConversation         = "ChatConversation"
+	TypeChatFeedback             = "ChatFeedback"
+	TypeChatLLMAttempt           = "ChatLLMAttempt"
+	TypeChatLLMRequest           = "ChatLLMRequest"
+	TypeChatMessage              = "ChatMessage"
 	TypeCompany                  = "Company"
 	TypeDataStorage              = "DataStorage"
 	TypeInvitation               = "Invitation"
@@ -8304,6 +8320,19035 @@ func (m *ChannelProbeMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown ChannelProbe edge %s", name)
+}
+
+// ChatAttachmentMutation represents an operation that mutates the ChatAttachment nodes in the graph.
+type ChatAttachmentMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	deleted_at     *int
+	adddeleted_at  *int
+	project_id     *int
+	addproject_id  *int
+	part_index     *int32
+	addpart_index  *int32
+	kind           *string
+	direction      *string
+	mime_type      *string
+	size_bytes     *int64
+	addsize_bytes  *int64
+	sha256         *string
+	bucket         *string
+	object_key     *string
+	original_name  *string
+	source_url     *string
+	width          *int32
+	addwidth       *int32
+	height         *int32
+	addheight      *int32
+	status         *string
+	error          *string
+	clearedFields  map[string]struct{}
+	message        *uuid.UUID
+	clearedmessage bool
+	done           bool
+	oldValue       func(context.Context) (*ChatAttachment, error)
+	predicates     []predicate.ChatAttachment
+}
+
+var _ ent.Mutation = (*ChatAttachmentMutation)(nil)
+
+// chatattachmentOption allows management of the mutation configuration using functional options.
+type chatattachmentOption func(*ChatAttachmentMutation)
+
+// newChatAttachmentMutation creates new mutation for the ChatAttachment entity.
+func newChatAttachmentMutation(c config, op Op, opts ...chatattachmentOption) *ChatAttachmentMutation {
+	m := &ChatAttachmentMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeChatAttachment,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withChatAttachmentID sets the ID field of the mutation.
+func withChatAttachmentID(id uuid.UUID) chatattachmentOption {
+	return func(m *ChatAttachmentMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ChatAttachment
+		)
+		m.oldValue = func(ctx context.Context) (*ChatAttachment, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ChatAttachment.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withChatAttachment sets the old ChatAttachment of the mutation.
+func withChatAttachment(node *ChatAttachment) chatattachmentOption {
+	return func(m *ChatAttachmentMutation) {
+		m.oldValue = func(context.Context) (*ChatAttachment, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ChatAttachmentMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ChatAttachmentMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ChatAttachment entities.
+func (m *ChatAttachmentMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ChatAttachmentMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ChatAttachmentMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ChatAttachment.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ChatAttachmentMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ChatAttachmentMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ChatAttachmentMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ChatAttachmentMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ChatAttachmentMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ChatAttachmentMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ChatAttachmentMutation) SetDeletedAt(i int) {
+	m.deleted_at = &i
+	m.adddeleted_at = nil
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ChatAttachmentMutation) DeletedAt() (r int, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldDeletedAt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// AddDeletedAt adds i to the "deleted_at" field.
+func (m *ChatAttachmentMutation) AddDeletedAt(i int) {
+	if m.adddeleted_at != nil {
+		*m.adddeleted_at += i
+	} else {
+		m.adddeleted_at = &i
+	}
+}
+
+// AddedDeletedAt returns the value that was added to the "deleted_at" field in this mutation.
+func (m *ChatAttachmentMutation) AddedDeletedAt() (r int, exists bool) {
+	v := m.adddeleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ChatAttachmentMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	m.adddeleted_at = nil
+}
+
+// SetProjectID sets the "project_id" field.
+func (m *ChatAttachmentMutation) SetProjectID(i int) {
+	m.project_id = &i
+	m.addproject_id = nil
+}
+
+// ProjectID returns the value of the "project_id" field in the mutation.
+func (m *ChatAttachmentMutation) ProjectID() (r int, exists bool) {
+	v := m.project_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProjectID returns the old "project_id" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldProjectID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProjectID: %w", err)
+	}
+	return oldValue.ProjectID, nil
+}
+
+// AddProjectID adds i to the "project_id" field.
+func (m *ChatAttachmentMutation) AddProjectID(i int) {
+	if m.addproject_id != nil {
+		*m.addproject_id += i
+	} else {
+		m.addproject_id = &i
+	}
+}
+
+// AddedProjectID returns the value that was added to the "project_id" field in this mutation.
+func (m *ChatAttachmentMutation) AddedProjectID() (r int, exists bool) {
+	v := m.addproject_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetProjectID resets all changes to the "project_id" field.
+func (m *ChatAttachmentMutation) ResetProjectID() {
+	m.project_id = nil
+	m.addproject_id = nil
+}
+
+// SetMessageID sets the "message_id" field.
+func (m *ChatAttachmentMutation) SetMessageID(u uuid.UUID) {
+	m.message = &u
+}
+
+// MessageID returns the value of the "message_id" field in the mutation.
+func (m *ChatAttachmentMutation) MessageID() (r uuid.UUID, exists bool) {
+	v := m.message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMessageID returns the old "message_id" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldMessageID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMessageID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMessageID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMessageID: %w", err)
+	}
+	return oldValue.MessageID, nil
+}
+
+// ResetMessageID resets all changes to the "message_id" field.
+func (m *ChatAttachmentMutation) ResetMessageID() {
+	m.message = nil
+}
+
+// SetPartIndex sets the "part_index" field.
+func (m *ChatAttachmentMutation) SetPartIndex(i int32) {
+	m.part_index = &i
+	m.addpart_index = nil
+}
+
+// PartIndex returns the value of the "part_index" field in the mutation.
+func (m *ChatAttachmentMutation) PartIndex() (r int32, exists bool) {
+	v := m.part_index
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPartIndex returns the old "part_index" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldPartIndex(ctx context.Context) (v int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPartIndex is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPartIndex requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPartIndex: %w", err)
+	}
+	return oldValue.PartIndex, nil
+}
+
+// AddPartIndex adds i to the "part_index" field.
+func (m *ChatAttachmentMutation) AddPartIndex(i int32) {
+	if m.addpart_index != nil {
+		*m.addpart_index += i
+	} else {
+		m.addpart_index = &i
+	}
+}
+
+// AddedPartIndex returns the value that was added to the "part_index" field in this mutation.
+func (m *ChatAttachmentMutation) AddedPartIndex() (r int32, exists bool) {
+	v := m.addpart_index
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPartIndex resets all changes to the "part_index" field.
+func (m *ChatAttachmentMutation) ResetPartIndex() {
+	m.part_index = nil
+	m.addpart_index = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *ChatAttachmentMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *ChatAttachmentMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *ChatAttachmentMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetDirection sets the "direction" field.
+func (m *ChatAttachmentMutation) SetDirection(s string) {
+	m.direction = &s
+}
+
+// Direction returns the value of the "direction" field in the mutation.
+func (m *ChatAttachmentMutation) Direction() (r string, exists bool) {
+	v := m.direction
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDirection returns the old "direction" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldDirection(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDirection is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDirection requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDirection: %w", err)
+	}
+	return oldValue.Direction, nil
+}
+
+// ResetDirection resets all changes to the "direction" field.
+func (m *ChatAttachmentMutation) ResetDirection() {
+	m.direction = nil
+}
+
+// SetMimeType sets the "mime_type" field.
+func (m *ChatAttachmentMutation) SetMimeType(s string) {
+	m.mime_type = &s
+}
+
+// MimeType returns the value of the "mime_type" field in the mutation.
+func (m *ChatAttachmentMutation) MimeType() (r string, exists bool) {
+	v := m.mime_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMimeType returns the old "mime_type" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldMimeType(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMimeType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMimeType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMimeType: %w", err)
+	}
+	return oldValue.MimeType, nil
+}
+
+// ClearMimeType clears the value of the "mime_type" field.
+func (m *ChatAttachmentMutation) ClearMimeType() {
+	m.mime_type = nil
+	m.clearedFields[chatattachment.FieldMimeType] = struct{}{}
+}
+
+// MimeTypeCleared returns if the "mime_type" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) MimeTypeCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldMimeType]
+	return ok
+}
+
+// ResetMimeType resets all changes to the "mime_type" field.
+func (m *ChatAttachmentMutation) ResetMimeType() {
+	m.mime_type = nil
+	delete(m.clearedFields, chatattachment.FieldMimeType)
+}
+
+// SetSizeBytes sets the "size_bytes" field.
+func (m *ChatAttachmentMutation) SetSizeBytes(i int64) {
+	m.size_bytes = &i
+	m.addsize_bytes = nil
+}
+
+// SizeBytes returns the value of the "size_bytes" field in the mutation.
+func (m *ChatAttachmentMutation) SizeBytes() (r int64, exists bool) {
+	v := m.size_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSizeBytes returns the old "size_bytes" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldSizeBytes(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSizeBytes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSizeBytes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSizeBytes: %w", err)
+	}
+	return oldValue.SizeBytes, nil
+}
+
+// AddSizeBytes adds i to the "size_bytes" field.
+func (m *ChatAttachmentMutation) AddSizeBytes(i int64) {
+	if m.addsize_bytes != nil {
+		*m.addsize_bytes += i
+	} else {
+		m.addsize_bytes = &i
+	}
+}
+
+// AddedSizeBytes returns the value that was added to the "size_bytes" field in this mutation.
+func (m *ChatAttachmentMutation) AddedSizeBytes() (r int64, exists bool) {
+	v := m.addsize_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSizeBytes clears the value of the "size_bytes" field.
+func (m *ChatAttachmentMutation) ClearSizeBytes() {
+	m.size_bytes = nil
+	m.addsize_bytes = nil
+	m.clearedFields[chatattachment.FieldSizeBytes] = struct{}{}
+}
+
+// SizeBytesCleared returns if the "size_bytes" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) SizeBytesCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldSizeBytes]
+	return ok
+}
+
+// ResetSizeBytes resets all changes to the "size_bytes" field.
+func (m *ChatAttachmentMutation) ResetSizeBytes() {
+	m.size_bytes = nil
+	m.addsize_bytes = nil
+	delete(m.clearedFields, chatattachment.FieldSizeBytes)
+}
+
+// SetSha256 sets the "sha256" field.
+func (m *ChatAttachmentMutation) SetSha256(s string) {
+	m.sha256 = &s
+}
+
+// Sha256 returns the value of the "sha256" field in the mutation.
+func (m *ChatAttachmentMutation) Sha256() (r string, exists bool) {
+	v := m.sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSha256 returns the old "sha256" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldSha256(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSha256: %w", err)
+	}
+	return oldValue.Sha256, nil
+}
+
+// ClearSha256 clears the value of the "sha256" field.
+func (m *ChatAttachmentMutation) ClearSha256() {
+	m.sha256 = nil
+	m.clearedFields[chatattachment.FieldSha256] = struct{}{}
+}
+
+// Sha256Cleared returns if the "sha256" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) Sha256Cleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldSha256]
+	return ok
+}
+
+// ResetSha256 resets all changes to the "sha256" field.
+func (m *ChatAttachmentMutation) ResetSha256() {
+	m.sha256 = nil
+	delete(m.clearedFields, chatattachment.FieldSha256)
+}
+
+// SetBucket sets the "bucket" field.
+func (m *ChatAttachmentMutation) SetBucket(s string) {
+	m.bucket = &s
+}
+
+// Bucket returns the value of the "bucket" field in the mutation.
+func (m *ChatAttachmentMutation) Bucket() (r string, exists bool) {
+	v := m.bucket
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBucket returns the old "bucket" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldBucket(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBucket is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBucket requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBucket: %w", err)
+	}
+	return oldValue.Bucket, nil
+}
+
+// ClearBucket clears the value of the "bucket" field.
+func (m *ChatAttachmentMutation) ClearBucket() {
+	m.bucket = nil
+	m.clearedFields[chatattachment.FieldBucket] = struct{}{}
+}
+
+// BucketCleared returns if the "bucket" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) BucketCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldBucket]
+	return ok
+}
+
+// ResetBucket resets all changes to the "bucket" field.
+func (m *ChatAttachmentMutation) ResetBucket() {
+	m.bucket = nil
+	delete(m.clearedFields, chatattachment.FieldBucket)
+}
+
+// SetObjectKey sets the "object_key" field.
+func (m *ChatAttachmentMutation) SetObjectKey(s string) {
+	m.object_key = &s
+}
+
+// ObjectKey returns the value of the "object_key" field in the mutation.
+func (m *ChatAttachmentMutation) ObjectKey() (r string, exists bool) {
+	v := m.object_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObjectKey returns the old "object_key" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldObjectKey(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObjectKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObjectKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObjectKey: %w", err)
+	}
+	return oldValue.ObjectKey, nil
+}
+
+// ClearObjectKey clears the value of the "object_key" field.
+func (m *ChatAttachmentMutation) ClearObjectKey() {
+	m.object_key = nil
+	m.clearedFields[chatattachment.FieldObjectKey] = struct{}{}
+}
+
+// ObjectKeyCleared returns if the "object_key" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) ObjectKeyCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldObjectKey]
+	return ok
+}
+
+// ResetObjectKey resets all changes to the "object_key" field.
+func (m *ChatAttachmentMutation) ResetObjectKey() {
+	m.object_key = nil
+	delete(m.clearedFields, chatattachment.FieldObjectKey)
+}
+
+// SetOriginalName sets the "original_name" field.
+func (m *ChatAttachmentMutation) SetOriginalName(s string) {
+	m.original_name = &s
+}
+
+// OriginalName returns the value of the "original_name" field in the mutation.
+func (m *ChatAttachmentMutation) OriginalName() (r string, exists bool) {
+	v := m.original_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOriginalName returns the old "original_name" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldOriginalName(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOriginalName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOriginalName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOriginalName: %w", err)
+	}
+	return oldValue.OriginalName, nil
+}
+
+// ClearOriginalName clears the value of the "original_name" field.
+func (m *ChatAttachmentMutation) ClearOriginalName() {
+	m.original_name = nil
+	m.clearedFields[chatattachment.FieldOriginalName] = struct{}{}
+}
+
+// OriginalNameCleared returns if the "original_name" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) OriginalNameCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldOriginalName]
+	return ok
+}
+
+// ResetOriginalName resets all changes to the "original_name" field.
+func (m *ChatAttachmentMutation) ResetOriginalName() {
+	m.original_name = nil
+	delete(m.clearedFields, chatattachment.FieldOriginalName)
+}
+
+// SetSourceURL sets the "source_url" field.
+func (m *ChatAttachmentMutation) SetSourceURL(s string) {
+	m.source_url = &s
+}
+
+// SourceURL returns the value of the "source_url" field in the mutation.
+func (m *ChatAttachmentMutation) SourceURL() (r string, exists bool) {
+	v := m.source_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceURL returns the old "source_url" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldSourceURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceURL: %w", err)
+	}
+	return oldValue.SourceURL, nil
+}
+
+// ClearSourceURL clears the value of the "source_url" field.
+func (m *ChatAttachmentMutation) ClearSourceURL() {
+	m.source_url = nil
+	m.clearedFields[chatattachment.FieldSourceURL] = struct{}{}
+}
+
+// SourceURLCleared returns if the "source_url" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) SourceURLCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldSourceURL]
+	return ok
+}
+
+// ResetSourceURL resets all changes to the "source_url" field.
+func (m *ChatAttachmentMutation) ResetSourceURL() {
+	m.source_url = nil
+	delete(m.clearedFields, chatattachment.FieldSourceURL)
+}
+
+// SetWidth sets the "width" field.
+func (m *ChatAttachmentMutation) SetWidth(i int32) {
+	m.width = &i
+	m.addwidth = nil
+}
+
+// Width returns the value of the "width" field in the mutation.
+func (m *ChatAttachmentMutation) Width() (r int32, exists bool) {
+	v := m.width
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWidth returns the old "width" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldWidth(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWidth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWidth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWidth: %w", err)
+	}
+	return oldValue.Width, nil
+}
+
+// AddWidth adds i to the "width" field.
+func (m *ChatAttachmentMutation) AddWidth(i int32) {
+	if m.addwidth != nil {
+		*m.addwidth += i
+	} else {
+		m.addwidth = &i
+	}
+}
+
+// AddedWidth returns the value that was added to the "width" field in this mutation.
+func (m *ChatAttachmentMutation) AddedWidth() (r int32, exists bool) {
+	v := m.addwidth
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearWidth clears the value of the "width" field.
+func (m *ChatAttachmentMutation) ClearWidth() {
+	m.width = nil
+	m.addwidth = nil
+	m.clearedFields[chatattachment.FieldWidth] = struct{}{}
+}
+
+// WidthCleared returns if the "width" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) WidthCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldWidth]
+	return ok
+}
+
+// ResetWidth resets all changes to the "width" field.
+func (m *ChatAttachmentMutation) ResetWidth() {
+	m.width = nil
+	m.addwidth = nil
+	delete(m.clearedFields, chatattachment.FieldWidth)
+}
+
+// SetHeight sets the "height" field.
+func (m *ChatAttachmentMutation) SetHeight(i int32) {
+	m.height = &i
+	m.addheight = nil
+}
+
+// Height returns the value of the "height" field in the mutation.
+func (m *ChatAttachmentMutation) Height() (r int32, exists bool) {
+	v := m.height
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeight returns the old "height" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldHeight(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeight is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeight requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeight: %w", err)
+	}
+	return oldValue.Height, nil
+}
+
+// AddHeight adds i to the "height" field.
+func (m *ChatAttachmentMutation) AddHeight(i int32) {
+	if m.addheight != nil {
+		*m.addheight += i
+	} else {
+		m.addheight = &i
+	}
+}
+
+// AddedHeight returns the value that was added to the "height" field in this mutation.
+func (m *ChatAttachmentMutation) AddedHeight() (r int32, exists bool) {
+	v := m.addheight
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearHeight clears the value of the "height" field.
+func (m *ChatAttachmentMutation) ClearHeight() {
+	m.height = nil
+	m.addheight = nil
+	m.clearedFields[chatattachment.FieldHeight] = struct{}{}
+}
+
+// HeightCleared returns if the "height" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) HeightCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldHeight]
+	return ok
+}
+
+// ResetHeight resets all changes to the "height" field.
+func (m *ChatAttachmentMutation) ResetHeight() {
+	m.height = nil
+	m.addheight = nil
+	delete(m.clearedFields, chatattachment.FieldHeight)
+}
+
+// SetStatus sets the "status" field.
+func (m *ChatAttachmentMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ChatAttachmentMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ChatAttachmentMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetError sets the "error" field.
+func (m *ChatAttachmentMutation) SetError(s string) {
+	m.error = &s
+}
+
+// Error returns the value of the "error" field in the mutation.
+func (m *ChatAttachmentMutation) Error() (r string, exists bool) {
+	v := m.error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldError returns the old "error" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldError(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldError: %w", err)
+	}
+	return oldValue.Error, nil
+}
+
+// ClearError clears the value of the "error" field.
+func (m *ChatAttachmentMutation) ClearError() {
+	m.error = nil
+	m.clearedFields[chatattachment.FieldError] = struct{}{}
+}
+
+// ErrorCleared returns if the "error" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) ErrorCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldError]
+	return ok
+}
+
+// ResetError resets all changes to the "error" field.
+func (m *ChatAttachmentMutation) ResetError() {
+	m.error = nil
+	delete(m.clearedFields, chatattachment.FieldError)
+}
+
+// ClearMessage clears the "message" edge to the ChatMessage entity.
+func (m *ChatAttachmentMutation) ClearMessage() {
+	m.clearedmessage = true
+	m.clearedFields[chatattachment.FieldMessageID] = struct{}{}
+}
+
+// MessageCleared reports if the "message" edge to the ChatMessage entity was cleared.
+func (m *ChatAttachmentMutation) MessageCleared() bool {
+	return m.clearedmessage
+}
+
+// MessageIDs returns the "message" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// MessageID instead. It exists only for internal usage by the builders.
+func (m *ChatAttachmentMutation) MessageIDs() (ids []uuid.UUID) {
+	if id := m.message; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetMessage resets all changes to the "message" edge.
+func (m *ChatAttachmentMutation) ResetMessage() {
+	m.message = nil
+	m.clearedmessage = false
+}
+
+// Where appends a list predicates to the ChatAttachmentMutation builder.
+func (m *ChatAttachmentMutation) Where(ps ...predicate.ChatAttachment) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ChatAttachmentMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ChatAttachmentMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ChatAttachment, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ChatAttachmentMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ChatAttachmentMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ChatAttachment).
+func (m *ChatAttachmentMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ChatAttachmentMutation) Fields() []string {
+	fields := make([]string, 0, 19)
+	if m.created_at != nil {
+		fields = append(fields, chatattachment.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, chatattachment.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, chatattachment.FieldDeletedAt)
+	}
+	if m.project_id != nil {
+		fields = append(fields, chatattachment.FieldProjectID)
+	}
+	if m.message != nil {
+		fields = append(fields, chatattachment.FieldMessageID)
+	}
+	if m.part_index != nil {
+		fields = append(fields, chatattachment.FieldPartIndex)
+	}
+	if m.kind != nil {
+		fields = append(fields, chatattachment.FieldKind)
+	}
+	if m.direction != nil {
+		fields = append(fields, chatattachment.FieldDirection)
+	}
+	if m.mime_type != nil {
+		fields = append(fields, chatattachment.FieldMimeType)
+	}
+	if m.size_bytes != nil {
+		fields = append(fields, chatattachment.FieldSizeBytes)
+	}
+	if m.sha256 != nil {
+		fields = append(fields, chatattachment.FieldSha256)
+	}
+	if m.bucket != nil {
+		fields = append(fields, chatattachment.FieldBucket)
+	}
+	if m.object_key != nil {
+		fields = append(fields, chatattachment.FieldObjectKey)
+	}
+	if m.original_name != nil {
+		fields = append(fields, chatattachment.FieldOriginalName)
+	}
+	if m.source_url != nil {
+		fields = append(fields, chatattachment.FieldSourceURL)
+	}
+	if m.width != nil {
+		fields = append(fields, chatattachment.FieldWidth)
+	}
+	if m.height != nil {
+		fields = append(fields, chatattachment.FieldHeight)
+	}
+	if m.status != nil {
+		fields = append(fields, chatattachment.FieldStatus)
+	}
+	if m.error != nil {
+		fields = append(fields, chatattachment.FieldError)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ChatAttachmentMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case chatattachment.FieldCreatedAt:
+		return m.CreatedAt()
+	case chatattachment.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case chatattachment.FieldDeletedAt:
+		return m.DeletedAt()
+	case chatattachment.FieldProjectID:
+		return m.ProjectID()
+	case chatattachment.FieldMessageID:
+		return m.MessageID()
+	case chatattachment.FieldPartIndex:
+		return m.PartIndex()
+	case chatattachment.FieldKind:
+		return m.Kind()
+	case chatattachment.FieldDirection:
+		return m.Direction()
+	case chatattachment.FieldMimeType:
+		return m.MimeType()
+	case chatattachment.FieldSizeBytes:
+		return m.SizeBytes()
+	case chatattachment.FieldSha256:
+		return m.Sha256()
+	case chatattachment.FieldBucket:
+		return m.Bucket()
+	case chatattachment.FieldObjectKey:
+		return m.ObjectKey()
+	case chatattachment.FieldOriginalName:
+		return m.OriginalName()
+	case chatattachment.FieldSourceURL:
+		return m.SourceURL()
+	case chatattachment.FieldWidth:
+		return m.Width()
+	case chatattachment.FieldHeight:
+		return m.Height()
+	case chatattachment.FieldStatus:
+		return m.Status()
+	case chatattachment.FieldError:
+		return m.Error()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ChatAttachmentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case chatattachment.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case chatattachment.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case chatattachment.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case chatattachment.FieldProjectID:
+		return m.OldProjectID(ctx)
+	case chatattachment.FieldMessageID:
+		return m.OldMessageID(ctx)
+	case chatattachment.FieldPartIndex:
+		return m.OldPartIndex(ctx)
+	case chatattachment.FieldKind:
+		return m.OldKind(ctx)
+	case chatattachment.FieldDirection:
+		return m.OldDirection(ctx)
+	case chatattachment.FieldMimeType:
+		return m.OldMimeType(ctx)
+	case chatattachment.FieldSizeBytes:
+		return m.OldSizeBytes(ctx)
+	case chatattachment.FieldSha256:
+		return m.OldSha256(ctx)
+	case chatattachment.FieldBucket:
+		return m.OldBucket(ctx)
+	case chatattachment.FieldObjectKey:
+		return m.OldObjectKey(ctx)
+	case chatattachment.FieldOriginalName:
+		return m.OldOriginalName(ctx)
+	case chatattachment.FieldSourceURL:
+		return m.OldSourceURL(ctx)
+	case chatattachment.FieldWidth:
+		return m.OldWidth(ctx)
+	case chatattachment.FieldHeight:
+		return m.OldHeight(ctx)
+	case chatattachment.FieldStatus:
+		return m.OldStatus(ctx)
+	case chatattachment.FieldError:
+		return m.OldError(ctx)
+	}
+	return nil, fmt.Errorf("unknown ChatAttachment field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatAttachmentMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case chatattachment.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case chatattachment.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case chatattachment.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case chatattachment.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProjectID(v)
+		return nil
+	case chatattachment.FieldMessageID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMessageID(v)
+		return nil
+	case chatattachment.FieldPartIndex:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPartIndex(v)
+		return nil
+	case chatattachment.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case chatattachment.FieldDirection:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDirection(v)
+		return nil
+	case chatattachment.FieldMimeType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMimeType(v)
+		return nil
+	case chatattachment.FieldSizeBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSizeBytes(v)
+		return nil
+	case chatattachment.FieldSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSha256(v)
+		return nil
+	case chatattachment.FieldBucket:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBucket(v)
+		return nil
+	case chatattachment.FieldObjectKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObjectKey(v)
+		return nil
+	case chatattachment.FieldOriginalName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOriginalName(v)
+		return nil
+	case chatattachment.FieldSourceURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceURL(v)
+		return nil
+	case chatattachment.FieldWidth:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWidth(v)
+		return nil
+	case chatattachment.FieldHeight:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeight(v)
+		return nil
+	case chatattachment.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case chatattachment.FieldError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetError(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatAttachment field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ChatAttachmentMutation) AddedFields() []string {
+	var fields []string
+	if m.adddeleted_at != nil {
+		fields = append(fields, chatattachment.FieldDeletedAt)
+	}
+	if m.addproject_id != nil {
+		fields = append(fields, chatattachment.FieldProjectID)
+	}
+	if m.addpart_index != nil {
+		fields = append(fields, chatattachment.FieldPartIndex)
+	}
+	if m.addsize_bytes != nil {
+		fields = append(fields, chatattachment.FieldSizeBytes)
+	}
+	if m.addwidth != nil {
+		fields = append(fields, chatattachment.FieldWidth)
+	}
+	if m.addheight != nil {
+		fields = append(fields, chatattachment.FieldHeight)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ChatAttachmentMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case chatattachment.FieldDeletedAt:
+		return m.AddedDeletedAt()
+	case chatattachment.FieldProjectID:
+		return m.AddedProjectID()
+	case chatattachment.FieldPartIndex:
+		return m.AddedPartIndex()
+	case chatattachment.FieldSizeBytes:
+		return m.AddedSizeBytes()
+	case chatattachment.FieldWidth:
+		return m.AddedWidth()
+	case chatattachment.FieldHeight:
+		return m.AddedHeight()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatAttachmentMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case chatattachment.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedAt(v)
+		return nil
+	case chatattachment.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddProjectID(v)
+		return nil
+	case chatattachment.FieldPartIndex:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPartIndex(v)
+		return nil
+	case chatattachment.FieldSizeBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSizeBytes(v)
+		return nil
+	case chatattachment.FieldWidth:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWidth(v)
+		return nil
+	case chatattachment.FieldHeight:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHeight(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatAttachment numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ChatAttachmentMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(chatattachment.FieldMimeType) {
+		fields = append(fields, chatattachment.FieldMimeType)
+	}
+	if m.FieldCleared(chatattachment.FieldSizeBytes) {
+		fields = append(fields, chatattachment.FieldSizeBytes)
+	}
+	if m.FieldCleared(chatattachment.FieldSha256) {
+		fields = append(fields, chatattachment.FieldSha256)
+	}
+	if m.FieldCleared(chatattachment.FieldBucket) {
+		fields = append(fields, chatattachment.FieldBucket)
+	}
+	if m.FieldCleared(chatattachment.FieldObjectKey) {
+		fields = append(fields, chatattachment.FieldObjectKey)
+	}
+	if m.FieldCleared(chatattachment.FieldOriginalName) {
+		fields = append(fields, chatattachment.FieldOriginalName)
+	}
+	if m.FieldCleared(chatattachment.FieldSourceURL) {
+		fields = append(fields, chatattachment.FieldSourceURL)
+	}
+	if m.FieldCleared(chatattachment.FieldWidth) {
+		fields = append(fields, chatattachment.FieldWidth)
+	}
+	if m.FieldCleared(chatattachment.FieldHeight) {
+		fields = append(fields, chatattachment.FieldHeight)
+	}
+	if m.FieldCleared(chatattachment.FieldError) {
+		fields = append(fields, chatattachment.FieldError)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ChatAttachmentMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ChatAttachmentMutation) ClearField(name string) error {
+	switch name {
+	case chatattachment.FieldMimeType:
+		m.ClearMimeType()
+		return nil
+	case chatattachment.FieldSizeBytes:
+		m.ClearSizeBytes()
+		return nil
+	case chatattachment.FieldSha256:
+		m.ClearSha256()
+		return nil
+	case chatattachment.FieldBucket:
+		m.ClearBucket()
+		return nil
+	case chatattachment.FieldObjectKey:
+		m.ClearObjectKey()
+		return nil
+	case chatattachment.FieldOriginalName:
+		m.ClearOriginalName()
+		return nil
+	case chatattachment.FieldSourceURL:
+		m.ClearSourceURL()
+		return nil
+	case chatattachment.FieldWidth:
+		m.ClearWidth()
+		return nil
+	case chatattachment.FieldHeight:
+		m.ClearHeight()
+		return nil
+	case chatattachment.FieldError:
+		m.ClearError()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatAttachment nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ChatAttachmentMutation) ResetField(name string) error {
+	switch name {
+	case chatattachment.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case chatattachment.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case chatattachment.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case chatattachment.FieldProjectID:
+		m.ResetProjectID()
+		return nil
+	case chatattachment.FieldMessageID:
+		m.ResetMessageID()
+		return nil
+	case chatattachment.FieldPartIndex:
+		m.ResetPartIndex()
+		return nil
+	case chatattachment.FieldKind:
+		m.ResetKind()
+		return nil
+	case chatattachment.FieldDirection:
+		m.ResetDirection()
+		return nil
+	case chatattachment.FieldMimeType:
+		m.ResetMimeType()
+		return nil
+	case chatattachment.FieldSizeBytes:
+		m.ResetSizeBytes()
+		return nil
+	case chatattachment.FieldSha256:
+		m.ResetSha256()
+		return nil
+	case chatattachment.FieldBucket:
+		m.ResetBucket()
+		return nil
+	case chatattachment.FieldObjectKey:
+		m.ResetObjectKey()
+		return nil
+	case chatattachment.FieldOriginalName:
+		m.ResetOriginalName()
+		return nil
+	case chatattachment.FieldSourceURL:
+		m.ResetSourceURL()
+		return nil
+	case chatattachment.FieldWidth:
+		m.ResetWidth()
+		return nil
+	case chatattachment.FieldHeight:
+		m.ResetHeight()
+		return nil
+	case chatattachment.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case chatattachment.FieldError:
+		m.ResetError()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatAttachment field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ChatAttachmentMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.message != nil {
+		edges = append(edges, chatattachment.EdgeMessage)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ChatAttachmentMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case chatattachment.EdgeMessage:
+		if id := m.message; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ChatAttachmentMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ChatAttachmentMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ChatAttachmentMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedmessage {
+		edges = append(edges, chatattachment.EdgeMessage)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ChatAttachmentMutation) EdgeCleared(name string) bool {
+	switch name {
+	case chatattachment.EdgeMessage:
+		return m.clearedmessage
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ChatAttachmentMutation) ClearEdge(name string) error {
+	switch name {
+	case chatattachment.EdgeMessage:
+		m.ClearMessage()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatAttachment unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ChatAttachmentMutation) ResetEdge(name string) error {
+	switch name {
+	case chatattachment.EdgeMessage:
+		m.ResetMessage()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatAttachment edge %s", name)
+}
+
+// ChatClassificationMutation represents an operation that mutates the ChatClassification nodes in the graph.
+type ChatClassificationMutation struct {
+	config
+	op                              Op
+	typ                             string
+	id                              *uuid.UUID
+	created_at                      *time.Time
+	updated_at                      *time.Time
+	deleted_at                      *int
+	adddeleted_at                   *int
+	project_id                      *int
+	addproject_id                   *int
+	stage                           *string
+	classifier_model                *string
+	classifier_version              *string
+	category                        *string
+	subcategory                     *string
+	complexity                      *string
+	complexity_score                *float64
+	addcomplexity_score             *float64
+	confidence                      *float64
+	addconfidence                   *float64
+	language                        *string
+	requires_reasoning              *bool
+	requires_tools                  *bool
+	requires_vision                 *bool
+	requires_web_search             *bool
+	estimated_output_tokens         *int32
+	addestimated_output_tokens      *int32
+	input_tokens                    *int64
+	addinput_tokens                 *int64
+	output_tokens                   *int64
+	addoutput_tokens                *int64
+	cost                            *float64
+	addcost                         *float64
+	latency_ms                      *int32
+	addlatency_ms                   *int32
+	raw_output                      *jsontext.Value
+	appendraw_output                jsontext.Value
+	clearedFields                   map[string]struct{}
+	llm_request                     *uuid.UUID
+	clearedllm_request              bool
+	selected_by_llm_requests        map[uuid.UUID]struct{}
+	removedselected_by_llm_requests map[uuid.UUID]struct{}
+	clearedselected_by_llm_requests bool
+	done                            bool
+	oldValue                        func(context.Context) (*ChatClassification, error)
+	predicates                      []predicate.ChatClassification
+}
+
+var _ ent.Mutation = (*ChatClassificationMutation)(nil)
+
+// chatclassificationOption allows management of the mutation configuration using functional options.
+type chatclassificationOption func(*ChatClassificationMutation)
+
+// newChatClassificationMutation creates new mutation for the ChatClassification entity.
+func newChatClassificationMutation(c config, op Op, opts ...chatclassificationOption) *ChatClassificationMutation {
+	m := &ChatClassificationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeChatClassification,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withChatClassificationID sets the ID field of the mutation.
+func withChatClassificationID(id uuid.UUID) chatclassificationOption {
+	return func(m *ChatClassificationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ChatClassification
+		)
+		m.oldValue = func(ctx context.Context) (*ChatClassification, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ChatClassification.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withChatClassification sets the old ChatClassification of the mutation.
+func withChatClassification(node *ChatClassification) chatclassificationOption {
+	return func(m *ChatClassificationMutation) {
+		m.oldValue = func(context.Context) (*ChatClassification, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ChatClassificationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ChatClassificationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ChatClassification entities.
+func (m *ChatClassificationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ChatClassificationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ChatClassificationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ChatClassification.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ChatClassificationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ChatClassificationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ChatClassificationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ChatClassificationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ChatClassificationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ChatClassificationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ChatClassificationMutation) SetDeletedAt(i int) {
+	m.deleted_at = &i
+	m.adddeleted_at = nil
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ChatClassificationMutation) DeletedAt() (r int, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldDeletedAt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// AddDeletedAt adds i to the "deleted_at" field.
+func (m *ChatClassificationMutation) AddDeletedAt(i int) {
+	if m.adddeleted_at != nil {
+		*m.adddeleted_at += i
+	} else {
+		m.adddeleted_at = &i
+	}
+}
+
+// AddedDeletedAt returns the value that was added to the "deleted_at" field in this mutation.
+func (m *ChatClassificationMutation) AddedDeletedAt() (r int, exists bool) {
+	v := m.adddeleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ChatClassificationMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	m.adddeleted_at = nil
+}
+
+// SetLlmRequestID sets the "llm_request_id" field.
+func (m *ChatClassificationMutation) SetLlmRequestID(u uuid.UUID) {
+	m.llm_request = &u
+}
+
+// LlmRequestID returns the value of the "llm_request_id" field in the mutation.
+func (m *ChatClassificationMutation) LlmRequestID() (r uuid.UUID, exists bool) {
+	v := m.llm_request
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLlmRequestID returns the old "llm_request_id" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldLlmRequestID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLlmRequestID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLlmRequestID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLlmRequestID: %w", err)
+	}
+	return oldValue.LlmRequestID, nil
+}
+
+// ResetLlmRequestID resets all changes to the "llm_request_id" field.
+func (m *ChatClassificationMutation) ResetLlmRequestID() {
+	m.llm_request = nil
+}
+
+// SetProjectID sets the "project_id" field.
+func (m *ChatClassificationMutation) SetProjectID(i int) {
+	m.project_id = &i
+	m.addproject_id = nil
+}
+
+// ProjectID returns the value of the "project_id" field in the mutation.
+func (m *ChatClassificationMutation) ProjectID() (r int, exists bool) {
+	v := m.project_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProjectID returns the old "project_id" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldProjectID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProjectID: %w", err)
+	}
+	return oldValue.ProjectID, nil
+}
+
+// AddProjectID adds i to the "project_id" field.
+func (m *ChatClassificationMutation) AddProjectID(i int) {
+	if m.addproject_id != nil {
+		*m.addproject_id += i
+	} else {
+		m.addproject_id = &i
+	}
+}
+
+// AddedProjectID returns the value that was added to the "project_id" field in this mutation.
+func (m *ChatClassificationMutation) AddedProjectID() (r int, exists bool) {
+	v := m.addproject_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetProjectID resets all changes to the "project_id" field.
+func (m *ChatClassificationMutation) ResetProjectID() {
+	m.project_id = nil
+	m.addproject_id = nil
+}
+
+// SetStage sets the "stage" field.
+func (m *ChatClassificationMutation) SetStage(s string) {
+	m.stage = &s
+}
+
+// Stage returns the value of the "stage" field in the mutation.
+func (m *ChatClassificationMutation) Stage() (r string, exists bool) {
+	v := m.stage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStage returns the old "stage" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldStage(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStage: %w", err)
+	}
+	return oldValue.Stage, nil
+}
+
+// ResetStage resets all changes to the "stage" field.
+func (m *ChatClassificationMutation) ResetStage() {
+	m.stage = nil
+}
+
+// SetClassifierModel sets the "classifier_model" field.
+func (m *ChatClassificationMutation) SetClassifierModel(s string) {
+	m.classifier_model = &s
+}
+
+// ClassifierModel returns the value of the "classifier_model" field in the mutation.
+func (m *ChatClassificationMutation) ClassifierModel() (r string, exists bool) {
+	v := m.classifier_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClassifierModel returns the old "classifier_model" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldClassifierModel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClassifierModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClassifierModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClassifierModel: %w", err)
+	}
+	return oldValue.ClassifierModel, nil
+}
+
+// ClearClassifierModel clears the value of the "classifier_model" field.
+func (m *ChatClassificationMutation) ClearClassifierModel() {
+	m.classifier_model = nil
+	m.clearedFields[chatclassification.FieldClassifierModel] = struct{}{}
+}
+
+// ClassifierModelCleared returns if the "classifier_model" field was cleared in this mutation.
+func (m *ChatClassificationMutation) ClassifierModelCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldClassifierModel]
+	return ok
+}
+
+// ResetClassifierModel resets all changes to the "classifier_model" field.
+func (m *ChatClassificationMutation) ResetClassifierModel() {
+	m.classifier_model = nil
+	delete(m.clearedFields, chatclassification.FieldClassifierModel)
+}
+
+// SetClassifierVersion sets the "classifier_version" field.
+func (m *ChatClassificationMutation) SetClassifierVersion(s string) {
+	m.classifier_version = &s
+}
+
+// ClassifierVersion returns the value of the "classifier_version" field in the mutation.
+func (m *ChatClassificationMutation) ClassifierVersion() (r string, exists bool) {
+	v := m.classifier_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClassifierVersion returns the old "classifier_version" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldClassifierVersion(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClassifierVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClassifierVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClassifierVersion: %w", err)
+	}
+	return oldValue.ClassifierVersion, nil
+}
+
+// ClearClassifierVersion clears the value of the "classifier_version" field.
+func (m *ChatClassificationMutation) ClearClassifierVersion() {
+	m.classifier_version = nil
+	m.clearedFields[chatclassification.FieldClassifierVersion] = struct{}{}
+}
+
+// ClassifierVersionCleared returns if the "classifier_version" field was cleared in this mutation.
+func (m *ChatClassificationMutation) ClassifierVersionCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldClassifierVersion]
+	return ok
+}
+
+// ResetClassifierVersion resets all changes to the "classifier_version" field.
+func (m *ChatClassificationMutation) ResetClassifierVersion() {
+	m.classifier_version = nil
+	delete(m.clearedFields, chatclassification.FieldClassifierVersion)
+}
+
+// SetCategory sets the "category" field.
+func (m *ChatClassificationMutation) SetCategory(s string) {
+	m.category = &s
+}
+
+// Category returns the value of the "category" field in the mutation.
+func (m *ChatClassificationMutation) Category() (r string, exists bool) {
+	v := m.category
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCategory returns the old "category" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldCategory(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCategory is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCategory requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCategory: %w", err)
+	}
+	return oldValue.Category, nil
+}
+
+// ClearCategory clears the value of the "category" field.
+func (m *ChatClassificationMutation) ClearCategory() {
+	m.category = nil
+	m.clearedFields[chatclassification.FieldCategory] = struct{}{}
+}
+
+// CategoryCleared returns if the "category" field was cleared in this mutation.
+func (m *ChatClassificationMutation) CategoryCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldCategory]
+	return ok
+}
+
+// ResetCategory resets all changes to the "category" field.
+func (m *ChatClassificationMutation) ResetCategory() {
+	m.category = nil
+	delete(m.clearedFields, chatclassification.FieldCategory)
+}
+
+// SetSubcategory sets the "subcategory" field.
+func (m *ChatClassificationMutation) SetSubcategory(s string) {
+	m.subcategory = &s
+}
+
+// Subcategory returns the value of the "subcategory" field in the mutation.
+func (m *ChatClassificationMutation) Subcategory() (r string, exists bool) {
+	v := m.subcategory
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubcategory returns the old "subcategory" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldSubcategory(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubcategory is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubcategory requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubcategory: %w", err)
+	}
+	return oldValue.Subcategory, nil
+}
+
+// ClearSubcategory clears the value of the "subcategory" field.
+func (m *ChatClassificationMutation) ClearSubcategory() {
+	m.subcategory = nil
+	m.clearedFields[chatclassification.FieldSubcategory] = struct{}{}
+}
+
+// SubcategoryCleared returns if the "subcategory" field was cleared in this mutation.
+func (m *ChatClassificationMutation) SubcategoryCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldSubcategory]
+	return ok
+}
+
+// ResetSubcategory resets all changes to the "subcategory" field.
+func (m *ChatClassificationMutation) ResetSubcategory() {
+	m.subcategory = nil
+	delete(m.clearedFields, chatclassification.FieldSubcategory)
+}
+
+// SetComplexity sets the "complexity" field.
+func (m *ChatClassificationMutation) SetComplexity(s string) {
+	m.complexity = &s
+}
+
+// Complexity returns the value of the "complexity" field in the mutation.
+func (m *ChatClassificationMutation) Complexity() (r string, exists bool) {
+	v := m.complexity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComplexity returns the old "complexity" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldComplexity(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComplexity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComplexity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComplexity: %w", err)
+	}
+	return oldValue.Complexity, nil
+}
+
+// ClearComplexity clears the value of the "complexity" field.
+func (m *ChatClassificationMutation) ClearComplexity() {
+	m.complexity = nil
+	m.clearedFields[chatclassification.FieldComplexity] = struct{}{}
+}
+
+// ComplexityCleared returns if the "complexity" field was cleared in this mutation.
+func (m *ChatClassificationMutation) ComplexityCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldComplexity]
+	return ok
+}
+
+// ResetComplexity resets all changes to the "complexity" field.
+func (m *ChatClassificationMutation) ResetComplexity() {
+	m.complexity = nil
+	delete(m.clearedFields, chatclassification.FieldComplexity)
+}
+
+// SetComplexityScore sets the "complexity_score" field.
+func (m *ChatClassificationMutation) SetComplexityScore(f float64) {
+	m.complexity_score = &f
+	m.addcomplexity_score = nil
+}
+
+// ComplexityScore returns the value of the "complexity_score" field in the mutation.
+func (m *ChatClassificationMutation) ComplexityScore() (r float64, exists bool) {
+	v := m.complexity_score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComplexityScore returns the old "complexity_score" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldComplexityScore(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComplexityScore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComplexityScore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComplexityScore: %w", err)
+	}
+	return oldValue.ComplexityScore, nil
+}
+
+// AddComplexityScore adds f to the "complexity_score" field.
+func (m *ChatClassificationMutation) AddComplexityScore(f float64) {
+	if m.addcomplexity_score != nil {
+		*m.addcomplexity_score += f
+	} else {
+		m.addcomplexity_score = &f
+	}
+}
+
+// AddedComplexityScore returns the value that was added to the "complexity_score" field in this mutation.
+func (m *ChatClassificationMutation) AddedComplexityScore() (r float64, exists bool) {
+	v := m.addcomplexity_score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearComplexityScore clears the value of the "complexity_score" field.
+func (m *ChatClassificationMutation) ClearComplexityScore() {
+	m.complexity_score = nil
+	m.addcomplexity_score = nil
+	m.clearedFields[chatclassification.FieldComplexityScore] = struct{}{}
+}
+
+// ComplexityScoreCleared returns if the "complexity_score" field was cleared in this mutation.
+func (m *ChatClassificationMutation) ComplexityScoreCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldComplexityScore]
+	return ok
+}
+
+// ResetComplexityScore resets all changes to the "complexity_score" field.
+func (m *ChatClassificationMutation) ResetComplexityScore() {
+	m.complexity_score = nil
+	m.addcomplexity_score = nil
+	delete(m.clearedFields, chatclassification.FieldComplexityScore)
+}
+
+// SetConfidence sets the "confidence" field.
+func (m *ChatClassificationMutation) SetConfidence(f float64) {
+	m.confidence = &f
+	m.addconfidence = nil
+}
+
+// Confidence returns the value of the "confidence" field in the mutation.
+func (m *ChatClassificationMutation) Confidence() (r float64, exists bool) {
+	v := m.confidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfidence returns the old "confidence" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldConfidence(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfidence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfidence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfidence: %w", err)
+	}
+	return oldValue.Confidence, nil
+}
+
+// AddConfidence adds f to the "confidence" field.
+func (m *ChatClassificationMutation) AddConfidence(f float64) {
+	if m.addconfidence != nil {
+		*m.addconfidence += f
+	} else {
+		m.addconfidence = &f
+	}
+}
+
+// AddedConfidence returns the value that was added to the "confidence" field in this mutation.
+func (m *ChatClassificationMutation) AddedConfidence() (r float64, exists bool) {
+	v := m.addconfidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearConfidence clears the value of the "confidence" field.
+func (m *ChatClassificationMutation) ClearConfidence() {
+	m.confidence = nil
+	m.addconfidence = nil
+	m.clearedFields[chatclassification.FieldConfidence] = struct{}{}
+}
+
+// ConfidenceCleared returns if the "confidence" field was cleared in this mutation.
+func (m *ChatClassificationMutation) ConfidenceCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldConfidence]
+	return ok
+}
+
+// ResetConfidence resets all changes to the "confidence" field.
+func (m *ChatClassificationMutation) ResetConfidence() {
+	m.confidence = nil
+	m.addconfidence = nil
+	delete(m.clearedFields, chatclassification.FieldConfidence)
+}
+
+// SetLanguage sets the "language" field.
+func (m *ChatClassificationMutation) SetLanguage(s string) {
+	m.language = &s
+}
+
+// Language returns the value of the "language" field in the mutation.
+func (m *ChatClassificationMutation) Language() (r string, exists bool) {
+	v := m.language
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLanguage returns the old "language" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldLanguage(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLanguage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLanguage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLanguage: %w", err)
+	}
+	return oldValue.Language, nil
+}
+
+// ClearLanguage clears the value of the "language" field.
+func (m *ChatClassificationMutation) ClearLanguage() {
+	m.language = nil
+	m.clearedFields[chatclassification.FieldLanguage] = struct{}{}
+}
+
+// LanguageCleared returns if the "language" field was cleared in this mutation.
+func (m *ChatClassificationMutation) LanguageCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldLanguage]
+	return ok
+}
+
+// ResetLanguage resets all changes to the "language" field.
+func (m *ChatClassificationMutation) ResetLanguage() {
+	m.language = nil
+	delete(m.clearedFields, chatclassification.FieldLanguage)
+}
+
+// SetRequiresReasoning sets the "requires_reasoning" field.
+func (m *ChatClassificationMutation) SetRequiresReasoning(b bool) {
+	m.requires_reasoning = &b
+}
+
+// RequiresReasoning returns the value of the "requires_reasoning" field in the mutation.
+func (m *ChatClassificationMutation) RequiresReasoning() (r bool, exists bool) {
+	v := m.requires_reasoning
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequiresReasoning returns the old "requires_reasoning" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldRequiresReasoning(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequiresReasoning is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequiresReasoning requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequiresReasoning: %w", err)
+	}
+	return oldValue.RequiresReasoning, nil
+}
+
+// ResetRequiresReasoning resets all changes to the "requires_reasoning" field.
+func (m *ChatClassificationMutation) ResetRequiresReasoning() {
+	m.requires_reasoning = nil
+}
+
+// SetRequiresTools sets the "requires_tools" field.
+func (m *ChatClassificationMutation) SetRequiresTools(b bool) {
+	m.requires_tools = &b
+}
+
+// RequiresTools returns the value of the "requires_tools" field in the mutation.
+func (m *ChatClassificationMutation) RequiresTools() (r bool, exists bool) {
+	v := m.requires_tools
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequiresTools returns the old "requires_tools" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldRequiresTools(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequiresTools is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequiresTools requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequiresTools: %w", err)
+	}
+	return oldValue.RequiresTools, nil
+}
+
+// ResetRequiresTools resets all changes to the "requires_tools" field.
+func (m *ChatClassificationMutation) ResetRequiresTools() {
+	m.requires_tools = nil
+}
+
+// SetRequiresVision sets the "requires_vision" field.
+func (m *ChatClassificationMutation) SetRequiresVision(b bool) {
+	m.requires_vision = &b
+}
+
+// RequiresVision returns the value of the "requires_vision" field in the mutation.
+func (m *ChatClassificationMutation) RequiresVision() (r bool, exists bool) {
+	v := m.requires_vision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequiresVision returns the old "requires_vision" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldRequiresVision(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequiresVision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequiresVision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequiresVision: %w", err)
+	}
+	return oldValue.RequiresVision, nil
+}
+
+// ResetRequiresVision resets all changes to the "requires_vision" field.
+func (m *ChatClassificationMutation) ResetRequiresVision() {
+	m.requires_vision = nil
+}
+
+// SetRequiresWebSearch sets the "requires_web_search" field.
+func (m *ChatClassificationMutation) SetRequiresWebSearch(b bool) {
+	m.requires_web_search = &b
+}
+
+// RequiresWebSearch returns the value of the "requires_web_search" field in the mutation.
+func (m *ChatClassificationMutation) RequiresWebSearch() (r bool, exists bool) {
+	v := m.requires_web_search
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequiresWebSearch returns the old "requires_web_search" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldRequiresWebSearch(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequiresWebSearch is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequiresWebSearch requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequiresWebSearch: %w", err)
+	}
+	return oldValue.RequiresWebSearch, nil
+}
+
+// ResetRequiresWebSearch resets all changes to the "requires_web_search" field.
+func (m *ChatClassificationMutation) ResetRequiresWebSearch() {
+	m.requires_web_search = nil
+}
+
+// SetEstimatedOutputTokens sets the "estimated_output_tokens" field.
+func (m *ChatClassificationMutation) SetEstimatedOutputTokens(i int32) {
+	m.estimated_output_tokens = &i
+	m.addestimated_output_tokens = nil
+}
+
+// EstimatedOutputTokens returns the value of the "estimated_output_tokens" field in the mutation.
+func (m *ChatClassificationMutation) EstimatedOutputTokens() (r int32, exists bool) {
+	v := m.estimated_output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEstimatedOutputTokens returns the old "estimated_output_tokens" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldEstimatedOutputTokens(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEstimatedOutputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEstimatedOutputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEstimatedOutputTokens: %w", err)
+	}
+	return oldValue.EstimatedOutputTokens, nil
+}
+
+// AddEstimatedOutputTokens adds i to the "estimated_output_tokens" field.
+func (m *ChatClassificationMutation) AddEstimatedOutputTokens(i int32) {
+	if m.addestimated_output_tokens != nil {
+		*m.addestimated_output_tokens += i
+	} else {
+		m.addestimated_output_tokens = &i
+	}
+}
+
+// AddedEstimatedOutputTokens returns the value that was added to the "estimated_output_tokens" field in this mutation.
+func (m *ChatClassificationMutation) AddedEstimatedOutputTokens() (r int32, exists bool) {
+	v := m.addestimated_output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearEstimatedOutputTokens clears the value of the "estimated_output_tokens" field.
+func (m *ChatClassificationMutation) ClearEstimatedOutputTokens() {
+	m.estimated_output_tokens = nil
+	m.addestimated_output_tokens = nil
+	m.clearedFields[chatclassification.FieldEstimatedOutputTokens] = struct{}{}
+}
+
+// EstimatedOutputTokensCleared returns if the "estimated_output_tokens" field was cleared in this mutation.
+func (m *ChatClassificationMutation) EstimatedOutputTokensCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldEstimatedOutputTokens]
+	return ok
+}
+
+// ResetEstimatedOutputTokens resets all changes to the "estimated_output_tokens" field.
+func (m *ChatClassificationMutation) ResetEstimatedOutputTokens() {
+	m.estimated_output_tokens = nil
+	m.addestimated_output_tokens = nil
+	delete(m.clearedFields, chatclassification.FieldEstimatedOutputTokens)
+}
+
+// SetInputTokens sets the "input_tokens" field.
+func (m *ChatClassificationMutation) SetInputTokens(i int64) {
+	m.input_tokens = &i
+	m.addinput_tokens = nil
+}
+
+// InputTokens returns the value of the "input_tokens" field in the mutation.
+func (m *ChatClassificationMutation) InputTokens() (r int64, exists bool) {
+	v := m.input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputTokens returns the old "input_tokens" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldInputTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputTokens: %w", err)
+	}
+	return oldValue.InputTokens, nil
+}
+
+// AddInputTokens adds i to the "input_tokens" field.
+func (m *ChatClassificationMutation) AddInputTokens(i int64) {
+	if m.addinput_tokens != nil {
+		*m.addinput_tokens += i
+	} else {
+		m.addinput_tokens = &i
+	}
+}
+
+// AddedInputTokens returns the value that was added to the "input_tokens" field in this mutation.
+func (m *ChatClassificationMutation) AddedInputTokens() (r int64, exists bool) {
+	v := m.addinput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearInputTokens clears the value of the "input_tokens" field.
+func (m *ChatClassificationMutation) ClearInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+	m.clearedFields[chatclassification.FieldInputTokens] = struct{}{}
+}
+
+// InputTokensCleared returns if the "input_tokens" field was cleared in this mutation.
+func (m *ChatClassificationMutation) InputTokensCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldInputTokens]
+	return ok
+}
+
+// ResetInputTokens resets all changes to the "input_tokens" field.
+func (m *ChatClassificationMutation) ResetInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+	delete(m.clearedFields, chatclassification.FieldInputTokens)
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (m *ChatClassificationMutation) SetOutputTokens(i int64) {
+	m.output_tokens = &i
+	m.addoutput_tokens = nil
+}
+
+// OutputTokens returns the value of the "output_tokens" field in the mutation.
+func (m *ChatClassificationMutation) OutputTokens() (r int64, exists bool) {
+	v := m.output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputTokens returns the old "output_tokens" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldOutputTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputTokens: %w", err)
+	}
+	return oldValue.OutputTokens, nil
+}
+
+// AddOutputTokens adds i to the "output_tokens" field.
+func (m *ChatClassificationMutation) AddOutputTokens(i int64) {
+	if m.addoutput_tokens != nil {
+		*m.addoutput_tokens += i
+	} else {
+		m.addoutput_tokens = &i
+	}
+}
+
+// AddedOutputTokens returns the value that was added to the "output_tokens" field in this mutation.
+func (m *ChatClassificationMutation) AddedOutputTokens() (r int64, exists bool) {
+	v := m.addoutput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearOutputTokens clears the value of the "output_tokens" field.
+func (m *ChatClassificationMutation) ClearOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+	m.clearedFields[chatclassification.FieldOutputTokens] = struct{}{}
+}
+
+// OutputTokensCleared returns if the "output_tokens" field was cleared in this mutation.
+func (m *ChatClassificationMutation) OutputTokensCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldOutputTokens]
+	return ok
+}
+
+// ResetOutputTokens resets all changes to the "output_tokens" field.
+func (m *ChatClassificationMutation) ResetOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+	delete(m.clearedFields, chatclassification.FieldOutputTokens)
+}
+
+// SetCost sets the "cost" field.
+func (m *ChatClassificationMutation) SetCost(f float64) {
+	m.cost = &f
+	m.addcost = nil
+}
+
+// Cost returns the value of the "cost" field in the mutation.
+func (m *ChatClassificationMutation) Cost() (r float64, exists bool) {
+	v := m.cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCost returns the old "cost" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldCost(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCost: %w", err)
+	}
+	return oldValue.Cost, nil
+}
+
+// AddCost adds f to the "cost" field.
+func (m *ChatClassificationMutation) AddCost(f float64) {
+	if m.addcost != nil {
+		*m.addcost += f
+	} else {
+		m.addcost = &f
+	}
+}
+
+// AddedCost returns the value that was added to the "cost" field in this mutation.
+func (m *ChatClassificationMutation) AddedCost() (r float64, exists bool) {
+	v := m.addcost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCost clears the value of the "cost" field.
+func (m *ChatClassificationMutation) ClearCost() {
+	m.cost = nil
+	m.addcost = nil
+	m.clearedFields[chatclassification.FieldCost] = struct{}{}
+}
+
+// CostCleared returns if the "cost" field was cleared in this mutation.
+func (m *ChatClassificationMutation) CostCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldCost]
+	return ok
+}
+
+// ResetCost resets all changes to the "cost" field.
+func (m *ChatClassificationMutation) ResetCost() {
+	m.cost = nil
+	m.addcost = nil
+	delete(m.clearedFields, chatclassification.FieldCost)
+}
+
+// SetLatencyMs sets the "latency_ms" field.
+func (m *ChatClassificationMutation) SetLatencyMs(i int32) {
+	m.latency_ms = &i
+	m.addlatency_ms = nil
+}
+
+// LatencyMs returns the value of the "latency_ms" field in the mutation.
+func (m *ChatClassificationMutation) LatencyMs() (r int32, exists bool) {
+	v := m.latency_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLatencyMs returns the old "latency_ms" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldLatencyMs(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLatencyMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLatencyMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLatencyMs: %w", err)
+	}
+	return oldValue.LatencyMs, nil
+}
+
+// AddLatencyMs adds i to the "latency_ms" field.
+func (m *ChatClassificationMutation) AddLatencyMs(i int32) {
+	if m.addlatency_ms != nil {
+		*m.addlatency_ms += i
+	} else {
+		m.addlatency_ms = &i
+	}
+}
+
+// AddedLatencyMs returns the value that was added to the "latency_ms" field in this mutation.
+func (m *ChatClassificationMutation) AddedLatencyMs() (r int32, exists bool) {
+	v := m.addlatency_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLatencyMs clears the value of the "latency_ms" field.
+func (m *ChatClassificationMutation) ClearLatencyMs() {
+	m.latency_ms = nil
+	m.addlatency_ms = nil
+	m.clearedFields[chatclassification.FieldLatencyMs] = struct{}{}
+}
+
+// LatencyMsCleared returns if the "latency_ms" field was cleared in this mutation.
+func (m *ChatClassificationMutation) LatencyMsCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldLatencyMs]
+	return ok
+}
+
+// ResetLatencyMs resets all changes to the "latency_ms" field.
+func (m *ChatClassificationMutation) ResetLatencyMs() {
+	m.latency_ms = nil
+	m.addlatency_ms = nil
+	delete(m.clearedFields, chatclassification.FieldLatencyMs)
+}
+
+// SetRawOutput sets the "raw_output" field.
+func (m *ChatClassificationMutation) SetRawOutput(j jsontext.Value) {
+	m.raw_output = &j
+	m.appendraw_output = nil
+}
+
+// RawOutput returns the value of the "raw_output" field in the mutation.
+func (m *ChatClassificationMutation) RawOutput() (r jsontext.Value, exists bool) {
+	v := m.raw_output
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRawOutput returns the old "raw_output" field's value of the ChatClassification entity.
+// If the ChatClassification object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatClassificationMutation) OldRawOutput(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRawOutput is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRawOutput requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRawOutput: %w", err)
+	}
+	return oldValue.RawOutput, nil
+}
+
+// AppendRawOutput adds j to the "raw_output" field.
+func (m *ChatClassificationMutation) AppendRawOutput(j jsontext.Value) {
+	m.appendraw_output = append(m.appendraw_output, j...)
+}
+
+// AppendedRawOutput returns the list of values that were appended to the "raw_output" field in this mutation.
+func (m *ChatClassificationMutation) AppendedRawOutput() (jsontext.Value, bool) {
+	if len(m.appendraw_output) == 0 {
+		return nil, false
+	}
+	return m.appendraw_output, true
+}
+
+// ClearRawOutput clears the value of the "raw_output" field.
+func (m *ChatClassificationMutation) ClearRawOutput() {
+	m.raw_output = nil
+	m.appendraw_output = nil
+	m.clearedFields[chatclassification.FieldRawOutput] = struct{}{}
+}
+
+// RawOutputCleared returns if the "raw_output" field was cleared in this mutation.
+func (m *ChatClassificationMutation) RawOutputCleared() bool {
+	_, ok := m.clearedFields[chatclassification.FieldRawOutput]
+	return ok
+}
+
+// ResetRawOutput resets all changes to the "raw_output" field.
+func (m *ChatClassificationMutation) ResetRawOutput() {
+	m.raw_output = nil
+	m.appendraw_output = nil
+	delete(m.clearedFields, chatclassification.FieldRawOutput)
+}
+
+// ClearLlmRequest clears the "llm_request" edge to the ChatLLMRequest entity.
+func (m *ChatClassificationMutation) ClearLlmRequest() {
+	m.clearedllm_request = true
+	m.clearedFields[chatclassification.FieldLlmRequestID] = struct{}{}
+}
+
+// LlmRequestCleared reports if the "llm_request" edge to the ChatLLMRequest entity was cleared.
+func (m *ChatClassificationMutation) LlmRequestCleared() bool {
+	return m.clearedllm_request
+}
+
+// LlmRequestIDs returns the "llm_request" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// LlmRequestID instead. It exists only for internal usage by the builders.
+func (m *ChatClassificationMutation) LlmRequestIDs() (ids []uuid.UUID) {
+	if id := m.llm_request; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetLlmRequest resets all changes to the "llm_request" edge.
+func (m *ChatClassificationMutation) ResetLlmRequest() {
+	m.llm_request = nil
+	m.clearedllm_request = false
+}
+
+// AddSelectedByLlmRequestIDs adds the "selected_by_llm_requests" edge to the ChatLLMRequest entity by ids.
+func (m *ChatClassificationMutation) AddSelectedByLlmRequestIDs(ids ...uuid.UUID) {
+	if m.selected_by_llm_requests == nil {
+		m.selected_by_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.selected_by_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSelectedByLlmRequests clears the "selected_by_llm_requests" edge to the ChatLLMRequest entity.
+func (m *ChatClassificationMutation) ClearSelectedByLlmRequests() {
+	m.clearedselected_by_llm_requests = true
+}
+
+// SelectedByLlmRequestsCleared reports if the "selected_by_llm_requests" edge to the ChatLLMRequest entity was cleared.
+func (m *ChatClassificationMutation) SelectedByLlmRequestsCleared() bool {
+	return m.clearedselected_by_llm_requests
+}
+
+// RemoveSelectedByLlmRequestIDs removes the "selected_by_llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (m *ChatClassificationMutation) RemoveSelectedByLlmRequestIDs(ids ...uuid.UUID) {
+	if m.removedselected_by_llm_requests == nil {
+		m.removedselected_by_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.selected_by_llm_requests, ids[i])
+		m.removedselected_by_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSelectedByLlmRequests returns the removed IDs of the "selected_by_llm_requests" edge to the ChatLLMRequest entity.
+func (m *ChatClassificationMutation) RemovedSelectedByLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.removedselected_by_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SelectedByLlmRequestsIDs returns the "selected_by_llm_requests" edge IDs in the mutation.
+func (m *ChatClassificationMutation) SelectedByLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.selected_by_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSelectedByLlmRequests resets all changes to the "selected_by_llm_requests" edge.
+func (m *ChatClassificationMutation) ResetSelectedByLlmRequests() {
+	m.selected_by_llm_requests = nil
+	m.clearedselected_by_llm_requests = false
+	m.removedselected_by_llm_requests = nil
+}
+
+// Where appends a list predicates to the ChatClassificationMutation builder.
+func (m *ChatClassificationMutation) Where(ps ...predicate.ChatClassification) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ChatClassificationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ChatClassificationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ChatClassification, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ChatClassificationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ChatClassificationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ChatClassification).
+func (m *ChatClassificationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ChatClassificationMutation) Fields() []string {
+	fields := make([]string, 0, 24)
+	if m.created_at != nil {
+		fields = append(fields, chatclassification.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, chatclassification.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, chatclassification.FieldDeletedAt)
+	}
+	if m.llm_request != nil {
+		fields = append(fields, chatclassification.FieldLlmRequestID)
+	}
+	if m.project_id != nil {
+		fields = append(fields, chatclassification.FieldProjectID)
+	}
+	if m.stage != nil {
+		fields = append(fields, chatclassification.FieldStage)
+	}
+	if m.classifier_model != nil {
+		fields = append(fields, chatclassification.FieldClassifierModel)
+	}
+	if m.classifier_version != nil {
+		fields = append(fields, chatclassification.FieldClassifierVersion)
+	}
+	if m.category != nil {
+		fields = append(fields, chatclassification.FieldCategory)
+	}
+	if m.subcategory != nil {
+		fields = append(fields, chatclassification.FieldSubcategory)
+	}
+	if m.complexity != nil {
+		fields = append(fields, chatclassification.FieldComplexity)
+	}
+	if m.complexity_score != nil {
+		fields = append(fields, chatclassification.FieldComplexityScore)
+	}
+	if m.confidence != nil {
+		fields = append(fields, chatclassification.FieldConfidence)
+	}
+	if m.language != nil {
+		fields = append(fields, chatclassification.FieldLanguage)
+	}
+	if m.requires_reasoning != nil {
+		fields = append(fields, chatclassification.FieldRequiresReasoning)
+	}
+	if m.requires_tools != nil {
+		fields = append(fields, chatclassification.FieldRequiresTools)
+	}
+	if m.requires_vision != nil {
+		fields = append(fields, chatclassification.FieldRequiresVision)
+	}
+	if m.requires_web_search != nil {
+		fields = append(fields, chatclassification.FieldRequiresWebSearch)
+	}
+	if m.estimated_output_tokens != nil {
+		fields = append(fields, chatclassification.FieldEstimatedOutputTokens)
+	}
+	if m.input_tokens != nil {
+		fields = append(fields, chatclassification.FieldInputTokens)
+	}
+	if m.output_tokens != nil {
+		fields = append(fields, chatclassification.FieldOutputTokens)
+	}
+	if m.cost != nil {
+		fields = append(fields, chatclassification.FieldCost)
+	}
+	if m.latency_ms != nil {
+		fields = append(fields, chatclassification.FieldLatencyMs)
+	}
+	if m.raw_output != nil {
+		fields = append(fields, chatclassification.FieldRawOutput)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ChatClassificationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case chatclassification.FieldCreatedAt:
+		return m.CreatedAt()
+	case chatclassification.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case chatclassification.FieldDeletedAt:
+		return m.DeletedAt()
+	case chatclassification.FieldLlmRequestID:
+		return m.LlmRequestID()
+	case chatclassification.FieldProjectID:
+		return m.ProjectID()
+	case chatclassification.FieldStage:
+		return m.Stage()
+	case chatclassification.FieldClassifierModel:
+		return m.ClassifierModel()
+	case chatclassification.FieldClassifierVersion:
+		return m.ClassifierVersion()
+	case chatclassification.FieldCategory:
+		return m.Category()
+	case chatclassification.FieldSubcategory:
+		return m.Subcategory()
+	case chatclassification.FieldComplexity:
+		return m.Complexity()
+	case chatclassification.FieldComplexityScore:
+		return m.ComplexityScore()
+	case chatclassification.FieldConfidence:
+		return m.Confidence()
+	case chatclassification.FieldLanguage:
+		return m.Language()
+	case chatclassification.FieldRequiresReasoning:
+		return m.RequiresReasoning()
+	case chatclassification.FieldRequiresTools:
+		return m.RequiresTools()
+	case chatclassification.FieldRequiresVision:
+		return m.RequiresVision()
+	case chatclassification.FieldRequiresWebSearch:
+		return m.RequiresWebSearch()
+	case chatclassification.FieldEstimatedOutputTokens:
+		return m.EstimatedOutputTokens()
+	case chatclassification.FieldInputTokens:
+		return m.InputTokens()
+	case chatclassification.FieldOutputTokens:
+		return m.OutputTokens()
+	case chatclassification.FieldCost:
+		return m.Cost()
+	case chatclassification.FieldLatencyMs:
+		return m.LatencyMs()
+	case chatclassification.FieldRawOutput:
+		return m.RawOutput()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ChatClassificationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case chatclassification.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case chatclassification.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case chatclassification.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case chatclassification.FieldLlmRequestID:
+		return m.OldLlmRequestID(ctx)
+	case chatclassification.FieldProjectID:
+		return m.OldProjectID(ctx)
+	case chatclassification.FieldStage:
+		return m.OldStage(ctx)
+	case chatclassification.FieldClassifierModel:
+		return m.OldClassifierModel(ctx)
+	case chatclassification.FieldClassifierVersion:
+		return m.OldClassifierVersion(ctx)
+	case chatclassification.FieldCategory:
+		return m.OldCategory(ctx)
+	case chatclassification.FieldSubcategory:
+		return m.OldSubcategory(ctx)
+	case chatclassification.FieldComplexity:
+		return m.OldComplexity(ctx)
+	case chatclassification.FieldComplexityScore:
+		return m.OldComplexityScore(ctx)
+	case chatclassification.FieldConfidence:
+		return m.OldConfidence(ctx)
+	case chatclassification.FieldLanguage:
+		return m.OldLanguage(ctx)
+	case chatclassification.FieldRequiresReasoning:
+		return m.OldRequiresReasoning(ctx)
+	case chatclassification.FieldRequiresTools:
+		return m.OldRequiresTools(ctx)
+	case chatclassification.FieldRequiresVision:
+		return m.OldRequiresVision(ctx)
+	case chatclassification.FieldRequiresWebSearch:
+		return m.OldRequiresWebSearch(ctx)
+	case chatclassification.FieldEstimatedOutputTokens:
+		return m.OldEstimatedOutputTokens(ctx)
+	case chatclassification.FieldInputTokens:
+		return m.OldInputTokens(ctx)
+	case chatclassification.FieldOutputTokens:
+		return m.OldOutputTokens(ctx)
+	case chatclassification.FieldCost:
+		return m.OldCost(ctx)
+	case chatclassification.FieldLatencyMs:
+		return m.OldLatencyMs(ctx)
+	case chatclassification.FieldRawOutput:
+		return m.OldRawOutput(ctx)
+	}
+	return nil, fmt.Errorf("unknown ChatClassification field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatClassificationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case chatclassification.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case chatclassification.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case chatclassification.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case chatclassification.FieldLlmRequestID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLlmRequestID(v)
+		return nil
+	case chatclassification.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProjectID(v)
+		return nil
+	case chatclassification.FieldStage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStage(v)
+		return nil
+	case chatclassification.FieldClassifierModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClassifierModel(v)
+		return nil
+	case chatclassification.FieldClassifierVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClassifierVersion(v)
+		return nil
+	case chatclassification.FieldCategory:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCategory(v)
+		return nil
+	case chatclassification.FieldSubcategory:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubcategory(v)
+		return nil
+	case chatclassification.FieldComplexity:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComplexity(v)
+		return nil
+	case chatclassification.FieldComplexityScore:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComplexityScore(v)
+		return nil
+	case chatclassification.FieldConfidence:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfidence(v)
+		return nil
+	case chatclassification.FieldLanguage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLanguage(v)
+		return nil
+	case chatclassification.FieldRequiresReasoning:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequiresReasoning(v)
+		return nil
+	case chatclassification.FieldRequiresTools:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequiresTools(v)
+		return nil
+	case chatclassification.FieldRequiresVision:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequiresVision(v)
+		return nil
+	case chatclassification.FieldRequiresWebSearch:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequiresWebSearch(v)
+		return nil
+	case chatclassification.FieldEstimatedOutputTokens:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEstimatedOutputTokens(v)
+		return nil
+	case chatclassification.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputTokens(v)
+		return nil
+	case chatclassification.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputTokens(v)
+		return nil
+	case chatclassification.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCost(v)
+		return nil
+	case chatclassification.FieldLatencyMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLatencyMs(v)
+		return nil
+	case chatclassification.FieldRawOutput:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRawOutput(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatClassification field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ChatClassificationMutation) AddedFields() []string {
+	var fields []string
+	if m.adddeleted_at != nil {
+		fields = append(fields, chatclassification.FieldDeletedAt)
+	}
+	if m.addproject_id != nil {
+		fields = append(fields, chatclassification.FieldProjectID)
+	}
+	if m.addcomplexity_score != nil {
+		fields = append(fields, chatclassification.FieldComplexityScore)
+	}
+	if m.addconfidence != nil {
+		fields = append(fields, chatclassification.FieldConfidence)
+	}
+	if m.addestimated_output_tokens != nil {
+		fields = append(fields, chatclassification.FieldEstimatedOutputTokens)
+	}
+	if m.addinput_tokens != nil {
+		fields = append(fields, chatclassification.FieldInputTokens)
+	}
+	if m.addoutput_tokens != nil {
+		fields = append(fields, chatclassification.FieldOutputTokens)
+	}
+	if m.addcost != nil {
+		fields = append(fields, chatclassification.FieldCost)
+	}
+	if m.addlatency_ms != nil {
+		fields = append(fields, chatclassification.FieldLatencyMs)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ChatClassificationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case chatclassification.FieldDeletedAt:
+		return m.AddedDeletedAt()
+	case chatclassification.FieldProjectID:
+		return m.AddedProjectID()
+	case chatclassification.FieldComplexityScore:
+		return m.AddedComplexityScore()
+	case chatclassification.FieldConfidence:
+		return m.AddedConfidence()
+	case chatclassification.FieldEstimatedOutputTokens:
+		return m.AddedEstimatedOutputTokens()
+	case chatclassification.FieldInputTokens:
+		return m.AddedInputTokens()
+	case chatclassification.FieldOutputTokens:
+		return m.AddedOutputTokens()
+	case chatclassification.FieldCost:
+		return m.AddedCost()
+	case chatclassification.FieldLatencyMs:
+		return m.AddedLatencyMs()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatClassificationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case chatclassification.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedAt(v)
+		return nil
+	case chatclassification.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddProjectID(v)
+		return nil
+	case chatclassification.FieldComplexityScore:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddComplexityScore(v)
+		return nil
+	case chatclassification.FieldConfidence:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddConfidence(v)
+		return nil
+	case chatclassification.FieldEstimatedOutputTokens:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddEstimatedOutputTokens(v)
+		return nil
+	case chatclassification.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInputTokens(v)
+		return nil
+	case chatclassification.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputTokens(v)
+		return nil
+	case chatclassification.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCost(v)
+		return nil
+	case chatclassification.FieldLatencyMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLatencyMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatClassification numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ChatClassificationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(chatclassification.FieldClassifierModel) {
+		fields = append(fields, chatclassification.FieldClassifierModel)
+	}
+	if m.FieldCleared(chatclassification.FieldClassifierVersion) {
+		fields = append(fields, chatclassification.FieldClassifierVersion)
+	}
+	if m.FieldCleared(chatclassification.FieldCategory) {
+		fields = append(fields, chatclassification.FieldCategory)
+	}
+	if m.FieldCleared(chatclassification.FieldSubcategory) {
+		fields = append(fields, chatclassification.FieldSubcategory)
+	}
+	if m.FieldCleared(chatclassification.FieldComplexity) {
+		fields = append(fields, chatclassification.FieldComplexity)
+	}
+	if m.FieldCleared(chatclassification.FieldComplexityScore) {
+		fields = append(fields, chatclassification.FieldComplexityScore)
+	}
+	if m.FieldCleared(chatclassification.FieldConfidence) {
+		fields = append(fields, chatclassification.FieldConfidence)
+	}
+	if m.FieldCleared(chatclassification.FieldLanguage) {
+		fields = append(fields, chatclassification.FieldLanguage)
+	}
+	if m.FieldCleared(chatclassification.FieldEstimatedOutputTokens) {
+		fields = append(fields, chatclassification.FieldEstimatedOutputTokens)
+	}
+	if m.FieldCleared(chatclassification.FieldInputTokens) {
+		fields = append(fields, chatclassification.FieldInputTokens)
+	}
+	if m.FieldCleared(chatclassification.FieldOutputTokens) {
+		fields = append(fields, chatclassification.FieldOutputTokens)
+	}
+	if m.FieldCleared(chatclassification.FieldCost) {
+		fields = append(fields, chatclassification.FieldCost)
+	}
+	if m.FieldCleared(chatclassification.FieldLatencyMs) {
+		fields = append(fields, chatclassification.FieldLatencyMs)
+	}
+	if m.FieldCleared(chatclassification.FieldRawOutput) {
+		fields = append(fields, chatclassification.FieldRawOutput)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ChatClassificationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ChatClassificationMutation) ClearField(name string) error {
+	switch name {
+	case chatclassification.FieldClassifierModel:
+		m.ClearClassifierModel()
+		return nil
+	case chatclassification.FieldClassifierVersion:
+		m.ClearClassifierVersion()
+		return nil
+	case chatclassification.FieldCategory:
+		m.ClearCategory()
+		return nil
+	case chatclassification.FieldSubcategory:
+		m.ClearSubcategory()
+		return nil
+	case chatclassification.FieldComplexity:
+		m.ClearComplexity()
+		return nil
+	case chatclassification.FieldComplexityScore:
+		m.ClearComplexityScore()
+		return nil
+	case chatclassification.FieldConfidence:
+		m.ClearConfidence()
+		return nil
+	case chatclassification.FieldLanguage:
+		m.ClearLanguage()
+		return nil
+	case chatclassification.FieldEstimatedOutputTokens:
+		m.ClearEstimatedOutputTokens()
+		return nil
+	case chatclassification.FieldInputTokens:
+		m.ClearInputTokens()
+		return nil
+	case chatclassification.FieldOutputTokens:
+		m.ClearOutputTokens()
+		return nil
+	case chatclassification.FieldCost:
+		m.ClearCost()
+		return nil
+	case chatclassification.FieldLatencyMs:
+		m.ClearLatencyMs()
+		return nil
+	case chatclassification.FieldRawOutput:
+		m.ClearRawOutput()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatClassification nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ChatClassificationMutation) ResetField(name string) error {
+	switch name {
+	case chatclassification.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case chatclassification.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case chatclassification.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case chatclassification.FieldLlmRequestID:
+		m.ResetLlmRequestID()
+		return nil
+	case chatclassification.FieldProjectID:
+		m.ResetProjectID()
+		return nil
+	case chatclassification.FieldStage:
+		m.ResetStage()
+		return nil
+	case chatclassification.FieldClassifierModel:
+		m.ResetClassifierModel()
+		return nil
+	case chatclassification.FieldClassifierVersion:
+		m.ResetClassifierVersion()
+		return nil
+	case chatclassification.FieldCategory:
+		m.ResetCategory()
+		return nil
+	case chatclassification.FieldSubcategory:
+		m.ResetSubcategory()
+		return nil
+	case chatclassification.FieldComplexity:
+		m.ResetComplexity()
+		return nil
+	case chatclassification.FieldComplexityScore:
+		m.ResetComplexityScore()
+		return nil
+	case chatclassification.FieldConfidence:
+		m.ResetConfidence()
+		return nil
+	case chatclassification.FieldLanguage:
+		m.ResetLanguage()
+		return nil
+	case chatclassification.FieldRequiresReasoning:
+		m.ResetRequiresReasoning()
+		return nil
+	case chatclassification.FieldRequiresTools:
+		m.ResetRequiresTools()
+		return nil
+	case chatclassification.FieldRequiresVision:
+		m.ResetRequiresVision()
+		return nil
+	case chatclassification.FieldRequiresWebSearch:
+		m.ResetRequiresWebSearch()
+		return nil
+	case chatclassification.FieldEstimatedOutputTokens:
+		m.ResetEstimatedOutputTokens()
+		return nil
+	case chatclassification.FieldInputTokens:
+		m.ResetInputTokens()
+		return nil
+	case chatclassification.FieldOutputTokens:
+		m.ResetOutputTokens()
+		return nil
+	case chatclassification.FieldCost:
+		m.ResetCost()
+		return nil
+	case chatclassification.FieldLatencyMs:
+		m.ResetLatencyMs()
+		return nil
+	case chatclassification.FieldRawOutput:
+		m.ResetRawOutput()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatClassification field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ChatClassificationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.llm_request != nil {
+		edges = append(edges, chatclassification.EdgeLlmRequest)
+	}
+	if m.selected_by_llm_requests != nil {
+		edges = append(edges, chatclassification.EdgeSelectedByLlmRequests)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ChatClassificationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case chatclassification.EdgeLlmRequest:
+		if id := m.llm_request; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatclassification.EdgeSelectedByLlmRequests:
+		ids := make([]ent.Value, 0, len(m.selected_by_llm_requests))
+		for id := range m.selected_by_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ChatClassificationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedselected_by_llm_requests != nil {
+		edges = append(edges, chatclassification.EdgeSelectedByLlmRequests)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ChatClassificationMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case chatclassification.EdgeSelectedByLlmRequests:
+		ids := make([]ent.Value, 0, len(m.removedselected_by_llm_requests))
+		for id := range m.removedselected_by_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ChatClassificationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedllm_request {
+		edges = append(edges, chatclassification.EdgeLlmRequest)
+	}
+	if m.clearedselected_by_llm_requests {
+		edges = append(edges, chatclassification.EdgeSelectedByLlmRequests)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ChatClassificationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case chatclassification.EdgeLlmRequest:
+		return m.clearedllm_request
+	case chatclassification.EdgeSelectedByLlmRequests:
+		return m.clearedselected_by_llm_requests
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ChatClassificationMutation) ClearEdge(name string) error {
+	switch name {
+	case chatclassification.EdgeLlmRequest:
+		m.ClearLlmRequest()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatClassification unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ChatClassificationMutation) ResetEdge(name string) error {
+	switch name {
+	case chatclassification.EdgeLlmRequest:
+		m.ResetLlmRequest()
+		return nil
+	case chatclassification.EdgeSelectedByLlmRequests:
+		m.ResetSelectedByLlmRequests()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatClassification edge %s", name)
+}
+
+// ChatConversationMutation represents an operation that mutates the ChatConversation nodes in the graph.
+type ChatConversationMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *uuid.UUID
+	created_at            *time.Time
+	updated_at            *time.Time
+	deleted_at            *int
+	adddeleted_at         *int
+	schema_version        *int16
+	addschema_version     *int16
+	api_key_id            *int
+	addapi_key_id         *int
+	end_user_id           *string
+	external_id           *string
+	title                 *string
+	status                *string
+	platform              *string
+	application           *string
+	application_version   *string
+	user_agent            *string
+	routing_mode          *string
+	preferred_model       *string
+	language              *string
+	system_prompt_version *string
+	tags                  *[]string
+	appendtags            []string
+	metadata              *jsontext.Value
+	appendmetadata        jsontext.Value
+	message_count         *int32
+	addmessage_count      *int32
+	last_message_at       *time.Time
+	clearedFields         map[string]struct{}
+	project               *int
+	clearedproject        bool
+	user                  *int
+	cleareduser           bool
+	messages              map[uuid.UUID]struct{}
+	removedmessages       map[uuid.UUID]struct{}
+	clearedmessages       bool
+	llm_requests          map[uuid.UUID]struct{}
+	removedllm_requests   map[uuid.UUID]struct{}
+	clearedllm_requests   bool
+	done                  bool
+	oldValue              func(context.Context) (*ChatConversation, error)
+	predicates            []predicate.ChatConversation
+}
+
+var _ ent.Mutation = (*ChatConversationMutation)(nil)
+
+// chatconversationOption allows management of the mutation configuration using functional options.
+type chatconversationOption func(*ChatConversationMutation)
+
+// newChatConversationMutation creates new mutation for the ChatConversation entity.
+func newChatConversationMutation(c config, op Op, opts ...chatconversationOption) *ChatConversationMutation {
+	m := &ChatConversationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeChatConversation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withChatConversationID sets the ID field of the mutation.
+func withChatConversationID(id uuid.UUID) chatconversationOption {
+	return func(m *ChatConversationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ChatConversation
+		)
+		m.oldValue = func(ctx context.Context) (*ChatConversation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ChatConversation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withChatConversation sets the old ChatConversation of the mutation.
+func withChatConversation(node *ChatConversation) chatconversationOption {
+	return func(m *ChatConversationMutation) {
+		m.oldValue = func(context.Context) (*ChatConversation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ChatConversationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ChatConversationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ChatConversation entities.
+func (m *ChatConversationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ChatConversationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ChatConversationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ChatConversation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ChatConversationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ChatConversationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ChatConversationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ChatConversationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ChatConversationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ChatConversationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ChatConversationMutation) SetDeletedAt(i int) {
+	m.deleted_at = &i
+	m.adddeleted_at = nil
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ChatConversationMutation) DeletedAt() (r int, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldDeletedAt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// AddDeletedAt adds i to the "deleted_at" field.
+func (m *ChatConversationMutation) AddDeletedAt(i int) {
+	if m.adddeleted_at != nil {
+		*m.adddeleted_at += i
+	} else {
+		m.adddeleted_at = &i
+	}
+}
+
+// AddedDeletedAt returns the value that was added to the "deleted_at" field in this mutation.
+func (m *ChatConversationMutation) AddedDeletedAt() (r int, exists bool) {
+	v := m.adddeleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ChatConversationMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	m.adddeleted_at = nil
+}
+
+// SetSchemaVersion sets the "schema_version" field.
+func (m *ChatConversationMutation) SetSchemaVersion(i int16) {
+	m.schema_version = &i
+	m.addschema_version = nil
+}
+
+// SchemaVersion returns the value of the "schema_version" field in the mutation.
+func (m *ChatConversationMutation) SchemaVersion() (r int16, exists bool) {
+	v := m.schema_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSchemaVersion returns the old "schema_version" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldSchemaVersion(ctx context.Context) (v int16, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSchemaVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSchemaVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSchemaVersion: %w", err)
+	}
+	return oldValue.SchemaVersion, nil
+}
+
+// AddSchemaVersion adds i to the "schema_version" field.
+func (m *ChatConversationMutation) AddSchemaVersion(i int16) {
+	if m.addschema_version != nil {
+		*m.addschema_version += i
+	} else {
+		m.addschema_version = &i
+	}
+}
+
+// AddedSchemaVersion returns the value that was added to the "schema_version" field in this mutation.
+func (m *ChatConversationMutation) AddedSchemaVersion() (r int16, exists bool) {
+	v := m.addschema_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSchemaVersion resets all changes to the "schema_version" field.
+func (m *ChatConversationMutation) ResetSchemaVersion() {
+	m.schema_version = nil
+	m.addschema_version = nil
+}
+
+// SetProjectID sets the "project_id" field.
+func (m *ChatConversationMutation) SetProjectID(i int) {
+	m.project = &i
+}
+
+// ProjectID returns the value of the "project_id" field in the mutation.
+func (m *ChatConversationMutation) ProjectID() (r int, exists bool) {
+	v := m.project
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProjectID returns the old "project_id" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldProjectID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProjectID: %w", err)
+	}
+	return oldValue.ProjectID, nil
+}
+
+// ResetProjectID resets all changes to the "project_id" field.
+func (m *ChatConversationMutation) ResetProjectID() {
+	m.project = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *ChatConversationMutation) SetUserID(i int) {
+	m.user = &i
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *ChatConversationMutation) UserID() (r int, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldUserID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *ChatConversationMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetAPIKeyID sets the "api_key_id" field.
+func (m *ChatConversationMutation) SetAPIKeyID(i int) {
+	m.api_key_id = &i
+	m.addapi_key_id = nil
+}
+
+// APIKeyID returns the value of the "api_key_id" field in the mutation.
+func (m *ChatConversationMutation) APIKeyID() (r int, exists bool) {
+	v := m.api_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAPIKeyID returns the old "api_key_id" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldAPIKeyID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAPIKeyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAPIKeyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAPIKeyID: %w", err)
+	}
+	return oldValue.APIKeyID, nil
+}
+
+// AddAPIKeyID adds i to the "api_key_id" field.
+func (m *ChatConversationMutation) AddAPIKeyID(i int) {
+	if m.addapi_key_id != nil {
+		*m.addapi_key_id += i
+	} else {
+		m.addapi_key_id = &i
+	}
+}
+
+// AddedAPIKeyID returns the value that was added to the "api_key_id" field in this mutation.
+func (m *ChatConversationMutation) AddedAPIKeyID() (r int, exists bool) {
+	v := m.addapi_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAPIKeyID clears the value of the "api_key_id" field.
+func (m *ChatConversationMutation) ClearAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	m.clearedFields[chatconversation.FieldAPIKeyID] = struct{}{}
+}
+
+// APIKeyIDCleared returns if the "api_key_id" field was cleared in this mutation.
+func (m *ChatConversationMutation) APIKeyIDCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldAPIKeyID]
+	return ok
+}
+
+// ResetAPIKeyID resets all changes to the "api_key_id" field.
+func (m *ChatConversationMutation) ResetAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	delete(m.clearedFields, chatconversation.FieldAPIKeyID)
+}
+
+// SetEndUserID sets the "end_user_id" field.
+func (m *ChatConversationMutation) SetEndUserID(s string) {
+	m.end_user_id = &s
+}
+
+// EndUserID returns the value of the "end_user_id" field in the mutation.
+func (m *ChatConversationMutation) EndUserID() (r string, exists bool) {
+	v := m.end_user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndUserID returns the old "end_user_id" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldEndUserID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndUserID: %w", err)
+	}
+	return oldValue.EndUserID, nil
+}
+
+// ClearEndUserID clears the value of the "end_user_id" field.
+func (m *ChatConversationMutation) ClearEndUserID() {
+	m.end_user_id = nil
+	m.clearedFields[chatconversation.FieldEndUserID] = struct{}{}
+}
+
+// EndUserIDCleared returns if the "end_user_id" field was cleared in this mutation.
+func (m *ChatConversationMutation) EndUserIDCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldEndUserID]
+	return ok
+}
+
+// ResetEndUserID resets all changes to the "end_user_id" field.
+func (m *ChatConversationMutation) ResetEndUserID() {
+	m.end_user_id = nil
+	delete(m.clearedFields, chatconversation.FieldEndUserID)
+}
+
+// SetExternalID sets the "external_id" field.
+func (m *ChatConversationMutation) SetExternalID(s string) {
+	m.external_id = &s
+}
+
+// ExternalID returns the value of the "external_id" field in the mutation.
+func (m *ChatConversationMutation) ExternalID() (r string, exists bool) {
+	v := m.external_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExternalID returns the old "external_id" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldExternalID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExternalID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExternalID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExternalID: %w", err)
+	}
+	return oldValue.ExternalID, nil
+}
+
+// ClearExternalID clears the value of the "external_id" field.
+func (m *ChatConversationMutation) ClearExternalID() {
+	m.external_id = nil
+	m.clearedFields[chatconversation.FieldExternalID] = struct{}{}
+}
+
+// ExternalIDCleared returns if the "external_id" field was cleared in this mutation.
+func (m *ChatConversationMutation) ExternalIDCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldExternalID]
+	return ok
+}
+
+// ResetExternalID resets all changes to the "external_id" field.
+func (m *ChatConversationMutation) ResetExternalID() {
+	m.external_id = nil
+	delete(m.clearedFields, chatconversation.FieldExternalID)
+}
+
+// SetTitle sets the "title" field.
+func (m *ChatConversationMutation) SetTitle(s string) {
+	m.title = &s
+}
+
+// Title returns the value of the "title" field in the mutation.
+func (m *ChatConversationMutation) Title() (r string, exists bool) {
+	v := m.title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitle returns the old "title" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldTitle(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
+	}
+	return oldValue.Title, nil
+}
+
+// ClearTitle clears the value of the "title" field.
+func (m *ChatConversationMutation) ClearTitle() {
+	m.title = nil
+	m.clearedFields[chatconversation.FieldTitle] = struct{}{}
+}
+
+// TitleCleared returns if the "title" field was cleared in this mutation.
+func (m *ChatConversationMutation) TitleCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldTitle]
+	return ok
+}
+
+// ResetTitle resets all changes to the "title" field.
+func (m *ChatConversationMutation) ResetTitle() {
+	m.title = nil
+	delete(m.clearedFields, chatconversation.FieldTitle)
+}
+
+// SetStatus sets the "status" field.
+func (m *ChatConversationMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ChatConversationMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ChatConversationMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetPlatform sets the "platform" field.
+func (m *ChatConversationMutation) SetPlatform(s string) {
+	m.platform = &s
+}
+
+// Platform returns the value of the "platform" field in the mutation.
+func (m *ChatConversationMutation) Platform() (r string, exists bool) {
+	v := m.platform
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlatform returns the old "platform" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldPlatform(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlatform is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlatform requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlatform: %w", err)
+	}
+	return oldValue.Platform, nil
+}
+
+// ClearPlatform clears the value of the "platform" field.
+func (m *ChatConversationMutation) ClearPlatform() {
+	m.platform = nil
+	m.clearedFields[chatconversation.FieldPlatform] = struct{}{}
+}
+
+// PlatformCleared returns if the "platform" field was cleared in this mutation.
+func (m *ChatConversationMutation) PlatformCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldPlatform]
+	return ok
+}
+
+// ResetPlatform resets all changes to the "platform" field.
+func (m *ChatConversationMutation) ResetPlatform() {
+	m.platform = nil
+	delete(m.clearedFields, chatconversation.FieldPlatform)
+}
+
+// SetApplication sets the "application" field.
+func (m *ChatConversationMutation) SetApplication(s string) {
+	m.application = &s
+}
+
+// Application returns the value of the "application" field in the mutation.
+func (m *ChatConversationMutation) Application() (r string, exists bool) {
+	v := m.application
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApplication returns the old "application" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldApplication(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApplication is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApplication requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApplication: %w", err)
+	}
+	return oldValue.Application, nil
+}
+
+// ClearApplication clears the value of the "application" field.
+func (m *ChatConversationMutation) ClearApplication() {
+	m.application = nil
+	m.clearedFields[chatconversation.FieldApplication] = struct{}{}
+}
+
+// ApplicationCleared returns if the "application" field was cleared in this mutation.
+func (m *ChatConversationMutation) ApplicationCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldApplication]
+	return ok
+}
+
+// ResetApplication resets all changes to the "application" field.
+func (m *ChatConversationMutation) ResetApplication() {
+	m.application = nil
+	delete(m.clearedFields, chatconversation.FieldApplication)
+}
+
+// SetApplicationVersion sets the "application_version" field.
+func (m *ChatConversationMutation) SetApplicationVersion(s string) {
+	m.application_version = &s
+}
+
+// ApplicationVersion returns the value of the "application_version" field in the mutation.
+func (m *ChatConversationMutation) ApplicationVersion() (r string, exists bool) {
+	v := m.application_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApplicationVersion returns the old "application_version" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldApplicationVersion(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApplicationVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApplicationVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApplicationVersion: %w", err)
+	}
+	return oldValue.ApplicationVersion, nil
+}
+
+// ClearApplicationVersion clears the value of the "application_version" field.
+func (m *ChatConversationMutation) ClearApplicationVersion() {
+	m.application_version = nil
+	m.clearedFields[chatconversation.FieldApplicationVersion] = struct{}{}
+}
+
+// ApplicationVersionCleared returns if the "application_version" field was cleared in this mutation.
+func (m *ChatConversationMutation) ApplicationVersionCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldApplicationVersion]
+	return ok
+}
+
+// ResetApplicationVersion resets all changes to the "application_version" field.
+func (m *ChatConversationMutation) ResetApplicationVersion() {
+	m.application_version = nil
+	delete(m.clearedFields, chatconversation.FieldApplicationVersion)
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (m *ChatConversationMutation) SetUserAgent(s string) {
+	m.user_agent = &s
+}
+
+// UserAgent returns the value of the "user_agent" field in the mutation.
+func (m *ChatConversationMutation) UserAgent() (r string, exists bool) {
+	v := m.user_agent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserAgent returns the old "user_agent" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldUserAgent(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserAgent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserAgent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserAgent: %w", err)
+	}
+	return oldValue.UserAgent, nil
+}
+
+// ClearUserAgent clears the value of the "user_agent" field.
+func (m *ChatConversationMutation) ClearUserAgent() {
+	m.user_agent = nil
+	m.clearedFields[chatconversation.FieldUserAgent] = struct{}{}
+}
+
+// UserAgentCleared returns if the "user_agent" field was cleared in this mutation.
+func (m *ChatConversationMutation) UserAgentCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldUserAgent]
+	return ok
+}
+
+// ResetUserAgent resets all changes to the "user_agent" field.
+func (m *ChatConversationMutation) ResetUserAgent() {
+	m.user_agent = nil
+	delete(m.clearedFields, chatconversation.FieldUserAgent)
+}
+
+// SetRoutingMode sets the "routing_mode" field.
+func (m *ChatConversationMutation) SetRoutingMode(s string) {
+	m.routing_mode = &s
+}
+
+// RoutingMode returns the value of the "routing_mode" field in the mutation.
+func (m *ChatConversationMutation) RoutingMode() (r string, exists bool) {
+	v := m.routing_mode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoutingMode returns the old "routing_mode" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldRoutingMode(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoutingMode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoutingMode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoutingMode: %w", err)
+	}
+	return oldValue.RoutingMode, nil
+}
+
+// ClearRoutingMode clears the value of the "routing_mode" field.
+func (m *ChatConversationMutation) ClearRoutingMode() {
+	m.routing_mode = nil
+	m.clearedFields[chatconversation.FieldRoutingMode] = struct{}{}
+}
+
+// RoutingModeCleared returns if the "routing_mode" field was cleared in this mutation.
+func (m *ChatConversationMutation) RoutingModeCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldRoutingMode]
+	return ok
+}
+
+// ResetRoutingMode resets all changes to the "routing_mode" field.
+func (m *ChatConversationMutation) ResetRoutingMode() {
+	m.routing_mode = nil
+	delete(m.clearedFields, chatconversation.FieldRoutingMode)
+}
+
+// SetPreferredModel sets the "preferred_model" field.
+func (m *ChatConversationMutation) SetPreferredModel(s string) {
+	m.preferred_model = &s
+}
+
+// PreferredModel returns the value of the "preferred_model" field in the mutation.
+func (m *ChatConversationMutation) PreferredModel() (r string, exists bool) {
+	v := m.preferred_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreferredModel returns the old "preferred_model" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldPreferredModel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreferredModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreferredModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreferredModel: %w", err)
+	}
+	return oldValue.PreferredModel, nil
+}
+
+// ClearPreferredModel clears the value of the "preferred_model" field.
+func (m *ChatConversationMutation) ClearPreferredModel() {
+	m.preferred_model = nil
+	m.clearedFields[chatconversation.FieldPreferredModel] = struct{}{}
+}
+
+// PreferredModelCleared returns if the "preferred_model" field was cleared in this mutation.
+func (m *ChatConversationMutation) PreferredModelCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldPreferredModel]
+	return ok
+}
+
+// ResetPreferredModel resets all changes to the "preferred_model" field.
+func (m *ChatConversationMutation) ResetPreferredModel() {
+	m.preferred_model = nil
+	delete(m.clearedFields, chatconversation.FieldPreferredModel)
+}
+
+// SetLanguage sets the "language" field.
+func (m *ChatConversationMutation) SetLanguage(s string) {
+	m.language = &s
+}
+
+// Language returns the value of the "language" field in the mutation.
+func (m *ChatConversationMutation) Language() (r string, exists bool) {
+	v := m.language
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLanguage returns the old "language" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldLanguage(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLanguage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLanguage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLanguage: %w", err)
+	}
+	return oldValue.Language, nil
+}
+
+// ClearLanguage clears the value of the "language" field.
+func (m *ChatConversationMutation) ClearLanguage() {
+	m.language = nil
+	m.clearedFields[chatconversation.FieldLanguage] = struct{}{}
+}
+
+// LanguageCleared returns if the "language" field was cleared in this mutation.
+func (m *ChatConversationMutation) LanguageCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldLanguage]
+	return ok
+}
+
+// ResetLanguage resets all changes to the "language" field.
+func (m *ChatConversationMutation) ResetLanguage() {
+	m.language = nil
+	delete(m.clearedFields, chatconversation.FieldLanguage)
+}
+
+// SetSystemPromptVersion sets the "system_prompt_version" field.
+func (m *ChatConversationMutation) SetSystemPromptVersion(s string) {
+	m.system_prompt_version = &s
+}
+
+// SystemPromptVersion returns the value of the "system_prompt_version" field in the mutation.
+func (m *ChatConversationMutation) SystemPromptVersion() (r string, exists bool) {
+	v := m.system_prompt_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSystemPromptVersion returns the old "system_prompt_version" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldSystemPromptVersion(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSystemPromptVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSystemPromptVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSystemPromptVersion: %w", err)
+	}
+	return oldValue.SystemPromptVersion, nil
+}
+
+// ClearSystemPromptVersion clears the value of the "system_prompt_version" field.
+func (m *ChatConversationMutation) ClearSystemPromptVersion() {
+	m.system_prompt_version = nil
+	m.clearedFields[chatconversation.FieldSystemPromptVersion] = struct{}{}
+}
+
+// SystemPromptVersionCleared returns if the "system_prompt_version" field was cleared in this mutation.
+func (m *ChatConversationMutation) SystemPromptVersionCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldSystemPromptVersion]
+	return ok
+}
+
+// ResetSystemPromptVersion resets all changes to the "system_prompt_version" field.
+func (m *ChatConversationMutation) ResetSystemPromptVersion() {
+	m.system_prompt_version = nil
+	delete(m.clearedFields, chatconversation.FieldSystemPromptVersion)
+}
+
+// SetTags sets the "tags" field.
+func (m *ChatConversationMutation) SetTags(s []string) {
+	m.tags = &s
+	m.appendtags = nil
+}
+
+// Tags returns the value of the "tags" field in the mutation.
+func (m *ChatConversationMutation) Tags() (r []string, exists bool) {
+	v := m.tags
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTags returns the old "tags" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldTags(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTags is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTags requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTags: %w", err)
+	}
+	return oldValue.Tags, nil
+}
+
+// AppendTags adds s to the "tags" field.
+func (m *ChatConversationMutation) AppendTags(s []string) {
+	m.appendtags = append(m.appendtags, s...)
+}
+
+// AppendedTags returns the list of values that were appended to the "tags" field in this mutation.
+func (m *ChatConversationMutation) AppendedTags() ([]string, bool) {
+	if len(m.appendtags) == 0 {
+		return nil, false
+	}
+	return m.appendtags, true
+}
+
+// ClearTags clears the value of the "tags" field.
+func (m *ChatConversationMutation) ClearTags() {
+	m.tags = nil
+	m.appendtags = nil
+	m.clearedFields[chatconversation.FieldTags] = struct{}{}
+}
+
+// TagsCleared returns if the "tags" field was cleared in this mutation.
+func (m *ChatConversationMutation) TagsCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldTags]
+	return ok
+}
+
+// ResetTags resets all changes to the "tags" field.
+func (m *ChatConversationMutation) ResetTags() {
+	m.tags = nil
+	m.appendtags = nil
+	delete(m.clearedFields, chatconversation.FieldTags)
+}
+
+// SetMetadata sets the "metadata" field.
+func (m *ChatConversationMutation) SetMetadata(j jsontext.Value) {
+	m.metadata = &j
+	m.appendmetadata = nil
+}
+
+// Metadata returns the value of the "metadata" field in the mutation.
+func (m *ChatConversationMutation) Metadata() (r jsontext.Value, exists bool) {
+	v := m.metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadata returns the old "metadata" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldMetadata(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadata: %w", err)
+	}
+	return oldValue.Metadata, nil
+}
+
+// AppendMetadata adds j to the "metadata" field.
+func (m *ChatConversationMutation) AppendMetadata(j jsontext.Value) {
+	m.appendmetadata = append(m.appendmetadata, j...)
+}
+
+// AppendedMetadata returns the list of values that were appended to the "metadata" field in this mutation.
+func (m *ChatConversationMutation) AppendedMetadata() (jsontext.Value, bool) {
+	if len(m.appendmetadata) == 0 {
+		return nil, false
+	}
+	return m.appendmetadata, true
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (m *ChatConversationMutation) ClearMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	m.clearedFields[chatconversation.FieldMetadata] = struct{}{}
+}
+
+// MetadataCleared returns if the "metadata" field was cleared in this mutation.
+func (m *ChatConversationMutation) MetadataCleared() bool {
+	_, ok := m.clearedFields[chatconversation.FieldMetadata]
+	return ok
+}
+
+// ResetMetadata resets all changes to the "metadata" field.
+func (m *ChatConversationMutation) ResetMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	delete(m.clearedFields, chatconversation.FieldMetadata)
+}
+
+// SetMessageCount sets the "message_count" field.
+func (m *ChatConversationMutation) SetMessageCount(i int32) {
+	m.message_count = &i
+	m.addmessage_count = nil
+}
+
+// MessageCount returns the value of the "message_count" field in the mutation.
+func (m *ChatConversationMutation) MessageCount() (r int32, exists bool) {
+	v := m.message_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMessageCount returns the old "message_count" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldMessageCount(ctx context.Context) (v int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMessageCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMessageCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMessageCount: %w", err)
+	}
+	return oldValue.MessageCount, nil
+}
+
+// AddMessageCount adds i to the "message_count" field.
+func (m *ChatConversationMutation) AddMessageCount(i int32) {
+	if m.addmessage_count != nil {
+		*m.addmessage_count += i
+	} else {
+		m.addmessage_count = &i
+	}
+}
+
+// AddedMessageCount returns the value that was added to the "message_count" field in this mutation.
+func (m *ChatConversationMutation) AddedMessageCount() (r int32, exists bool) {
+	v := m.addmessage_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMessageCount resets all changes to the "message_count" field.
+func (m *ChatConversationMutation) ResetMessageCount() {
+	m.message_count = nil
+	m.addmessage_count = nil
+}
+
+// SetLastMessageAt sets the "last_message_at" field.
+func (m *ChatConversationMutation) SetLastMessageAt(t time.Time) {
+	m.last_message_at = &t
+}
+
+// LastMessageAt returns the value of the "last_message_at" field in the mutation.
+func (m *ChatConversationMutation) LastMessageAt() (r time.Time, exists bool) {
+	v := m.last_message_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastMessageAt returns the old "last_message_at" field's value of the ChatConversation entity.
+// If the ChatConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatConversationMutation) OldLastMessageAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastMessageAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastMessageAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastMessageAt: %w", err)
+	}
+	return oldValue.LastMessageAt, nil
+}
+
+// ResetLastMessageAt resets all changes to the "last_message_at" field.
+func (m *ChatConversationMutation) ResetLastMessageAt() {
+	m.last_message_at = nil
+}
+
+// ClearProject clears the "project" edge to the Project entity.
+func (m *ChatConversationMutation) ClearProject() {
+	m.clearedproject = true
+	m.clearedFields[chatconversation.FieldProjectID] = struct{}{}
+}
+
+// ProjectCleared reports if the "project" edge to the Project entity was cleared.
+func (m *ChatConversationMutation) ProjectCleared() bool {
+	return m.clearedproject
+}
+
+// ProjectIDs returns the "project" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProjectID instead. It exists only for internal usage by the builders.
+func (m *ChatConversationMutation) ProjectIDs() (ids []int) {
+	if id := m.project; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProject resets all changes to the "project" edge.
+func (m *ChatConversationMutation) ResetProject() {
+	m.project = nil
+	m.clearedproject = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *ChatConversationMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[chatconversation.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *ChatConversationMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *ChatConversationMutation) UserIDs() (ids []int) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *ChatConversationMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// AddMessageIDs adds the "messages" edge to the ChatMessage entity by ids.
+func (m *ChatConversationMutation) AddMessageIDs(ids ...uuid.UUID) {
+	if m.messages == nil {
+		m.messages = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.messages[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMessages clears the "messages" edge to the ChatMessage entity.
+func (m *ChatConversationMutation) ClearMessages() {
+	m.clearedmessages = true
+}
+
+// MessagesCleared reports if the "messages" edge to the ChatMessage entity was cleared.
+func (m *ChatConversationMutation) MessagesCleared() bool {
+	return m.clearedmessages
+}
+
+// RemoveMessageIDs removes the "messages" edge to the ChatMessage entity by IDs.
+func (m *ChatConversationMutation) RemoveMessageIDs(ids ...uuid.UUID) {
+	if m.removedmessages == nil {
+		m.removedmessages = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.messages, ids[i])
+		m.removedmessages[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMessages returns the removed IDs of the "messages" edge to the ChatMessage entity.
+func (m *ChatConversationMutation) RemovedMessagesIDs() (ids []uuid.UUID) {
+	for id := range m.removedmessages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MessagesIDs returns the "messages" edge IDs in the mutation.
+func (m *ChatConversationMutation) MessagesIDs() (ids []uuid.UUID) {
+	for id := range m.messages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMessages resets all changes to the "messages" edge.
+func (m *ChatConversationMutation) ResetMessages() {
+	m.messages = nil
+	m.clearedmessages = false
+	m.removedmessages = nil
+}
+
+// AddLlmRequestIDs adds the "llm_requests" edge to the ChatLLMRequest entity by ids.
+func (m *ChatConversationMutation) AddLlmRequestIDs(ids ...uuid.UUID) {
+	if m.llm_requests == nil {
+		m.llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearLlmRequests clears the "llm_requests" edge to the ChatLLMRequest entity.
+func (m *ChatConversationMutation) ClearLlmRequests() {
+	m.clearedllm_requests = true
+}
+
+// LlmRequestsCleared reports if the "llm_requests" edge to the ChatLLMRequest entity was cleared.
+func (m *ChatConversationMutation) LlmRequestsCleared() bool {
+	return m.clearedllm_requests
+}
+
+// RemoveLlmRequestIDs removes the "llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (m *ChatConversationMutation) RemoveLlmRequestIDs(ids ...uuid.UUID) {
+	if m.removedllm_requests == nil {
+		m.removedllm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.llm_requests, ids[i])
+		m.removedllm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedLlmRequests returns the removed IDs of the "llm_requests" edge to the ChatLLMRequest entity.
+func (m *ChatConversationMutation) RemovedLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.removedllm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// LlmRequestsIDs returns the "llm_requests" edge IDs in the mutation.
+func (m *ChatConversationMutation) LlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetLlmRequests resets all changes to the "llm_requests" edge.
+func (m *ChatConversationMutation) ResetLlmRequests() {
+	m.llm_requests = nil
+	m.clearedllm_requests = false
+	m.removedllm_requests = nil
+}
+
+// Where appends a list predicates to the ChatConversationMutation builder.
+func (m *ChatConversationMutation) Where(ps ...predicate.ChatConversation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ChatConversationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ChatConversationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ChatConversation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ChatConversationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ChatConversationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ChatConversation).
+func (m *ChatConversationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ChatConversationMutation) Fields() []string {
+	fields := make([]string, 0, 23)
+	if m.created_at != nil {
+		fields = append(fields, chatconversation.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, chatconversation.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, chatconversation.FieldDeletedAt)
+	}
+	if m.schema_version != nil {
+		fields = append(fields, chatconversation.FieldSchemaVersion)
+	}
+	if m.project != nil {
+		fields = append(fields, chatconversation.FieldProjectID)
+	}
+	if m.user != nil {
+		fields = append(fields, chatconversation.FieldUserID)
+	}
+	if m.api_key_id != nil {
+		fields = append(fields, chatconversation.FieldAPIKeyID)
+	}
+	if m.end_user_id != nil {
+		fields = append(fields, chatconversation.FieldEndUserID)
+	}
+	if m.external_id != nil {
+		fields = append(fields, chatconversation.FieldExternalID)
+	}
+	if m.title != nil {
+		fields = append(fields, chatconversation.FieldTitle)
+	}
+	if m.status != nil {
+		fields = append(fields, chatconversation.FieldStatus)
+	}
+	if m.platform != nil {
+		fields = append(fields, chatconversation.FieldPlatform)
+	}
+	if m.application != nil {
+		fields = append(fields, chatconversation.FieldApplication)
+	}
+	if m.application_version != nil {
+		fields = append(fields, chatconversation.FieldApplicationVersion)
+	}
+	if m.user_agent != nil {
+		fields = append(fields, chatconversation.FieldUserAgent)
+	}
+	if m.routing_mode != nil {
+		fields = append(fields, chatconversation.FieldRoutingMode)
+	}
+	if m.preferred_model != nil {
+		fields = append(fields, chatconversation.FieldPreferredModel)
+	}
+	if m.language != nil {
+		fields = append(fields, chatconversation.FieldLanguage)
+	}
+	if m.system_prompt_version != nil {
+		fields = append(fields, chatconversation.FieldSystemPromptVersion)
+	}
+	if m.tags != nil {
+		fields = append(fields, chatconversation.FieldTags)
+	}
+	if m.metadata != nil {
+		fields = append(fields, chatconversation.FieldMetadata)
+	}
+	if m.message_count != nil {
+		fields = append(fields, chatconversation.FieldMessageCount)
+	}
+	if m.last_message_at != nil {
+		fields = append(fields, chatconversation.FieldLastMessageAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ChatConversationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case chatconversation.FieldCreatedAt:
+		return m.CreatedAt()
+	case chatconversation.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case chatconversation.FieldDeletedAt:
+		return m.DeletedAt()
+	case chatconversation.FieldSchemaVersion:
+		return m.SchemaVersion()
+	case chatconversation.FieldProjectID:
+		return m.ProjectID()
+	case chatconversation.FieldUserID:
+		return m.UserID()
+	case chatconversation.FieldAPIKeyID:
+		return m.APIKeyID()
+	case chatconversation.FieldEndUserID:
+		return m.EndUserID()
+	case chatconversation.FieldExternalID:
+		return m.ExternalID()
+	case chatconversation.FieldTitle:
+		return m.Title()
+	case chatconversation.FieldStatus:
+		return m.Status()
+	case chatconversation.FieldPlatform:
+		return m.Platform()
+	case chatconversation.FieldApplication:
+		return m.Application()
+	case chatconversation.FieldApplicationVersion:
+		return m.ApplicationVersion()
+	case chatconversation.FieldUserAgent:
+		return m.UserAgent()
+	case chatconversation.FieldRoutingMode:
+		return m.RoutingMode()
+	case chatconversation.FieldPreferredModel:
+		return m.PreferredModel()
+	case chatconversation.FieldLanguage:
+		return m.Language()
+	case chatconversation.FieldSystemPromptVersion:
+		return m.SystemPromptVersion()
+	case chatconversation.FieldTags:
+		return m.Tags()
+	case chatconversation.FieldMetadata:
+		return m.Metadata()
+	case chatconversation.FieldMessageCount:
+		return m.MessageCount()
+	case chatconversation.FieldLastMessageAt:
+		return m.LastMessageAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ChatConversationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case chatconversation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case chatconversation.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case chatconversation.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case chatconversation.FieldSchemaVersion:
+		return m.OldSchemaVersion(ctx)
+	case chatconversation.FieldProjectID:
+		return m.OldProjectID(ctx)
+	case chatconversation.FieldUserID:
+		return m.OldUserID(ctx)
+	case chatconversation.FieldAPIKeyID:
+		return m.OldAPIKeyID(ctx)
+	case chatconversation.FieldEndUserID:
+		return m.OldEndUserID(ctx)
+	case chatconversation.FieldExternalID:
+		return m.OldExternalID(ctx)
+	case chatconversation.FieldTitle:
+		return m.OldTitle(ctx)
+	case chatconversation.FieldStatus:
+		return m.OldStatus(ctx)
+	case chatconversation.FieldPlatform:
+		return m.OldPlatform(ctx)
+	case chatconversation.FieldApplication:
+		return m.OldApplication(ctx)
+	case chatconversation.FieldApplicationVersion:
+		return m.OldApplicationVersion(ctx)
+	case chatconversation.FieldUserAgent:
+		return m.OldUserAgent(ctx)
+	case chatconversation.FieldRoutingMode:
+		return m.OldRoutingMode(ctx)
+	case chatconversation.FieldPreferredModel:
+		return m.OldPreferredModel(ctx)
+	case chatconversation.FieldLanguage:
+		return m.OldLanguage(ctx)
+	case chatconversation.FieldSystemPromptVersion:
+		return m.OldSystemPromptVersion(ctx)
+	case chatconversation.FieldTags:
+		return m.OldTags(ctx)
+	case chatconversation.FieldMetadata:
+		return m.OldMetadata(ctx)
+	case chatconversation.FieldMessageCount:
+		return m.OldMessageCount(ctx)
+	case chatconversation.FieldLastMessageAt:
+		return m.OldLastMessageAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ChatConversation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatConversationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case chatconversation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case chatconversation.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case chatconversation.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case chatconversation.FieldSchemaVersion:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSchemaVersion(v)
+		return nil
+	case chatconversation.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProjectID(v)
+		return nil
+	case chatconversation.FieldUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case chatconversation.FieldAPIKeyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAPIKeyID(v)
+		return nil
+	case chatconversation.FieldEndUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndUserID(v)
+		return nil
+	case chatconversation.FieldExternalID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExternalID(v)
+		return nil
+	case chatconversation.FieldTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitle(v)
+		return nil
+	case chatconversation.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case chatconversation.FieldPlatform:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlatform(v)
+		return nil
+	case chatconversation.FieldApplication:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApplication(v)
+		return nil
+	case chatconversation.FieldApplicationVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApplicationVersion(v)
+		return nil
+	case chatconversation.FieldUserAgent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserAgent(v)
+		return nil
+	case chatconversation.FieldRoutingMode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoutingMode(v)
+		return nil
+	case chatconversation.FieldPreferredModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreferredModel(v)
+		return nil
+	case chatconversation.FieldLanguage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLanguage(v)
+		return nil
+	case chatconversation.FieldSystemPromptVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSystemPromptVersion(v)
+		return nil
+	case chatconversation.FieldTags:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTags(v)
+		return nil
+	case chatconversation.FieldMetadata:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadata(v)
+		return nil
+	case chatconversation.FieldMessageCount:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMessageCount(v)
+		return nil
+	case chatconversation.FieldLastMessageAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastMessageAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatConversation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ChatConversationMutation) AddedFields() []string {
+	var fields []string
+	if m.adddeleted_at != nil {
+		fields = append(fields, chatconversation.FieldDeletedAt)
+	}
+	if m.addschema_version != nil {
+		fields = append(fields, chatconversation.FieldSchemaVersion)
+	}
+	if m.addapi_key_id != nil {
+		fields = append(fields, chatconversation.FieldAPIKeyID)
+	}
+	if m.addmessage_count != nil {
+		fields = append(fields, chatconversation.FieldMessageCount)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ChatConversationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case chatconversation.FieldDeletedAt:
+		return m.AddedDeletedAt()
+	case chatconversation.FieldSchemaVersion:
+		return m.AddedSchemaVersion()
+	case chatconversation.FieldAPIKeyID:
+		return m.AddedAPIKeyID()
+	case chatconversation.FieldMessageCount:
+		return m.AddedMessageCount()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatConversationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case chatconversation.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedAt(v)
+		return nil
+	case chatconversation.FieldSchemaVersion:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSchemaVersion(v)
+		return nil
+	case chatconversation.FieldAPIKeyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAPIKeyID(v)
+		return nil
+	case chatconversation.FieldMessageCount:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMessageCount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatConversation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ChatConversationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(chatconversation.FieldAPIKeyID) {
+		fields = append(fields, chatconversation.FieldAPIKeyID)
+	}
+	if m.FieldCleared(chatconversation.FieldEndUserID) {
+		fields = append(fields, chatconversation.FieldEndUserID)
+	}
+	if m.FieldCleared(chatconversation.FieldExternalID) {
+		fields = append(fields, chatconversation.FieldExternalID)
+	}
+	if m.FieldCleared(chatconversation.FieldTitle) {
+		fields = append(fields, chatconversation.FieldTitle)
+	}
+	if m.FieldCleared(chatconversation.FieldPlatform) {
+		fields = append(fields, chatconversation.FieldPlatform)
+	}
+	if m.FieldCleared(chatconversation.FieldApplication) {
+		fields = append(fields, chatconversation.FieldApplication)
+	}
+	if m.FieldCleared(chatconversation.FieldApplicationVersion) {
+		fields = append(fields, chatconversation.FieldApplicationVersion)
+	}
+	if m.FieldCleared(chatconversation.FieldUserAgent) {
+		fields = append(fields, chatconversation.FieldUserAgent)
+	}
+	if m.FieldCleared(chatconversation.FieldRoutingMode) {
+		fields = append(fields, chatconversation.FieldRoutingMode)
+	}
+	if m.FieldCleared(chatconversation.FieldPreferredModel) {
+		fields = append(fields, chatconversation.FieldPreferredModel)
+	}
+	if m.FieldCleared(chatconversation.FieldLanguage) {
+		fields = append(fields, chatconversation.FieldLanguage)
+	}
+	if m.FieldCleared(chatconversation.FieldSystemPromptVersion) {
+		fields = append(fields, chatconversation.FieldSystemPromptVersion)
+	}
+	if m.FieldCleared(chatconversation.FieldTags) {
+		fields = append(fields, chatconversation.FieldTags)
+	}
+	if m.FieldCleared(chatconversation.FieldMetadata) {
+		fields = append(fields, chatconversation.FieldMetadata)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ChatConversationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ChatConversationMutation) ClearField(name string) error {
+	switch name {
+	case chatconversation.FieldAPIKeyID:
+		m.ClearAPIKeyID()
+		return nil
+	case chatconversation.FieldEndUserID:
+		m.ClearEndUserID()
+		return nil
+	case chatconversation.FieldExternalID:
+		m.ClearExternalID()
+		return nil
+	case chatconversation.FieldTitle:
+		m.ClearTitle()
+		return nil
+	case chatconversation.FieldPlatform:
+		m.ClearPlatform()
+		return nil
+	case chatconversation.FieldApplication:
+		m.ClearApplication()
+		return nil
+	case chatconversation.FieldApplicationVersion:
+		m.ClearApplicationVersion()
+		return nil
+	case chatconversation.FieldUserAgent:
+		m.ClearUserAgent()
+		return nil
+	case chatconversation.FieldRoutingMode:
+		m.ClearRoutingMode()
+		return nil
+	case chatconversation.FieldPreferredModel:
+		m.ClearPreferredModel()
+		return nil
+	case chatconversation.FieldLanguage:
+		m.ClearLanguage()
+		return nil
+	case chatconversation.FieldSystemPromptVersion:
+		m.ClearSystemPromptVersion()
+		return nil
+	case chatconversation.FieldTags:
+		m.ClearTags()
+		return nil
+	case chatconversation.FieldMetadata:
+		m.ClearMetadata()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatConversation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ChatConversationMutation) ResetField(name string) error {
+	switch name {
+	case chatconversation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case chatconversation.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case chatconversation.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case chatconversation.FieldSchemaVersion:
+		m.ResetSchemaVersion()
+		return nil
+	case chatconversation.FieldProjectID:
+		m.ResetProjectID()
+		return nil
+	case chatconversation.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case chatconversation.FieldAPIKeyID:
+		m.ResetAPIKeyID()
+		return nil
+	case chatconversation.FieldEndUserID:
+		m.ResetEndUserID()
+		return nil
+	case chatconversation.FieldExternalID:
+		m.ResetExternalID()
+		return nil
+	case chatconversation.FieldTitle:
+		m.ResetTitle()
+		return nil
+	case chatconversation.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case chatconversation.FieldPlatform:
+		m.ResetPlatform()
+		return nil
+	case chatconversation.FieldApplication:
+		m.ResetApplication()
+		return nil
+	case chatconversation.FieldApplicationVersion:
+		m.ResetApplicationVersion()
+		return nil
+	case chatconversation.FieldUserAgent:
+		m.ResetUserAgent()
+		return nil
+	case chatconversation.FieldRoutingMode:
+		m.ResetRoutingMode()
+		return nil
+	case chatconversation.FieldPreferredModel:
+		m.ResetPreferredModel()
+		return nil
+	case chatconversation.FieldLanguage:
+		m.ResetLanguage()
+		return nil
+	case chatconversation.FieldSystemPromptVersion:
+		m.ResetSystemPromptVersion()
+		return nil
+	case chatconversation.FieldTags:
+		m.ResetTags()
+		return nil
+	case chatconversation.FieldMetadata:
+		m.ResetMetadata()
+		return nil
+	case chatconversation.FieldMessageCount:
+		m.ResetMessageCount()
+		return nil
+	case chatconversation.FieldLastMessageAt:
+		m.ResetLastMessageAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatConversation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ChatConversationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.project != nil {
+		edges = append(edges, chatconversation.EdgeProject)
+	}
+	if m.user != nil {
+		edges = append(edges, chatconversation.EdgeUser)
+	}
+	if m.messages != nil {
+		edges = append(edges, chatconversation.EdgeMessages)
+	}
+	if m.llm_requests != nil {
+		edges = append(edges, chatconversation.EdgeLlmRequests)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ChatConversationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case chatconversation.EdgeProject:
+		if id := m.project; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatconversation.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatconversation.EdgeMessages:
+		ids := make([]ent.Value, 0, len(m.messages))
+		for id := range m.messages {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatconversation.EdgeLlmRequests:
+		ids := make([]ent.Value, 0, len(m.llm_requests))
+		for id := range m.llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ChatConversationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.removedmessages != nil {
+		edges = append(edges, chatconversation.EdgeMessages)
+	}
+	if m.removedllm_requests != nil {
+		edges = append(edges, chatconversation.EdgeLlmRequests)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ChatConversationMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case chatconversation.EdgeMessages:
+		ids := make([]ent.Value, 0, len(m.removedmessages))
+		for id := range m.removedmessages {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatconversation.EdgeLlmRequests:
+		ids := make([]ent.Value, 0, len(m.removedllm_requests))
+		for id := range m.removedllm_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ChatConversationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedproject {
+		edges = append(edges, chatconversation.EdgeProject)
+	}
+	if m.cleareduser {
+		edges = append(edges, chatconversation.EdgeUser)
+	}
+	if m.clearedmessages {
+		edges = append(edges, chatconversation.EdgeMessages)
+	}
+	if m.clearedllm_requests {
+		edges = append(edges, chatconversation.EdgeLlmRequests)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ChatConversationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case chatconversation.EdgeProject:
+		return m.clearedproject
+	case chatconversation.EdgeUser:
+		return m.cleareduser
+	case chatconversation.EdgeMessages:
+		return m.clearedmessages
+	case chatconversation.EdgeLlmRequests:
+		return m.clearedllm_requests
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ChatConversationMutation) ClearEdge(name string) error {
+	switch name {
+	case chatconversation.EdgeProject:
+		m.ClearProject()
+		return nil
+	case chatconversation.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatConversation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ChatConversationMutation) ResetEdge(name string) error {
+	switch name {
+	case chatconversation.EdgeProject:
+		m.ResetProject()
+		return nil
+	case chatconversation.EdgeUser:
+		m.ResetUser()
+		return nil
+	case chatconversation.EdgeMessages:
+		m.ResetMessages()
+		return nil
+	case chatconversation.EdgeLlmRequests:
+		m.ResetLlmRequests()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatConversation edge %s", name)
+}
+
+// ChatFeedbackMutation represents an operation that mutates the ChatFeedback nodes in the graph.
+type ChatFeedbackMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *uuid.UUID
+	created_at            *time.Time
+	updated_at            *time.Time
+	deleted_at            *int
+	adddeleted_at         *int
+	project_id            *int
+	addproject_id         *int
+	message_id            *uuid.UUID
+	llm_request_id        *uuid.UUID
+	source                *string
+	user_id               *int
+	adduser_id            *int
+	api_key_id            *int
+	addapi_key_id         *int
+	end_user_id           *string
+	rating                *string
+	score                 *int16
+	addscore              *int16
+	comment               *string
+	regenerated           *bool
+	user_changed_model    *bool
+	user_corrected_answer *bool
+	corrected_text        *string
+	evaluation_model      *string
+	quality_score         *float64
+	addquality_score      *float64
+	accuracy_score        *float64
+	addaccuracy_score     *float64
+	relevance_score       *float64
+	addrelevance_score    *float64
+	metadata              *jsontext.Value
+	appendmetadata        jsontext.Value
+	clearedFields         map[string]struct{}
+	done                  bool
+	oldValue              func(context.Context) (*ChatFeedback, error)
+	predicates            []predicate.ChatFeedback
+}
+
+var _ ent.Mutation = (*ChatFeedbackMutation)(nil)
+
+// chatfeedbackOption allows management of the mutation configuration using functional options.
+type chatfeedbackOption func(*ChatFeedbackMutation)
+
+// newChatFeedbackMutation creates new mutation for the ChatFeedback entity.
+func newChatFeedbackMutation(c config, op Op, opts ...chatfeedbackOption) *ChatFeedbackMutation {
+	m := &ChatFeedbackMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeChatFeedback,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withChatFeedbackID sets the ID field of the mutation.
+func withChatFeedbackID(id uuid.UUID) chatfeedbackOption {
+	return func(m *ChatFeedbackMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ChatFeedback
+		)
+		m.oldValue = func(ctx context.Context) (*ChatFeedback, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ChatFeedback.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withChatFeedback sets the old ChatFeedback of the mutation.
+func withChatFeedback(node *ChatFeedback) chatfeedbackOption {
+	return func(m *ChatFeedbackMutation) {
+		m.oldValue = func(context.Context) (*ChatFeedback, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ChatFeedbackMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ChatFeedbackMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ChatFeedback entities.
+func (m *ChatFeedbackMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ChatFeedbackMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ChatFeedbackMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ChatFeedback.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ChatFeedbackMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ChatFeedbackMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ChatFeedbackMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ChatFeedbackMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ChatFeedbackMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ChatFeedbackMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ChatFeedbackMutation) SetDeletedAt(i int) {
+	m.deleted_at = &i
+	m.adddeleted_at = nil
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ChatFeedbackMutation) DeletedAt() (r int, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldDeletedAt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// AddDeletedAt adds i to the "deleted_at" field.
+func (m *ChatFeedbackMutation) AddDeletedAt(i int) {
+	if m.adddeleted_at != nil {
+		*m.adddeleted_at += i
+	} else {
+		m.adddeleted_at = &i
+	}
+}
+
+// AddedDeletedAt returns the value that was added to the "deleted_at" field in this mutation.
+func (m *ChatFeedbackMutation) AddedDeletedAt() (r int, exists bool) {
+	v := m.adddeleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ChatFeedbackMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	m.adddeleted_at = nil
+}
+
+// SetProjectID sets the "project_id" field.
+func (m *ChatFeedbackMutation) SetProjectID(i int) {
+	m.project_id = &i
+	m.addproject_id = nil
+}
+
+// ProjectID returns the value of the "project_id" field in the mutation.
+func (m *ChatFeedbackMutation) ProjectID() (r int, exists bool) {
+	v := m.project_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProjectID returns the old "project_id" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldProjectID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProjectID: %w", err)
+	}
+	return oldValue.ProjectID, nil
+}
+
+// AddProjectID adds i to the "project_id" field.
+func (m *ChatFeedbackMutation) AddProjectID(i int) {
+	if m.addproject_id != nil {
+		*m.addproject_id += i
+	} else {
+		m.addproject_id = &i
+	}
+}
+
+// AddedProjectID returns the value that was added to the "project_id" field in this mutation.
+func (m *ChatFeedbackMutation) AddedProjectID() (r int, exists bool) {
+	v := m.addproject_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetProjectID resets all changes to the "project_id" field.
+func (m *ChatFeedbackMutation) ResetProjectID() {
+	m.project_id = nil
+	m.addproject_id = nil
+}
+
+// SetMessageID sets the "message_id" field.
+func (m *ChatFeedbackMutation) SetMessageID(u uuid.UUID) {
+	m.message_id = &u
+}
+
+// MessageID returns the value of the "message_id" field in the mutation.
+func (m *ChatFeedbackMutation) MessageID() (r uuid.UUID, exists bool) {
+	v := m.message_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMessageID returns the old "message_id" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldMessageID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMessageID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMessageID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMessageID: %w", err)
+	}
+	return oldValue.MessageID, nil
+}
+
+// ResetMessageID resets all changes to the "message_id" field.
+func (m *ChatFeedbackMutation) ResetMessageID() {
+	m.message_id = nil
+}
+
+// SetLlmRequestID sets the "llm_request_id" field.
+func (m *ChatFeedbackMutation) SetLlmRequestID(u uuid.UUID) {
+	m.llm_request_id = &u
+}
+
+// LlmRequestID returns the value of the "llm_request_id" field in the mutation.
+func (m *ChatFeedbackMutation) LlmRequestID() (r uuid.UUID, exists bool) {
+	v := m.llm_request_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLlmRequestID returns the old "llm_request_id" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldLlmRequestID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLlmRequestID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLlmRequestID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLlmRequestID: %w", err)
+	}
+	return oldValue.LlmRequestID, nil
+}
+
+// ClearLlmRequestID clears the value of the "llm_request_id" field.
+func (m *ChatFeedbackMutation) ClearLlmRequestID() {
+	m.llm_request_id = nil
+	m.clearedFields[chatfeedback.FieldLlmRequestID] = struct{}{}
+}
+
+// LlmRequestIDCleared returns if the "llm_request_id" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) LlmRequestIDCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldLlmRequestID]
+	return ok
+}
+
+// ResetLlmRequestID resets all changes to the "llm_request_id" field.
+func (m *ChatFeedbackMutation) ResetLlmRequestID() {
+	m.llm_request_id = nil
+	delete(m.clearedFields, chatfeedback.FieldLlmRequestID)
+}
+
+// SetSource sets the "source" field.
+func (m *ChatFeedbackMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *ChatFeedbackMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *ChatFeedbackMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *ChatFeedbackMutation) SetUserID(i int) {
+	m.user_id = &i
+	m.adduser_id = nil
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *ChatFeedbackMutation) UserID() (r int, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldUserID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// AddUserID adds i to the "user_id" field.
+func (m *ChatFeedbackMutation) AddUserID(i int) {
+	if m.adduser_id != nil {
+		*m.adduser_id += i
+	} else {
+		m.adduser_id = &i
+	}
+}
+
+// AddedUserID returns the value that was added to the "user_id" field in this mutation.
+func (m *ChatFeedbackMutation) AddedUserID() (r int, exists bool) {
+	v := m.adduser_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUserID clears the value of the "user_id" field.
+func (m *ChatFeedbackMutation) ClearUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+	m.clearedFields[chatfeedback.FieldUserID] = struct{}{}
+}
+
+// UserIDCleared returns if the "user_id" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) UserIDCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldUserID]
+	return ok
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *ChatFeedbackMutation) ResetUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+	delete(m.clearedFields, chatfeedback.FieldUserID)
+}
+
+// SetAPIKeyID sets the "api_key_id" field.
+func (m *ChatFeedbackMutation) SetAPIKeyID(i int) {
+	m.api_key_id = &i
+	m.addapi_key_id = nil
+}
+
+// APIKeyID returns the value of the "api_key_id" field in the mutation.
+func (m *ChatFeedbackMutation) APIKeyID() (r int, exists bool) {
+	v := m.api_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAPIKeyID returns the old "api_key_id" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldAPIKeyID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAPIKeyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAPIKeyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAPIKeyID: %w", err)
+	}
+	return oldValue.APIKeyID, nil
+}
+
+// AddAPIKeyID adds i to the "api_key_id" field.
+func (m *ChatFeedbackMutation) AddAPIKeyID(i int) {
+	if m.addapi_key_id != nil {
+		*m.addapi_key_id += i
+	} else {
+		m.addapi_key_id = &i
+	}
+}
+
+// AddedAPIKeyID returns the value that was added to the "api_key_id" field in this mutation.
+func (m *ChatFeedbackMutation) AddedAPIKeyID() (r int, exists bool) {
+	v := m.addapi_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAPIKeyID clears the value of the "api_key_id" field.
+func (m *ChatFeedbackMutation) ClearAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	m.clearedFields[chatfeedback.FieldAPIKeyID] = struct{}{}
+}
+
+// APIKeyIDCleared returns if the "api_key_id" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) APIKeyIDCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldAPIKeyID]
+	return ok
+}
+
+// ResetAPIKeyID resets all changes to the "api_key_id" field.
+func (m *ChatFeedbackMutation) ResetAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	delete(m.clearedFields, chatfeedback.FieldAPIKeyID)
+}
+
+// SetEndUserID sets the "end_user_id" field.
+func (m *ChatFeedbackMutation) SetEndUserID(s string) {
+	m.end_user_id = &s
+}
+
+// EndUserID returns the value of the "end_user_id" field in the mutation.
+func (m *ChatFeedbackMutation) EndUserID() (r string, exists bool) {
+	v := m.end_user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndUserID returns the old "end_user_id" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldEndUserID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndUserID: %w", err)
+	}
+	return oldValue.EndUserID, nil
+}
+
+// ClearEndUserID clears the value of the "end_user_id" field.
+func (m *ChatFeedbackMutation) ClearEndUserID() {
+	m.end_user_id = nil
+	m.clearedFields[chatfeedback.FieldEndUserID] = struct{}{}
+}
+
+// EndUserIDCleared returns if the "end_user_id" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) EndUserIDCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldEndUserID]
+	return ok
+}
+
+// ResetEndUserID resets all changes to the "end_user_id" field.
+func (m *ChatFeedbackMutation) ResetEndUserID() {
+	m.end_user_id = nil
+	delete(m.clearedFields, chatfeedback.FieldEndUserID)
+}
+
+// SetRating sets the "rating" field.
+func (m *ChatFeedbackMutation) SetRating(s string) {
+	m.rating = &s
+}
+
+// Rating returns the value of the "rating" field in the mutation.
+func (m *ChatFeedbackMutation) Rating() (r string, exists bool) {
+	v := m.rating
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRating returns the old "rating" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldRating(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRating is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRating requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRating: %w", err)
+	}
+	return oldValue.Rating, nil
+}
+
+// ClearRating clears the value of the "rating" field.
+func (m *ChatFeedbackMutation) ClearRating() {
+	m.rating = nil
+	m.clearedFields[chatfeedback.FieldRating] = struct{}{}
+}
+
+// RatingCleared returns if the "rating" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) RatingCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldRating]
+	return ok
+}
+
+// ResetRating resets all changes to the "rating" field.
+func (m *ChatFeedbackMutation) ResetRating() {
+	m.rating = nil
+	delete(m.clearedFields, chatfeedback.FieldRating)
+}
+
+// SetScore sets the "score" field.
+func (m *ChatFeedbackMutation) SetScore(i int16) {
+	m.score = &i
+	m.addscore = nil
+}
+
+// Score returns the value of the "score" field in the mutation.
+func (m *ChatFeedbackMutation) Score() (r int16, exists bool) {
+	v := m.score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScore returns the old "score" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldScore(ctx context.Context) (v *int16, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScore: %w", err)
+	}
+	return oldValue.Score, nil
+}
+
+// AddScore adds i to the "score" field.
+func (m *ChatFeedbackMutation) AddScore(i int16) {
+	if m.addscore != nil {
+		*m.addscore += i
+	} else {
+		m.addscore = &i
+	}
+}
+
+// AddedScore returns the value that was added to the "score" field in this mutation.
+func (m *ChatFeedbackMutation) AddedScore() (r int16, exists bool) {
+	v := m.addscore
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearScore clears the value of the "score" field.
+func (m *ChatFeedbackMutation) ClearScore() {
+	m.score = nil
+	m.addscore = nil
+	m.clearedFields[chatfeedback.FieldScore] = struct{}{}
+}
+
+// ScoreCleared returns if the "score" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) ScoreCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldScore]
+	return ok
+}
+
+// ResetScore resets all changes to the "score" field.
+func (m *ChatFeedbackMutation) ResetScore() {
+	m.score = nil
+	m.addscore = nil
+	delete(m.clearedFields, chatfeedback.FieldScore)
+}
+
+// SetComment sets the "comment" field.
+func (m *ChatFeedbackMutation) SetComment(s string) {
+	m.comment = &s
+}
+
+// Comment returns the value of the "comment" field in the mutation.
+func (m *ChatFeedbackMutation) Comment() (r string, exists bool) {
+	v := m.comment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComment returns the old "comment" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldComment(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComment is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComment requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComment: %w", err)
+	}
+	return oldValue.Comment, nil
+}
+
+// ClearComment clears the value of the "comment" field.
+func (m *ChatFeedbackMutation) ClearComment() {
+	m.comment = nil
+	m.clearedFields[chatfeedback.FieldComment] = struct{}{}
+}
+
+// CommentCleared returns if the "comment" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) CommentCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldComment]
+	return ok
+}
+
+// ResetComment resets all changes to the "comment" field.
+func (m *ChatFeedbackMutation) ResetComment() {
+	m.comment = nil
+	delete(m.clearedFields, chatfeedback.FieldComment)
+}
+
+// SetRegenerated sets the "regenerated" field.
+func (m *ChatFeedbackMutation) SetRegenerated(b bool) {
+	m.regenerated = &b
+}
+
+// Regenerated returns the value of the "regenerated" field in the mutation.
+func (m *ChatFeedbackMutation) Regenerated() (r bool, exists bool) {
+	v := m.regenerated
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRegenerated returns the old "regenerated" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldRegenerated(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRegenerated is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRegenerated requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRegenerated: %w", err)
+	}
+	return oldValue.Regenerated, nil
+}
+
+// ResetRegenerated resets all changes to the "regenerated" field.
+func (m *ChatFeedbackMutation) ResetRegenerated() {
+	m.regenerated = nil
+}
+
+// SetUserChangedModel sets the "user_changed_model" field.
+func (m *ChatFeedbackMutation) SetUserChangedModel(b bool) {
+	m.user_changed_model = &b
+}
+
+// UserChangedModel returns the value of the "user_changed_model" field in the mutation.
+func (m *ChatFeedbackMutation) UserChangedModel() (r bool, exists bool) {
+	v := m.user_changed_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserChangedModel returns the old "user_changed_model" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldUserChangedModel(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserChangedModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserChangedModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserChangedModel: %w", err)
+	}
+	return oldValue.UserChangedModel, nil
+}
+
+// ResetUserChangedModel resets all changes to the "user_changed_model" field.
+func (m *ChatFeedbackMutation) ResetUserChangedModel() {
+	m.user_changed_model = nil
+}
+
+// SetUserCorrectedAnswer sets the "user_corrected_answer" field.
+func (m *ChatFeedbackMutation) SetUserCorrectedAnswer(b bool) {
+	m.user_corrected_answer = &b
+}
+
+// UserCorrectedAnswer returns the value of the "user_corrected_answer" field in the mutation.
+func (m *ChatFeedbackMutation) UserCorrectedAnswer() (r bool, exists bool) {
+	v := m.user_corrected_answer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserCorrectedAnswer returns the old "user_corrected_answer" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldUserCorrectedAnswer(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserCorrectedAnswer is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserCorrectedAnswer requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserCorrectedAnswer: %w", err)
+	}
+	return oldValue.UserCorrectedAnswer, nil
+}
+
+// ResetUserCorrectedAnswer resets all changes to the "user_corrected_answer" field.
+func (m *ChatFeedbackMutation) ResetUserCorrectedAnswer() {
+	m.user_corrected_answer = nil
+}
+
+// SetCorrectedText sets the "corrected_text" field.
+func (m *ChatFeedbackMutation) SetCorrectedText(s string) {
+	m.corrected_text = &s
+}
+
+// CorrectedText returns the value of the "corrected_text" field in the mutation.
+func (m *ChatFeedbackMutation) CorrectedText() (r string, exists bool) {
+	v := m.corrected_text
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCorrectedText returns the old "corrected_text" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldCorrectedText(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCorrectedText is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCorrectedText requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCorrectedText: %w", err)
+	}
+	return oldValue.CorrectedText, nil
+}
+
+// ClearCorrectedText clears the value of the "corrected_text" field.
+func (m *ChatFeedbackMutation) ClearCorrectedText() {
+	m.corrected_text = nil
+	m.clearedFields[chatfeedback.FieldCorrectedText] = struct{}{}
+}
+
+// CorrectedTextCleared returns if the "corrected_text" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) CorrectedTextCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldCorrectedText]
+	return ok
+}
+
+// ResetCorrectedText resets all changes to the "corrected_text" field.
+func (m *ChatFeedbackMutation) ResetCorrectedText() {
+	m.corrected_text = nil
+	delete(m.clearedFields, chatfeedback.FieldCorrectedText)
+}
+
+// SetEvaluationModel sets the "evaluation_model" field.
+func (m *ChatFeedbackMutation) SetEvaluationModel(s string) {
+	m.evaluation_model = &s
+}
+
+// EvaluationModel returns the value of the "evaluation_model" field in the mutation.
+func (m *ChatFeedbackMutation) EvaluationModel() (r string, exists bool) {
+	v := m.evaluation_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEvaluationModel returns the old "evaluation_model" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldEvaluationModel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEvaluationModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEvaluationModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEvaluationModel: %w", err)
+	}
+	return oldValue.EvaluationModel, nil
+}
+
+// ClearEvaluationModel clears the value of the "evaluation_model" field.
+func (m *ChatFeedbackMutation) ClearEvaluationModel() {
+	m.evaluation_model = nil
+	m.clearedFields[chatfeedback.FieldEvaluationModel] = struct{}{}
+}
+
+// EvaluationModelCleared returns if the "evaluation_model" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) EvaluationModelCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldEvaluationModel]
+	return ok
+}
+
+// ResetEvaluationModel resets all changes to the "evaluation_model" field.
+func (m *ChatFeedbackMutation) ResetEvaluationModel() {
+	m.evaluation_model = nil
+	delete(m.clearedFields, chatfeedback.FieldEvaluationModel)
+}
+
+// SetQualityScore sets the "quality_score" field.
+func (m *ChatFeedbackMutation) SetQualityScore(f float64) {
+	m.quality_score = &f
+	m.addquality_score = nil
+}
+
+// QualityScore returns the value of the "quality_score" field in the mutation.
+func (m *ChatFeedbackMutation) QualityScore() (r float64, exists bool) {
+	v := m.quality_score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQualityScore returns the old "quality_score" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldQualityScore(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQualityScore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQualityScore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQualityScore: %w", err)
+	}
+	return oldValue.QualityScore, nil
+}
+
+// AddQualityScore adds f to the "quality_score" field.
+func (m *ChatFeedbackMutation) AddQualityScore(f float64) {
+	if m.addquality_score != nil {
+		*m.addquality_score += f
+	} else {
+		m.addquality_score = &f
+	}
+}
+
+// AddedQualityScore returns the value that was added to the "quality_score" field in this mutation.
+func (m *ChatFeedbackMutation) AddedQualityScore() (r float64, exists bool) {
+	v := m.addquality_score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearQualityScore clears the value of the "quality_score" field.
+func (m *ChatFeedbackMutation) ClearQualityScore() {
+	m.quality_score = nil
+	m.addquality_score = nil
+	m.clearedFields[chatfeedback.FieldQualityScore] = struct{}{}
+}
+
+// QualityScoreCleared returns if the "quality_score" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) QualityScoreCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldQualityScore]
+	return ok
+}
+
+// ResetQualityScore resets all changes to the "quality_score" field.
+func (m *ChatFeedbackMutation) ResetQualityScore() {
+	m.quality_score = nil
+	m.addquality_score = nil
+	delete(m.clearedFields, chatfeedback.FieldQualityScore)
+}
+
+// SetAccuracyScore sets the "accuracy_score" field.
+func (m *ChatFeedbackMutation) SetAccuracyScore(f float64) {
+	m.accuracy_score = &f
+	m.addaccuracy_score = nil
+}
+
+// AccuracyScore returns the value of the "accuracy_score" field in the mutation.
+func (m *ChatFeedbackMutation) AccuracyScore() (r float64, exists bool) {
+	v := m.accuracy_score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccuracyScore returns the old "accuracy_score" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldAccuracyScore(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccuracyScore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccuracyScore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccuracyScore: %w", err)
+	}
+	return oldValue.AccuracyScore, nil
+}
+
+// AddAccuracyScore adds f to the "accuracy_score" field.
+func (m *ChatFeedbackMutation) AddAccuracyScore(f float64) {
+	if m.addaccuracy_score != nil {
+		*m.addaccuracy_score += f
+	} else {
+		m.addaccuracy_score = &f
+	}
+}
+
+// AddedAccuracyScore returns the value that was added to the "accuracy_score" field in this mutation.
+func (m *ChatFeedbackMutation) AddedAccuracyScore() (r float64, exists bool) {
+	v := m.addaccuracy_score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAccuracyScore clears the value of the "accuracy_score" field.
+func (m *ChatFeedbackMutation) ClearAccuracyScore() {
+	m.accuracy_score = nil
+	m.addaccuracy_score = nil
+	m.clearedFields[chatfeedback.FieldAccuracyScore] = struct{}{}
+}
+
+// AccuracyScoreCleared returns if the "accuracy_score" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) AccuracyScoreCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldAccuracyScore]
+	return ok
+}
+
+// ResetAccuracyScore resets all changes to the "accuracy_score" field.
+func (m *ChatFeedbackMutation) ResetAccuracyScore() {
+	m.accuracy_score = nil
+	m.addaccuracy_score = nil
+	delete(m.clearedFields, chatfeedback.FieldAccuracyScore)
+}
+
+// SetRelevanceScore sets the "relevance_score" field.
+func (m *ChatFeedbackMutation) SetRelevanceScore(f float64) {
+	m.relevance_score = &f
+	m.addrelevance_score = nil
+}
+
+// RelevanceScore returns the value of the "relevance_score" field in the mutation.
+func (m *ChatFeedbackMutation) RelevanceScore() (r float64, exists bool) {
+	v := m.relevance_score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRelevanceScore returns the old "relevance_score" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldRelevanceScore(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRelevanceScore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRelevanceScore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelevanceScore: %w", err)
+	}
+	return oldValue.RelevanceScore, nil
+}
+
+// AddRelevanceScore adds f to the "relevance_score" field.
+func (m *ChatFeedbackMutation) AddRelevanceScore(f float64) {
+	if m.addrelevance_score != nil {
+		*m.addrelevance_score += f
+	} else {
+		m.addrelevance_score = &f
+	}
+}
+
+// AddedRelevanceScore returns the value that was added to the "relevance_score" field in this mutation.
+func (m *ChatFeedbackMutation) AddedRelevanceScore() (r float64, exists bool) {
+	v := m.addrelevance_score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRelevanceScore clears the value of the "relevance_score" field.
+func (m *ChatFeedbackMutation) ClearRelevanceScore() {
+	m.relevance_score = nil
+	m.addrelevance_score = nil
+	m.clearedFields[chatfeedback.FieldRelevanceScore] = struct{}{}
+}
+
+// RelevanceScoreCleared returns if the "relevance_score" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) RelevanceScoreCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldRelevanceScore]
+	return ok
+}
+
+// ResetRelevanceScore resets all changes to the "relevance_score" field.
+func (m *ChatFeedbackMutation) ResetRelevanceScore() {
+	m.relevance_score = nil
+	m.addrelevance_score = nil
+	delete(m.clearedFields, chatfeedback.FieldRelevanceScore)
+}
+
+// SetMetadata sets the "metadata" field.
+func (m *ChatFeedbackMutation) SetMetadata(j jsontext.Value) {
+	m.metadata = &j
+	m.appendmetadata = nil
+}
+
+// Metadata returns the value of the "metadata" field in the mutation.
+func (m *ChatFeedbackMutation) Metadata() (r jsontext.Value, exists bool) {
+	v := m.metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadata returns the old "metadata" field's value of the ChatFeedback entity.
+// If the ChatFeedback object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatFeedbackMutation) OldMetadata(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadata: %w", err)
+	}
+	return oldValue.Metadata, nil
+}
+
+// AppendMetadata adds j to the "metadata" field.
+func (m *ChatFeedbackMutation) AppendMetadata(j jsontext.Value) {
+	m.appendmetadata = append(m.appendmetadata, j...)
+}
+
+// AppendedMetadata returns the list of values that were appended to the "metadata" field in this mutation.
+func (m *ChatFeedbackMutation) AppendedMetadata() (jsontext.Value, bool) {
+	if len(m.appendmetadata) == 0 {
+		return nil, false
+	}
+	return m.appendmetadata, true
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (m *ChatFeedbackMutation) ClearMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	m.clearedFields[chatfeedback.FieldMetadata] = struct{}{}
+}
+
+// MetadataCleared returns if the "metadata" field was cleared in this mutation.
+func (m *ChatFeedbackMutation) MetadataCleared() bool {
+	_, ok := m.clearedFields[chatfeedback.FieldMetadata]
+	return ok
+}
+
+// ResetMetadata resets all changes to the "metadata" field.
+func (m *ChatFeedbackMutation) ResetMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	delete(m.clearedFields, chatfeedback.FieldMetadata)
+}
+
+// Where appends a list predicates to the ChatFeedbackMutation builder.
+func (m *ChatFeedbackMutation) Where(ps ...predicate.ChatFeedback) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ChatFeedbackMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ChatFeedbackMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ChatFeedback, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ChatFeedbackMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ChatFeedbackMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ChatFeedback).
+func (m *ChatFeedbackMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ChatFeedbackMutation) Fields() []string {
+	fields := make([]string, 0, 22)
+	if m.created_at != nil {
+		fields = append(fields, chatfeedback.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, chatfeedback.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, chatfeedback.FieldDeletedAt)
+	}
+	if m.project_id != nil {
+		fields = append(fields, chatfeedback.FieldProjectID)
+	}
+	if m.message_id != nil {
+		fields = append(fields, chatfeedback.FieldMessageID)
+	}
+	if m.llm_request_id != nil {
+		fields = append(fields, chatfeedback.FieldLlmRequestID)
+	}
+	if m.source != nil {
+		fields = append(fields, chatfeedback.FieldSource)
+	}
+	if m.user_id != nil {
+		fields = append(fields, chatfeedback.FieldUserID)
+	}
+	if m.api_key_id != nil {
+		fields = append(fields, chatfeedback.FieldAPIKeyID)
+	}
+	if m.end_user_id != nil {
+		fields = append(fields, chatfeedback.FieldEndUserID)
+	}
+	if m.rating != nil {
+		fields = append(fields, chatfeedback.FieldRating)
+	}
+	if m.score != nil {
+		fields = append(fields, chatfeedback.FieldScore)
+	}
+	if m.comment != nil {
+		fields = append(fields, chatfeedback.FieldComment)
+	}
+	if m.regenerated != nil {
+		fields = append(fields, chatfeedback.FieldRegenerated)
+	}
+	if m.user_changed_model != nil {
+		fields = append(fields, chatfeedback.FieldUserChangedModel)
+	}
+	if m.user_corrected_answer != nil {
+		fields = append(fields, chatfeedback.FieldUserCorrectedAnswer)
+	}
+	if m.corrected_text != nil {
+		fields = append(fields, chatfeedback.FieldCorrectedText)
+	}
+	if m.evaluation_model != nil {
+		fields = append(fields, chatfeedback.FieldEvaluationModel)
+	}
+	if m.quality_score != nil {
+		fields = append(fields, chatfeedback.FieldQualityScore)
+	}
+	if m.accuracy_score != nil {
+		fields = append(fields, chatfeedback.FieldAccuracyScore)
+	}
+	if m.relevance_score != nil {
+		fields = append(fields, chatfeedback.FieldRelevanceScore)
+	}
+	if m.metadata != nil {
+		fields = append(fields, chatfeedback.FieldMetadata)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ChatFeedbackMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case chatfeedback.FieldCreatedAt:
+		return m.CreatedAt()
+	case chatfeedback.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case chatfeedback.FieldDeletedAt:
+		return m.DeletedAt()
+	case chatfeedback.FieldProjectID:
+		return m.ProjectID()
+	case chatfeedback.FieldMessageID:
+		return m.MessageID()
+	case chatfeedback.FieldLlmRequestID:
+		return m.LlmRequestID()
+	case chatfeedback.FieldSource:
+		return m.Source()
+	case chatfeedback.FieldUserID:
+		return m.UserID()
+	case chatfeedback.FieldAPIKeyID:
+		return m.APIKeyID()
+	case chatfeedback.FieldEndUserID:
+		return m.EndUserID()
+	case chatfeedback.FieldRating:
+		return m.Rating()
+	case chatfeedback.FieldScore:
+		return m.Score()
+	case chatfeedback.FieldComment:
+		return m.Comment()
+	case chatfeedback.FieldRegenerated:
+		return m.Regenerated()
+	case chatfeedback.FieldUserChangedModel:
+		return m.UserChangedModel()
+	case chatfeedback.FieldUserCorrectedAnswer:
+		return m.UserCorrectedAnswer()
+	case chatfeedback.FieldCorrectedText:
+		return m.CorrectedText()
+	case chatfeedback.FieldEvaluationModel:
+		return m.EvaluationModel()
+	case chatfeedback.FieldQualityScore:
+		return m.QualityScore()
+	case chatfeedback.FieldAccuracyScore:
+		return m.AccuracyScore()
+	case chatfeedback.FieldRelevanceScore:
+		return m.RelevanceScore()
+	case chatfeedback.FieldMetadata:
+		return m.Metadata()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ChatFeedbackMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case chatfeedback.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case chatfeedback.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case chatfeedback.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case chatfeedback.FieldProjectID:
+		return m.OldProjectID(ctx)
+	case chatfeedback.FieldMessageID:
+		return m.OldMessageID(ctx)
+	case chatfeedback.FieldLlmRequestID:
+		return m.OldLlmRequestID(ctx)
+	case chatfeedback.FieldSource:
+		return m.OldSource(ctx)
+	case chatfeedback.FieldUserID:
+		return m.OldUserID(ctx)
+	case chatfeedback.FieldAPIKeyID:
+		return m.OldAPIKeyID(ctx)
+	case chatfeedback.FieldEndUserID:
+		return m.OldEndUserID(ctx)
+	case chatfeedback.FieldRating:
+		return m.OldRating(ctx)
+	case chatfeedback.FieldScore:
+		return m.OldScore(ctx)
+	case chatfeedback.FieldComment:
+		return m.OldComment(ctx)
+	case chatfeedback.FieldRegenerated:
+		return m.OldRegenerated(ctx)
+	case chatfeedback.FieldUserChangedModel:
+		return m.OldUserChangedModel(ctx)
+	case chatfeedback.FieldUserCorrectedAnswer:
+		return m.OldUserCorrectedAnswer(ctx)
+	case chatfeedback.FieldCorrectedText:
+		return m.OldCorrectedText(ctx)
+	case chatfeedback.FieldEvaluationModel:
+		return m.OldEvaluationModel(ctx)
+	case chatfeedback.FieldQualityScore:
+		return m.OldQualityScore(ctx)
+	case chatfeedback.FieldAccuracyScore:
+		return m.OldAccuracyScore(ctx)
+	case chatfeedback.FieldRelevanceScore:
+		return m.OldRelevanceScore(ctx)
+	case chatfeedback.FieldMetadata:
+		return m.OldMetadata(ctx)
+	}
+	return nil, fmt.Errorf("unknown ChatFeedback field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatFeedbackMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case chatfeedback.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case chatfeedback.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case chatfeedback.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case chatfeedback.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProjectID(v)
+		return nil
+	case chatfeedback.FieldMessageID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMessageID(v)
+		return nil
+	case chatfeedback.FieldLlmRequestID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLlmRequestID(v)
+		return nil
+	case chatfeedback.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case chatfeedback.FieldUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case chatfeedback.FieldAPIKeyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAPIKeyID(v)
+		return nil
+	case chatfeedback.FieldEndUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndUserID(v)
+		return nil
+	case chatfeedback.FieldRating:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRating(v)
+		return nil
+	case chatfeedback.FieldScore:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScore(v)
+		return nil
+	case chatfeedback.FieldComment:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComment(v)
+		return nil
+	case chatfeedback.FieldRegenerated:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRegenerated(v)
+		return nil
+	case chatfeedback.FieldUserChangedModel:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserChangedModel(v)
+		return nil
+	case chatfeedback.FieldUserCorrectedAnswer:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserCorrectedAnswer(v)
+		return nil
+	case chatfeedback.FieldCorrectedText:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCorrectedText(v)
+		return nil
+	case chatfeedback.FieldEvaluationModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEvaluationModel(v)
+		return nil
+	case chatfeedback.FieldQualityScore:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQualityScore(v)
+		return nil
+	case chatfeedback.FieldAccuracyScore:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccuracyScore(v)
+		return nil
+	case chatfeedback.FieldRelevanceScore:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelevanceScore(v)
+		return nil
+	case chatfeedback.FieldMetadata:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadata(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatFeedback field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ChatFeedbackMutation) AddedFields() []string {
+	var fields []string
+	if m.adddeleted_at != nil {
+		fields = append(fields, chatfeedback.FieldDeletedAt)
+	}
+	if m.addproject_id != nil {
+		fields = append(fields, chatfeedback.FieldProjectID)
+	}
+	if m.adduser_id != nil {
+		fields = append(fields, chatfeedback.FieldUserID)
+	}
+	if m.addapi_key_id != nil {
+		fields = append(fields, chatfeedback.FieldAPIKeyID)
+	}
+	if m.addscore != nil {
+		fields = append(fields, chatfeedback.FieldScore)
+	}
+	if m.addquality_score != nil {
+		fields = append(fields, chatfeedback.FieldQualityScore)
+	}
+	if m.addaccuracy_score != nil {
+		fields = append(fields, chatfeedback.FieldAccuracyScore)
+	}
+	if m.addrelevance_score != nil {
+		fields = append(fields, chatfeedback.FieldRelevanceScore)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ChatFeedbackMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case chatfeedback.FieldDeletedAt:
+		return m.AddedDeletedAt()
+	case chatfeedback.FieldProjectID:
+		return m.AddedProjectID()
+	case chatfeedback.FieldUserID:
+		return m.AddedUserID()
+	case chatfeedback.FieldAPIKeyID:
+		return m.AddedAPIKeyID()
+	case chatfeedback.FieldScore:
+		return m.AddedScore()
+	case chatfeedback.FieldQualityScore:
+		return m.AddedQualityScore()
+	case chatfeedback.FieldAccuracyScore:
+		return m.AddedAccuracyScore()
+	case chatfeedback.FieldRelevanceScore:
+		return m.AddedRelevanceScore()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatFeedbackMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case chatfeedback.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedAt(v)
+		return nil
+	case chatfeedback.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddProjectID(v)
+		return nil
+	case chatfeedback.FieldUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUserID(v)
+		return nil
+	case chatfeedback.FieldAPIKeyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAPIKeyID(v)
+		return nil
+	case chatfeedback.FieldScore:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddScore(v)
+		return nil
+	case chatfeedback.FieldQualityScore:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQualityScore(v)
+		return nil
+	case chatfeedback.FieldAccuracyScore:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAccuracyScore(v)
+		return nil
+	case chatfeedback.FieldRelevanceScore:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRelevanceScore(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatFeedback numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ChatFeedbackMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(chatfeedback.FieldLlmRequestID) {
+		fields = append(fields, chatfeedback.FieldLlmRequestID)
+	}
+	if m.FieldCleared(chatfeedback.FieldUserID) {
+		fields = append(fields, chatfeedback.FieldUserID)
+	}
+	if m.FieldCleared(chatfeedback.FieldAPIKeyID) {
+		fields = append(fields, chatfeedback.FieldAPIKeyID)
+	}
+	if m.FieldCleared(chatfeedback.FieldEndUserID) {
+		fields = append(fields, chatfeedback.FieldEndUserID)
+	}
+	if m.FieldCleared(chatfeedback.FieldRating) {
+		fields = append(fields, chatfeedback.FieldRating)
+	}
+	if m.FieldCleared(chatfeedback.FieldScore) {
+		fields = append(fields, chatfeedback.FieldScore)
+	}
+	if m.FieldCleared(chatfeedback.FieldComment) {
+		fields = append(fields, chatfeedback.FieldComment)
+	}
+	if m.FieldCleared(chatfeedback.FieldCorrectedText) {
+		fields = append(fields, chatfeedback.FieldCorrectedText)
+	}
+	if m.FieldCleared(chatfeedback.FieldEvaluationModel) {
+		fields = append(fields, chatfeedback.FieldEvaluationModel)
+	}
+	if m.FieldCleared(chatfeedback.FieldQualityScore) {
+		fields = append(fields, chatfeedback.FieldQualityScore)
+	}
+	if m.FieldCleared(chatfeedback.FieldAccuracyScore) {
+		fields = append(fields, chatfeedback.FieldAccuracyScore)
+	}
+	if m.FieldCleared(chatfeedback.FieldRelevanceScore) {
+		fields = append(fields, chatfeedback.FieldRelevanceScore)
+	}
+	if m.FieldCleared(chatfeedback.FieldMetadata) {
+		fields = append(fields, chatfeedback.FieldMetadata)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ChatFeedbackMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ChatFeedbackMutation) ClearField(name string) error {
+	switch name {
+	case chatfeedback.FieldLlmRequestID:
+		m.ClearLlmRequestID()
+		return nil
+	case chatfeedback.FieldUserID:
+		m.ClearUserID()
+		return nil
+	case chatfeedback.FieldAPIKeyID:
+		m.ClearAPIKeyID()
+		return nil
+	case chatfeedback.FieldEndUserID:
+		m.ClearEndUserID()
+		return nil
+	case chatfeedback.FieldRating:
+		m.ClearRating()
+		return nil
+	case chatfeedback.FieldScore:
+		m.ClearScore()
+		return nil
+	case chatfeedback.FieldComment:
+		m.ClearComment()
+		return nil
+	case chatfeedback.FieldCorrectedText:
+		m.ClearCorrectedText()
+		return nil
+	case chatfeedback.FieldEvaluationModel:
+		m.ClearEvaluationModel()
+		return nil
+	case chatfeedback.FieldQualityScore:
+		m.ClearQualityScore()
+		return nil
+	case chatfeedback.FieldAccuracyScore:
+		m.ClearAccuracyScore()
+		return nil
+	case chatfeedback.FieldRelevanceScore:
+		m.ClearRelevanceScore()
+		return nil
+	case chatfeedback.FieldMetadata:
+		m.ClearMetadata()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatFeedback nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ChatFeedbackMutation) ResetField(name string) error {
+	switch name {
+	case chatfeedback.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case chatfeedback.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case chatfeedback.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case chatfeedback.FieldProjectID:
+		m.ResetProjectID()
+		return nil
+	case chatfeedback.FieldMessageID:
+		m.ResetMessageID()
+		return nil
+	case chatfeedback.FieldLlmRequestID:
+		m.ResetLlmRequestID()
+		return nil
+	case chatfeedback.FieldSource:
+		m.ResetSource()
+		return nil
+	case chatfeedback.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case chatfeedback.FieldAPIKeyID:
+		m.ResetAPIKeyID()
+		return nil
+	case chatfeedback.FieldEndUserID:
+		m.ResetEndUserID()
+		return nil
+	case chatfeedback.FieldRating:
+		m.ResetRating()
+		return nil
+	case chatfeedback.FieldScore:
+		m.ResetScore()
+		return nil
+	case chatfeedback.FieldComment:
+		m.ResetComment()
+		return nil
+	case chatfeedback.FieldRegenerated:
+		m.ResetRegenerated()
+		return nil
+	case chatfeedback.FieldUserChangedModel:
+		m.ResetUserChangedModel()
+		return nil
+	case chatfeedback.FieldUserCorrectedAnswer:
+		m.ResetUserCorrectedAnswer()
+		return nil
+	case chatfeedback.FieldCorrectedText:
+		m.ResetCorrectedText()
+		return nil
+	case chatfeedback.FieldEvaluationModel:
+		m.ResetEvaluationModel()
+		return nil
+	case chatfeedback.FieldQualityScore:
+		m.ResetQualityScore()
+		return nil
+	case chatfeedback.FieldAccuracyScore:
+		m.ResetAccuracyScore()
+		return nil
+	case chatfeedback.FieldRelevanceScore:
+		m.ResetRelevanceScore()
+		return nil
+	case chatfeedback.FieldMetadata:
+		m.ResetMetadata()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatFeedback field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ChatFeedbackMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ChatFeedbackMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ChatFeedbackMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ChatFeedbackMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ChatFeedbackMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ChatFeedbackMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ChatFeedbackMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown ChatFeedback unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ChatFeedbackMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown ChatFeedback edge %s", name)
+}
+
+// ChatLLMAttemptMutation represents an operation that mutates the ChatLLMAttempt nodes in the graph.
+type ChatLLMAttemptMutation struct {
+	config
+	op                        Op
+	typ                       string
+	id                        *uuid.UUID
+	created_at                *time.Time
+	updated_at                *time.Time
+	deleted_at                *int
+	adddeleted_at             *int
+	project_id                *int
+	addproject_id             *int
+	execution_id              *int
+	addexecution_id           *int
+	attempt_number            *int32
+	addattempt_number         *int32
+	purpose                   *string
+	provider                  *string
+	model                     *string
+	channel_id                *int
+	addchannel_id             *int
+	status                    *string
+	http_status               *int32
+	addhttp_status            *int32
+	input_tokens              *int64
+	addinput_tokens           *int64
+	output_tokens             *int64
+	addoutput_tokens          *int64
+	queue_ms                  *int32
+	addqueue_ms               *int32
+	execution_ms              *int64
+	addexecution_ms           *int64
+	time_to_first_token_ms    *int64
+	addtime_to_first_token_ms *int64
+	error                     *jsontext.Value
+	appenderror               jsontext.Value
+	metadata                  *jsontext.Value
+	appendmetadata            jsontext.Value
+	started_at                *time.Time
+	finished_at               *time.Time
+	clearedFields             map[string]struct{}
+	llm_request               *uuid.UUID
+	clearedllm_request        bool
+	done                      bool
+	oldValue                  func(context.Context) (*ChatLLMAttempt, error)
+	predicates                []predicate.ChatLLMAttempt
+}
+
+var _ ent.Mutation = (*ChatLLMAttemptMutation)(nil)
+
+// chatllmattemptOption allows management of the mutation configuration using functional options.
+type chatllmattemptOption func(*ChatLLMAttemptMutation)
+
+// newChatLLMAttemptMutation creates new mutation for the ChatLLMAttempt entity.
+func newChatLLMAttemptMutation(c config, op Op, opts ...chatllmattemptOption) *ChatLLMAttemptMutation {
+	m := &ChatLLMAttemptMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeChatLLMAttempt,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withChatLLMAttemptID sets the ID field of the mutation.
+func withChatLLMAttemptID(id uuid.UUID) chatllmattemptOption {
+	return func(m *ChatLLMAttemptMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ChatLLMAttempt
+		)
+		m.oldValue = func(ctx context.Context) (*ChatLLMAttempt, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ChatLLMAttempt.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withChatLLMAttempt sets the old ChatLLMAttempt of the mutation.
+func withChatLLMAttempt(node *ChatLLMAttempt) chatllmattemptOption {
+	return func(m *ChatLLMAttemptMutation) {
+		m.oldValue = func(context.Context) (*ChatLLMAttempt, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ChatLLMAttemptMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ChatLLMAttemptMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ChatLLMAttempt entities.
+func (m *ChatLLMAttemptMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ChatLLMAttemptMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ChatLLMAttemptMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ChatLLMAttempt.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ChatLLMAttemptMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ChatLLMAttemptMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ChatLLMAttemptMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ChatLLMAttemptMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ChatLLMAttemptMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ChatLLMAttemptMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ChatLLMAttemptMutation) SetDeletedAt(i int) {
+	m.deleted_at = &i
+	m.adddeleted_at = nil
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ChatLLMAttemptMutation) DeletedAt() (r int, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldDeletedAt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// AddDeletedAt adds i to the "deleted_at" field.
+func (m *ChatLLMAttemptMutation) AddDeletedAt(i int) {
+	if m.adddeleted_at != nil {
+		*m.adddeleted_at += i
+	} else {
+		m.adddeleted_at = &i
+	}
+}
+
+// AddedDeletedAt returns the value that was added to the "deleted_at" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedDeletedAt() (r int, exists bool) {
+	v := m.adddeleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ChatLLMAttemptMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	m.adddeleted_at = nil
+}
+
+// SetLlmRequestID sets the "llm_request_id" field.
+func (m *ChatLLMAttemptMutation) SetLlmRequestID(u uuid.UUID) {
+	m.llm_request = &u
+}
+
+// LlmRequestID returns the value of the "llm_request_id" field in the mutation.
+func (m *ChatLLMAttemptMutation) LlmRequestID() (r uuid.UUID, exists bool) {
+	v := m.llm_request
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLlmRequestID returns the old "llm_request_id" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldLlmRequestID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLlmRequestID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLlmRequestID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLlmRequestID: %w", err)
+	}
+	return oldValue.LlmRequestID, nil
+}
+
+// ResetLlmRequestID resets all changes to the "llm_request_id" field.
+func (m *ChatLLMAttemptMutation) ResetLlmRequestID() {
+	m.llm_request = nil
+}
+
+// SetProjectID sets the "project_id" field.
+func (m *ChatLLMAttemptMutation) SetProjectID(i int) {
+	m.project_id = &i
+	m.addproject_id = nil
+}
+
+// ProjectID returns the value of the "project_id" field in the mutation.
+func (m *ChatLLMAttemptMutation) ProjectID() (r int, exists bool) {
+	v := m.project_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProjectID returns the old "project_id" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldProjectID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProjectID: %w", err)
+	}
+	return oldValue.ProjectID, nil
+}
+
+// AddProjectID adds i to the "project_id" field.
+func (m *ChatLLMAttemptMutation) AddProjectID(i int) {
+	if m.addproject_id != nil {
+		*m.addproject_id += i
+	} else {
+		m.addproject_id = &i
+	}
+}
+
+// AddedProjectID returns the value that was added to the "project_id" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedProjectID() (r int, exists bool) {
+	v := m.addproject_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetProjectID resets all changes to the "project_id" field.
+func (m *ChatLLMAttemptMutation) ResetProjectID() {
+	m.project_id = nil
+	m.addproject_id = nil
+}
+
+// SetExecutionID sets the "execution_id" field.
+func (m *ChatLLMAttemptMutation) SetExecutionID(i int) {
+	m.execution_id = &i
+	m.addexecution_id = nil
+}
+
+// ExecutionID returns the value of the "execution_id" field in the mutation.
+func (m *ChatLLMAttemptMutation) ExecutionID() (r int, exists bool) {
+	v := m.execution_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExecutionID returns the old "execution_id" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldExecutionID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExecutionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExecutionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExecutionID: %w", err)
+	}
+	return oldValue.ExecutionID, nil
+}
+
+// AddExecutionID adds i to the "execution_id" field.
+func (m *ChatLLMAttemptMutation) AddExecutionID(i int) {
+	if m.addexecution_id != nil {
+		*m.addexecution_id += i
+	} else {
+		m.addexecution_id = &i
+	}
+}
+
+// AddedExecutionID returns the value that was added to the "execution_id" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedExecutionID() (r int, exists bool) {
+	v := m.addexecution_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearExecutionID clears the value of the "execution_id" field.
+func (m *ChatLLMAttemptMutation) ClearExecutionID() {
+	m.execution_id = nil
+	m.addexecution_id = nil
+	m.clearedFields[chatllmattempt.FieldExecutionID] = struct{}{}
+}
+
+// ExecutionIDCleared returns if the "execution_id" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) ExecutionIDCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldExecutionID]
+	return ok
+}
+
+// ResetExecutionID resets all changes to the "execution_id" field.
+func (m *ChatLLMAttemptMutation) ResetExecutionID() {
+	m.execution_id = nil
+	m.addexecution_id = nil
+	delete(m.clearedFields, chatllmattempt.FieldExecutionID)
+}
+
+// SetAttemptNumber sets the "attempt_number" field.
+func (m *ChatLLMAttemptMutation) SetAttemptNumber(i int32) {
+	m.attempt_number = &i
+	m.addattempt_number = nil
+}
+
+// AttemptNumber returns the value of the "attempt_number" field in the mutation.
+func (m *ChatLLMAttemptMutation) AttemptNumber() (r int32, exists bool) {
+	v := m.attempt_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttemptNumber returns the old "attempt_number" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldAttemptNumber(ctx context.Context) (v int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttemptNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttemptNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttemptNumber: %w", err)
+	}
+	return oldValue.AttemptNumber, nil
+}
+
+// AddAttemptNumber adds i to the "attempt_number" field.
+func (m *ChatLLMAttemptMutation) AddAttemptNumber(i int32) {
+	if m.addattempt_number != nil {
+		*m.addattempt_number += i
+	} else {
+		m.addattempt_number = &i
+	}
+}
+
+// AddedAttemptNumber returns the value that was added to the "attempt_number" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedAttemptNumber() (r int32, exists bool) {
+	v := m.addattempt_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAttemptNumber resets all changes to the "attempt_number" field.
+func (m *ChatLLMAttemptMutation) ResetAttemptNumber() {
+	m.attempt_number = nil
+	m.addattempt_number = nil
+}
+
+// SetPurpose sets the "purpose" field.
+func (m *ChatLLMAttemptMutation) SetPurpose(s string) {
+	m.purpose = &s
+}
+
+// Purpose returns the value of the "purpose" field in the mutation.
+func (m *ChatLLMAttemptMutation) Purpose() (r string, exists bool) {
+	v := m.purpose
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPurpose returns the old "purpose" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldPurpose(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPurpose is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPurpose requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPurpose: %w", err)
+	}
+	return oldValue.Purpose, nil
+}
+
+// ResetPurpose resets all changes to the "purpose" field.
+func (m *ChatLLMAttemptMutation) ResetPurpose() {
+	m.purpose = nil
+}
+
+// SetProvider sets the "provider" field.
+func (m *ChatLLMAttemptMutation) SetProvider(s string) {
+	m.provider = &s
+}
+
+// Provider returns the value of the "provider" field in the mutation.
+func (m *ChatLLMAttemptMutation) Provider() (r string, exists bool) {
+	v := m.provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProvider returns the old "provider" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldProvider(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProvider is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProvider requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProvider: %w", err)
+	}
+	return oldValue.Provider, nil
+}
+
+// ClearProvider clears the value of the "provider" field.
+func (m *ChatLLMAttemptMutation) ClearProvider() {
+	m.provider = nil
+	m.clearedFields[chatllmattempt.FieldProvider] = struct{}{}
+}
+
+// ProviderCleared returns if the "provider" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) ProviderCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldProvider]
+	return ok
+}
+
+// ResetProvider resets all changes to the "provider" field.
+func (m *ChatLLMAttemptMutation) ResetProvider() {
+	m.provider = nil
+	delete(m.clearedFields, chatllmattempt.FieldProvider)
+}
+
+// SetModel sets the "model" field.
+func (m *ChatLLMAttemptMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *ChatLLMAttemptMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldModel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ClearModel clears the value of the "model" field.
+func (m *ChatLLMAttemptMutation) ClearModel() {
+	m.model = nil
+	m.clearedFields[chatllmattempt.FieldModel] = struct{}{}
+}
+
+// ModelCleared returns if the "model" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) ModelCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldModel]
+	return ok
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *ChatLLMAttemptMutation) ResetModel() {
+	m.model = nil
+	delete(m.clearedFields, chatllmattempt.FieldModel)
+}
+
+// SetChannelID sets the "channel_id" field.
+func (m *ChatLLMAttemptMutation) SetChannelID(i int) {
+	m.channel_id = &i
+	m.addchannel_id = nil
+}
+
+// ChannelID returns the value of the "channel_id" field in the mutation.
+func (m *ChatLLMAttemptMutation) ChannelID() (r int, exists bool) {
+	v := m.channel_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelID returns the old "channel_id" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldChannelID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelID: %w", err)
+	}
+	return oldValue.ChannelID, nil
+}
+
+// AddChannelID adds i to the "channel_id" field.
+func (m *ChatLLMAttemptMutation) AddChannelID(i int) {
+	if m.addchannel_id != nil {
+		*m.addchannel_id += i
+	} else {
+		m.addchannel_id = &i
+	}
+}
+
+// AddedChannelID returns the value that was added to the "channel_id" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedChannelID() (r int, exists bool) {
+	v := m.addchannel_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearChannelID clears the value of the "channel_id" field.
+func (m *ChatLLMAttemptMutation) ClearChannelID() {
+	m.channel_id = nil
+	m.addchannel_id = nil
+	m.clearedFields[chatllmattempt.FieldChannelID] = struct{}{}
+}
+
+// ChannelIDCleared returns if the "channel_id" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) ChannelIDCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldChannelID]
+	return ok
+}
+
+// ResetChannelID resets all changes to the "channel_id" field.
+func (m *ChatLLMAttemptMutation) ResetChannelID() {
+	m.channel_id = nil
+	m.addchannel_id = nil
+	delete(m.clearedFields, chatllmattempt.FieldChannelID)
+}
+
+// SetStatus sets the "status" field.
+func (m *ChatLLMAttemptMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ChatLLMAttemptMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ChatLLMAttemptMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetHTTPStatus sets the "http_status" field.
+func (m *ChatLLMAttemptMutation) SetHTTPStatus(i int32) {
+	m.http_status = &i
+	m.addhttp_status = nil
+}
+
+// HTTPStatus returns the value of the "http_status" field in the mutation.
+func (m *ChatLLMAttemptMutation) HTTPStatus() (r int32, exists bool) {
+	v := m.http_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHTTPStatus returns the old "http_status" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldHTTPStatus(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHTTPStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHTTPStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHTTPStatus: %w", err)
+	}
+	return oldValue.HTTPStatus, nil
+}
+
+// AddHTTPStatus adds i to the "http_status" field.
+func (m *ChatLLMAttemptMutation) AddHTTPStatus(i int32) {
+	if m.addhttp_status != nil {
+		*m.addhttp_status += i
+	} else {
+		m.addhttp_status = &i
+	}
+}
+
+// AddedHTTPStatus returns the value that was added to the "http_status" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedHTTPStatus() (r int32, exists bool) {
+	v := m.addhttp_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearHTTPStatus clears the value of the "http_status" field.
+func (m *ChatLLMAttemptMutation) ClearHTTPStatus() {
+	m.http_status = nil
+	m.addhttp_status = nil
+	m.clearedFields[chatllmattempt.FieldHTTPStatus] = struct{}{}
+}
+
+// HTTPStatusCleared returns if the "http_status" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) HTTPStatusCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldHTTPStatus]
+	return ok
+}
+
+// ResetHTTPStatus resets all changes to the "http_status" field.
+func (m *ChatLLMAttemptMutation) ResetHTTPStatus() {
+	m.http_status = nil
+	m.addhttp_status = nil
+	delete(m.clearedFields, chatllmattempt.FieldHTTPStatus)
+}
+
+// SetInputTokens sets the "input_tokens" field.
+func (m *ChatLLMAttemptMutation) SetInputTokens(i int64) {
+	m.input_tokens = &i
+	m.addinput_tokens = nil
+}
+
+// InputTokens returns the value of the "input_tokens" field in the mutation.
+func (m *ChatLLMAttemptMutation) InputTokens() (r int64, exists bool) {
+	v := m.input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputTokens returns the old "input_tokens" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldInputTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputTokens: %w", err)
+	}
+	return oldValue.InputTokens, nil
+}
+
+// AddInputTokens adds i to the "input_tokens" field.
+func (m *ChatLLMAttemptMutation) AddInputTokens(i int64) {
+	if m.addinput_tokens != nil {
+		*m.addinput_tokens += i
+	} else {
+		m.addinput_tokens = &i
+	}
+}
+
+// AddedInputTokens returns the value that was added to the "input_tokens" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedInputTokens() (r int64, exists bool) {
+	v := m.addinput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearInputTokens clears the value of the "input_tokens" field.
+func (m *ChatLLMAttemptMutation) ClearInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+	m.clearedFields[chatllmattempt.FieldInputTokens] = struct{}{}
+}
+
+// InputTokensCleared returns if the "input_tokens" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) InputTokensCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldInputTokens]
+	return ok
+}
+
+// ResetInputTokens resets all changes to the "input_tokens" field.
+func (m *ChatLLMAttemptMutation) ResetInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+	delete(m.clearedFields, chatllmattempt.FieldInputTokens)
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (m *ChatLLMAttemptMutation) SetOutputTokens(i int64) {
+	m.output_tokens = &i
+	m.addoutput_tokens = nil
+}
+
+// OutputTokens returns the value of the "output_tokens" field in the mutation.
+func (m *ChatLLMAttemptMutation) OutputTokens() (r int64, exists bool) {
+	v := m.output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputTokens returns the old "output_tokens" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldOutputTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputTokens: %w", err)
+	}
+	return oldValue.OutputTokens, nil
+}
+
+// AddOutputTokens adds i to the "output_tokens" field.
+func (m *ChatLLMAttemptMutation) AddOutputTokens(i int64) {
+	if m.addoutput_tokens != nil {
+		*m.addoutput_tokens += i
+	} else {
+		m.addoutput_tokens = &i
+	}
+}
+
+// AddedOutputTokens returns the value that was added to the "output_tokens" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedOutputTokens() (r int64, exists bool) {
+	v := m.addoutput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearOutputTokens clears the value of the "output_tokens" field.
+func (m *ChatLLMAttemptMutation) ClearOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+	m.clearedFields[chatllmattempt.FieldOutputTokens] = struct{}{}
+}
+
+// OutputTokensCleared returns if the "output_tokens" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) OutputTokensCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldOutputTokens]
+	return ok
+}
+
+// ResetOutputTokens resets all changes to the "output_tokens" field.
+func (m *ChatLLMAttemptMutation) ResetOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+	delete(m.clearedFields, chatllmattempt.FieldOutputTokens)
+}
+
+// SetQueueMs sets the "queue_ms" field.
+func (m *ChatLLMAttemptMutation) SetQueueMs(i int32) {
+	m.queue_ms = &i
+	m.addqueue_ms = nil
+}
+
+// QueueMs returns the value of the "queue_ms" field in the mutation.
+func (m *ChatLLMAttemptMutation) QueueMs() (r int32, exists bool) {
+	v := m.queue_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQueueMs returns the old "queue_ms" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldQueueMs(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQueueMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQueueMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQueueMs: %w", err)
+	}
+	return oldValue.QueueMs, nil
+}
+
+// AddQueueMs adds i to the "queue_ms" field.
+func (m *ChatLLMAttemptMutation) AddQueueMs(i int32) {
+	if m.addqueue_ms != nil {
+		*m.addqueue_ms += i
+	} else {
+		m.addqueue_ms = &i
+	}
+}
+
+// AddedQueueMs returns the value that was added to the "queue_ms" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedQueueMs() (r int32, exists bool) {
+	v := m.addqueue_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearQueueMs clears the value of the "queue_ms" field.
+func (m *ChatLLMAttemptMutation) ClearQueueMs() {
+	m.queue_ms = nil
+	m.addqueue_ms = nil
+	m.clearedFields[chatllmattempt.FieldQueueMs] = struct{}{}
+}
+
+// QueueMsCleared returns if the "queue_ms" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) QueueMsCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldQueueMs]
+	return ok
+}
+
+// ResetQueueMs resets all changes to the "queue_ms" field.
+func (m *ChatLLMAttemptMutation) ResetQueueMs() {
+	m.queue_ms = nil
+	m.addqueue_ms = nil
+	delete(m.clearedFields, chatllmattempt.FieldQueueMs)
+}
+
+// SetExecutionMs sets the "execution_ms" field.
+func (m *ChatLLMAttemptMutation) SetExecutionMs(i int64) {
+	m.execution_ms = &i
+	m.addexecution_ms = nil
+}
+
+// ExecutionMs returns the value of the "execution_ms" field in the mutation.
+func (m *ChatLLMAttemptMutation) ExecutionMs() (r int64, exists bool) {
+	v := m.execution_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExecutionMs returns the old "execution_ms" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldExecutionMs(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExecutionMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExecutionMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExecutionMs: %w", err)
+	}
+	return oldValue.ExecutionMs, nil
+}
+
+// AddExecutionMs adds i to the "execution_ms" field.
+func (m *ChatLLMAttemptMutation) AddExecutionMs(i int64) {
+	if m.addexecution_ms != nil {
+		*m.addexecution_ms += i
+	} else {
+		m.addexecution_ms = &i
+	}
+}
+
+// AddedExecutionMs returns the value that was added to the "execution_ms" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedExecutionMs() (r int64, exists bool) {
+	v := m.addexecution_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearExecutionMs clears the value of the "execution_ms" field.
+func (m *ChatLLMAttemptMutation) ClearExecutionMs() {
+	m.execution_ms = nil
+	m.addexecution_ms = nil
+	m.clearedFields[chatllmattempt.FieldExecutionMs] = struct{}{}
+}
+
+// ExecutionMsCleared returns if the "execution_ms" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) ExecutionMsCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldExecutionMs]
+	return ok
+}
+
+// ResetExecutionMs resets all changes to the "execution_ms" field.
+func (m *ChatLLMAttemptMutation) ResetExecutionMs() {
+	m.execution_ms = nil
+	m.addexecution_ms = nil
+	delete(m.clearedFields, chatllmattempt.FieldExecutionMs)
+}
+
+// SetTimeToFirstTokenMs sets the "time_to_first_token_ms" field.
+func (m *ChatLLMAttemptMutation) SetTimeToFirstTokenMs(i int64) {
+	m.time_to_first_token_ms = &i
+	m.addtime_to_first_token_ms = nil
+}
+
+// TimeToFirstTokenMs returns the value of the "time_to_first_token_ms" field in the mutation.
+func (m *ChatLLMAttemptMutation) TimeToFirstTokenMs() (r int64, exists bool) {
+	v := m.time_to_first_token_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeToFirstTokenMs returns the old "time_to_first_token_ms" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldTimeToFirstTokenMs(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeToFirstTokenMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeToFirstTokenMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeToFirstTokenMs: %w", err)
+	}
+	return oldValue.TimeToFirstTokenMs, nil
+}
+
+// AddTimeToFirstTokenMs adds i to the "time_to_first_token_ms" field.
+func (m *ChatLLMAttemptMutation) AddTimeToFirstTokenMs(i int64) {
+	if m.addtime_to_first_token_ms != nil {
+		*m.addtime_to_first_token_ms += i
+	} else {
+		m.addtime_to_first_token_ms = &i
+	}
+}
+
+// AddedTimeToFirstTokenMs returns the value that was added to the "time_to_first_token_ms" field in this mutation.
+func (m *ChatLLMAttemptMutation) AddedTimeToFirstTokenMs() (r int64, exists bool) {
+	v := m.addtime_to_first_token_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTimeToFirstTokenMs clears the value of the "time_to_first_token_ms" field.
+func (m *ChatLLMAttemptMutation) ClearTimeToFirstTokenMs() {
+	m.time_to_first_token_ms = nil
+	m.addtime_to_first_token_ms = nil
+	m.clearedFields[chatllmattempt.FieldTimeToFirstTokenMs] = struct{}{}
+}
+
+// TimeToFirstTokenMsCleared returns if the "time_to_first_token_ms" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) TimeToFirstTokenMsCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldTimeToFirstTokenMs]
+	return ok
+}
+
+// ResetTimeToFirstTokenMs resets all changes to the "time_to_first_token_ms" field.
+func (m *ChatLLMAttemptMutation) ResetTimeToFirstTokenMs() {
+	m.time_to_first_token_ms = nil
+	m.addtime_to_first_token_ms = nil
+	delete(m.clearedFields, chatllmattempt.FieldTimeToFirstTokenMs)
+}
+
+// SetError sets the "error" field.
+func (m *ChatLLMAttemptMutation) SetError(j jsontext.Value) {
+	m.error = &j
+	m.appenderror = nil
+}
+
+// Error returns the value of the "error" field in the mutation.
+func (m *ChatLLMAttemptMutation) Error() (r jsontext.Value, exists bool) {
+	v := m.error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldError returns the old "error" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldError(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldError: %w", err)
+	}
+	return oldValue.Error, nil
+}
+
+// AppendError adds j to the "error" field.
+func (m *ChatLLMAttemptMutation) AppendError(j jsontext.Value) {
+	m.appenderror = append(m.appenderror, j...)
+}
+
+// AppendedError returns the list of values that were appended to the "error" field in this mutation.
+func (m *ChatLLMAttemptMutation) AppendedError() (jsontext.Value, bool) {
+	if len(m.appenderror) == 0 {
+		return nil, false
+	}
+	return m.appenderror, true
+}
+
+// ClearError clears the value of the "error" field.
+func (m *ChatLLMAttemptMutation) ClearError() {
+	m.error = nil
+	m.appenderror = nil
+	m.clearedFields[chatllmattempt.FieldError] = struct{}{}
+}
+
+// ErrorCleared returns if the "error" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) ErrorCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldError]
+	return ok
+}
+
+// ResetError resets all changes to the "error" field.
+func (m *ChatLLMAttemptMutation) ResetError() {
+	m.error = nil
+	m.appenderror = nil
+	delete(m.clearedFields, chatllmattempt.FieldError)
+}
+
+// SetMetadata sets the "metadata" field.
+func (m *ChatLLMAttemptMutation) SetMetadata(j jsontext.Value) {
+	m.metadata = &j
+	m.appendmetadata = nil
+}
+
+// Metadata returns the value of the "metadata" field in the mutation.
+func (m *ChatLLMAttemptMutation) Metadata() (r jsontext.Value, exists bool) {
+	v := m.metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadata returns the old "metadata" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldMetadata(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadata: %w", err)
+	}
+	return oldValue.Metadata, nil
+}
+
+// AppendMetadata adds j to the "metadata" field.
+func (m *ChatLLMAttemptMutation) AppendMetadata(j jsontext.Value) {
+	m.appendmetadata = append(m.appendmetadata, j...)
+}
+
+// AppendedMetadata returns the list of values that were appended to the "metadata" field in this mutation.
+func (m *ChatLLMAttemptMutation) AppendedMetadata() (jsontext.Value, bool) {
+	if len(m.appendmetadata) == 0 {
+		return nil, false
+	}
+	return m.appendmetadata, true
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (m *ChatLLMAttemptMutation) ClearMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	m.clearedFields[chatllmattempt.FieldMetadata] = struct{}{}
+}
+
+// MetadataCleared returns if the "metadata" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) MetadataCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldMetadata]
+	return ok
+}
+
+// ResetMetadata resets all changes to the "metadata" field.
+func (m *ChatLLMAttemptMutation) ResetMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	delete(m.clearedFields, chatllmattempt.FieldMetadata)
+}
+
+// SetStartedAt sets the "started_at" field.
+func (m *ChatLLMAttemptMutation) SetStartedAt(t time.Time) {
+	m.started_at = &t
+}
+
+// StartedAt returns the value of the "started_at" field in the mutation.
+func (m *ChatLLMAttemptMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "started_at" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldStartedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ResetStartedAt resets all changes to the "started_at" field.
+func (m *ChatLLMAttemptMutation) ResetStartedAt() {
+	m.started_at = nil
+}
+
+// SetFinishedAt sets the "finished_at" field.
+func (m *ChatLLMAttemptMutation) SetFinishedAt(t time.Time) {
+	m.finished_at = &t
+}
+
+// FinishedAt returns the value of the "finished_at" field in the mutation.
+func (m *ChatLLMAttemptMutation) FinishedAt() (r time.Time, exists bool) {
+	v := m.finished_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishedAt returns the old "finished_at" field's value of the ChatLLMAttempt entity.
+// If the ChatLLMAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMAttemptMutation) OldFinishedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishedAt: %w", err)
+	}
+	return oldValue.FinishedAt, nil
+}
+
+// ClearFinishedAt clears the value of the "finished_at" field.
+func (m *ChatLLMAttemptMutation) ClearFinishedAt() {
+	m.finished_at = nil
+	m.clearedFields[chatllmattempt.FieldFinishedAt] = struct{}{}
+}
+
+// FinishedAtCleared returns if the "finished_at" field was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) FinishedAtCleared() bool {
+	_, ok := m.clearedFields[chatllmattempt.FieldFinishedAt]
+	return ok
+}
+
+// ResetFinishedAt resets all changes to the "finished_at" field.
+func (m *ChatLLMAttemptMutation) ResetFinishedAt() {
+	m.finished_at = nil
+	delete(m.clearedFields, chatllmattempt.FieldFinishedAt)
+}
+
+// ClearLlmRequest clears the "llm_request" edge to the ChatLLMRequest entity.
+func (m *ChatLLMAttemptMutation) ClearLlmRequest() {
+	m.clearedllm_request = true
+	m.clearedFields[chatllmattempt.FieldLlmRequestID] = struct{}{}
+}
+
+// LlmRequestCleared reports if the "llm_request" edge to the ChatLLMRequest entity was cleared.
+func (m *ChatLLMAttemptMutation) LlmRequestCleared() bool {
+	return m.clearedllm_request
+}
+
+// LlmRequestIDs returns the "llm_request" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// LlmRequestID instead. It exists only for internal usage by the builders.
+func (m *ChatLLMAttemptMutation) LlmRequestIDs() (ids []uuid.UUID) {
+	if id := m.llm_request; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetLlmRequest resets all changes to the "llm_request" edge.
+func (m *ChatLLMAttemptMutation) ResetLlmRequest() {
+	m.llm_request = nil
+	m.clearedllm_request = false
+}
+
+// Where appends a list predicates to the ChatLLMAttemptMutation builder.
+func (m *ChatLLMAttemptMutation) Where(ps ...predicate.ChatLLMAttempt) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ChatLLMAttemptMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ChatLLMAttemptMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ChatLLMAttempt, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ChatLLMAttemptMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ChatLLMAttemptMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ChatLLMAttempt).
+func (m *ChatLLMAttemptMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ChatLLMAttemptMutation) Fields() []string {
+	fields := make([]string, 0, 22)
+	if m.created_at != nil {
+		fields = append(fields, chatllmattempt.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, chatllmattempt.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, chatllmattempt.FieldDeletedAt)
+	}
+	if m.llm_request != nil {
+		fields = append(fields, chatllmattempt.FieldLlmRequestID)
+	}
+	if m.project_id != nil {
+		fields = append(fields, chatllmattempt.FieldProjectID)
+	}
+	if m.execution_id != nil {
+		fields = append(fields, chatllmattempt.FieldExecutionID)
+	}
+	if m.attempt_number != nil {
+		fields = append(fields, chatllmattempt.FieldAttemptNumber)
+	}
+	if m.purpose != nil {
+		fields = append(fields, chatllmattempt.FieldPurpose)
+	}
+	if m.provider != nil {
+		fields = append(fields, chatllmattempt.FieldProvider)
+	}
+	if m.model != nil {
+		fields = append(fields, chatllmattempt.FieldModel)
+	}
+	if m.channel_id != nil {
+		fields = append(fields, chatllmattempt.FieldChannelID)
+	}
+	if m.status != nil {
+		fields = append(fields, chatllmattempt.FieldStatus)
+	}
+	if m.http_status != nil {
+		fields = append(fields, chatllmattempt.FieldHTTPStatus)
+	}
+	if m.input_tokens != nil {
+		fields = append(fields, chatllmattempt.FieldInputTokens)
+	}
+	if m.output_tokens != nil {
+		fields = append(fields, chatllmattempt.FieldOutputTokens)
+	}
+	if m.queue_ms != nil {
+		fields = append(fields, chatllmattempt.FieldQueueMs)
+	}
+	if m.execution_ms != nil {
+		fields = append(fields, chatllmattempt.FieldExecutionMs)
+	}
+	if m.time_to_first_token_ms != nil {
+		fields = append(fields, chatllmattempt.FieldTimeToFirstTokenMs)
+	}
+	if m.error != nil {
+		fields = append(fields, chatllmattempt.FieldError)
+	}
+	if m.metadata != nil {
+		fields = append(fields, chatllmattempt.FieldMetadata)
+	}
+	if m.started_at != nil {
+		fields = append(fields, chatllmattempt.FieldStartedAt)
+	}
+	if m.finished_at != nil {
+		fields = append(fields, chatllmattempt.FieldFinishedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ChatLLMAttemptMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case chatllmattempt.FieldCreatedAt:
+		return m.CreatedAt()
+	case chatllmattempt.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case chatllmattempt.FieldDeletedAt:
+		return m.DeletedAt()
+	case chatllmattempt.FieldLlmRequestID:
+		return m.LlmRequestID()
+	case chatllmattempt.FieldProjectID:
+		return m.ProjectID()
+	case chatllmattempt.FieldExecutionID:
+		return m.ExecutionID()
+	case chatllmattempt.FieldAttemptNumber:
+		return m.AttemptNumber()
+	case chatllmattempt.FieldPurpose:
+		return m.Purpose()
+	case chatllmattempt.FieldProvider:
+		return m.Provider()
+	case chatllmattempt.FieldModel:
+		return m.Model()
+	case chatllmattempt.FieldChannelID:
+		return m.ChannelID()
+	case chatllmattempt.FieldStatus:
+		return m.Status()
+	case chatllmattempt.FieldHTTPStatus:
+		return m.HTTPStatus()
+	case chatllmattempt.FieldInputTokens:
+		return m.InputTokens()
+	case chatllmattempt.FieldOutputTokens:
+		return m.OutputTokens()
+	case chatllmattempt.FieldQueueMs:
+		return m.QueueMs()
+	case chatllmattempt.FieldExecutionMs:
+		return m.ExecutionMs()
+	case chatllmattempt.FieldTimeToFirstTokenMs:
+		return m.TimeToFirstTokenMs()
+	case chatllmattempt.FieldError:
+		return m.Error()
+	case chatllmattempt.FieldMetadata:
+		return m.Metadata()
+	case chatllmattempt.FieldStartedAt:
+		return m.StartedAt()
+	case chatllmattempt.FieldFinishedAt:
+		return m.FinishedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ChatLLMAttemptMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case chatllmattempt.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case chatllmattempt.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case chatllmattempt.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case chatllmattempt.FieldLlmRequestID:
+		return m.OldLlmRequestID(ctx)
+	case chatllmattempt.FieldProjectID:
+		return m.OldProjectID(ctx)
+	case chatllmattempt.FieldExecutionID:
+		return m.OldExecutionID(ctx)
+	case chatllmattempt.FieldAttemptNumber:
+		return m.OldAttemptNumber(ctx)
+	case chatllmattempt.FieldPurpose:
+		return m.OldPurpose(ctx)
+	case chatllmattempt.FieldProvider:
+		return m.OldProvider(ctx)
+	case chatllmattempt.FieldModel:
+		return m.OldModel(ctx)
+	case chatllmattempt.FieldChannelID:
+		return m.OldChannelID(ctx)
+	case chatllmattempt.FieldStatus:
+		return m.OldStatus(ctx)
+	case chatllmattempt.FieldHTTPStatus:
+		return m.OldHTTPStatus(ctx)
+	case chatllmattempt.FieldInputTokens:
+		return m.OldInputTokens(ctx)
+	case chatllmattempt.FieldOutputTokens:
+		return m.OldOutputTokens(ctx)
+	case chatllmattempt.FieldQueueMs:
+		return m.OldQueueMs(ctx)
+	case chatllmattempt.FieldExecutionMs:
+		return m.OldExecutionMs(ctx)
+	case chatllmattempt.FieldTimeToFirstTokenMs:
+		return m.OldTimeToFirstTokenMs(ctx)
+	case chatllmattempt.FieldError:
+		return m.OldError(ctx)
+	case chatllmattempt.FieldMetadata:
+		return m.OldMetadata(ctx)
+	case chatllmattempt.FieldStartedAt:
+		return m.OldStartedAt(ctx)
+	case chatllmattempt.FieldFinishedAt:
+		return m.OldFinishedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ChatLLMAttempt field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatLLMAttemptMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case chatllmattempt.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case chatllmattempt.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case chatllmattempt.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case chatllmattempt.FieldLlmRequestID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLlmRequestID(v)
+		return nil
+	case chatllmattempt.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProjectID(v)
+		return nil
+	case chatllmattempt.FieldExecutionID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExecutionID(v)
+		return nil
+	case chatllmattempt.FieldAttemptNumber:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttemptNumber(v)
+		return nil
+	case chatllmattempt.FieldPurpose:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPurpose(v)
+		return nil
+	case chatllmattempt.FieldProvider:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProvider(v)
+		return nil
+	case chatllmattempt.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case chatllmattempt.FieldChannelID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelID(v)
+		return nil
+	case chatllmattempt.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case chatllmattempt.FieldHTTPStatus:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHTTPStatus(v)
+		return nil
+	case chatllmattempt.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputTokens(v)
+		return nil
+	case chatllmattempt.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputTokens(v)
+		return nil
+	case chatllmattempt.FieldQueueMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQueueMs(v)
+		return nil
+	case chatllmattempt.FieldExecutionMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExecutionMs(v)
+		return nil
+	case chatllmattempt.FieldTimeToFirstTokenMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeToFirstTokenMs(v)
+		return nil
+	case chatllmattempt.FieldError:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetError(v)
+		return nil
+	case chatllmattempt.FieldMetadata:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadata(v)
+		return nil
+	case chatllmattempt.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
+		return nil
+	case chatllmattempt.FieldFinishedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMAttempt field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ChatLLMAttemptMutation) AddedFields() []string {
+	var fields []string
+	if m.adddeleted_at != nil {
+		fields = append(fields, chatllmattempt.FieldDeletedAt)
+	}
+	if m.addproject_id != nil {
+		fields = append(fields, chatllmattempt.FieldProjectID)
+	}
+	if m.addexecution_id != nil {
+		fields = append(fields, chatllmattempt.FieldExecutionID)
+	}
+	if m.addattempt_number != nil {
+		fields = append(fields, chatllmattempt.FieldAttemptNumber)
+	}
+	if m.addchannel_id != nil {
+		fields = append(fields, chatllmattempt.FieldChannelID)
+	}
+	if m.addhttp_status != nil {
+		fields = append(fields, chatllmattempt.FieldHTTPStatus)
+	}
+	if m.addinput_tokens != nil {
+		fields = append(fields, chatllmattempt.FieldInputTokens)
+	}
+	if m.addoutput_tokens != nil {
+		fields = append(fields, chatllmattempt.FieldOutputTokens)
+	}
+	if m.addqueue_ms != nil {
+		fields = append(fields, chatllmattempt.FieldQueueMs)
+	}
+	if m.addexecution_ms != nil {
+		fields = append(fields, chatllmattempt.FieldExecutionMs)
+	}
+	if m.addtime_to_first_token_ms != nil {
+		fields = append(fields, chatllmattempt.FieldTimeToFirstTokenMs)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ChatLLMAttemptMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case chatllmattempt.FieldDeletedAt:
+		return m.AddedDeletedAt()
+	case chatllmattempt.FieldProjectID:
+		return m.AddedProjectID()
+	case chatllmattempt.FieldExecutionID:
+		return m.AddedExecutionID()
+	case chatllmattempt.FieldAttemptNumber:
+		return m.AddedAttemptNumber()
+	case chatllmattempt.FieldChannelID:
+		return m.AddedChannelID()
+	case chatllmattempt.FieldHTTPStatus:
+		return m.AddedHTTPStatus()
+	case chatllmattempt.FieldInputTokens:
+		return m.AddedInputTokens()
+	case chatllmattempt.FieldOutputTokens:
+		return m.AddedOutputTokens()
+	case chatllmattempt.FieldQueueMs:
+		return m.AddedQueueMs()
+	case chatllmattempt.FieldExecutionMs:
+		return m.AddedExecutionMs()
+	case chatllmattempt.FieldTimeToFirstTokenMs:
+		return m.AddedTimeToFirstTokenMs()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatLLMAttemptMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case chatllmattempt.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedAt(v)
+		return nil
+	case chatllmattempt.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddProjectID(v)
+		return nil
+	case chatllmattempt.FieldExecutionID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddExecutionID(v)
+		return nil
+	case chatllmattempt.FieldAttemptNumber:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAttemptNumber(v)
+		return nil
+	case chatllmattempt.FieldChannelID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChannelID(v)
+		return nil
+	case chatllmattempt.FieldHTTPStatus:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHTTPStatus(v)
+		return nil
+	case chatllmattempt.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInputTokens(v)
+		return nil
+	case chatllmattempt.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputTokens(v)
+		return nil
+	case chatllmattempt.FieldQueueMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQueueMs(v)
+		return nil
+	case chatllmattempt.FieldExecutionMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddExecutionMs(v)
+		return nil
+	case chatllmattempt.FieldTimeToFirstTokenMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTimeToFirstTokenMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMAttempt numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ChatLLMAttemptMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(chatllmattempt.FieldExecutionID) {
+		fields = append(fields, chatllmattempt.FieldExecutionID)
+	}
+	if m.FieldCleared(chatllmattempt.FieldProvider) {
+		fields = append(fields, chatllmattempt.FieldProvider)
+	}
+	if m.FieldCleared(chatllmattempt.FieldModel) {
+		fields = append(fields, chatllmattempt.FieldModel)
+	}
+	if m.FieldCleared(chatllmattempt.FieldChannelID) {
+		fields = append(fields, chatllmattempt.FieldChannelID)
+	}
+	if m.FieldCleared(chatllmattempt.FieldHTTPStatus) {
+		fields = append(fields, chatllmattempt.FieldHTTPStatus)
+	}
+	if m.FieldCleared(chatllmattempt.FieldInputTokens) {
+		fields = append(fields, chatllmattempt.FieldInputTokens)
+	}
+	if m.FieldCleared(chatllmattempt.FieldOutputTokens) {
+		fields = append(fields, chatllmattempt.FieldOutputTokens)
+	}
+	if m.FieldCleared(chatllmattempt.FieldQueueMs) {
+		fields = append(fields, chatllmattempt.FieldQueueMs)
+	}
+	if m.FieldCleared(chatllmattempt.FieldExecutionMs) {
+		fields = append(fields, chatllmattempt.FieldExecutionMs)
+	}
+	if m.FieldCleared(chatllmattempt.FieldTimeToFirstTokenMs) {
+		fields = append(fields, chatllmattempt.FieldTimeToFirstTokenMs)
+	}
+	if m.FieldCleared(chatllmattempt.FieldError) {
+		fields = append(fields, chatllmattempt.FieldError)
+	}
+	if m.FieldCleared(chatllmattempt.FieldMetadata) {
+		fields = append(fields, chatllmattempt.FieldMetadata)
+	}
+	if m.FieldCleared(chatllmattempt.FieldFinishedAt) {
+		fields = append(fields, chatllmattempt.FieldFinishedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ChatLLMAttemptMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ChatLLMAttemptMutation) ClearField(name string) error {
+	switch name {
+	case chatllmattempt.FieldExecutionID:
+		m.ClearExecutionID()
+		return nil
+	case chatllmattempt.FieldProvider:
+		m.ClearProvider()
+		return nil
+	case chatllmattempt.FieldModel:
+		m.ClearModel()
+		return nil
+	case chatllmattempt.FieldChannelID:
+		m.ClearChannelID()
+		return nil
+	case chatllmattempt.FieldHTTPStatus:
+		m.ClearHTTPStatus()
+		return nil
+	case chatllmattempt.FieldInputTokens:
+		m.ClearInputTokens()
+		return nil
+	case chatllmattempt.FieldOutputTokens:
+		m.ClearOutputTokens()
+		return nil
+	case chatllmattempt.FieldQueueMs:
+		m.ClearQueueMs()
+		return nil
+	case chatllmattempt.FieldExecutionMs:
+		m.ClearExecutionMs()
+		return nil
+	case chatllmattempt.FieldTimeToFirstTokenMs:
+		m.ClearTimeToFirstTokenMs()
+		return nil
+	case chatllmattempt.FieldError:
+		m.ClearError()
+		return nil
+	case chatllmattempt.FieldMetadata:
+		m.ClearMetadata()
+		return nil
+	case chatllmattempt.FieldFinishedAt:
+		m.ClearFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMAttempt nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ChatLLMAttemptMutation) ResetField(name string) error {
+	switch name {
+	case chatllmattempt.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case chatllmattempt.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case chatllmattempt.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case chatllmattempt.FieldLlmRequestID:
+		m.ResetLlmRequestID()
+		return nil
+	case chatllmattempt.FieldProjectID:
+		m.ResetProjectID()
+		return nil
+	case chatllmattempt.FieldExecutionID:
+		m.ResetExecutionID()
+		return nil
+	case chatllmattempt.FieldAttemptNumber:
+		m.ResetAttemptNumber()
+		return nil
+	case chatllmattempt.FieldPurpose:
+		m.ResetPurpose()
+		return nil
+	case chatllmattempt.FieldProvider:
+		m.ResetProvider()
+		return nil
+	case chatllmattempt.FieldModel:
+		m.ResetModel()
+		return nil
+	case chatllmattempt.FieldChannelID:
+		m.ResetChannelID()
+		return nil
+	case chatllmattempt.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case chatllmattempt.FieldHTTPStatus:
+		m.ResetHTTPStatus()
+		return nil
+	case chatllmattempt.FieldInputTokens:
+		m.ResetInputTokens()
+		return nil
+	case chatllmattempt.FieldOutputTokens:
+		m.ResetOutputTokens()
+		return nil
+	case chatllmattempt.FieldQueueMs:
+		m.ResetQueueMs()
+		return nil
+	case chatllmattempt.FieldExecutionMs:
+		m.ResetExecutionMs()
+		return nil
+	case chatllmattempt.FieldTimeToFirstTokenMs:
+		m.ResetTimeToFirstTokenMs()
+		return nil
+	case chatllmattempt.FieldError:
+		m.ResetError()
+		return nil
+	case chatllmattempt.FieldMetadata:
+		m.ResetMetadata()
+		return nil
+	case chatllmattempt.FieldStartedAt:
+		m.ResetStartedAt()
+		return nil
+	case chatllmattempt.FieldFinishedAt:
+		m.ResetFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMAttempt field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ChatLLMAttemptMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.llm_request != nil {
+		edges = append(edges, chatllmattempt.EdgeLlmRequest)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ChatLLMAttemptMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case chatllmattempt.EdgeLlmRequest:
+		if id := m.llm_request; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ChatLLMAttemptMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ChatLLMAttemptMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ChatLLMAttemptMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedllm_request {
+		edges = append(edges, chatllmattempt.EdgeLlmRequest)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ChatLLMAttemptMutation) EdgeCleared(name string) bool {
+	switch name {
+	case chatllmattempt.EdgeLlmRequest:
+		return m.clearedllm_request
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ChatLLMAttemptMutation) ClearEdge(name string) error {
+	switch name {
+	case chatllmattempt.EdgeLlmRequest:
+		m.ClearLlmRequest()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMAttempt unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ChatLLMAttemptMutation) ResetEdge(name string) error {
+	switch name {
+	case chatllmattempt.EdgeLlmRequest:
+		m.ResetLlmRequest()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMAttempt edge %s", name)
+}
+
+// ChatLLMRequestMutation represents an operation that mutates the ChatLLMRequest nodes in the graph.
+type ChatLLMRequestMutation struct {
+	config
+	op                          Op
+	typ                         string
+	id                          *uuid.UUID
+	created_at                  *time.Time
+	updated_at                  *time.Time
+	deleted_at                  *int
+	adddeleted_at               *int
+	schema_version              *int16
+	addschema_version           *int16
+	api_key_id                  *int
+	addapi_key_id               *int
+	request_id                  *int
+	addrequest_id               *int
+	trace_id                    *string
+	context_message_ids         *[]uuid.UUID
+	appendcontext_message_ids   []uuid.UUID
+	source                      *string
+	api_format                  *string
+	requested_model             *string
+	routing_mode                *string
+	stream                      *bool
+	parameters                  *jsontext.Value
+	appendparameters            jsontext.Value
+	system_prompt_version       *string
+	security_policy_version     *string
+	security_decision           *string
+	security_flags              *jsontext.Value
+	appendsecurity_flags        jsontext.Value
+	security_check_ms           *int32
+	addsecurity_check_ms        *int32
+	routing_strategy            *string
+	routing_strategy_version    *string
+	routing_reason_code         *string
+	routing_reason              *string
+	candidate_models            *jsontext.Value
+	appendcandidate_models      jsontext.Value
+	routing_ms                  *int32
+	addrouting_ms               *int32
+	selected_provider           *string
+	selected_model              *string
+	channel_id                  *int
+	addchannel_id               *int
+	channel_type                *string
+	fallback_used               *bool
+	attempt_count               *int32
+	addattempt_count            *int32
+	cache_hit                   *bool
+	input_tokens                *int64
+	addinput_tokens             *int64
+	output_tokens               *int64
+	addoutput_tokens            *int64
+	total_tokens                *int64
+	addtotal_tokens             *int64
+	cached_input_tokens         *int64
+	addcached_input_tokens      *int64
+	cache_write_tokens          *int64
+	addcache_write_tokens       *int64
+	reasoning_tokens            *int64
+	addreasoning_tokens         *int64
+	token_count_source          *string
+	currency                    *string
+	provider_cost               *float64
+	addprovider_cost            *float64
+	classifier_cost             *float64
+	addclassifier_cost          *float64
+	infrastructure_cost         *float64
+	addinfrastructure_cost      *float64
+	total_cost                  *float64
+	addtotal_cost               *float64
+	customer_charge             *float64
+	addcustomer_charge          *float64
+	baseline_estimated_cost     *float64
+	addbaseline_estimated_cost  *float64
+	estimated_savings           *float64
+	addestimated_savings        *float64
+	pricing_version             *string
+	cost_is_estimated           *bool
+	queue_ms                    *int32
+	addqueue_ms                 *int32
+	time_to_first_token_ms      *int64
+	addtime_to_first_token_ms   *int64
+	total_latency_ms            *int64
+	addtotal_latency_ms         *int64
+	output_tokens_per_second    *float64
+	addoutput_tokens_per_second *float64
+	status                      *string
+	http_status                 *int32
+	addhttp_status              *int32
+	finish_reason               *string
+	error                       *jsontext.Value
+	appenderror                 jsontext.Value
+	training_eligible           *bool
+	training_review_status      *string
+	metadata                    *jsontext.Value
+	appendmetadata              jsontext.Value
+	started_at                  *time.Time
+	finished_at                 *time.Time
+	clearedFields               map[string]struct{}
+	project                     *int
+	clearedproject              bool
+	user                        *int
+	cleareduser                 bool
+	conversation                *uuid.UUID
+	clearedconversation         bool
+	input_message               *uuid.UUID
+	clearedinput_message        bool
+	output_message              *uuid.UUID
+	clearedoutput_message       bool
+	classification              *uuid.UUID
+	clearedclassification       bool
+	attempts                    map[uuid.UUID]struct{}
+	removedattempts             map[uuid.UUID]struct{}
+	clearedattempts             bool
+	classifications             map[uuid.UUID]struct{}
+	removedclassifications      map[uuid.UUID]struct{}
+	clearedclassifications      bool
+	done                        bool
+	oldValue                    func(context.Context) (*ChatLLMRequest, error)
+	predicates                  []predicate.ChatLLMRequest
+}
+
+var _ ent.Mutation = (*ChatLLMRequestMutation)(nil)
+
+// chatllmrequestOption allows management of the mutation configuration using functional options.
+type chatllmrequestOption func(*ChatLLMRequestMutation)
+
+// newChatLLMRequestMutation creates new mutation for the ChatLLMRequest entity.
+func newChatLLMRequestMutation(c config, op Op, opts ...chatllmrequestOption) *ChatLLMRequestMutation {
+	m := &ChatLLMRequestMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeChatLLMRequest,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withChatLLMRequestID sets the ID field of the mutation.
+func withChatLLMRequestID(id uuid.UUID) chatllmrequestOption {
+	return func(m *ChatLLMRequestMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ChatLLMRequest
+		)
+		m.oldValue = func(ctx context.Context) (*ChatLLMRequest, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ChatLLMRequest.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withChatLLMRequest sets the old ChatLLMRequest of the mutation.
+func withChatLLMRequest(node *ChatLLMRequest) chatllmrequestOption {
+	return func(m *ChatLLMRequestMutation) {
+		m.oldValue = func(context.Context) (*ChatLLMRequest, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ChatLLMRequestMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ChatLLMRequestMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ChatLLMRequest entities.
+func (m *ChatLLMRequestMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ChatLLMRequestMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ChatLLMRequestMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ChatLLMRequest.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ChatLLMRequestMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ChatLLMRequestMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ChatLLMRequestMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ChatLLMRequestMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ChatLLMRequestMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ChatLLMRequestMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ChatLLMRequestMutation) SetDeletedAt(i int) {
+	m.deleted_at = &i
+	m.adddeleted_at = nil
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ChatLLMRequestMutation) DeletedAt() (r int, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldDeletedAt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// AddDeletedAt adds i to the "deleted_at" field.
+func (m *ChatLLMRequestMutation) AddDeletedAt(i int) {
+	if m.adddeleted_at != nil {
+		*m.adddeleted_at += i
+	} else {
+		m.adddeleted_at = &i
+	}
+}
+
+// AddedDeletedAt returns the value that was added to the "deleted_at" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedDeletedAt() (r int, exists bool) {
+	v := m.adddeleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ChatLLMRequestMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	m.adddeleted_at = nil
+}
+
+// SetSchemaVersion sets the "schema_version" field.
+func (m *ChatLLMRequestMutation) SetSchemaVersion(i int16) {
+	m.schema_version = &i
+	m.addschema_version = nil
+}
+
+// SchemaVersion returns the value of the "schema_version" field in the mutation.
+func (m *ChatLLMRequestMutation) SchemaVersion() (r int16, exists bool) {
+	v := m.schema_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSchemaVersion returns the old "schema_version" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSchemaVersion(ctx context.Context) (v int16, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSchemaVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSchemaVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSchemaVersion: %w", err)
+	}
+	return oldValue.SchemaVersion, nil
+}
+
+// AddSchemaVersion adds i to the "schema_version" field.
+func (m *ChatLLMRequestMutation) AddSchemaVersion(i int16) {
+	if m.addschema_version != nil {
+		*m.addschema_version += i
+	} else {
+		m.addschema_version = &i
+	}
+}
+
+// AddedSchemaVersion returns the value that was added to the "schema_version" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedSchemaVersion() (r int16, exists bool) {
+	v := m.addschema_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSchemaVersion resets all changes to the "schema_version" field.
+func (m *ChatLLMRequestMutation) ResetSchemaVersion() {
+	m.schema_version = nil
+	m.addschema_version = nil
+}
+
+// SetProjectID sets the "project_id" field.
+func (m *ChatLLMRequestMutation) SetProjectID(i int) {
+	m.project = &i
+}
+
+// ProjectID returns the value of the "project_id" field in the mutation.
+func (m *ChatLLMRequestMutation) ProjectID() (r int, exists bool) {
+	v := m.project
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProjectID returns the old "project_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldProjectID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProjectID: %w", err)
+	}
+	return oldValue.ProjectID, nil
+}
+
+// ResetProjectID resets all changes to the "project_id" field.
+func (m *ChatLLMRequestMutation) ResetProjectID() {
+	m.project = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *ChatLLMRequestMutation) SetUserID(i int) {
+	m.user = &i
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *ChatLLMRequestMutation) UserID() (r int, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldUserID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *ChatLLMRequestMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetAPIKeyID sets the "api_key_id" field.
+func (m *ChatLLMRequestMutation) SetAPIKeyID(i int) {
+	m.api_key_id = &i
+	m.addapi_key_id = nil
+}
+
+// APIKeyID returns the value of the "api_key_id" field in the mutation.
+func (m *ChatLLMRequestMutation) APIKeyID() (r int, exists bool) {
+	v := m.api_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAPIKeyID returns the old "api_key_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldAPIKeyID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAPIKeyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAPIKeyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAPIKeyID: %w", err)
+	}
+	return oldValue.APIKeyID, nil
+}
+
+// AddAPIKeyID adds i to the "api_key_id" field.
+func (m *ChatLLMRequestMutation) AddAPIKeyID(i int) {
+	if m.addapi_key_id != nil {
+		*m.addapi_key_id += i
+	} else {
+		m.addapi_key_id = &i
+	}
+}
+
+// AddedAPIKeyID returns the value that was added to the "api_key_id" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedAPIKeyID() (r int, exists bool) {
+	v := m.addapi_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAPIKeyID clears the value of the "api_key_id" field.
+func (m *ChatLLMRequestMutation) ClearAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	m.clearedFields[chatllmrequest.FieldAPIKeyID] = struct{}{}
+}
+
+// APIKeyIDCleared returns if the "api_key_id" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) APIKeyIDCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldAPIKeyID]
+	return ok
+}
+
+// ResetAPIKeyID resets all changes to the "api_key_id" field.
+func (m *ChatLLMRequestMutation) ResetAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	delete(m.clearedFields, chatllmrequest.FieldAPIKeyID)
+}
+
+// SetConversationID sets the "conversation_id" field.
+func (m *ChatLLMRequestMutation) SetConversationID(u uuid.UUID) {
+	m.conversation = &u
+}
+
+// ConversationID returns the value of the "conversation_id" field in the mutation.
+func (m *ChatLLMRequestMutation) ConversationID() (r uuid.UUID, exists bool) {
+	v := m.conversation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConversationID returns the old "conversation_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldConversationID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConversationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConversationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConversationID: %w", err)
+	}
+	return oldValue.ConversationID, nil
+}
+
+// ResetConversationID resets all changes to the "conversation_id" field.
+func (m *ChatLLMRequestMutation) ResetConversationID() {
+	m.conversation = nil
+}
+
+// SetRequestID sets the "request_id" field.
+func (m *ChatLLMRequestMutation) SetRequestID(i int) {
+	m.request_id = &i
+	m.addrequest_id = nil
+}
+
+// RequestID returns the value of the "request_id" field in the mutation.
+func (m *ChatLLMRequestMutation) RequestID() (r int, exists bool) {
+	v := m.request_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestID returns the old "request_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldRequestID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestID: %w", err)
+	}
+	return oldValue.RequestID, nil
+}
+
+// AddRequestID adds i to the "request_id" field.
+func (m *ChatLLMRequestMutation) AddRequestID(i int) {
+	if m.addrequest_id != nil {
+		*m.addrequest_id += i
+	} else {
+		m.addrequest_id = &i
+	}
+}
+
+// AddedRequestID returns the value that was added to the "request_id" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedRequestID() (r int, exists bool) {
+	v := m.addrequest_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRequestID clears the value of the "request_id" field.
+func (m *ChatLLMRequestMutation) ClearRequestID() {
+	m.request_id = nil
+	m.addrequest_id = nil
+	m.clearedFields[chatllmrequest.FieldRequestID] = struct{}{}
+}
+
+// RequestIDCleared returns if the "request_id" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) RequestIDCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldRequestID]
+	return ok
+}
+
+// ResetRequestID resets all changes to the "request_id" field.
+func (m *ChatLLMRequestMutation) ResetRequestID() {
+	m.request_id = nil
+	m.addrequest_id = nil
+	delete(m.clearedFields, chatllmrequest.FieldRequestID)
+}
+
+// SetTraceID sets the "trace_id" field.
+func (m *ChatLLMRequestMutation) SetTraceID(s string) {
+	m.trace_id = &s
+}
+
+// TraceID returns the value of the "trace_id" field in the mutation.
+func (m *ChatLLMRequestMutation) TraceID() (r string, exists bool) {
+	v := m.trace_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTraceID returns the old "trace_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldTraceID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTraceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTraceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTraceID: %w", err)
+	}
+	return oldValue.TraceID, nil
+}
+
+// ClearTraceID clears the value of the "trace_id" field.
+func (m *ChatLLMRequestMutation) ClearTraceID() {
+	m.trace_id = nil
+	m.clearedFields[chatllmrequest.FieldTraceID] = struct{}{}
+}
+
+// TraceIDCleared returns if the "trace_id" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) TraceIDCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldTraceID]
+	return ok
+}
+
+// ResetTraceID resets all changes to the "trace_id" field.
+func (m *ChatLLMRequestMutation) ResetTraceID() {
+	m.trace_id = nil
+	delete(m.clearedFields, chatllmrequest.FieldTraceID)
+}
+
+// SetInputMessageID sets the "input_message_id" field.
+func (m *ChatLLMRequestMutation) SetInputMessageID(u uuid.UUID) {
+	m.input_message = &u
+}
+
+// InputMessageID returns the value of the "input_message_id" field in the mutation.
+func (m *ChatLLMRequestMutation) InputMessageID() (r uuid.UUID, exists bool) {
+	v := m.input_message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputMessageID returns the old "input_message_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldInputMessageID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputMessageID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputMessageID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputMessageID: %w", err)
+	}
+	return oldValue.InputMessageID, nil
+}
+
+// ResetInputMessageID resets all changes to the "input_message_id" field.
+func (m *ChatLLMRequestMutation) ResetInputMessageID() {
+	m.input_message = nil
+}
+
+// SetOutputMessageID sets the "output_message_id" field.
+func (m *ChatLLMRequestMutation) SetOutputMessageID(u uuid.UUID) {
+	m.output_message = &u
+}
+
+// OutputMessageID returns the value of the "output_message_id" field in the mutation.
+func (m *ChatLLMRequestMutation) OutputMessageID() (r uuid.UUID, exists bool) {
+	v := m.output_message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputMessageID returns the old "output_message_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldOutputMessageID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputMessageID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputMessageID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputMessageID: %w", err)
+	}
+	return oldValue.OutputMessageID, nil
+}
+
+// ClearOutputMessageID clears the value of the "output_message_id" field.
+func (m *ChatLLMRequestMutation) ClearOutputMessageID() {
+	m.output_message = nil
+	m.clearedFields[chatllmrequest.FieldOutputMessageID] = struct{}{}
+}
+
+// OutputMessageIDCleared returns if the "output_message_id" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) OutputMessageIDCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldOutputMessageID]
+	return ok
+}
+
+// ResetOutputMessageID resets all changes to the "output_message_id" field.
+func (m *ChatLLMRequestMutation) ResetOutputMessageID() {
+	m.output_message = nil
+	delete(m.clearedFields, chatllmrequest.FieldOutputMessageID)
+}
+
+// SetContextMessageIds sets the "context_message_ids" field.
+func (m *ChatLLMRequestMutation) SetContextMessageIds(u []uuid.UUID) {
+	m.context_message_ids = &u
+	m.appendcontext_message_ids = nil
+}
+
+// ContextMessageIds returns the value of the "context_message_ids" field in the mutation.
+func (m *ChatLLMRequestMutation) ContextMessageIds() (r []uuid.UUID, exists bool) {
+	v := m.context_message_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContextMessageIds returns the old "context_message_ids" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldContextMessageIds(ctx context.Context) (v []uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContextMessageIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContextMessageIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContextMessageIds: %w", err)
+	}
+	return oldValue.ContextMessageIds, nil
+}
+
+// AppendContextMessageIds adds u to the "context_message_ids" field.
+func (m *ChatLLMRequestMutation) AppendContextMessageIds(u []uuid.UUID) {
+	m.appendcontext_message_ids = append(m.appendcontext_message_ids, u...)
+}
+
+// AppendedContextMessageIds returns the list of values that were appended to the "context_message_ids" field in this mutation.
+func (m *ChatLLMRequestMutation) AppendedContextMessageIds() ([]uuid.UUID, bool) {
+	if len(m.appendcontext_message_ids) == 0 {
+		return nil, false
+	}
+	return m.appendcontext_message_ids, true
+}
+
+// ClearContextMessageIds clears the value of the "context_message_ids" field.
+func (m *ChatLLMRequestMutation) ClearContextMessageIds() {
+	m.context_message_ids = nil
+	m.appendcontext_message_ids = nil
+	m.clearedFields[chatllmrequest.FieldContextMessageIds] = struct{}{}
+}
+
+// ContextMessageIdsCleared returns if the "context_message_ids" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ContextMessageIdsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldContextMessageIds]
+	return ok
+}
+
+// ResetContextMessageIds resets all changes to the "context_message_ids" field.
+func (m *ChatLLMRequestMutation) ResetContextMessageIds() {
+	m.context_message_ids = nil
+	m.appendcontext_message_ids = nil
+	delete(m.clearedFields, chatllmrequest.FieldContextMessageIds)
+}
+
+// SetSource sets the "source" field.
+func (m *ChatLLMRequestMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *ChatLLMRequestMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *ChatLLMRequestMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetAPIFormat sets the "api_format" field.
+func (m *ChatLLMRequestMutation) SetAPIFormat(s string) {
+	m.api_format = &s
+}
+
+// APIFormat returns the value of the "api_format" field in the mutation.
+func (m *ChatLLMRequestMutation) APIFormat() (r string, exists bool) {
+	v := m.api_format
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAPIFormat returns the old "api_format" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldAPIFormat(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAPIFormat is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAPIFormat requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAPIFormat: %w", err)
+	}
+	return oldValue.APIFormat, nil
+}
+
+// ClearAPIFormat clears the value of the "api_format" field.
+func (m *ChatLLMRequestMutation) ClearAPIFormat() {
+	m.api_format = nil
+	m.clearedFields[chatllmrequest.FieldAPIFormat] = struct{}{}
+}
+
+// APIFormatCleared returns if the "api_format" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) APIFormatCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldAPIFormat]
+	return ok
+}
+
+// ResetAPIFormat resets all changes to the "api_format" field.
+func (m *ChatLLMRequestMutation) ResetAPIFormat() {
+	m.api_format = nil
+	delete(m.clearedFields, chatllmrequest.FieldAPIFormat)
+}
+
+// SetRequestedModel sets the "requested_model" field.
+func (m *ChatLLMRequestMutation) SetRequestedModel(s string) {
+	m.requested_model = &s
+}
+
+// RequestedModel returns the value of the "requested_model" field in the mutation.
+func (m *ChatLLMRequestMutation) RequestedModel() (r string, exists bool) {
+	v := m.requested_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestedModel returns the old "requested_model" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldRequestedModel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestedModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestedModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestedModel: %w", err)
+	}
+	return oldValue.RequestedModel, nil
+}
+
+// ClearRequestedModel clears the value of the "requested_model" field.
+func (m *ChatLLMRequestMutation) ClearRequestedModel() {
+	m.requested_model = nil
+	m.clearedFields[chatllmrequest.FieldRequestedModel] = struct{}{}
+}
+
+// RequestedModelCleared returns if the "requested_model" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) RequestedModelCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldRequestedModel]
+	return ok
+}
+
+// ResetRequestedModel resets all changes to the "requested_model" field.
+func (m *ChatLLMRequestMutation) ResetRequestedModel() {
+	m.requested_model = nil
+	delete(m.clearedFields, chatllmrequest.FieldRequestedModel)
+}
+
+// SetRoutingMode sets the "routing_mode" field.
+func (m *ChatLLMRequestMutation) SetRoutingMode(s string) {
+	m.routing_mode = &s
+}
+
+// RoutingMode returns the value of the "routing_mode" field in the mutation.
+func (m *ChatLLMRequestMutation) RoutingMode() (r string, exists bool) {
+	v := m.routing_mode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoutingMode returns the old "routing_mode" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldRoutingMode(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoutingMode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoutingMode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoutingMode: %w", err)
+	}
+	return oldValue.RoutingMode, nil
+}
+
+// ClearRoutingMode clears the value of the "routing_mode" field.
+func (m *ChatLLMRequestMutation) ClearRoutingMode() {
+	m.routing_mode = nil
+	m.clearedFields[chatllmrequest.FieldRoutingMode] = struct{}{}
+}
+
+// RoutingModeCleared returns if the "routing_mode" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) RoutingModeCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldRoutingMode]
+	return ok
+}
+
+// ResetRoutingMode resets all changes to the "routing_mode" field.
+func (m *ChatLLMRequestMutation) ResetRoutingMode() {
+	m.routing_mode = nil
+	delete(m.clearedFields, chatllmrequest.FieldRoutingMode)
+}
+
+// SetStream sets the "stream" field.
+func (m *ChatLLMRequestMutation) SetStream(b bool) {
+	m.stream = &b
+}
+
+// Stream returns the value of the "stream" field in the mutation.
+func (m *ChatLLMRequestMutation) Stream() (r bool, exists bool) {
+	v := m.stream
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStream returns the old "stream" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldStream(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStream is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStream requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStream: %w", err)
+	}
+	return oldValue.Stream, nil
+}
+
+// ResetStream resets all changes to the "stream" field.
+func (m *ChatLLMRequestMutation) ResetStream() {
+	m.stream = nil
+}
+
+// SetParameters sets the "parameters" field.
+func (m *ChatLLMRequestMutation) SetParameters(j jsontext.Value) {
+	m.parameters = &j
+	m.appendparameters = nil
+}
+
+// Parameters returns the value of the "parameters" field in the mutation.
+func (m *ChatLLMRequestMutation) Parameters() (r jsontext.Value, exists bool) {
+	v := m.parameters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParameters returns the old "parameters" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldParameters(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParameters is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParameters requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParameters: %w", err)
+	}
+	return oldValue.Parameters, nil
+}
+
+// AppendParameters adds j to the "parameters" field.
+func (m *ChatLLMRequestMutation) AppendParameters(j jsontext.Value) {
+	m.appendparameters = append(m.appendparameters, j...)
+}
+
+// AppendedParameters returns the list of values that were appended to the "parameters" field in this mutation.
+func (m *ChatLLMRequestMutation) AppendedParameters() (jsontext.Value, bool) {
+	if len(m.appendparameters) == 0 {
+		return nil, false
+	}
+	return m.appendparameters, true
+}
+
+// ClearParameters clears the value of the "parameters" field.
+func (m *ChatLLMRequestMutation) ClearParameters() {
+	m.parameters = nil
+	m.appendparameters = nil
+	m.clearedFields[chatllmrequest.FieldParameters] = struct{}{}
+}
+
+// ParametersCleared returns if the "parameters" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ParametersCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldParameters]
+	return ok
+}
+
+// ResetParameters resets all changes to the "parameters" field.
+func (m *ChatLLMRequestMutation) ResetParameters() {
+	m.parameters = nil
+	m.appendparameters = nil
+	delete(m.clearedFields, chatllmrequest.FieldParameters)
+}
+
+// SetSystemPromptVersion sets the "system_prompt_version" field.
+func (m *ChatLLMRequestMutation) SetSystemPromptVersion(s string) {
+	m.system_prompt_version = &s
+}
+
+// SystemPromptVersion returns the value of the "system_prompt_version" field in the mutation.
+func (m *ChatLLMRequestMutation) SystemPromptVersion() (r string, exists bool) {
+	v := m.system_prompt_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSystemPromptVersion returns the old "system_prompt_version" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSystemPromptVersion(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSystemPromptVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSystemPromptVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSystemPromptVersion: %w", err)
+	}
+	return oldValue.SystemPromptVersion, nil
+}
+
+// ClearSystemPromptVersion clears the value of the "system_prompt_version" field.
+func (m *ChatLLMRequestMutation) ClearSystemPromptVersion() {
+	m.system_prompt_version = nil
+	m.clearedFields[chatllmrequest.FieldSystemPromptVersion] = struct{}{}
+}
+
+// SystemPromptVersionCleared returns if the "system_prompt_version" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) SystemPromptVersionCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldSystemPromptVersion]
+	return ok
+}
+
+// ResetSystemPromptVersion resets all changes to the "system_prompt_version" field.
+func (m *ChatLLMRequestMutation) ResetSystemPromptVersion() {
+	m.system_prompt_version = nil
+	delete(m.clearedFields, chatllmrequest.FieldSystemPromptVersion)
+}
+
+// SetClassificationID sets the "classification_id" field.
+func (m *ChatLLMRequestMutation) SetClassificationID(u uuid.UUID) {
+	m.classification = &u
+}
+
+// ClassificationID returns the value of the "classification_id" field in the mutation.
+func (m *ChatLLMRequestMutation) ClassificationID() (r uuid.UUID, exists bool) {
+	v := m.classification
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClassificationID returns the old "classification_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldClassificationID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClassificationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClassificationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClassificationID: %w", err)
+	}
+	return oldValue.ClassificationID, nil
+}
+
+// ClearClassificationID clears the value of the "classification_id" field.
+func (m *ChatLLMRequestMutation) ClearClassificationID() {
+	m.classification = nil
+	m.clearedFields[chatllmrequest.FieldClassificationID] = struct{}{}
+}
+
+// ClassificationIDCleared returns if the "classification_id" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ClassificationIDCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldClassificationID]
+	return ok
+}
+
+// ResetClassificationID resets all changes to the "classification_id" field.
+func (m *ChatLLMRequestMutation) ResetClassificationID() {
+	m.classification = nil
+	delete(m.clearedFields, chatllmrequest.FieldClassificationID)
+}
+
+// SetSecurityPolicyVersion sets the "security_policy_version" field.
+func (m *ChatLLMRequestMutation) SetSecurityPolicyVersion(s string) {
+	m.security_policy_version = &s
+}
+
+// SecurityPolicyVersion returns the value of the "security_policy_version" field in the mutation.
+func (m *ChatLLMRequestMutation) SecurityPolicyVersion() (r string, exists bool) {
+	v := m.security_policy_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSecurityPolicyVersion returns the old "security_policy_version" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSecurityPolicyVersion(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSecurityPolicyVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSecurityPolicyVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSecurityPolicyVersion: %w", err)
+	}
+	return oldValue.SecurityPolicyVersion, nil
+}
+
+// ClearSecurityPolicyVersion clears the value of the "security_policy_version" field.
+func (m *ChatLLMRequestMutation) ClearSecurityPolicyVersion() {
+	m.security_policy_version = nil
+	m.clearedFields[chatllmrequest.FieldSecurityPolicyVersion] = struct{}{}
+}
+
+// SecurityPolicyVersionCleared returns if the "security_policy_version" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) SecurityPolicyVersionCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldSecurityPolicyVersion]
+	return ok
+}
+
+// ResetSecurityPolicyVersion resets all changes to the "security_policy_version" field.
+func (m *ChatLLMRequestMutation) ResetSecurityPolicyVersion() {
+	m.security_policy_version = nil
+	delete(m.clearedFields, chatllmrequest.FieldSecurityPolicyVersion)
+}
+
+// SetSecurityDecision sets the "security_decision" field.
+func (m *ChatLLMRequestMutation) SetSecurityDecision(s string) {
+	m.security_decision = &s
+}
+
+// SecurityDecision returns the value of the "security_decision" field in the mutation.
+func (m *ChatLLMRequestMutation) SecurityDecision() (r string, exists bool) {
+	v := m.security_decision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSecurityDecision returns the old "security_decision" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSecurityDecision(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSecurityDecision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSecurityDecision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSecurityDecision: %w", err)
+	}
+	return oldValue.SecurityDecision, nil
+}
+
+// ClearSecurityDecision clears the value of the "security_decision" field.
+func (m *ChatLLMRequestMutation) ClearSecurityDecision() {
+	m.security_decision = nil
+	m.clearedFields[chatllmrequest.FieldSecurityDecision] = struct{}{}
+}
+
+// SecurityDecisionCleared returns if the "security_decision" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) SecurityDecisionCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldSecurityDecision]
+	return ok
+}
+
+// ResetSecurityDecision resets all changes to the "security_decision" field.
+func (m *ChatLLMRequestMutation) ResetSecurityDecision() {
+	m.security_decision = nil
+	delete(m.clearedFields, chatllmrequest.FieldSecurityDecision)
+}
+
+// SetSecurityFlags sets the "security_flags" field.
+func (m *ChatLLMRequestMutation) SetSecurityFlags(j jsontext.Value) {
+	m.security_flags = &j
+	m.appendsecurity_flags = nil
+}
+
+// SecurityFlags returns the value of the "security_flags" field in the mutation.
+func (m *ChatLLMRequestMutation) SecurityFlags() (r jsontext.Value, exists bool) {
+	v := m.security_flags
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSecurityFlags returns the old "security_flags" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSecurityFlags(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSecurityFlags is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSecurityFlags requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSecurityFlags: %w", err)
+	}
+	return oldValue.SecurityFlags, nil
+}
+
+// AppendSecurityFlags adds j to the "security_flags" field.
+func (m *ChatLLMRequestMutation) AppendSecurityFlags(j jsontext.Value) {
+	m.appendsecurity_flags = append(m.appendsecurity_flags, j...)
+}
+
+// AppendedSecurityFlags returns the list of values that were appended to the "security_flags" field in this mutation.
+func (m *ChatLLMRequestMutation) AppendedSecurityFlags() (jsontext.Value, bool) {
+	if len(m.appendsecurity_flags) == 0 {
+		return nil, false
+	}
+	return m.appendsecurity_flags, true
+}
+
+// ClearSecurityFlags clears the value of the "security_flags" field.
+func (m *ChatLLMRequestMutation) ClearSecurityFlags() {
+	m.security_flags = nil
+	m.appendsecurity_flags = nil
+	m.clearedFields[chatllmrequest.FieldSecurityFlags] = struct{}{}
+}
+
+// SecurityFlagsCleared returns if the "security_flags" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) SecurityFlagsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldSecurityFlags]
+	return ok
+}
+
+// ResetSecurityFlags resets all changes to the "security_flags" field.
+func (m *ChatLLMRequestMutation) ResetSecurityFlags() {
+	m.security_flags = nil
+	m.appendsecurity_flags = nil
+	delete(m.clearedFields, chatllmrequest.FieldSecurityFlags)
+}
+
+// SetSecurityCheckMs sets the "security_check_ms" field.
+func (m *ChatLLMRequestMutation) SetSecurityCheckMs(i int32) {
+	m.security_check_ms = &i
+	m.addsecurity_check_ms = nil
+}
+
+// SecurityCheckMs returns the value of the "security_check_ms" field in the mutation.
+func (m *ChatLLMRequestMutation) SecurityCheckMs() (r int32, exists bool) {
+	v := m.security_check_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSecurityCheckMs returns the old "security_check_ms" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSecurityCheckMs(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSecurityCheckMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSecurityCheckMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSecurityCheckMs: %w", err)
+	}
+	return oldValue.SecurityCheckMs, nil
+}
+
+// AddSecurityCheckMs adds i to the "security_check_ms" field.
+func (m *ChatLLMRequestMutation) AddSecurityCheckMs(i int32) {
+	if m.addsecurity_check_ms != nil {
+		*m.addsecurity_check_ms += i
+	} else {
+		m.addsecurity_check_ms = &i
+	}
+}
+
+// AddedSecurityCheckMs returns the value that was added to the "security_check_ms" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedSecurityCheckMs() (r int32, exists bool) {
+	v := m.addsecurity_check_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSecurityCheckMs clears the value of the "security_check_ms" field.
+func (m *ChatLLMRequestMutation) ClearSecurityCheckMs() {
+	m.security_check_ms = nil
+	m.addsecurity_check_ms = nil
+	m.clearedFields[chatllmrequest.FieldSecurityCheckMs] = struct{}{}
+}
+
+// SecurityCheckMsCleared returns if the "security_check_ms" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) SecurityCheckMsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldSecurityCheckMs]
+	return ok
+}
+
+// ResetSecurityCheckMs resets all changes to the "security_check_ms" field.
+func (m *ChatLLMRequestMutation) ResetSecurityCheckMs() {
+	m.security_check_ms = nil
+	m.addsecurity_check_ms = nil
+	delete(m.clearedFields, chatllmrequest.FieldSecurityCheckMs)
+}
+
+// SetRoutingStrategy sets the "routing_strategy" field.
+func (m *ChatLLMRequestMutation) SetRoutingStrategy(s string) {
+	m.routing_strategy = &s
+}
+
+// RoutingStrategy returns the value of the "routing_strategy" field in the mutation.
+func (m *ChatLLMRequestMutation) RoutingStrategy() (r string, exists bool) {
+	v := m.routing_strategy
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoutingStrategy returns the old "routing_strategy" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldRoutingStrategy(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoutingStrategy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoutingStrategy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoutingStrategy: %w", err)
+	}
+	return oldValue.RoutingStrategy, nil
+}
+
+// ClearRoutingStrategy clears the value of the "routing_strategy" field.
+func (m *ChatLLMRequestMutation) ClearRoutingStrategy() {
+	m.routing_strategy = nil
+	m.clearedFields[chatllmrequest.FieldRoutingStrategy] = struct{}{}
+}
+
+// RoutingStrategyCleared returns if the "routing_strategy" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) RoutingStrategyCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldRoutingStrategy]
+	return ok
+}
+
+// ResetRoutingStrategy resets all changes to the "routing_strategy" field.
+func (m *ChatLLMRequestMutation) ResetRoutingStrategy() {
+	m.routing_strategy = nil
+	delete(m.clearedFields, chatllmrequest.FieldRoutingStrategy)
+}
+
+// SetRoutingStrategyVersion sets the "routing_strategy_version" field.
+func (m *ChatLLMRequestMutation) SetRoutingStrategyVersion(s string) {
+	m.routing_strategy_version = &s
+}
+
+// RoutingStrategyVersion returns the value of the "routing_strategy_version" field in the mutation.
+func (m *ChatLLMRequestMutation) RoutingStrategyVersion() (r string, exists bool) {
+	v := m.routing_strategy_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoutingStrategyVersion returns the old "routing_strategy_version" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldRoutingStrategyVersion(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoutingStrategyVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoutingStrategyVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoutingStrategyVersion: %w", err)
+	}
+	return oldValue.RoutingStrategyVersion, nil
+}
+
+// ClearRoutingStrategyVersion clears the value of the "routing_strategy_version" field.
+func (m *ChatLLMRequestMutation) ClearRoutingStrategyVersion() {
+	m.routing_strategy_version = nil
+	m.clearedFields[chatllmrequest.FieldRoutingStrategyVersion] = struct{}{}
+}
+
+// RoutingStrategyVersionCleared returns if the "routing_strategy_version" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) RoutingStrategyVersionCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldRoutingStrategyVersion]
+	return ok
+}
+
+// ResetRoutingStrategyVersion resets all changes to the "routing_strategy_version" field.
+func (m *ChatLLMRequestMutation) ResetRoutingStrategyVersion() {
+	m.routing_strategy_version = nil
+	delete(m.clearedFields, chatllmrequest.FieldRoutingStrategyVersion)
+}
+
+// SetRoutingReasonCode sets the "routing_reason_code" field.
+func (m *ChatLLMRequestMutation) SetRoutingReasonCode(s string) {
+	m.routing_reason_code = &s
+}
+
+// RoutingReasonCode returns the value of the "routing_reason_code" field in the mutation.
+func (m *ChatLLMRequestMutation) RoutingReasonCode() (r string, exists bool) {
+	v := m.routing_reason_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoutingReasonCode returns the old "routing_reason_code" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldRoutingReasonCode(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoutingReasonCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoutingReasonCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoutingReasonCode: %w", err)
+	}
+	return oldValue.RoutingReasonCode, nil
+}
+
+// ClearRoutingReasonCode clears the value of the "routing_reason_code" field.
+func (m *ChatLLMRequestMutation) ClearRoutingReasonCode() {
+	m.routing_reason_code = nil
+	m.clearedFields[chatllmrequest.FieldRoutingReasonCode] = struct{}{}
+}
+
+// RoutingReasonCodeCleared returns if the "routing_reason_code" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) RoutingReasonCodeCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldRoutingReasonCode]
+	return ok
+}
+
+// ResetRoutingReasonCode resets all changes to the "routing_reason_code" field.
+func (m *ChatLLMRequestMutation) ResetRoutingReasonCode() {
+	m.routing_reason_code = nil
+	delete(m.clearedFields, chatllmrequest.FieldRoutingReasonCode)
+}
+
+// SetRoutingReason sets the "routing_reason" field.
+func (m *ChatLLMRequestMutation) SetRoutingReason(s string) {
+	m.routing_reason = &s
+}
+
+// RoutingReason returns the value of the "routing_reason" field in the mutation.
+func (m *ChatLLMRequestMutation) RoutingReason() (r string, exists bool) {
+	v := m.routing_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoutingReason returns the old "routing_reason" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldRoutingReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoutingReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoutingReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoutingReason: %w", err)
+	}
+	return oldValue.RoutingReason, nil
+}
+
+// ClearRoutingReason clears the value of the "routing_reason" field.
+func (m *ChatLLMRequestMutation) ClearRoutingReason() {
+	m.routing_reason = nil
+	m.clearedFields[chatllmrequest.FieldRoutingReason] = struct{}{}
+}
+
+// RoutingReasonCleared returns if the "routing_reason" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) RoutingReasonCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldRoutingReason]
+	return ok
+}
+
+// ResetRoutingReason resets all changes to the "routing_reason" field.
+func (m *ChatLLMRequestMutation) ResetRoutingReason() {
+	m.routing_reason = nil
+	delete(m.clearedFields, chatllmrequest.FieldRoutingReason)
+}
+
+// SetCandidateModels sets the "candidate_models" field.
+func (m *ChatLLMRequestMutation) SetCandidateModels(j jsontext.Value) {
+	m.candidate_models = &j
+	m.appendcandidate_models = nil
+}
+
+// CandidateModels returns the value of the "candidate_models" field in the mutation.
+func (m *ChatLLMRequestMutation) CandidateModels() (r jsontext.Value, exists bool) {
+	v := m.candidate_models
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCandidateModels returns the old "candidate_models" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldCandidateModels(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCandidateModels is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCandidateModels requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCandidateModels: %w", err)
+	}
+	return oldValue.CandidateModels, nil
+}
+
+// AppendCandidateModels adds j to the "candidate_models" field.
+func (m *ChatLLMRequestMutation) AppendCandidateModels(j jsontext.Value) {
+	m.appendcandidate_models = append(m.appendcandidate_models, j...)
+}
+
+// AppendedCandidateModels returns the list of values that were appended to the "candidate_models" field in this mutation.
+func (m *ChatLLMRequestMutation) AppendedCandidateModels() (jsontext.Value, bool) {
+	if len(m.appendcandidate_models) == 0 {
+		return nil, false
+	}
+	return m.appendcandidate_models, true
+}
+
+// ClearCandidateModels clears the value of the "candidate_models" field.
+func (m *ChatLLMRequestMutation) ClearCandidateModels() {
+	m.candidate_models = nil
+	m.appendcandidate_models = nil
+	m.clearedFields[chatllmrequest.FieldCandidateModels] = struct{}{}
+}
+
+// CandidateModelsCleared returns if the "candidate_models" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) CandidateModelsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldCandidateModels]
+	return ok
+}
+
+// ResetCandidateModels resets all changes to the "candidate_models" field.
+func (m *ChatLLMRequestMutation) ResetCandidateModels() {
+	m.candidate_models = nil
+	m.appendcandidate_models = nil
+	delete(m.clearedFields, chatllmrequest.FieldCandidateModels)
+}
+
+// SetRoutingMs sets the "routing_ms" field.
+func (m *ChatLLMRequestMutation) SetRoutingMs(i int32) {
+	m.routing_ms = &i
+	m.addrouting_ms = nil
+}
+
+// RoutingMs returns the value of the "routing_ms" field in the mutation.
+func (m *ChatLLMRequestMutation) RoutingMs() (r int32, exists bool) {
+	v := m.routing_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoutingMs returns the old "routing_ms" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldRoutingMs(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoutingMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoutingMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoutingMs: %w", err)
+	}
+	return oldValue.RoutingMs, nil
+}
+
+// AddRoutingMs adds i to the "routing_ms" field.
+func (m *ChatLLMRequestMutation) AddRoutingMs(i int32) {
+	if m.addrouting_ms != nil {
+		*m.addrouting_ms += i
+	} else {
+		m.addrouting_ms = &i
+	}
+}
+
+// AddedRoutingMs returns the value that was added to the "routing_ms" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedRoutingMs() (r int32, exists bool) {
+	v := m.addrouting_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRoutingMs clears the value of the "routing_ms" field.
+func (m *ChatLLMRequestMutation) ClearRoutingMs() {
+	m.routing_ms = nil
+	m.addrouting_ms = nil
+	m.clearedFields[chatllmrequest.FieldRoutingMs] = struct{}{}
+}
+
+// RoutingMsCleared returns if the "routing_ms" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) RoutingMsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldRoutingMs]
+	return ok
+}
+
+// ResetRoutingMs resets all changes to the "routing_ms" field.
+func (m *ChatLLMRequestMutation) ResetRoutingMs() {
+	m.routing_ms = nil
+	m.addrouting_ms = nil
+	delete(m.clearedFields, chatllmrequest.FieldRoutingMs)
+}
+
+// SetSelectedProvider sets the "selected_provider" field.
+func (m *ChatLLMRequestMutation) SetSelectedProvider(s string) {
+	m.selected_provider = &s
+}
+
+// SelectedProvider returns the value of the "selected_provider" field in the mutation.
+func (m *ChatLLMRequestMutation) SelectedProvider() (r string, exists bool) {
+	v := m.selected_provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSelectedProvider returns the old "selected_provider" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSelectedProvider(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSelectedProvider is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSelectedProvider requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSelectedProvider: %w", err)
+	}
+	return oldValue.SelectedProvider, nil
+}
+
+// ClearSelectedProvider clears the value of the "selected_provider" field.
+func (m *ChatLLMRequestMutation) ClearSelectedProvider() {
+	m.selected_provider = nil
+	m.clearedFields[chatllmrequest.FieldSelectedProvider] = struct{}{}
+}
+
+// SelectedProviderCleared returns if the "selected_provider" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) SelectedProviderCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldSelectedProvider]
+	return ok
+}
+
+// ResetSelectedProvider resets all changes to the "selected_provider" field.
+func (m *ChatLLMRequestMutation) ResetSelectedProvider() {
+	m.selected_provider = nil
+	delete(m.clearedFields, chatllmrequest.FieldSelectedProvider)
+}
+
+// SetSelectedModel sets the "selected_model" field.
+func (m *ChatLLMRequestMutation) SetSelectedModel(s string) {
+	m.selected_model = &s
+}
+
+// SelectedModel returns the value of the "selected_model" field in the mutation.
+func (m *ChatLLMRequestMutation) SelectedModel() (r string, exists bool) {
+	v := m.selected_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSelectedModel returns the old "selected_model" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldSelectedModel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSelectedModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSelectedModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSelectedModel: %w", err)
+	}
+	return oldValue.SelectedModel, nil
+}
+
+// ClearSelectedModel clears the value of the "selected_model" field.
+func (m *ChatLLMRequestMutation) ClearSelectedModel() {
+	m.selected_model = nil
+	m.clearedFields[chatllmrequest.FieldSelectedModel] = struct{}{}
+}
+
+// SelectedModelCleared returns if the "selected_model" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) SelectedModelCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldSelectedModel]
+	return ok
+}
+
+// ResetSelectedModel resets all changes to the "selected_model" field.
+func (m *ChatLLMRequestMutation) ResetSelectedModel() {
+	m.selected_model = nil
+	delete(m.clearedFields, chatllmrequest.FieldSelectedModel)
+}
+
+// SetChannelID sets the "channel_id" field.
+func (m *ChatLLMRequestMutation) SetChannelID(i int) {
+	m.channel_id = &i
+	m.addchannel_id = nil
+}
+
+// ChannelID returns the value of the "channel_id" field in the mutation.
+func (m *ChatLLMRequestMutation) ChannelID() (r int, exists bool) {
+	v := m.channel_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelID returns the old "channel_id" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldChannelID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelID: %w", err)
+	}
+	return oldValue.ChannelID, nil
+}
+
+// AddChannelID adds i to the "channel_id" field.
+func (m *ChatLLMRequestMutation) AddChannelID(i int) {
+	if m.addchannel_id != nil {
+		*m.addchannel_id += i
+	} else {
+		m.addchannel_id = &i
+	}
+}
+
+// AddedChannelID returns the value that was added to the "channel_id" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedChannelID() (r int, exists bool) {
+	v := m.addchannel_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearChannelID clears the value of the "channel_id" field.
+func (m *ChatLLMRequestMutation) ClearChannelID() {
+	m.channel_id = nil
+	m.addchannel_id = nil
+	m.clearedFields[chatllmrequest.FieldChannelID] = struct{}{}
+}
+
+// ChannelIDCleared returns if the "channel_id" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ChannelIDCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldChannelID]
+	return ok
+}
+
+// ResetChannelID resets all changes to the "channel_id" field.
+func (m *ChatLLMRequestMutation) ResetChannelID() {
+	m.channel_id = nil
+	m.addchannel_id = nil
+	delete(m.clearedFields, chatllmrequest.FieldChannelID)
+}
+
+// SetChannelType sets the "channel_type" field.
+func (m *ChatLLMRequestMutation) SetChannelType(s string) {
+	m.channel_type = &s
+}
+
+// ChannelType returns the value of the "channel_type" field in the mutation.
+func (m *ChatLLMRequestMutation) ChannelType() (r string, exists bool) {
+	v := m.channel_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelType returns the old "channel_type" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldChannelType(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelType: %w", err)
+	}
+	return oldValue.ChannelType, nil
+}
+
+// ClearChannelType clears the value of the "channel_type" field.
+func (m *ChatLLMRequestMutation) ClearChannelType() {
+	m.channel_type = nil
+	m.clearedFields[chatllmrequest.FieldChannelType] = struct{}{}
+}
+
+// ChannelTypeCleared returns if the "channel_type" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ChannelTypeCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldChannelType]
+	return ok
+}
+
+// ResetChannelType resets all changes to the "channel_type" field.
+func (m *ChatLLMRequestMutation) ResetChannelType() {
+	m.channel_type = nil
+	delete(m.clearedFields, chatllmrequest.FieldChannelType)
+}
+
+// SetFallbackUsed sets the "fallback_used" field.
+func (m *ChatLLMRequestMutation) SetFallbackUsed(b bool) {
+	m.fallback_used = &b
+}
+
+// FallbackUsed returns the value of the "fallback_used" field in the mutation.
+func (m *ChatLLMRequestMutation) FallbackUsed() (r bool, exists bool) {
+	v := m.fallback_used
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFallbackUsed returns the old "fallback_used" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldFallbackUsed(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFallbackUsed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFallbackUsed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFallbackUsed: %w", err)
+	}
+	return oldValue.FallbackUsed, nil
+}
+
+// ResetFallbackUsed resets all changes to the "fallback_used" field.
+func (m *ChatLLMRequestMutation) ResetFallbackUsed() {
+	m.fallback_used = nil
+}
+
+// SetAttemptCount sets the "attempt_count" field.
+func (m *ChatLLMRequestMutation) SetAttemptCount(i int32) {
+	m.attempt_count = &i
+	m.addattempt_count = nil
+}
+
+// AttemptCount returns the value of the "attempt_count" field in the mutation.
+func (m *ChatLLMRequestMutation) AttemptCount() (r int32, exists bool) {
+	v := m.attempt_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttemptCount returns the old "attempt_count" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldAttemptCount(ctx context.Context) (v int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttemptCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttemptCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttemptCount: %w", err)
+	}
+	return oldValue.AttemptCount, nil
+}
+
+// AddAttemptCount adds i to the "attempt_count" field.
+func (m *ChatLLMRequestMutation) AddAttemptCount(i int32) {
+	if m.addattempt_count != nil {
+		*m.addattempt_count += i
+	} else {
+		m.addattempt_count = &i
+	}
+}
+
+// AddedAttemptCount returns the value that was added to the "attempt_count" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedAttemptCount() (r int32, exists bool) {
+	v := m.addattempt_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAttemptCount resets all changes to the "attempt_count" field.
+func (m *ChatLLMRequestMutation) ResetAttemptCount() {
+	m.attempt_count = nil
+	m.addattempt_count = nil
+}
+
+// SetCacheHit sets the "cache_hit" field.
+func (m *ChatLLMRequestMutation) SetCacheHit(b bool) {
+	m.cache_hit = &b
+}
+
+// CacheHit returns the value of the "cache_hit" field in the mutation.
+func (m *ChatLLMRequestMutation) CacheHit() (r bool, exists bool) {
+	v := m.cache_hit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCacheHit returns the old "cache_hit" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldCacheHit(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCacheHit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCacheHit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCacheHit: %w", err)
+	}
+	return oldValue.CacheHit, nil
+}
+
+// ResetCacheHit resets all changes to the "cache_hit" field.
+func (m *ChatLLMRequestMutation) ResetCacheHit() {
+	m.cache_hit = nil
+}
+
+// SetInputTokens sets the "input_tokens" field.
+func (m *ChatLLMRequestMutation) SetInputTokens(i int64) {
+	m.input_tokens = &i
+	m.addinput_tokens = nil
+}
+
+// InputTokens returns the value of the "input_tokens" field in the mutation.
+func (m *ChatLLMRequestMutation) InputTokens() (r int64, exists bool) {
+	v := m.input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputTokens returns the old "input_tokens" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldInputTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputTokens: %w", err)
+	}
+	return oldValue.InputTokens, nil
+}
+
+// AddInputTokens adds i to the "input_tokens" field.
+func (m *ChatLLMRequestMutation) AddInputTokens(i int64) {
+	if m.addinput_tokens != nil {
+		*m.addinput_tokens += i
+	} else {
+		m.addinput_tokens = &i
+	}
+}
+
+// AddedInputTokens returns the value that was added to the "input_tokens" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedInputTokens() (r int64, exists bool) {
+	v := m.addinput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearInputTokens clears the value of the "input_tokens" field.
+func (m *ChatLLMRequestMutation) ClearInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+	m.clearedFields[chatllmrequest.FieldInputTokens] = struct{}{}
+}
+
+// InputTokensCleared returns if the "input_tokens" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) InputTokensCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldInputTokens]
+	return ok
+}
+
+// ResetInputTokens resets all changes to the "input_tokens" field.
+func (m *ChatLLMRequestMutation) ResetInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+	delete(m.clearedFields, chatllmrequest.FieldInputTokens)
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (m *ChatLLMRequestMutation) SetOutputTokens(i int64) {
+	m.output_tokens = &i
+	m.addoutput_tokens = nil
+}
+
+// OutputTokens returns the value of the "output_tokens" field in the mutation.
+func (m *ChatLLMRequestMutation) OutputTokens() (r int64, exists bool) {
+	v := m.output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputTokens returns the old "output_tokens" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldOutputTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputTokens: %w", err)
+	}
+	return oldValue.OutputTokens, nil
+}
+
+// AddOutputTokens adds i to the "output_tokens" field.
+func (m *ChatLLMRequestMutation) AddOutputTokens(i int64) {
+	if m.addoutput_tokens != nil {
+		*m.addoutput_tokens += i
+	} else {
+		m.addoutput_tokens = &i
+	}
+}
+
+// AddedOutputTokens returns the value that was added to the "output_tokens" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedOutputTokens() (r int64, exists bool) {
+	v := m.addoutput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearOutputTokens clears the value of the "output_tokens" field.
+func (m *ChatLLMRequestMutation) ClearOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+	m.clearedFields[chatllmrequest.FieldOutputTokens] = struct{}{}
+}
+
+// OutputTokensCleared returns if the "output_tokens" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) OutputTokensCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldOutputTokens]
+	return ok
+}
+
+// ResetOutputTokens resets all changes to the "output_tokens" field.
+func (m *ChatLLMRequestMutation) ResetOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+	delete(m.clearedFields, chatllmrequest.FieldOutputTokens)
+}
+
+// SetTotalTokens sets the "total_tokens" field.
+func (m *ChatLLMRequestMutation) SetTotalTokens(i int64) {
+	m.total_tokens = &i
+	m.addtotal_tokens = nil
+}
+
+// TotalTokens returns the value of the "total_tokens" field in the mutation.
+func (m *ChatLLMRequestMutation) TotalTokens() (r int64, exists bool) {
+	v := m.total_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalTokens returns the old "total_tokens" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldTotalTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalTokens: %w", err)
+	}
+	return oldValue.TotalTokens, nil
+}
+
+// AddTotalTokens adds i to the "total_tokens" field.
+func (m *ChatLLMRequestMutation) AddTotalTokens(i int64) {
+	if m.addtotal_tokens != nil {
+		*m.addtotal_tokens += i
+	} else {
+		m.addtotal_tokens = &i
+	}
+}
+
+// AddedTotalTokens returns the value that was added to the "total_tokens" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedTotalTokens() (r int64, exists bool) {
+	v := m.addtotal_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTotalTokens clears the value of the "total_tokens" field.
+func (m *ChatLLMRequestMutation) ClearTotalTokens() {
+	m.total_tokens = nil
+	m.addtotal_tokens = nil
+	m.clearedFields[chatllmrequest.FieldTotalTokens] = struct{}{}
+}
+
+// TotalTokensCleared returns if the "total_tokens" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) TotalTokensCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldTotalTokens]
+	return ok
+}
+
+// ResetTotalTokens resets all changes to the "total_tokens" field.
+func (m *ChatLLMRequestMutation) ResetTotalTokens() {
+	m.total_tokens = nil
+	m.addtotal_tokens = nil
+	delete(m.clearedFields, chatllmrequest.FieldTotalTokens)
+}
+
+// SetCachedInputTokens sets the "cached_input_tokens" field.
+func (m *ChatLLMRequestMutation) SetCachedInputTokens(i int64) {
+	m.cached_input_tokens = &i
+	m.addcached_input_tokens = nil
+}
+
+// CachedInputTokens returns the value of the "cached_input_tokens" field in the mutation.
+func (m *ChatLLMRequestMutation) CachedInputTokens() (r int64, exists bool) {
+	v := m.cached_input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCachedInputTokens returns the old "cached_input_tokens" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldCachedInputTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCachedInputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCachedInputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCachedInputTokens: %w", err)
+	}
+	return oldValue.CachedInputTokens, nil
+}
+
+// AddCachedInputTokens adds i to the "cached_input_tokens" field.
+func (m *ChatLLMRequestMutation) AddCachedInputTokens(i int64) {
+	if m.addcached_input_tokens != nil {
+		*m.addcached_input_tokens += i
+	} else {
+		m.addcached_input_tokens = &i
+	}
+}
+
+// AddedCachedInputTokens returns the value that was added to the "cached_input_tokens" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedCachedInputTokens() (r int64, exists bool) {
+	v := m.addcached_input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCachedInputTokens clears the value of the "cached_input_tokens" field.
+func (m *ChatLLMRequestMutation) ClearCachedInputTokens() {
+	m.cached_input_tokens = nil
+	m.addcached_input_tokens = nil
+	m.clearedFields[chatllmrequest.FieldCachedInputTokens] = struct{}{}
+}
+
+// CachedInputTokensCleared returns if the "cached_input_tokens" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) CachedInputTokensCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldCachedInputTokens]
+	return ok
+}
+
+// ResetCachedInputTokens resets all changes to the "cached_input_tokens" field.
+func (m *ChatLLMRequestMutation) ResetCachedInputTokens() {
+	m.cached_input_tokens = nil
+	m.addcached_input_tokens = nil
+	delete(m.clearedFields, chatllmrequest.FieldCachedInputTokens)
+}
+
+// SetCacheWriteTokens sets the "cache_write_tokens" field.
+func (m *ChatLLMRequestMutation) SetCacheWriteTokens(i int64) {
+	m.cache_write_tokens = &i
+	m.addcache_write_tokens = nil
+}
+
+// CacheWriteTokens returns the value of the "cache_write_tokens" field in the mutation.
+func (m *ChatLLMRequestMutation) CacheWriteTokens() (r int64, exists bool) {
+	v := m.cache_write_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCacheWriteTokens returns the old "cache_write_tokens" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldCacheWriteTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCacheWriteTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCacheWriteTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCacheWriteTokens: %w", err)
+	}
+	return oldValue.CacheWriteTokens, nil
+}
+
+// AddCacheWriteTokens adds i to the "cache_write_tokens" field.
+func (m *ChatLLMRequestMutation) AddCacheWriteTokens(i int64) {
+	if m.addcache_write_tokens != nil {
+		*m.addcache_write_tokens += i
+	} else {
+		m.addcache_write_tokens = &i
+	}
+}
+
+// AddedCacheWriteTokens returns the value that was added to the "cache_write_tokens" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedCacheWriteTokens() (r int64, exists bool) {
+	v := m.addcache_write_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCacheWriteTokens clears the value of the "cache_write_tokens" field.
+func (m *ChatLLMRequestMutation) ClearCacheWriteTokens() {
+	m.cache_write_tokens = nil
+	m.addcache_write_tokens = nil
+	m.clearedFields[chatllmrequest.FieldCacheWriteTokens] = struct{}{}
+}
+
+// CacheWriteTokensCleared returns if the "cache_write_tokens" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) CacheWriteTokensCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldCacheWriteTokens]
+	return ok
+}
+
+// ResetCacheWriteTokens resets all changes to the "cache_write_tokens" field.
+func (m *ChatLLMRequestMutation) ResetCacheWriteTokens() {
+	m.cache_write_tokens = nil
+	m.addcache_write_tokens = nil
+	delete(m.clearedFields, chatllmrequest.FieldCacheWriteTokens)
+}
+
+// SetReasoningTokens sets the "reasoning_tokens" field.
+func (m *ChatLLMRequestMutation) SetReasoningTokens(i int64) {
+	m.reasoning_tokens = &i
+	m.addreasoning_tokens = nil
+}
+
+// ReasoningTokens returns the value of the "reasoning_tokens" field in the mutation.
+func (m *ChatLLMRequestMutation) ReasoningTokens() (r int64, exists bool) {
+	v := m.reasoning_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReasoningTokens returns the old "reasoning_tokens" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldReasoningTokens(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReasoningTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReasoningTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReasoningTokens: %w", err)
+	}
+	return oldValue.ReasoningTokens, nil
+}
+
+// AddReasoningTokens adds i to the "reasoning_tokens" field.
+func (m *ChatLLMRequestMutation) AddReasoningTokens(i int64) {
+	if m.addreasoning_tokens != nil {
+		*m.addreasoning_tokens += i
+	} else {
+		m.addreasoning_tokens = &i
+	}
+}
+
+// AddedReasoningTokens returns the value that was added to the "reasoning_tokens" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedReasoningTokens() (r int64, exists bool) {
+	v := m.addreasoning_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearReasoningTokens clears the value of the "reasoning_tokens" field.
+func (m *ChatLLMRequestMutation) ClearReasoningTokens() {
+	m.reasoning_tokens = nil
+	m.addreasoning_tokens = nil
+	m.clearedFields[chatllmrequest.FieldReasoningTokens] = struct{}{}
+}
+
+// ReasoningTokensCleared returns if the "reasoning_tokens" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ReasoningTokensCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldReasoningTokens]
+	return ok
+}
+
+// ResetReasoningTokens resets all changes to the "reasoning_tokens" field.
+func (m *ChatLLMRequestMutation) ResetReasoningTokens() {
+	m.reasoning_tokens = nil
+	m.addreasoning_tokens = nil
+	delete(m.clearedFields, chatllmrequest.FieldReasoningTokens)
+}
+
+// SetTokenCountSource sets the "token_count_source" field.
+func (m *ChatLLMRequestMutation) SetTokenCountSource(s string) {
+	m.token_count_source = &s
+}
+
+// TokenCountSource returns the value of the "token_count_source" field in the mutation.
+func (m *ChatLLMRequestMutation) TokenCountSource() (r string, exists bool) {
+	v := m.token_count_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTokenCountSource returns the old "token_count_source" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldTokenCountSource(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTokenCountSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTokenCountSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTokenCountSource: %w", err)
+	}
+	return oldValue.TokenCountSource, nil
+}
+
+// ClearTokenCountSource clears the value of the "token_count_source" field.
+func (m *ChatLLMRequestMutation) ClearTokenCountSource() {
+	m.token_count_source = nil
+	m.clearedFields[chatllmrequest.FieldTokenCountSource] = struct{}{}
+}
+
+// TokenCountSourceCleared returns if the "token_count_source" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) TokenCountSourceCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldTokenCountSource]
+	return ok
+}
+
+// ResetTokenCountSource resets all changes to the "token_count_source" field.
+func (m *ChatLLMRequestMutation) ResetTokenCountSource() {
+	m.token_count_source = nil
+	delete(m.clearedFields, chatllmrequest.FieldTokenCountSource)
+}
+
+// SetCurrency sets the "currency" field.
+func (m *ChatLLMRequestMutation) SetCurrency(s string) {
+	m.currency = &s
+}
+
+// Currency returns the value of the "currency" field in the mutation.
+func (m *ChatLLMRequestMutation) Currency() (r string, exists bool) {
+	v := m.currency
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCurrency returns the old "currency" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldCurrency(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCurrency is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCurrency requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCurrency: %w", err)
+	}
+	return oldValue.Currency, nil
+}
+
+// ClearCurrency clears the value of the "currency" field.
+func (m *ChatLLMRequestMutation) ClearCurrency() {
+	m.currency = nil
+	m.clearedFields[chatllmrequest.FieldCurrency] = struct{}{}
+}
+
+// CurrencyCleared returns if the "currency" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) CurrencyCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldCurrency]
+	return ok
+}
+
+// ResetCurrency resets all changes to the "currency" field.
+func (m *ChatLLMRequestMutation) ResetCurrency() {
+	m.currency = nil
+	delete(m.clearedFields, chatllmrequest.FieldCurrency)
+}
+
+// SetProviderCost sets the "provider_cost" field.
+func (m *ChatLLMRequestMutation) SetProviderCost(f float64) {
+	m.provider_cost = &f
+	m.addprovider_cost = nil
+}
+
+// ProviderCost returns the value of the "provider_cost" field in the mutation.
+func (m *ChatLLMRequestMutation) ProviderCost() (r float64, exists bool) {
+	v := m.provider_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderCost returns the old "provider_cost" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldProviderCost(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderCost: %w", err)
+	}
+	return oldValue.ProviderCost, nil
+}
+
+// AddProviderCost adds f to the "provider_cost" field.
+func (m *ChatLLMRequestMutation) AddProviderCost(f float64) {
+	if m.addprovider_cost != nil {
+		*m.addprovider_cost += f
+	} else {
+		m.addprovider_cost = &f
+	}
+}
+
+// AddedProviderCost returns the value that was added to the "provider_cost" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedProviderCost() (r float64, exists bool) {
+	v := m.addprovider_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearProviderCost clears the value of the "provider_cost" field.
+func (m *ChatLLMRequestMutation) ClearProviderCost() {
+	m.provider_cost = nil
+	m.addprovider_cost = nil
+	m.clearedFields[chatllmrequest.FieldProviderCost] = struct{}{}
+}
+
+// ProviderCostCleared returns if the "provider_cost" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ProviderCostCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldProviderCost]
+	return ok
+}
+
+// ResetProviderCost resets all changes to the "provider_cost" field.
+func (m *ChatLLMRequestMutation) ResetProviderCost() {
+	m.provider_cost = nil
+	m.addprovider_cost = nil
+	delete(m.clearedFields, chatllmrequest.FieldProviderCost)
+}
+
+// SetClassifierCost sets the "classifier_cost" field.
+func (m *ChatLLMRequestMutation) SetClassifierCost(f float64) {
+	m.classifier_cost = &f
+	m.addclassifier_cost = nil
+}
+
+// ClassifierCost returns the value of the "classifier_cost" field in the mutation.
+func (m *ChatLLMRequestMutation) ClassifierCost() (r float64, exists bool) {
+	v := m.classifier_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClassifierCost returns the old "classifier_cost" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldClassifierCost(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClassifierCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClassifierCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClassifierCost: %w", err)
+	}
+	return oldValue.ClassifierCost, nil
+}
+
+// AddClassifierCost adds f to the "classifier_cost" field.
+func (m *ChatLLMRequestMutation) AddClassifierCost(f float64) {
+	if m.addclassifier_cost != nil {
+		*m.addclassifier_cost += f
+	} else {
+		m.addclassifier_cost = &f
+	}
+}
+
+// AddedClassifierCost returns the value that was added to the "classifier_cost" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedClassifierCost() (r float64, exists bool) {
+	v := m.addclassifier_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearClassifierCost clears the value of the "classifier_cost" field.
+func (m *ChatLLMRequestMutation) ClearClassifierCost() {
+	m.classifier_cost = nil
+	m.addclassifier_cost = nil
+	m.clearedFields[chatllmrequest.FieldClassifierCost] = struct{}{}
+}
+
+// ClassifierCostCleared returns if the "classifier_cost" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ClassifierCostCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldClassifierCost]
+	return ok
+}
+
+// ResetClassifierCost resets all changes to the "classifier_cost" field.
+func (m *ChatLLMRequestMutation) ResetClassifierCost() {
+	m.classifier_cost = nil
+	m.addclassifier_cost = nil
+	delete(m.clearedFields, chatllmrequest.FieldClassifierCost)
+}
+
+// SetInfrastructureCost sets the "infrastructure_cost" field.
+func (m *ChatLLMRequestMutation) SetInfrastructureCost(f float64) {
+	m.infrastructure_cost = &f
+	m.addinfrastructure_cost = nil
+}
+
+// InfrastructureCost returns the value of the "infrastructure_cost" field in the mutation.
+func (m *ChatLLMRequestMutation) InfrastructureCost() (r float64, exists bool) {
+	v := m.infrastructure_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInfrastructureCost returns the old "infrastructure_cost" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldInfrastructureCost(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInfrastructureCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInfrastructureCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInfrastructureCost: %w", err)
+	}
+	return oldValue.InfrastructureCost, nil
+}
+
+// AddInfrastructureCost adds f to the "infrastructure_cost" field.
+func (m *ChatLLMRequestMutation) AddInfrastructureCost(f float64) {
+	if m.addinfrastructure_cost != nil {
+		*m.addinfrastructure_cost += f
+	} else {
+		m.addinfrastructure_cost = &f
+	}
+}
+
+// AddedInfrastructureCost returns the value that was added to the "infrastructure_cost" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedInfrastructureCost() (r float64, exists bool) {
+	v := m.addinfrastructure_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearInfrastructureCost clears the value of the "infrastructure_cost" field.
+func (m *ChatLLMRequestMutation) ClearInfrastructureCost() {
+	m.infrastructure_cost = nil
+	m.addinfrastructure_cost = nil
+	m.clearedFields[chatllmrequest.FieldInfrastructureCost] = struct{}{}
+}
+
+// InfrastructureCostCleared returns if the "infrastructure_cost" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) InfrastructureCostCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldInfrastructureCost]
+	return ok
+}
+
+// ResetInfrastructureCost resets all changes to the "infrastructure_cost" field.
+func (m *ChatLLMRequestMutation) ResetInfrastructureCost() {
+	m.infrastructure_cost = nil
+	m.addinfrastructure_cost = nil
+	delete(m.clearedFields, chatllmrequest.FieldInfrastructureCost)
+}
+
+// SetTotalCost sets the "total_cost" field.
+func (m *ChatLLMRequestMutation) SetTotalCost(f float64) {
+	m.total_cost = &f
+	m.addtotal_cost = nil
+}
+
+// TotalCost returns the value of the "total_cost" field in the mutation.
+func (m *ChatLLMRequestMutation) TotalCost() (r float64, exists bool) {
+	v := m.total_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalCost returns the old "total_cost" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldTotalCost(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalCost: %w", err)
+	}
+	return oldValue.TotalCost, nil
+}
+
+// AddTotalCost adds f to the "total_cost" field.
+func (m *ChatLLMRequestMutation) AddTotalCost(f float64) {
+	if m.addtotal_cost != nil {
+		*m.addtotal_cost += f
+	} else {
+		m.addtotal_cost = &f
+	}
+}
+
+// AddedTotalCost returns the value that was added to the "total_cost" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedTotalCost() (r float64, exists bool) {
+	v := m.addtotal_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTotalCost clears the value of the "total_cost" field.
+func (m *ChatLLMRequestMutation) ClearTotalCost() {
+	m.total_cost = nil
+	m.addtotal_cost = nil
+	m.clearedFields[chatllmrequest.FieldTotalCost] = struct{}{}
+}
+
+// TotalCostCleared returns if the "total_cost" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) TotalCostCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldTotalCost]
+	return ok
+}
+
+// ResetTotalCost resets all changes to the "total_cost" field.
+func (m *ChatLLMRequestMutation) ResetTotalCost() {
+	m.total_cost = nil
+	m.addtotal_cost = nil
+	delete(m.clearedFields, chatllmrequest.FieldTotalCost)
+}
+
+// SetCustomerCharge sets the "customer_charge" field.
+func (m *ChatLLMRequestMutation) SetCustomerCharge(f float64) {
+	m.customer_charge = &f
+	m.addcustomer_charge = nil
+}
+
+// CustomerCharge returns the value of the "customer_charge" field in the mutation.
+func (m *ChatLLMRequestMutation) CustomerCharge() (r float64, exists bool) {
+	v := m.customer_charge
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerCharge returns the old "customer_charge" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldCustomerCharge(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerCharge is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerCharge requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerCharge: %w", err)
+	}
+	return oldValue.CustomerCharge, nil
+}
+
+// AddCustomerCharge adds f to the "customer_charge" field.
+func (m *ChatLLMRequestMutation) AddCustomerCharge(f float64) {
+	if m.addcustomer_charge != nil {
+		*m.addcustomer_charge += f
+	} else {
+		m.addcustomer_charge = &f
+	}
+}
+
+// AddedCustomerCharge returns the value that was added to the "customer_charge" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedCustomerCharge() (r float64, exists bool) {
+	v := m.addcustomer_charge
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearCustomerCharge clears the value of the "customer_charge" field.
+func (m *ChatLLMRequestMutation) ClearCustomerCharge() {
+	m.customer_charge = nil
+	m.addcustomer_charge = nil
+	m.clearedFields[chatllmrequest.FieldCustomerCharge] = struct{}{}
+}
+
+// CustomerChargeCleared returns if the "customer_charge" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) CustomerChargeCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldCustomerCharge]
+	return ok
+}
+
+// ResetCustomerCharge resets all changes to the "customer_charge" field.
+func (m *ChatLLMRequestMutation) ResetCustomerCharge() {
+	m.customer_charge = nil
+	m.addcustomer_charge = nil
+	delete(m.clearedFields, chatllmrequest.FieldCustomerCharge)
+}
+
+// SetBaselineEstimatedCost sets the "baseline_estimated_cost" field.
+func (m *ChatLLMRequestMutation) SetBaselineEstimatedCost(f float64) {
+	m.baseline_estimated_cost = &f
+	m.addbaseline_estimated_cost = nil
+}
+
+// BaselineEstimatedCost returns the value of the "baseline_estimated_cost" field in the mutation.
+func (m *ChatLLMRequestMutation) BaselineEstimatedCost() (r float64, exists bool) {
+	v := m.baseline_estimated_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBaselineEstimatedCost returns the old "baseline_estimated_cost" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldBaselineEstimatedCost(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBaselineEstimatedCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBaselineEstimatedCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBaselineEstimatedCost: %w", err)
+	}
+	return oldValue.BaselineEstimatedCost, nil
+}
+
+// AddBaselineEstimatedCost adds f to the "baseline_estimated_cost" field.
+func (m *ChatLLMRequestMutation) AddBaselineEstimatedCost(f float64) {
+	if m.addbaseline_estimated_cost != nil {
+		*m.addbaseline_estimated_cost += f
+	} else {
+		m.addbaseline_estimated_cost = &f
+	}
+}
+
+// AddedBaselineEstimatedCost returns the value that was added to the "baseline_estimated_cost" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedBaselineEstimatedCost() (r float64, exists bool) {
+	v := m.addbaseline_estimated_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearBaselineEstimatedCost clears the value of the "baseline_estimated_cost" field.
+func (m *ChatLLMRequestMutation) ClearBaselineEstimatedCost() {
+	m.baseline_estimated_cost = nil
+	m.addbaseline_estimated_cost = nil
+	m.clearedFields[chatllmrequest.FieldBaselineEstimatedCost] = struct{}{}
+}
+
+// BaselineEstimatedCostCleared returns if the "baseline_estimated_cost" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) BaselineEstimatedCostCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldBaselineEstimatedCost]
+	return ok
+}
+
+// ResetBaselineEstimatedCost resets all changes to the "baseline_estimated_cost" field.
+func (m *ChatLLMRequestMutation) ResetBaselineEstimatedCost() {
+	m.baseline_estimated_cost = nil
+	m.addbaseline_estimated_cost = nil
+	delete(m.clearedFields, chatllmrequest.FieldBaselineEstimatedCost)
+}
+
+// SetEstimatedSavings sets the "estimated_savings" field.
+func (m *ChatLLMRequestMutation) SetEstimatedSavings(f float64) {
+	m.estimated_savings = &f
+	m.addestimated_savings = nil
+}
+
+// EstimatedSavings returns the value of the "estimated_savings" field in the mutation.
+func (m *ChatLLMRequestMutation) EstimatedSavings() (r float64, exists bool) {
+	v := m.estimated_savings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEstimatedSavings returns the old "estimated_savings" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldEstimatedSavings(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEstimatedSavings is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEstimatedSavings requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEstimatedSavings: %w", err)
+	}
+	return oldValue.EstimatedSavings, nil
+}
+
+// AddEstimatedSavings adds f to the "estimated_savings" field.
+func (m *ChatLLMRequestMutation) AddEstimatedSavings(f float64) {
+	if m.addestimated_savings != nil {
+		*m.addestimated_savings += f
+	} else {
+		m.addestimated_savings = &f
+	}
+}
+
+// AddedEstimatedSavings returns the value that was added to the "estimated_savings" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedEstimatedSavings() (r float64, exists bool) {
+	v := m.addestimated_savings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearEstimatedSavings clears the value of the "estimated_savings" field.
+func (m *ChatLLMRequestMutation) ClearEstimatedSavings() {
+	m.estimated_savings = nil
+	m.addestimated_savings = nil
+	m.clearedFields[chatllmrequest.FieldEstimatedSavings] = struct{}{}
+}
+
+// EstimatedSavingsCleared returns if the "estimated_savings" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) EstimatedSavingsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldEstimatedSavings]
+	return ok
+}
+
+// ResetEstimatedSavings resets all changes to the "estimated_savings" field.
+func (m *ChatLLMRequestMutation) ResetEstimatedSavings() {
+	m.estimated_savings = nil
+	m.addestimated_savings = nil
+	delete(m.clearedFields, chatllmrequest.FieldEstimatedSavings)
+}
+
+// SetPricingVersion sets the "pricing_version" field.
+func (m *ChatLLMRequestMutation) SetPricingVersion(s string) {
+	m.pricing_version = &s
+}
+
+// PricingVersion returns the value of the "pricing_version" field in the mutation.
+func (m *ChatLLMRequestMutation) PricingVersion() (r string, exists bool) {
+	v := m.pricing_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPricingVersion returns the old "pricing_version" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldPricingVersion(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPricingVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPricingVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPricingVersion: %w", err)
+	}
+	return oldValue.PricingVersion, nil
+}
+
+// ClearPricingVersion clears the value of the "pricing_version" field.
+func (m *ChatLLMRequestMutation) ClearPricingVersion() {
+	m.pricing_version = nil
+	m.clearedFields[chatllmrequest.FieldPricingVersion] = struct{}{}
+}
+
+// PricingVersionCleared returns if the "pricing_version" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) PricingVersionCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldPricingVersion]
+	return ok
+}
+
+// ResetPricingVersion resets all changes to the "pricing_version" field.
+func (m *ChatLLMRequestMutation) ResetPricingVersion() {
+	m.pricing_version = nil
+	delete(m.clearedFields, chatllmrequest.FieldPricingVersion)
+}
+
+// SetCostIsEstimated sets the "cost_is_estimated" field.
+func (m *ChatLLMRequestMutation) SetCostIsEstimated(b bool) {
+	m.cost_is_estimated = &b
+}
+
+// CostIsEstimated returns the value of the "cost_is_estimated" field in the mutation.
+func (m *ChatLLMRequestMutation) CostIsEstimated() (r bool, exists bool) {
+	v := m.cost_is_estimated
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCostIsEstimated returns the old "cost_is_estimated" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldCostIsEstimated(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCostIsEstimated is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCostIsEstimated requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCostIsEstimated: %w", err)
+	}
+	return oldValue.CostIsEstimated, nil
+}
+
+// ResetCostIsEstimated resets all changes to the "cost_is_estimated" field.
+func (m *ChatLLMRequestMutation) ResetCostIsEstimated() {
+	m.cost_is_estimated = nil
+}
+
+// SetQueueMs sets the "queue_ms" field.
+func (m *ChatLLMRequestMutation) SetQueueMs(i int32) {
+	m.queue_ms = &i
+	m.addqueue_ms = nil
+}
+
+// QueueMs returns the value of the "queue_ms" field in the mutation.
+func (m *ChatLLMRequestMutation) QueueMs() (r int32, exists bool) {
+	v := m.queue_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQueueMs returns the old "queue_ms" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldQueueMs(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQueueMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQueueMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQueueMs: %w", err)
+	}
+	return oldValue.QueueMs, nil
+}
+
+// AddQueueMs adds i to the "queue_ms" field.
+func (m *ChatLLMRequestMutation) AddQueueMs(i int32) {
+	if m.addqueue_ms != nil {
+		*m.addqueue_ms += i
+	} else {
+		m.addqueue_ms = &i
+	}
+}
+
+// AddedQueueMs returns the value that was added to the "queue_ms" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedQueueMs() (r int32, exists bool) {
+	v := m.addqueue_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearQueueMs clears the value of the "queue_ms" field.
+func (m *ChatLLMRequestMutation) ClearQueueMs() {
+	m.queue_ms = nil
+	m.addqueue_ms = nil
+	m.clearedFields[chatllmrequest.FieldQueueMs] = struct{}{}
+}
+
+// QueueMsCleared returns if the "queue_ms" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) QueueMsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldQueueMs]
+	return ok
+}
+
+// ResetQueueMs resets all changes to the "queue_ms" field.
+func (m *ChatLLMRequestMutation) ResetQueueMs() {
+	m.queue_ms = nil
+	m.addqueue_ms = nil
+	delete(m.clearedFields, chatllmrequest.FieldQueueMs)
+}
+
+// SetTimeToFirstTokenMs sets the "time_to_first_token_ms" field.
+func (m *ChatLLMRequestMutation) SetTimeToFirstTokenMs(i int64) {
+	m.time_to_first_token_ms = &i
+	m.addtime_to_first_token_ms = nil
+}
+
+// TimeToFirstTokenMs returns the value of the "time_to_first_token_ms" field in the mutation.
+func (m *ChatLLMRequestMutation) TimeToFirstTokenMs() (r int64, exists bool) {
+	v := m.time_to_first_token_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeToFirstTokenMs returns the old "time_to_first_token_ms" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldTimeToFirstTokenMs(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeToFirstTokenMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeToFirstTokenMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeToFirstTokenMs: %w", err)
+	}
+	return oldValue.TimeToFirstTokenMs, nil
+}
+
+// AddTimeToFirstTokenMs adds i to the "time_to_first_token_ms" field.
+func (m *ChatLLMRequestMutation) AddTimeToFirstTokenMs(i int64) {
+	if m.addtime_to_first_token_ms != nil {
+		*m.addtime_to_first_token_ms += i
+	} else {
+		m.addtime_to_first_token_ms = &i
+	}
+}
+
+// AddedTimeToFirstTokenMs returns the value that was added to the "time_to_first_token_ms" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedTimeToFirstTokenMs() (r int64, exists bool) {
+	v := m.addtime_to_first_token_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTimeToFirstTokenMs clears the value of the "time_to_first_token_ms" field.
+func (m *ChatLLMRequestMutation) ClearTimeToFirstTokenMs() {
+	m.time_to_first_token_ms = nil
+	m.addtime_to_first_token_ms = nil
+	m.clearedFields[chatllmrequest.FieldTimeToFirstTokenMs] = struct{}{}
+}
+
+// TimeToFirstTokenMsCleared returns if the "time_to_first_token_ms" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) TimeToFirstTokenMsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldTimeToFirstTokenMs]
+	return ok
+}
+
+// ResetTimeToFirstTokenMs resets all changes to the "time_to_first_token_ms" field.
+func (m *ChatLLMRequestMutation) ResetTimeToFirstTokenMs() {
+	m.time_to_first_token_ms = nil
+	m.addtime_to_first_token_ms = nil
+	delete(m.clearedFields, chatllmrequest.FieldTimeToFirstTokenMs)
+}
+
+// SetTotalLatencyMs sets the "total_latency_ms" field.
+func (m *ChatLLMRequestMutation) SetTotalLatencyMs(i int64) {
+	m.total_latency_ms = &i
+	m.addtotal_latency_ms = nil
+}
+
+// TotalLatencyMs returns the value of the "total_latency_ms" field in the mutation.
+func (m *ChatLLMRequestMutation) TotalLatencyMs() (r int64, exists bool) {
+	v := m.total_latency_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalLatencyMs returns the old "total_latency_ms" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldTotalLatencyMs(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalLatencyMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalLatencyMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalLatencyMs: %w", err)
+	}
+	return oldValue.TotalLatencyMs, nil
+}
+
+// AddTotalLatencyMs adds i to the "total_latency_ms" field.
+func (m *ChatLLMRequestMutation) AddTotalLatencyMs(i int64) {
+	if m.addtotal_latency_ms != nil {
+		*m.addtotal_latency_ms += i
+	} else {
+		m.addtotal_latency_ms = &i
+	}
+}
+
+// AddedTotalLatencyMs returns the value that was added to the "total_latency_ms" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedTotalLatencyMs() (r int64, exists bool) {
+	v := m.addtotal_latency_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTotalLatencyMs clears the value of the "total_latency_ms" field.
+func (m *ChatLLMRequestMutation) ClearTotalLatencyMs() {
+	m.total_latency_ms = nil
+	m.addtotal_latency_ms = nil
+	m.clearedFields[chatllmrequest.FieldTotalLatencyMs] = struct{}{}
+}
+
+// TotalLatencyMsCleared returns if the "total_latency_ms" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) TotalLatencyMsCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldTotalLatencyMs]
+	return ok
+}
+
+// ResetTotalLatencyMs resets all changes to the "total_latency_ms" field.
+func (m *ChatLLMRequestMutation) ResetTotalLatencyMs() {
+	m.total_latency_ms = nil
+	m.addtotal_latency_ms = nil
+	delete(m.clearedFields, chatllmrequest.FieldTotalLatencyMs)
+}
+
+// SetOutputTokensPerSecond sets the "output_tokens_per_second" field.
+func (m *ChatLLMRequestMutation) SetOutputTokensPerSecond(f float64) {
+	m.output_tokens_per_second = &f
+	m.addoutput_tokens_per_second = nil
+}
+
+// OutputTokensPerSecond returns the value of the "output_tokens_per_second" field in the mutation.
+func (m *ChatLLMRequestMutation) OutputTokensPerSecond() (r float64, exists bool) {
+	v := m.output_tokens_per_second
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputTokensPerSecond returns the old "output_tokens_per_second" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldOutputTokensPerSecond(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputTokensPerSecond is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputTokensPerSecond requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputTokensPerSecond: %w", err)
+	}
+	return oldValue.OutputTokensPerSecond, nil
+}
+
+// AddOutputTokensPerSecond adds f to the "output_tokens_per_second" field.
+func (m *ChatLLMRequestMutation) AddOutputTokensPerSecond(f float64) {
+	if m.addoutput_tokens_per_second != nil {
+		*m.addoutput_tokens_per_second += f
+	} else {
+		m.addoutput_tokens_per_second = &f
+	}
+}
+
+// AddedOutputTokensPerSecond returns the value that was added to the "output_tokens_per_second" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedOutputTokensPerSecond() (r float64, exists bool) {
+	v := m.addoutput_tokens_per_second
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearOutputTokensPerSecond clears the value of the "output_tokens_per_second" field.
+func (m *ChatLLMRequestMutation) ClearOutputTokensPerSecond() {
+	m.output_tokens_per_second = nil
+	m.addoutput_tokens_per_second = nil
+	m.clearedFields[chatllmrequest.FieldOutputTokensPerSecond] = struct{}{}
+}
+
+// OutputTokensPerSecondCleared returns if the "output_tokens_per_second" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) OutputTokensPerSecondCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldOutputTokensPerSecond]
+	return ok
+}
+
+// ResetOutputTokensPerSecond resets all changes to the "output_tokens_per_second" field.
+func (m *ChatLLMRequestMutation) ResetOutputTokensPerSecond() {
+	m.output_tokens_per_second = nil
+	m.addoutput_tokens_per_second = nil
+	delete(m.clearedFields, chatllmrequest.FieldOutputTokensPerSecond)
+}
+
+// SetStatus sets the "status" field.
+func (m *ChatLLMRequestMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ChatLLMRequestMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ChatLLMRequestMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetHTTPStatus sets the "http_status" field.
+func (m *ChatLLMRequestMutation) SetHTTPStatus(i int32) {
+	m.http_status = &i
+	m.addhttp_status = nil
+}
+
+// HTTPStatus returns the value of the "http_status" field in the mutation.
+func (m *ChatLLMRequestMutation) HTTPStatus() (r int32, exists bool) {
+	v := m.http_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHTTPStatus returns the old "http_status" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldHTTPStatus(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHTTPStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHTTPStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHTTPStatus: %w", err)
+	}
+	return oldValue.HTTPStatus, nil
+}
+
+// AddHTTPStatus adds i to the "http_status" field.
+func (m *ChatLLMRequestMutation) AddHTTPStatus(i int32) {
+	if m.addhttp_status != nil {
+		*m.addhttp_status += i
+	} else {
+		m.addhttp_status = &i
+	}
+}
+
+// AddedHTTPStatus returns the value that was added to the "http_status" field in this mutation.
+func (m *ChatLLMRequestMutation) AddedHTTPStatus() (r int32, exists bool) {
+	v := m.addhttp_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearHTTPStatus clears the value of the "http_status" field.
+func (m *ChatLLMRequestMutation) ClearHTTPStatus() {
+	m.http_status = nil
+	m.addhttp_status = nil
+	m.clearedFields[chatllmrequest.FieldHTTPStatus] = struct{}{}
+}
+
+// HTTPStatusCleared returns if the "http_status" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) HTTPStatusCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldHTTPStatus]
+	return ok
+}
+
+// ResetHTTPStatus resets all changes to the "http_status" field.
+func (m *ChatLLMRequestMutation) ResetHTTPStatus() {
+	m.http_status = nil
+	m.addhttp_status = nil
+	delete(m.clearedFields, chatllmrequest.FieldHTTPStatus)
+}
+
+// SetFinishReason sets the "finish_reason" field.
+func (m *ChatLLMRequestMutation) SetFinishReason(s string) {
+	m.finish_reason = &s
+}
+
+// FinishReason returns the value of the "finish_reason" field in the mutation.
+func (m *ChatLLMRequestMutation) FinishReason() (r string, exists bool) {
+	v := m.finish_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishReason returns the old "finish_reason" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldFinishReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishReason: %w", err)
+	}
+	return oldValue.FinishReason, nil
+}
+
+// ClearFinishReason clears the value of the "finish_reason" field.
+func (m *ChatLLMRequestMutation) ClearFinishReason() {
+	m.finish_reason = nil
+	m.clearedFields[chatllmrequest.FieldFinishReason] = struct{}{}
+}
+
+// FinishReasonCleared returns if the "finish_reason" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) FinishReasonCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldFinishReason]
+	return ok
+}
+
+// ResetFinishReason resets all changes to the "finish_reason" field.
+func (m *ChatLLMRequestMutation) ResetFinishReason() {
+	m.finish_reason = nil
+	delete(m.clearedFields, chatllmrequest.FieldFinishReason)
+}
+
+// SetError sets the "error" field.
+func (m *ChatLLMRequestMutation) SetError(j jsontext.Value) {
+	m.error = &j
+	m.appenderror = nil
+}
+
+// Error returns the value of the "error" field in the mutation.
+func (m *ChatLLMRequestMutation) Error() (r jsontext.Value, exists bool) {
+	v := m.error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldError returns the old "error" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldError(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldError: %w", err)
+	}
+	return oldValue.Error, nil
+}
+
+// AppendError adds j to the "error" field.
+func (m *ChatLLMRequestMutation) AppendError(j jsontext.Value) {
+	m.appenderror = append(m.appenderror, j...)
+}
+
+// AppendedError returns the list of values that were appended to the "error" field in this mutation.
+func (m *ChatLLMRequestMutation) AppendedError() (jsontext.Value, bool) {
+	if len(m.appenderror) == 0 {
+		return nil, false
+	}
+	return m.appenderror, true
+}
+
+// ClearError clears the value of the "error" field.
+func (m *ChatLLMRequestMutation) ClearError() {
+	m.error = nil
+	m.appenderror = nil
+	m.clearedFields[chatllmrequest.FieldError] = struct{}{}
+}
+
+// ErrorCleared returns if the "error" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) ErrorCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldError]
+	return ok
+}
+
+// ResetError resets all changes to the "error" field.
+func (m *ChatLLMRequestMutation) ResetError() {
+	m.error = nil
+	m.appenderror = nil
+	delete(m.clearedFields, chatllmrequest.FieldError)
+}
+
+// SetTrainingEligible sets the "training_eligible" field.
+func (m *ChatLLMRequestMutation) SetTrainingEligible(b bool) {
+	m.training_eligible = &b
+}
+
+// TrainingEligible returns the value of the "training_eligible" field in the mutation.
+func (m *ChatLLMRequestMutation) TrainingEligible() (r bool, exists bool) {
+	v := m.training_eligible
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTrainingEligible returns the old "training_eligible" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldTrainingEligible(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTrainingEligible is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTrainingEligible requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTrainingEligible: %w", err)
+	}
+	return oldValue.TrainingEligible, nil
+}
+
+// ResetTrainingEligible resets all changes to the "training_eligible" field.
+func (m *ChatLLMRequestMutation) ResetTrainingEligible() {
+	m.training_eligible = nil
+}
+
+// SetTrainingReviewStatus sets the "training_review_status" field.
+func (m *ChatLLMRequestMutation) SetTrainingReviewStatus(s string) {
+	m.training_review_status = &s
+}
+
+// TrainingReviewStatus returns the value of the "training_review_status" field in the mutation.
+func (m *ChatLLMRequestMutation) TrainingReviewStatus() (r string, exists bool) {
+	v := m.training_review_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTrainingReviewStatus returns the old "training_review_status" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldTrainingReviewStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTrainingReviewStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTrainingReviewStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTrainingReviewStatus: %w", err)
+	}
+	return oldValue.TrainingReviewStatus, nil
+}
+
+// ResetTrainingReviewStatus resets all changes to the "training_review_status" field.
+func (m *ChatLLMRequestMutation) ResetTrainingReviewStatus() {
+	m.training_review_status = nil
+}
+
+// SetMetadata sets the "metadata" field.
+func (m *ChatLLMRequestMutation) SetMetadata(j jsontext.Value) {
+	m.metadata = &j
+	m.appendmetadata = nil
+}
+
+// Metadata returns the value of the "metadata" field in the mutation.
+func (m *ChatLLMRequestMutation) Metadata() (r jsontext.Value, exists bool) {
+	v := m.metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadata returns the old "metadata" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldMetadata(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadata: %w", err)
+	}
+	return oldValue.Metadata, nil
+}
+
+// AppendMetadata adds j to the "metadata" field.
+func (m *ChatLLMRequestMutation) AppendMetadata(j jsontext.Value) {
+	m.appendmetadata = append(m.appendmetadata, j...)
+}
+
+// AppendedMetadata returns the list of values that were appended to the "metadata" field in this mutation.
+func (m *ChatLLMRequestMutation) AppendedMetadata() (jsontext.Value, bool) {
+	if len(m.appendmetadata) == 0 {
+		return nil, false
+	}
+	return m.appendmetadata, true
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (m *ChatLLMRequestMutation) ClearMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	m.clearedFields[chatllmrequest.FieldMetadata] = struct{}{}
+}
+
+// MetadataCleared returns if the "metadata" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) MetadataCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldMetadata]
+	return ok
+}
+
+// ResetMetadata resets all changes to the "metadata" field.
+func (m *ChatLLMRequestMutation) ResetMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	delete(m.clearedFields, chatllmrequest.FieldMetadata)
+}
+
+// SetStartedAt sets the "started_at" field.
+func (m *ChatLLMRequestMutation) SetStartedAt(t time.Time) {
+	m.started_at = &t
+}
+
+// StartedAt returns the value of the "started_at" field in the mutation.
+func (m *ChatLLMRequestMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "started_at" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldStartedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ResetStartedAt resets all changes to the "started_at" field.
+func (m *ChatLLMRequestMutation) ResetStartedAt() {
+	m.started_at = nil
+}
+
+// SetFinishedAt sets the "finished_at" field.
+func (m *ChatLLMRequestMutation) SetFinishedAt(t time.Time) {
+	m.finished_at = &t
+}
+
+// FinishedAt returns the value of the "finished_at" field in the mutation.
+func (m *ChatLLMRequestMutation) FinishedAt() (r time.Time, exists bool) {
+	v := m.finished_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishedAt returns the old "finished_at" field's value of the ChatLLMRequest entity.
+// If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatLLMRequestMutation) OldFinishedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishedAt: %w", err)
+	}
+	return oldValue.FinishedAt, nil
+}
+
+// ClearFinishedAt clears the value of the "finished_at" field.
+func (m *ChatLLMRequestMutation) ClearFinishedAt() {
+	m.finished_at = nil
+	m.clearedFields[chatllmrequest.FieldFinishedAt] = struct{}{}
+}
+
+// FinishedAtCleared returns if the "finished_at" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) FinishedAtCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldFinishedAt]
+	return ok
+}
+
+// ResetFinishedAt resets all changes to the "finished_at" field.
+func (m *ChatLLMRequestMutation) ResetFinishedAt() {
+	m.finished_at = nil
+	delete(m.clearedFields, chatllmrequest.FieldFinishedAt)
+}
+
+// ClearProject clears the "project" edge to the Project entity.
+func (m *ChatLLMRequestMutation) ClearProject() {
+	m.clearedproject = true
+	m.clearedFields[chatllmrequest.FieldProjectID] = struct{}{}
+}
+
+// ProjectCleared reports if the "project" edge to the Project entity was cleared.
+func (m *ChatLLMRequestMutation) ProjectCleared() bool {
+	return m.clearedproject
+}
+
+// ProjectIDs returns the "project" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProjectID instead. It exists only for internal usage by the builders.
+func (m *ChatLLMRequestMutation) ProjectIDs() (ids []int) {
+	if id := m.project; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProject resets all changes to the "project" edge.
+func (m *ChatLLMRequestMutation) ResetProject() {
+	m.project = nil
+	m.clearedproject = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *ChatLLMRequestMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[chatllmrequest.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *ChatLLMRequestMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *ChatLLMRequestMutation) UserIDs() (ids []int) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *ChatLLMRequestMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// ClearConversation clears the "conversation" edge to the ChatConversation entity.
+func (m *ChatLLMRequestMutation) ClearConversation() {
+	m.clearedconversation = true
+	m.clearedFields[chatllmrequest.FieldConversationID] = struct{}{}
+}
+
+// ConversationCleared reports if the "conversation" edge to the ChatConversation entity was cleared.
+func (m *ChatLLMRequestMutation) ConversationCleared() bool {
+	return m.clearedconversation
+}
+
+// ConversationIDs returns the "conversation" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConversationID instead. It exists only for internal usage by the builders.
+func (m *ChatLLMRequestMutation) ConversationIDs() (ids []uuid.UUID) {
+	if id := m.conversation; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConversation resets all changes to the "conversation" edge.
+func (m *ChatLLMRequestMutation) ResetConversation() {
+	m.conversation = nil
+	m.clearedconversation = false
+}
+
+// ClearInputMessage clears the "input_message" edge to the ChatMessage entity.
+func (m *ChatLLMRequestMutation) ClearInputMessage() {
+	m.clearedinput_message = true
+	m.clearedFields[chatllmrequest.FieldInputMessageID] = struct{}{}
+}
+
+// InputMessageCleared reports if the "input_message" edge to the ChatMessage entity was cleared.
+func (m *ChatLLMRequestMutation) InputMessageCleared() bool {
+	return m.clearedinput_message
+}
+
+// InputMessageIDs returns the "input_message" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// InputMessageID instead. It exists only for internal usage by the builders.
+func (m *ChatLLMRequestMutation) InputMessageIDs() (ids []uuid.UUID) {
+	if id := m.input_message; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetInputMessage resets all changes to the "input_message" edge.
+func (m *ChatLLMRequestMutation) ResetInputMessage() {
+	m.input_message = nil
+	m.clearedinput_message = false
+}
+
+// ClearOutputMessage clears the "output_message" edge to the ChatMessage entity.
+func (m *ChatLLMRequestMutation) ClearOutputMessage() {
+	m.clearedoutput_message = true
+	m.clearedFields[chatllmrequest.FieldOutputMessageID] = struct{}{}
+}
+
+// OutputMessageCleared reports if the "output_message" edge to the ChatMessage entity was cleared.
+func (m *ChatLLMRequestMutation) OutputMessageCleared() bool {
+	return m.OutputMessageIDCleared() || m.clearedoutput_message
+}
+
+// OutputMessageIDs returns the "output_message" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OutputMessageID instead. It exists only for internal usage by the builders.
+func (m *ChatLLMRequestMutation) OutputMessageIDs() (ids []uuid.UUID) {
+	if id := m.output_message; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOutputMessage resets all changes to the "output_message" edge.
+func (m *ChatLLMRequestMutation) ResetOutputMessage() {
+	m.output_message = nil
+	m.clearedoutput_message = false
+}
+
+// ClearClassification clears the "classification" edge to the ChatClassification entity.
+func (m *ChatLLMRequestMutation) ClearClassification() {
+	m.clearedclassification = true
+	m.clearedFields[chatllmrequest.FieldClassificationID] = struct{}{}
+}
+
+// ClassificationCleared reports if the "classification" edge to the ChatClassification entity was cleared.
+func (m *ChatLLMRequestMutation) ClassificationCleared() bool {
+	return m.ClassificationIDCleared() || m.clearedclassification
+}
+
+// ClassificationIDs returns the "classification" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ClassificationID instead. It exists only for internal usage by the builders.
+func (m *ChatLLMRequestMutation) ClassificationIDs() (ids []uuid.UUID) {
+	if id := m.classification; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetClassification resets all changes to the "classification" edge.
+func (m *ChatLLMRequestMutation) ResetClassification() {
+	m.classification = nil
+	m.clearedclassification = false
+}
+
+// AddAttemptIDs adds the "attempts" edge to the ChatLLMAttempt entity by ids.
+func (m *ChatLLMRequestMutation) AddAttemptIDs(ids ...uuid.UUID) {
+	if m.attempts == nil {
+		m.attempts = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.attempts[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAttempts clears the "attempts" edge to the ChatLLMAttempt entity.
+func (m *ChatLLMRequestMutation) ClearAttempts() {
+	m.clearedattempts = true
+}
+
+// AttemptsCleared reports if the "attempts" edge to the ChatLLMAttempt entity was cleared.
+func (m *ChatLLMRequestMutation) AttemptsCleared() bool {
+	return m.clearedattempts
+}
+
+// RemoveAttemptIDs removes the "attempts" edge to the ChatLLMAttempt entity by IDs.
+func (m *ChatLLMRequestMutation) RemoveAttemptIDs(ids ...uuid.UUID) {
+	if m.removedattempts == nil {
+		m.removedattempts = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.attempts, ids[i])
+		m.removedattempts[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAttempts returns the removed IDs of the "attempts" edge to the ChatLLMAttempt entity.
+func (m *ChatLLMRequestMutation) RemovedAttemptsIDs() (ids []uuid.UUID) {
+	for id := range m.removedattempts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AttemptsIDs returns the "attempts" edge IDs in the mutation.
+func (m *ChatLLMRequestMutation) AttemptsIDs() (ids []uuid.UUID) {
+	for id := range m.attempts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAttempts resets all changes to the "attempts" edge.
+func (m *ChatLLMRequestMutation) ResetAttempts() {
+	m.attempts = nil
+	m.clearedattempts = false
+	m.removedattempts = nil
+}
+
+// AddClassificationIDs adds the "classifications" edge to the ChatClassification entity by ids.
+func (m *ChatLLMRequestMutation) AddClassificationIDs(ids ...uuid.UUID) {
+	if m.classifications == nil {
+		m.classifications = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.classifications[ids[i]] = struct{}{}
+	}
+}
+
+// ClearClassifications clears the "classifications" edge to the ChatClassification entity.
+func (m *ChatLLMRequestMutation) ClearClassifications() {
+	m.clearedclassifications = true
+}
+
+// ClassificationsCleared reports if the "classifications" edge to the ChatClassification entity was cleared.
+func (m *ChatLLMRequestMutation) ClassificationsCleared() bool {
+	return m.clearedclassifications
+}
+
+// RemoveClassificationIDs removes the "classifications" edge to the ChatClassification entity by IDs.
+func (m *ChatLLMRequestMutation) RemoveClassificationIDs(ids ...uuid.UUID) {
+	if m.removedclassifications == nil {
+		m.removedclassifications = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.classifications, ids[i])
+		m.removedclassifications[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedClassifications returns the removed IDs of the "classifications" edge to the ChatClassification entity.
+func (m *ChatLLMRequestMutation) RemovedClassificationsIDs() (ids []uuid.UUID) {
+	for id := range m.removedclassifications {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ClassificationsIDs returns the "classifications" edge IDs in the mutation.
+func (m *ChatLLMRequestMutation) ClassificationsIDs() (ids []uuid.UUID) {
+	for id := range m.classifications {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetClassifications resets all changes to the "classifications" edge.
+func (m *ChatLLMRequestMutation) ResetClassifications() {
+	m.classifications = nil
+	m.clearedclassifications = false
+	m.removedclassifications = nil
+}
+
+// Where appends a list predicates to the ChatLLMRequestMutation builder.
+func (m *ChatLLMRequestMutation) Where(ps ...predicate.ChatLLMRequest) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ChatLLMRequestMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ChatLLMRequestMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ChatLLMRequest, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ChatLLMRequestMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ChatLLMRequestMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ChatLLMRequest).
+func (m *ChatLLMRequestMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ChatLLMRequestMutation) Fields() []string {
+	fields := make([]string, 0, 68)
+	if m.created_at != nil {
+		fields = append(fields, chatllmrequest.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, chatllmrequest.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, chatllmrequest.FieldDeletedAt)
+	}
+	if m.schema_version != nil {
+		fields = append(fields, chatllmrequest.FieldSchemaVersion)
+	}
+	if m.project != nil {
+		fields = append(fields, chatllmrequest.FieldProjectID)
+	}
+	if m.user != nil {
+		fields = append(fields, chatllmrequest.FieldUserID)
+	}
+	if m.api_key_id != nil {
+		fields = append(fields, chatllmrequest.FieldAPIKeyID)
+	}
+	if m.conversation != nil {
+		fields = append(fields, chatllmrequest.FieldConversationID)
+	}
+	if m.request_id != nil {
+		fields = append(fields, chatllmrequest.FieldRequestID)
+	}
+	if m.trace_id != nil {
+		fields = append(fields, chatllmrequest.FieldTraceID)
+	}
+	if m.input_message != nil {
+		fields = append(fields, chatllmrequest.FieldInputMessageID)
+	}
+	if m.output_message != nil {
+		fields = append(fields, chatllmrequest.FieldOutputMessageID)
+	}
+	if m.context_message_ids != nil {
+		fields = append(fields, chatllmrequest.FieldContextMessageIds)
+	}
+	if m.source != nil {
+		fields = append(fields, chatllmrequest.FieldSource)
+	}
+	if m.api_format != nil {
+		fields = append(fields, chatllmrequest.FieldAPIFormat)
+	}
+	if m.requested_model != nil {
+		fields = append(fields, chatllmrequest.FieldRequestedModel)
+	}
+	if m.routing_mode != nil {
+		fields = append(fields, chatllmrequest.FieldRoutingMode)
+	}
+	if m.stream != nil {
+		fields = append(fields, chatllmrequest.FieldStream)
+	}
+	if m.parameters != nil {
+		fields = append(fields, chatllmrequest.FieldParameters)
+	}
+	if m.system_prompt_version != nil {
+		fields = append(fields, chatllmrequest.FieldSystemPromptVersion)
+	}
+	if m.classification != nil {
+		fields = append(fields, chatllmrequest.FieldClassificationID)
+	}
+	if m.security_policy_version != nil {
+		fields = append(fields, chatllmrequest.FieldSecurityPolicyVersion)
+	}
+	if m.security_decision != nil {
+		fields = append(fields, chatllmrequest.FieldSecurityDecision)
+	}
+	if m.security_flags != nil {
+		fields = append(fields, chatllmrequest.FieldSecurityFlags)
+	}
+	if m.security_check_ms != nil {
+		fields = append(fields, chatllmrequest.FieldSecurityCheckMs)
+	}
+	if m.routing_strategy != nil {
+		fields = append(fields, chatllmrequest.FieldRoutingStrategy)
+	}
+	if m.routing_strategy_version != nil {
+		fields = append(fields, chatllmrequest.FieldRoutingStrategyVersion)
+	}
+	if m.routing_reason_code != nil {
+		fields = append(fields, chatllmrequest.FieldRoutingReasonCode)
+	}
+	if m.routing_reason != nil {
+		fields = append(fields, chatllmrequest.FieldRoutingReason)
+	}
+	if m.candidate_models != nil {
+		fields = append(fields, chatllmrequest.FieldCandidateModels)
+	}
+	if m.routing_ms != nil {
+		fields = append(fields, chatllmrequest.FieldRoutingMs)
+	}
+	if m.selected_provider != nil {
+		fields = append(fields, chatllmrequest.FieldSelectedProvider)
+	}
+	if m.selected_model != nil {
+		fields = append(fields, chatllmrequest.FieldSelectedModel)
+	}
+	if m.channel_id != nil {
+		fields = append(fields, chatllmrequest.FieldChannelID)
+	}
+	if m.channel_type != nil {
+		fields = append(fields, chatllmrequest.FieldChannelType)
+	}
+	if m.fallback_used != nil {
+		fields = append(fields, chatllmrequest.FieldFallbackUsed)
+	}
+	if m.attempt_count != nil {
+		fields = append(fields, chatllmrequest.FieldAttemptCount)
+	}
+	if m.cache_hit != nil {
+		fields = append(fields, chatllmrequest.FieldCacheHit)
+	}
+	if m.input_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldInputTokens)
+	}
+	if m.output_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldOutputTokens)
+	}
+	if m.total_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldTotalTokens)
+	}
+	if m.cached_input_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldCachedInputTokens)
+	}
+	if m.cache_write_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldCacheWriteTokens)
+	}
+	if m.reasoning_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldReasoningTokens)
+	}
+	if m.token_count_source != nil {
+		fields = append(fields, chatllmrequest.FieldTokenCountSource)
+	}
+	if m.currency != nil {
+		fields = append(fields, chatllmrequest.FieldCurrency)
+	}
+	if m.provider_cost != nil {
+		fields = append(fields, chatllmrequest.FieldProviderCost)
+	}
+	if m.classifier_cost != nil {
+		fields = append(fields, chatllmrequest.FieldClassifierCost)
+	}
+	if m.infrastructure_cost != nil {
+		fields = append(fields, chatllmrequest.FieldInfrastructureCost)
+	}
+	if m.total_cost != nil {
+		fields = append(fields, chatllmrequest.FieldTotalCost)
+	}
+	if m.customer_charge != nil {
+		fields = append(fields, chatllmrequest.FieldCustomerCharge)
+	}
+	if m.baseline_estimated_cost != nil {
+		fields = append(fields, chatllmrequest.FieldBaselineEstimatedCost)
+	}
+	if m.estimated_savings != nil {
+		fields = append(fields, chatllmrequest.FieldEstimatedSavings)
+	}
+	if m.pricing_version != nil {
+		fields = append(fields, chatllmrequest.FieldPricingVersion)
+	}
+	if m.cost_is_estimated != nil {
+		fields = append(fields, chatllmrequest.FieldCostIsEstimated)
+	}
+	if m.queue_ms != nil {
+		fields = append(fields, chatllmrequest.FieldQueueMs)
+	}
+	if m.time_to_first_token_ms != nil {
+		fields = append(fields, chatllmrequest.FieldTimeToFirstTokenMs)
+	}
+	if m.total_latency_ms != nil {
+		fields = append(fields, chatllmrequest.FieldTotalLatencyMs)
+	}
+	if m.output_tokens_per_second != nil {
+		fields = append(fields, chatllmrequest.FieldOutputTokensPerSecond)
+	}
+	if m.status != nil {
+		fields = append(fields, chatllmrequest.FieldStatus)
+	}
+	if m.http_status != nil {
+		fields = append(fields, chatllmrequest.FieldHTTPStatus)
+	}
+	if m.finish_reason != nil {
+		fields = append(fields, chatllmrequest.FieldFinishReason)
+	}
+	if m.error != nil {
+		fields = append(fields, chatllmrequest.FieldError)
+	}
+	if m.training_eligible != nil {
+		fields = append(fields, chatllmrequest.FieldTrainingEligible)
+	}
+	if m.training_review_status != nil {
+		fields = append(fields, chatllmrequest.FieldTrainingReviewStatus)
+	}
+	if m.metadata != nil {
+		fields = append(fields, chatllmrequest.FieldMetadata)
+	}
+	if m.started_at != nil {
+		fields = append(fields, chatllmrequest.FieldStartedAt)
+	}
+	if m.finished_at != nil {
+		fields = append(fields, chatllmrequest.FieldFinishedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ChatLLMRequestMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case chatllmrequest.FieldCreatedAt:
+		return m.CreatedAt()
+	case chatllmrequest.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case chatllmrequest.FieldDeletedAt:
+		return m.DeletedAt()
+	case chatllmrequest.FieldSchemaVersion:
+		return m.SchemaVersion()
+	case chatllmrequest.FieldProjectID:
+		return m.ProjectID()
+	case chatllmrequest.FieldUserID:
+		return m.UserID()
+	case chatllmrequest.FieldAPIKeyID:
+		return m.APIKeyID()
+	case chatllmrequest.FieldConversationID:
+		return m.ConversationID()
+	case chatllmrequest.FieldRequestID:
+		return m.RequestID()
+	case chatllmrequest.FieldTraceID:
+		return m.TraceID()
+	case chatllmrequest.FieldInputMessageID:
+		return m.InputMessageID()
+	case chatllmrequest.FieldOutputMessageID:
+		return m.OutputMessageID()
+	case chatllmrequest.FieldContextMessageIds:
+		return m.ContextMessageIds()
+	case chatllmrequest.FieldSource:
+		return m.Source()
+	case chatllmrequest.FieldAPIFormat:
+		return m.APIFormat()
+	case chatllmrequest.FieldRequestedModel:
+		return m.RequestedModel()
+	case chatllmrequest.FieldRoutingMode:
+		return m.RoutingMode()
+	case chatllmrequest.FieldStream:
+		return m.Stream()
+	case chatllmrequest.FieldParameters:
+		return m.Parameters()
+	case chatllmrequest.FieldSystemPromptVersion:
+		return m.SystemPromptVersion()
+	case chatllmrequest.FieldClassificationID:
+		return m.ClassificationID()
+	case chatllmrequest.FieldSecurityPolicyVersion:
+		return m.SecurityPolicyVersion()
+	case chatllmrequest.FieldSecurityDecision:
+		return m.SecurityDecision()
+	case chatllmrequest.FieldSecurityFlags:
+		return m.SecurityFlags()
+	case chatllmrequest.FieldSecurityCheckMs:
+		return m.SecurityCheckMs()
+	case chatllmrequest.FieldRoutingStrategy:
+		return m.RoutingStrategy()
+	case chatllmrequest.FieldRoutingStrategyVersion:
+		return m.RoutingStrategyVersion()
+	case chatllmrequest.FieldRoutingReasonCode:
+		return m.RoutingReasonCode()
+	case chatllmrequest.FieldRoutingReason:
+		return m.RoutingReason()
+	case chatllmrequest.FieldCandidateModels:
+		return m.CandidateModels()
+	case chatllmrequest.FieldRoutingMs:
+		return m.RoutingMs()
+	case chatllmrequest.FieldSelectedProvider:
+		return m.SelectedProvider()
+	case chatllmrequest.FieldSelectedModel:
+		return m.SelectedModel()
+	case chatllmrequest.FieldChannelID:
+		return m.ChannelID()
+	case chatllmrequest.FieldChannelType:
+		return m.ChannelType()
+	case chatllmrequest.FieldFallbackUsed:
+		return m.FallbackUsed()
+	case chatllmrequest.FieldAttemptCount:
+		return m.AttemptCount()
+	case chatllmrequest.FieldCacheHit:
+		return m.CacheHit()
+	case chatllmrequest.FieldInputTokens:
+		return m.InputTokens()
+	case chatllmrequest.FieldOutputTokens:
+		return m.OutputTokens()
+	case chatllmrequest.FieldTotalTokens:
+		return m.TotalTokens()
+	case chatllmrequest.FieldCachedInputTokens:
+		return m.CachedInputTokens()
+	case chatllmrequest.FieldCacheWriteTokens:
+		return m.CacheWriteTokens()
+	case chatllmrequest.FieldReasoningTokens:
+		return m.ReasoningTokens()
+	case chatllmrequest.FieldTokenCountSource:
+		return m.TokenCountSource()
+	case chatllmrequest.FieldCurrency:
+		return m.Currency()
+	case chatllmrequest.FieldProviderCost:
+		return m.ProviderCost()
+	case chatllmrequest.FieldClassifierCost:
+		return m.ClassifierCost()
+	case chatllmrequest.FieldInfrastructureCost:
+		return m.InfrastructureCost()
+	case chatllmrequest.FieldTotalCost:
+		return m.TotalCost()
+	case chatllmrequest.FieldCustomerCharge:
+		return m.CustomerCharge()
+	case chatllmrequest.FieldBaselineEstimatedCost:
+		return m.BaselineEstimatedCost()
+	case chatllmrequest.FieldEstimatedSavings:
+		return m.EstimatedSavings()
+	case chatllmrequest.FieldPricingVersion:
+		return m.PricingVersion()
+	case chatllmrequest.FieldCostIsEstimated:
+		return m.CostIsEstimated()
+	case chatllmrequest.FieldQueueMs:
+		return m.QueueMs()
+	case chatllmrequest.FieldTimeToFirstTokenMs:
+		return m.TimeToFirstTokenMs()
+	case chatllmrequest.FieldTotalLatencyMs:
+		return m.TotalLatencyMs()
+	case chatllmrequest.FieldOutputTokensPerSecond:
+		return m.OutputTokensPerSecond()
+	case chatllmrequest.FieldStatus:
+		return m.Status()
+	case chatllmrequest.FieldHTTPStatus:
+		return m.HTTPStatus()
+	case chatllmrequest.FieldFinishReason:
+		return m.FinishReason()
+	case chatllmrequest.FieldError:
+		return m.Error()
+	case chatllmrequest.FieldTrainingEligible:
+		return m.TrainingEligible()
+	case chatllmrequest.FieldTrainingReviewStatus:
+		return m.TrainingReviewStatus()
+	case chatllmrequest.FieldMetadata:
+		return m.Metadata()
+	case chatllmrequest.FieldStartedAt:
+		return m.StartedAt()
+	case chatllmrequest.FieldFinishedAt:
+		return m.FinishedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ChatLLMRequestMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case chatllmrequest.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case chatllmrequest.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case chatllmrequest.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case chatllmrequest.FieldSchemaVersion:
+		return m.OldSchemaVersion(ctx)
+	case chatllmrequest.FieldProjectID:
+		return m.OldProjectID(ctx)
+	case chatllmrequest.FieldUserID:
+		return m.OldUserID(ctx)
+	case chatllmrequest.FieldAPIKeyID:
+		return m.OldAPIKeyID(ctx)
+	case chatllmrequest.FieldConversationID:
+		return m.OldConversationID(ctx)
+	case chatllmrequest.FieldRequestID:
+		return m.OldRequestID(ctx)
+	case chatllmrequest.FieldTraceID:
+		return m.OldTraceID(ctx)
+	case chatllmrequest.FieldInputMessageID:
+		return m.OldInputMessageID(ctx)
+	case chatllmrequest.FieldOutputMessageID:
+		return m.OldOutputMessageID(ctx)
+	case chatllmrequest.FieldContextMessageIds:
+		return m.OldContextMessageIds(ctx)
+	case chatllmrequest.FieldSource:
+		return m.OldSource(ctx)
+	case chatllmrequest.FieldAPIFormat:
+		return m.OldAPIFormat(ctx)
+	case chatllmrequest.FieldRequestedModel:
+		return m.OldRequestedModel(ctx)
+	case chatllmrequest.FieldRoutingMode:
+		return m.OldRoutingMode(ctx)
+	case chatllmrequest.FieldStream:
+		return m.OldStream(ctx)
+	case chatllmrequest.FieldParameters:
+		return m.OldParameters(ctx)
+	case chatllmrequest.FieldSystemPromptVersion:
+		return m.OldSystemPromptVersion(ctx)
+	case chatllmrequest.FieldClassificationID:
+		return m.OldClassificationID(ctx)
+	case chatllmrequest.FieldSecurityPolicyVersion:
+		return m.OldSecurityPolicyVersion(ctx)
+	case chatllmrequest.FieldSecurityDecision:
+		return m.OldSecurityDecision(ctx)
+	case chatllmrequest.FieldSecurityFlags:
+		return m.OldSecurityFlags(ctx)
+	case chatllmrequest.FieldSecurityCheckMs:
+		return m.OldSecurityCheckMs(ctx)
+	case chatllmrequest.FieldRoutingStrategy:
+		return m.OldRoutingStrategy(ctx)
+	case chatllmrequest.FieldRoutingStrategyVersion:
+		return m.OldRoutingStrategyVersion(ctx)
+	case chatllmrequest.FieldRoutingReasonCode:
+		return m.OldRoutingReasonCode(ctx)
+	case chatllmrequest.FieldRoutingReason:
+		return m.OldRoutingReason(ctx)
+	case chatllmrequest.FieldCandidateModels:
+		return m.OldCandidateModels(ctx)
+	case chatllmrequest.FieldRoutingMs:
+		return m.OldRoutingMs(ctx)
+	case chatllmrequest.FieldSelectedProvider:
+		return m.OldSelectedProvider(ctx)
+	case chatllmrequest.FieldSelectedModel:
+		return m.OldSelectedModel(ctx)
+	case chatllmrequest.FieldChannelID:
+		return m.OldChannelID(ctx)
+	case chatllmrequest.FieldChannelType:
+		return m.OldChannelType(ctx)
+	case chatllmrequest.FieldFallbackUsed:
+		return m.OldFallbackUsed(ctx)
+	case chatllmrequest.FieldAttemptCount:
+		return m.OldAttemptCount(ctx)
+	case chatllmrequest.FieldCacheHit:
+		return m.OldCacheHit(ctx)
+	case chatllmrequest.FieldInputTokens:
+		return m.OldInputTokens(ctx)
+	case chatllmrequest.FieldOutputTokens:
+		return m.OldOutputTokens(ctx)
+	case chatllmrequest.FieldTotalTokens:
+		return m.OldTotalTokens(ctx)
+	case chatllmrequest.FieldCachedInputTokens:
+		return m.OldCachedInputTokens(ctx)
+	case chatllmrequest.FieldCacheWriteTokens:
+		return m.OldCacheWriteTokens(ctx)
+	case chatllmrequest.FieldReasoningTokens:
+		return m.OldReasoningTokens(ctx)
+	case chatllmrequest.FieldTokenCountSource:
+		return m.OldTokenCountSource(ctx)
+	case chatllmrequest.FieldCurrency:
+		return m.OldCurrency(ctx)
+	case chatllmrequest.FieldProviderCost:
+		return m.OldProviderCost(ctx)
+	case chatllmrequest.FieldClassifierCost:
+		return m.OldClassifierCost(ctx)
+	case chatllmrequest.FieldInfrastructureCost:
+		return m.OldInfrastructureCost(ctx)
+	case chatllmrequest.FieldTotalCost:
+		return m.OldTotalCost(ctx)
+	case chatllmrequest.FieldCustomerCharge:
+		return m.OldCustomerCharge(ctx)
+	case chatllmrequest.FieldBaselineEstimatedCost:
+		return m.OldBaselineEstimatedCost(ctx)
+	case chatllmrequest.FieldEstimatedSavings:
+		return m.OldEstimatedSavings(ctx)
+	case chatllmrequest.FieldPricingVersion:
+		return m.OldPricingVersion(ctx)
+	case chatllmrequest.FieldCostIsEstimated:
+		return m.OldCostIsEstimated(ctx)
+	case chatllmrequest.FieldQueueMs:
+		return m.OldQueueMs(ctx)
+	case chatllmrequest.FieldTimeToFirstTokenMs:
+		return m.OldTimeToFirstTokenMs(ctx)
+	case chatllmrequest.FieldTotalLatencyMs:
+		return m.OldTotalLatencyMs(ctx)
+	case chatllmrequest.FieldOutputTokensPerSecond:
+		return m.OldOutputTokensPerSecond(ctx)
+	case chatllmrequest.FieldStatus:
+		return m.OldStatus(ctx)
+	case chatllmrequest.FieldHTTPStatus:
+		return m.OldHTTPStatus(ctx)
+	case chatllmrequest.FieldFinishReason:
+		return m.OldFinishReason(ctx)
+	case chatllmrequest.FieldError:
+		return m.OldError(ctx)
+	case chatllmrequest.FieldTrainingEligible:
+		return m.OldTrainingEligible(ctx)
+	case chatllmrequest.FieldTrainingReviewStatus:
+		return m.OldTrainingReviewStatus(ctx)
+	case chatllmrequest.FieldMetadata:
+		return m.OldMetadata(ctx)
+	case chatllmrequest.FieldStartedAt:
+		return m.OldStartedAt(ctx)
+	case chatllmrequest.FieldFinishedAt:
+		return m.OldFinishedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ChatLLMRequest field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatLLMRequestMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case chatllmrequest.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case chatllmrequest.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case chatllmrequest.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case chatllmrequest.FieldSchemaVersion:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSchemaVersion(v)
+		return nil
+	case chatllmrequest.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProjectID(v)
+		return nil
+	case chatllmrequest.FieldUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case chatllmrequest.FieldAPIKeyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAPIKeyID(v)
+		return nil
+	case chatllmrequest.FieldConversationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConversationID(v)
+		return nil
+	case chatllmrequest.FieldRequestID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestID(v)
+		return nil
+	case chatllmrequest.FieldTraceID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTraceID(v)
+		return nil
+	case chatllmrequest.FieldInputMessageID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputMessageID(v)
+		return nil
+	case chatllmrequest.FieldOutputMessageID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputMessageID(v)
+		return nil
+	case chatllmrequest.FieldContextMessageIds:
+		v, ok := value.([]uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContextMessageIds(v)
+		return nil
+	case chatllmrequest.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case chatllmrequest.FieldAPIFormat:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAPIFormat(v)
+		return nil
+	case chatllmrequest.FieldRequestedModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestedModel(v)
+		return nil
+	case chatllmrequest.FieldRoutingMode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoutingMode(v)
+		return nil
+	case chatllmrequest.FieldStream:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStream(v)
+		return nil
+	case chatllmrequest.FieldParameters:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParameters(v)
+		return nil
+	case chatllmrequest.FieldSystemPromptVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSystemPromptVersion(v)
+		return nil
+	case chatllmrequest.FieldClassificationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClassificationID(v)
+		return nil
+	case chatllmrequest.FieldSecurityPolicyVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSecurityPolicyVersion(v)
+		return nil
+	case chatllmrequest.FieldSecurityDecision:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSecurityDecision(v)
+		return nil
+	case chatllmrequest.FieldSecurityFlags:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSecurityFlags(v)
+		return nil
+	case chatllmrequest.FieldSecurityCheckMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSecurityCheckMs(v)
+		return nil
+	case chatllmrequest.FieldRoutingStrategy:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoutingStrategy(v)
+		return nil
+	case chatllmrequest.FieldRoutingStrategyVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoutingStrategyVersion(v)
+		return nil
+	case chatllmrequest.FieldRoutingReasonCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoutingReasonCode(v)
+		return nil
+	case chatllmrequest.FieldRoutingReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoutingReason(v)
+		return nil
+	case chatllmrequest.FieldCandidateModels:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCandidateModels(v)
+		return nil
+	case chatllmrequest.FieldRoutingMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoutingMs(v)
+		return nil
+	case chatllmrequest.FieldSelectedProvider:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSelectedProvider(v)
+		return nil
+	case chatllmrequest.FieldSelectedModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSelectedModel(v)
+		return nil
+	case chatllmrequest.FieldChannelID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelID(v)
+		return nil
+	case chatllmrequest.FieldChannelType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelType(v)
+		return nil
+	case chatllmrequest.FieldFallbackUsed:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFallbackUsed(v)
+		return nil
+	case chatllmrequest.FieldAttemptCount:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttemptCount(v)
+		return nil
+	case chatllmrequest.FieldCacheHit:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCacheHit(v)
+		return nil
+	case chatllmrequest.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputTokens(v)
+		return nil
+	case chatllmrequest.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputTokens(v)
+		return nil
+	case chatllmrequest.FieldTotalTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalTokens(v)
+		return nil
+	case chatllmrequest.FieldCachedInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCachedInputTokens(v)
+		return nil
+	case chatllmrequest.FieldCacheWriteTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCacheWriteTokens(v)
+		return nil
+	case chatllmrequest.FieldReasoningTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReasoningTokens(v)
+		return nil
+	case chatllmrequest.FieldTokenCountSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTokenCountSource(v)
+		return nil
+	case chatllmrequest.FieldCurrency:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCurrency(v)
+		return nil
+	case chatllmrequest.FieldProviderCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderCost(v)
+		return nil
+	case chatllmrequest.FieldClassifierCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClassifierCost(v)
+		return nil
+	case chatllmrequest.FieldInfrastructureCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInfrastructureCost(v)
+		return nil
+	case chatllmrequest.FieldTotalCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalCost(v)
+		return nil
+	case chatllmrequest.FieldCustomerCharge:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerCharge(v)
+		return nil
+	case chatllmrequest.FieldBaselineEstimatedCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBaselineEstimatedCost(v)
+		return nil
+	case chatllmrequest.FieldEstimatedSavings:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEstimatedSavings(v)
+		return nil
+	case chatllmrequest.FieldPricingVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPricingVersion(v)
+		return nil
+	case chatllmrequest.FieldCostIsEstimated:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCostIsEstimated(v)
+		return nil
+	case chatllmrequest.FieldQueueMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQueueMs(v)
+		return nil
+	case chatllmrequest.FieldTimeToFirstTokenMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeToFirstTokenMs(v)
+		return nil
+	case chatllmrequest.FieldTotalLatencyMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalLatencyMs(v)
+		return nil
+	case chatllmrequest.FieldOutputTokensPerSecond:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputTokensPerSecond(v)
+		return nil
+	case chatllmrequest.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case chatllmrequest.FieldHTTPStatus:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHTTPStatus(v)
+		return nil
+	case chatllmrequest.FieldFinishReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishReason(v)
+		return nil
+	case chatllmrequest.FieldError:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetError(v)
+		return nil
+	case chatllmrequest.FieldTrainingEligible:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTrainingEligible(v)
+		return nil
+	case chatllmrequest.FieldTrainingReviewStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTrainingReviewStatus(v)
+		return nil
+	case chatllmrequest.FieldMetadata:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadata(v)
+		return nil
+	case chatllmrequest.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
+		return nil
+	case chatllmrequest.FieldFinishedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMRequest field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ChatLLMRequestMutation) AddedFields() []string {
+	var fields []string
+	if m.adddeleted_at != nil {
+		fields = append(fields, chatllmrequest.FieldDeletedAt)
+	}
+	if m.addschema_version != nil {
+		fields = append(fields, chatllmrequest.FieldSchemaVersion)
+	}
+	if m.addapi_key_id != nil {
+		fields = append(fields, chatllmrequest.FieldAPIKeyID)
+	}
+	if m.addrequest_id != nil {
+		fields = append(fields, chatllmrequest.FieldRequestID)
+	}
+	if m.addsecurity_check_ms != nil {
+		fields = append(fields, chatllmrequest.FieldSecurityCheckMs)
+	}
+	if m.addrouting_ms != nil {
+		fields = append(fields, chatllmrequest.FieldRoutingMs)
+	}
+	if m.addchannel_id != nil {
+		fields = append(fields, chatllmrequest.FieldChannelID)
+	}
+	if m.addattempt_count != nil {
+		fields = append(fields, chatllmrequest.FieldAttemptCount)
+	}
+	if m.addinput_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldInputTokens)
+	}
+	if m.addoutput_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldOutputTokens)
+	}
+	if m.addtotal_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldTotalTokens)
+	}
+	if m.addcached_input_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldCachedInputTokens)
+	}
+	if m.addcache_write_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldCacheWriteTokens)
+	}
+	if m.addreasoning_tokens != nil {
+		fields = append(fields, chatllmrequest.FieldReasoningTokens)
+	}
+	if m.addprovider_cost != nil {
+		fields = append(fields, chatllmrequest.FieldProviderCost)
+	}
+	if m.addclassifier_cost != nil {
+		fields = append(fields, chatllmrequest.FieldClassifierCost)
+	}
+	if m.addinfrastructure_cost != nil {
+		fields = append(fields, chatllmrequest.FieldInfrastructureCost)
+	}
+	if m.addtotal_cost != nil {
+		fields = append(fields, chatllmrequest.FieldTotalCost)
+	}
+	if m.addcustomer_charge != nil {
+		fields = append(fields, chatllmrequest.FieldCustomerCharge)
+	}
+	if m.addbaseline_estimated_cost != nil {
+		fields = append(fields, chatllmrequest.FieldBaselineEstimatedCost)
+	}
+	if m.addestimated_savings != nil {
+		fields = append(fields, chatllmrequest.FieldEstimatedSavings)
+	}
+	if m.addqueue_ms != nil {
+		fields = append(fields, chatllmrequest.FieldQueueMs)
+	}
+	if m.addtime_to_first_token_ms != nil {
+		fields = append(fields, chatllmrequest.FieldTimeToFirstTokenMs)
+	}
+	if m.addtotal_latency_ms != nil {
+		fields = append(fields, chatllmrequest.FieldTotalLatencyMs)
+	}
+	if m.addoutput_tokens_per_second != nil {
+		fields = append(fields, chatllmrequest.FieldOutputTokensPerSecond)
+	}
+	if m.addhttp_status != nil {
+		fields = append(fields, chatllmrequest.FieldHTTPStatus)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ChatLLMRequestMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case chatllmrequest.FieldDeletedAt:
+		return m.AddedDeletedAt()
+	case chatllmrequest.FieldSchemaVersion:
+		return m.AddedSchemaVersion()
+	case chatllmrequest.FieldAPIKeyID:
+		return m.AddedAPIKeyID()
+	case chatllmrequest.FieldRequestID:
+		return m.AddedRequestID()
+	case chatllmrequest.FieldSecurityCheckMs:
+		return m.AddedSecurityCheckMs()
+	case chatllmrequest.FieldRoutingMs:
+		return m.AddedRoutingMs()
+	case chatllmrequest.FieldChannelID:
+		return m.AddedChannelID()
+	case chatllmrequest.FieldAttemptCount:
+		return m.AddedAttemptCount()
+	case chatllmrequest.FieldInputTokens:
+		return m.AddedInputTokens()
+	case chatllmrequest.FieldOutputTokens:
+		return m.AddedOutputTokens()
+	case chatllmrequest.FieldTotalTokens:
+		return m.AddedTotalTokens()
+	case chatllmrequest.FieldCachedInputTokens:
+		return m.AddedCachedInputTokens()
+	case chatllmrequest.FieldCacheWriteTokens:
+		return m.AddedCacheWriteTokens()
+	case chatllmrequest.FieldReasoningTokens:
+		return m.AddedReasoningTokens()
+	case chatllmrequest.FieldProviderCost:
+		return m.AddedProviderCost()
+	case chatllmrequest.FieldClassifierCost:
+		return m.AddedClassifierCost()
+	case chatllmrequest.FieldInfrastructureCost:
+		return m.AddedInfrastructureCost()
+	case chatllmrequest.FieldTotalCost:
+		return m.AddedTotalCost()
+	case chatllmrequest.FieldCustomerCharge:
+		return m.AddedCustomerCharge()
+	case chatllmrequest.FieldBaselineEstimatedCost:
+		return m.AddedBaselineEstimatedCost()
+	case chatllmrequest.FieldEstimatedSavings:
+		return m.AddedEstimatedSavings()
+	case chatllmrequest.FieldQueueMs:
+		return m.AddedQueueMs()
+	case chatllmrequest.FieldTimeToFirstTokenMs:
+		return m.AddedTimeToFirstTokenMs()
+	case chatllmrequest.FieldTotalLatencyMs:
+		return m.AddedTotalLatencyMs()
+	case chatllmrequest.FieldOutputTokensPerSecond:
+		return m.AddedOutputTokensPerSecond()
+	case chatllmrequest.FieldHTTPStatus:
+		return m.AddedHTTPStatus()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatLLMRequestMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case chatllmrequest.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedAt(v)
+		return nil
+	case chatllmrequest.FieldSchemaVersion:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSchemaVersion(v)
+		return nil
+	case chatllmrequest.FieldAPIKeyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAPIKeyID(v)
+		return nil
+	case chatllmrequest.FieldRequestID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRequestID(v)
+		return nil
+	case chatllmrequest.FieldSecurityCheckMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSecurityCheckMs(v)
+		return nil
+	case chatllmrequest.FieldRoutingMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRoutingMs(v)
+		return nil
+	case chatllmrequest.FieldChannelID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChannelID(v)
+		return nil
+	case chatllmrequest.FieldAttemptCount:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAttemptCount(v)
+		return nil
+	case chatllmrequest.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInputTokens(v)
+		return nil
+	case chatllmrequest.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputTokens(v)
+		return nil
+	case chatllmrequest.FieldTotalTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalTokens(v)
+		return nil
+	case chatllmrequest.FieldCachedInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCachedInputTokens(v)
+		return nil
+	case chatllmrequest.FieldCacheWriteTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCacheWriteTokens(v)
+		return nil
+	case chatllmrequest.FieldReasoningTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReasoningTokens(v)
+		return nil
+	case chatllmrequest.FieldProviderCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddProviderCost(v)
+		return nil
+	case chatllmrequest.FieldClassifierCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddClassifierCost(v)
+		return nil
+	case chatllmrequest.FieldInfrastructureCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInfrastructureCost(v)
+		return nil
+	case chatllmrequest.FieldTotalCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalCost(v)
+		return nil
+	case chatllmrequest.FieldCustomerCharge:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCustomerCharge(v)
+		return nil
+	case chatllmrequest.FieldBaselineEstimatedCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddBaselineEstimatedCost(v)
+		return nil
+	case chatllmrequest.FieldEstimatedSavings:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddEstimatedSavings(v)
+		return nil
+	case chatllmrequest.FieldQueueMs:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQueueMs(v)
+		return nil
+	case chatllmrequest.FieldTimeToFirstTokenMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTimeToFirstTokenMs(v)
+		return nil
+	case chatllmrequest.FieldTotalLatencyMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalLatencyMs(v)
+		return nil
+	case chatllmrequest.FieldOutputTokensPerSecond:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputTokensPerSecond(v)
+		return nil
+	case chatllmrequest.FieldHTTPStatus:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHTTPStatus(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMRequest numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ChatLLMRequestMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(chatllmrequest.FieldAPIKeyID) {
+		fields = append(fields, chatllmrequest.FieldAPIKeyID)
+	}
+	if m.FieldCleared(chatllmrequest.FieldRequestID) {
+		fields = append(fields, chatllmrequest.FieldRequestID)
+	}
+	if m.FieldCleared(chatllmrequest.FieldTraceID) {
+		fields = append(fields, chatllmrequest.FieldTraceID)
+	}
+	if m.FieldCleared(chatllmrequest.FieldOutputMessageID) {
+		fields = append(fields, chatllmrequest.FieldOutputMessageID)
+	}
+	if m.FieldCleared(chatllmrequest.FieldContextMessageIds) {
+		fields = append(fields, chatllmrequest.FieldContextMessageIds)
+	}
+	if m.FieldCleared(chatllmrequest.FieldAPIFormat) {
+		fields = append(fields, chatllmrequest.FieldAPIFormat)
+	}
+	if m.FieldCleared(chatllmrequest.FieldRequestedModel) {
+		fields = append(fields, chatllmrequest.FieldRequestedModel)
+	}
+	if m.FieldCleared(chatllmrequest.FieldRoutingMode) {
+		fields = append(fields, chatllmrequest.FieldRoutingMode)
+	}
+	if m.FieldCleared(chatllmrequest.FieldParameters) {
+		fields = append(fields, chatllmrequest.FieldParameters)
+	}
+	if m.FieldCleared(chatllmrequest.FieldSystemPromptVersion) {
+		fields = append(fields, chatllmrequest.FieldSystemPromptVersion)
+	}
+	if m.FieldCleared(chatllmrequest.FieldClassificationID) {
+		fields = append(fields, chatllmrequest.FieldClassificationID)
+	}
+	if m.FieldCleared(chatllmrequest.FieldSecurityPolicyVersion) {
+		fields = append(fields, chatllmrequest.FieldSecurityPolicyVersion)
+	}
+	if m.FieldCleared(chatllmrequest.FieldSecurityDecision) {
+		fields = append(fields, chatllmrequest.FieldSecurityDecision)
+	}
+	if m.FieldCleared(chatllmrequest.FieldSecurityFlags) {
+		fields = append(fields, chatllmrequest.FieldSecurityFlags)
+	}
+	if m.FieldCleared(chatllmrequest.FieldSecurityCheckMs) {
+		fields = append(fields, chatllmrequest.FieldSecurityCheckMs)
+	}
+	if m.FieldCleared(chatllmrequest.FieldRoutingStrategy) {
+		fields = append(fields, chatllmrequest.FieldRoutingStrategy)
+	}
+	if m.FieldCleared(chatllmrequest.FieldRoutingStrategyVersion) {
+		fields = append(fields, chatllmrequest.FieldRoutingStrategyVersion)
+	}
+	if m.FieldCleared(chatllmrequest.FieldRoutingReasonCode) {
+		fields = append(fields, chatllmrequest.FieldRoutingReasonCode)
+	}
+	if m.FieldCleared(chatllmrequest.FieldRoutingReason) {
+		fields = append(fields, chatllmrequest.FieldRoutingReason)
+	}
+	if m.FieldCleared(chatllmrequest.FieldCandidateModels) {
+		fields = append(fields, chatllmrequest.FieldCandidateModels)
+	}
+	if m.FieldCleared(chatllmrequest.FieldRoutingMs) {
+		fields = append(fields, chatllmrequest.FieldRoutingMs)
+	}
+	if m.FieldCleared(chatllmrequest.FieldSelectedProvider) {
+		fields = append(fields, chatllmrequest.FieldSelectedProvider)
+	}
+	if m.FieldCleared(chatllmrequest.FieldSelectedModel) {
+		fields = append(fields, chatllmrequest.FieldSelectedModel)
+	}
+	if m.FieldCleared(chatllmrequest.FieldChannelID) {
+		fields = append(fields, chatllmrequest.FieldChannelID)
+	}
+	if m.FieldCleared(chatllmrequest.FieldChannelType) {
+		fields = append(fields, chatllmrequest.FieldChannelType)
+	}
+	if m.FieldCleared(chatllmrequest.FieldInputTokens) {
+		fields = append(fields, chatllmrequest.FieldInputTokens)
+	}
+	if m.FieldCleared(chatllmrequest.FieldOutputTokens) {
+		fields = append(fields, chatllmrequest.FieldOutputTokens)
+	}
+	if m.FieldCleared(chatllmrequest.FieldTotalTokens) {
+		fields = append(fields, chatllmrequest.FieldTotalTokens)
+	}
+	if m.FieldCleared(chatllmrequest.FieldCachedInputTokens) {
+		fields = append(fields, chatllmrequest.FieldCachedInputTokens)
+	}
+	if m.FieldCleared(chatllmrequest.FieldCacheWriteTokens) {
+		fields = append(fields, chatllmrequest.FieldCacheWriteTokens)
+	}
+	if m.FieldCleared(chatllmrequest.FieldReasoningTokens) {
+		fields = append(fields, chatllmrequest.FieldReasoningTokens)
+	}
+	if m.FieldCleared(chatllmrequest.FieldTokenCountSource) {
+		fields = append(fields, chatllmrequest.FieldTokenCountSource)
+	}
+	if m.FieldCleared(chatllmrequest.FieldCurrency) {
+		fields = append(fields, chatllmrequest.FieldCurrency)
+	}
+	if m.FieldCleared(chatllmrequest.FieldProviderCost) {
+		fields = append(fields, chatllmrequest.FieldProviderCost)
+	}
+	if m.FieldCleared(chatllmrequest.FieldClassifierCost) {
+		fields = append(fields, chatllmrequest.FieldClassifierCost)
+	}
+	if m.FieldCleared(chatllmrequest.FieldInfrastructureCost) {
+		fields = append(fields, chatllmrequest.FieldInfrastructureCost)
+	}
+	if m.FieldCleared(chatllmrequest.FieldTotalCost) {
+		fields = append(fields, chatllmrequest.FieldTotalCost)
+	}
+	if m.FieldCleared(chatllmrequest.FieldCustomerCharge) {
+		fields = append(fields, chatllmrequest.FieldCustomerCharge)
+	}
+	if m.FieldCleared(chatllmrequest.FieldBaselineEstimatedCost) {
+		fields = append(fields, chatllmrequest.FieldBaselineEstimatedCost)
+	}
+	if m.FieldCleared(chatllmrequest.FieldEstimatedSavings) {
+		fields = append(fields, chatllmrequest.FieldEstimatedSavings)
+	}
+	if m.FieldCleared(chatllmrequest.FieldPricingVersion) {
+		fields = append(fields, chatllmrequest.FieldPricingVersion)
+	}
+	if m.FieldCleared(chatllmrequest.FieldQueueMs) {
+		fields = append(fields, chatllmrequest.FieldQueueMs)
+	}
+	if m.FieldCleared(chatllmrequest.FieldTimeToFirstTokenMs) {
+		fields = append(fields, chatllmrequest.FieldTimeToFirstTokenMs)
+	}
+	if m.FieldCleared(chatllmrequest.FieldTotalLatencyMs) {
+		fields = append(fields, chatllmrequest.FieldTotalLatencyMs)
+	}
+	if m.FieldCleared(chatllmrequest.FieldOutputTokensPerSecond) {
+		fields = append(fields, chatllmrequest.FieldOutputTokensPerSecond)
+	}
+	if m.FieldCleared(chatllmrequest.FieldHTTPStatus) {
+		fields = append(fields, chatllmrequest.FieldHTTPStatus)
+	}
+	if m.FieldCleared(chatllmrequest.FieldFinishReason) {
+		fields = append(fields, chatllmrequest.FieldFinishReason)
+	}
+	if m.FieldCleared(chatllmrequest.FieldError) {
+		fields = append(fields, chatllmrequest.FieldError)
+	}
+	if m.FieldCleared(chatllmrequest.FieldMetadata) {
+		fields = append(fields, chatllmrequest.FieldMetadata)
+	}
+	if m.FieldCleared(chatllmrequest.FieldFinishedAt) {
+		fields = append(fields, chatllmrequest.FieldFinishedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ChatLLMRequestMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ChatLLMRequestMutation) ClearField(name string) error {
+	switch name {
+	case chatllmrequest.FieldAPIKeyID:
+		m.ClearAPIKeyID()
+		return nil
+	case chatllmrequest.FieldRequestID:
+		m.ClearRequestID()
+		return nil
+	case chatllmrequest.FieldTraceID:
+		m.ClearTraceID()
+		return nil
+	case chatllmrequest.FieldOutputMessageID:
+		m.ClearOutputMessageID()
+		return nil
+	case chatllmrequest.FieldContextMessageIds:
+		m.ClearContextMessageIds()
+		return nil
+	case chatllmrequest.FieldAPIFormat:
+		m.ClearAPIFormat()
+		return nil
+	case chatllmrequest.FieldRequestedModel:
+		m.ClearRequestedModel()
+		return nil
+	case chatllmrequest.FieldRoutingMode:
+		m.ClearRoutingMode()
+		return nil
+	case chatllmrequest.FieldParameters:
+		m.ClearParameters()
+		return nil
+	case chatllmrequest.FieldSystemPromptVersion:
+		m.ClearSystemPromptVersion()
+		return nil
+	case chatllmrequest.FieldClassificationID:
+		m.ClearClassificationID()
+		return nil
+	case chatllmrequest.FieldSecurityPolicyVersion:
+		m.ClearSecurityPolicyVersion()
+		return nil
+	case chatllmrequest.FieldSecurityDecision:
+		m.ClearSecurityDecision()
+		return nil
+	case chatllmrequest.FieldSecurityFlags:
+		m.ClearSecurityFlags()
+		return nil
+	case chatllmrequest.FieldSecurityCheckMs:
+		m.ClearSecurityCheckMs()
+		return nil
+	case chatllmrequest.FieldRoutingStrategy:
+		m.ClearRoutingStrategy()
+		return nil
+	case chatllmrequest.FieldRoutingStrategyVersion:
+		m.ClearRoutingStrategyVersion()
+		return nil
+	case chatllmrequest.FieldRoutingReasonCode:
+		m.ClearRoutingReasonCode()
+		return nil
+	case chatllmrequest.FieldRoutingReason:
+		m.ClearRoutingReason()
+		return nil
+	case chatllmrequest.FieldCandidateModels:
+		m.ClearCandidateModels()
+		return nil
+	case chatllmrequest.FieldRoutingMs:
+		m.ClearRoutingMs()
+		return nil
+	case chatllmrequest.FieldSelectedProvider:
+		m.ClearSelectedProvider()
+		return nil
+	case chatllmrequest.FieldSelectedModel:
+		m.ClearSelectedModel()
+		return nil
+	case chatllmrequest.FieldChannelID:
+		m.ClearChannelID()
+		return nil
+	case chatllmrequest.FieldChannelType:
+		m.ClearChannelType()
+		return nil
+	case chatllmrequest.FieldInputTokens:
+		m.ClearInputTokens()
+		return nil
+	case chatllmrequest.FieldOutputTokens:
+		m.ClearOutputTokens()
+		return nil
+	case chatllmrequest.FieldTotalTokens:
+		m.ClearTotalTokens()
+		return nil
+	case chatllmrequest.FieldCachedInputTokens:
+		m.ClearCachedInputTokens()
+		return nil
+	case chatllmrequest.FieldCacheWriteTokens:
+		m.ClearCacheWriteTokens()
+		return nil
+	case chatllmrequest.FieldReasoningTokens:
+		m.ClearReasoningTokens()
+		return nil
+	case chatllmrequest.FieldTokenCountSource:
+		m.ClearTokenCountSource()
+		return nil
+	case chatllmrequest.FieldCurrency:
+		m.ClearCurrency()
+		return nil
+	case chatllmrequest.FieldProviderCost:
+		m.ClearProviderCost()
+		return nil
+	case chatllmrequest.FieldClassifierCost:
+		m.ClearClassifierCost()
+		return nil
+	case chatllmrequest.FieldInfrastructureCost:
+		m.ClearInfrastructureCost()
+		return nil
+	case chatllmrequest.FieldTotalCost:
+		m.ClearTotalCost()
+		return nil
+	case chatllmrequest.FieldCustomerCharge:
+		m.ClearCustomerCharge()
+		return nil
+	case chatllmrequest.FieldBaselineEstimatedCost:
+		m.ClearBaselineEstimatedCost()
+		return nil
+	case chatllmrequest.FieldEstimatedSavings:
+		m.ClearEstimatedSavings()
+		return nil
+	case chatllmrequest.FieldPricingVersion:
+		m.ClearPricingVersion()
+		return nil
+	case chatllmrequest.FieldQueueMs:
+		m.ClearQueueMs()
+		return nil
+	case chatllmrequest.FieldTimeToFirstTokenMs:
+		m.ClearTimeToFirstTokenMs()
+		return nil
+	case chatllmrequest.FieldTotalLatencyMs:
+		m.ClearTotalLatencyMs()
+		return nil
+	case chatllmrequest.FieldOutputTokensPerSecond:
+		m.ClearOutputTokensPerSecond()
+		return nil
+	case chatllmrequest.FieldHTTPStatus:
+		m.ClearHTTPStatus()
+		return nil
+	case chatllmrequest.FieldFinishReason:
+		m.ClearFinishReason()
+		return nil
+	case chatllmrequest.FieldError:
+		m.ClearError()
+		return nil
+	case chatllmrequest.FieldMetadata:
+		m.ClearMetadata()
+		return nil
+	case chatllmrequest.FieldFinishedAt:
+		m.ClearFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMRequest nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ChatLLMRequestMutation) ResetField(name string) error {
+	switch name {
+	case chatllmrequest.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case chatllmrequest.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case chatllmrequest.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case chatllmrequest.FieldSchemaVersion:
+		m.ResetSchemaVersion()
+		return nil
+	case chatllmrequest.FieldProjectID:
+		m.ResetProjectID()
+		return nil
+	case chatllmrequest.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case chatllmrequest.FieldAPIKeyID:
+		m.ResetAPIKeyID()
+		return nil
+	case chatllmrequest.FieldConversationID:
+		m.ResetConversationID()
+		return nil
+	case chatllmrequest.FieldRequestID:
+		m.ResetRequestID()
+		return nil
+	case chatllmrequest.FieldTraceID:
+		m.ResetTraceID()
+		return nil
+	case chatllmrequest.FieldInputMessageID:
+		m.ResetInputMessageID()
+		return nil
+	case chatllmrequest.FieldOutputMessageID:
+		m.ResetOutputMessageID()
+		return nil
+	case chatllmrequest.FieldContextMessageIds:
+		m.ResetContextMessageIds()
+		return nil
+	case chatllmrequest.FieldSource:
+		m.ResetSource()
+		return nil
+	case chatllmrequest.FieldAPIFormat:
+		m.ResetAPIFormat()
+		return nil
+	case chatllmrequest.FieldRequestedModel:
+		m.ResetRequestedModel()
+		return nil
+	case chatllmrequest.FieldRoutingMode:
+		m.ResetRoutingMode()
+		return nil
+	case chatllmrequest.FieldStream:
+		m.ResetStream()
+		return nil
+	case chatllmrequest.FieldParameters:
+		m.ResetParameters()
+		return nil
+	case chatllmrequest.FieldSystemPromptVersion:
+		m.ResetSystemPromptVersion()
+		return nil
+	case chatllmrequest.FieldClassificationID:
+		m.ResetClassificationID()
+		return nil
+	case chatllmrequest.FieldSecurityPolicyVersion:
+		m.ResetSecurityPolicyVersion()
+		return nil
+	case chatllmrequest.FieldSecurityDecision:
+		m.ResetSecurityDecision()
+		return nil
+	case chatllmrequest.FieldSecurityFlags:
+		m.ResetSecurityFlags()
+		return nil
+	case chatllmrequest.FieldSecurityCheckMs:
+		m.ResetSecurityCheckMs()
+		return nil
+	case chatllmrequest.FieldRoutingStrategy:
+		m.ResetRoutingStrategy()
+		return nil
+	case chatllmrequest.FieldRoutingStrategyVersion:
+		m.ResetRoutingStrategyVersion()
+		return nil
+	case chatllmrequest.FieldRoutingReasonCode:
+		m.ResetRoutingReasonCode()
+		return nil
+	case chatllmrequest.FieldRoutingReason:
+		m.ResetRoutingReason()
+		return nil
+	case chatllmrequest.FieldCandidateModels:
+		m.ResetCandidateModels()
+		return nil
+	case chatllmrequest.FieldRoutingMs:
+		m.ResetRoutingMs()
+		return nil
+	case chatllmrequest.FieldSelectedProvider:
+		m.ResetSelectedProvider()
+		return nil
+	case chatllmrequest.FieldSelectedModel:
+		m.ResetSelectedModel()
+		return nil
+	case chatllmrequest.FieldChannelID:
+		m.ResetChannelID()
+		return nil
+	case chatllmrequest.FieldChannelType:
+		m.ResetChannelType()
+		return nil
+	case chatllmrequest.FieldFallbackUsed:
+		m.ResetFallbackUsed()
+		return nil
+	case chatllmrequest.FieldAttemptCount:
+		m.ResetAttemptCount()
+		return nil
+	case chatllmrequest.FieldCacheHit:
+		m.ResetCacheHit()
+		return nil
+	case chatllmrequest.FieldInputTokens:
+		m.ResetInputTokens()
+		return nil
+	case chatllmrequest.FieldOutputTokens:
+		m.ResetOutputTokens()
+		return nil
+	case chatllmrequest.FieldTotalTokens:
+		m.ResetTotalTokens()
+		return nil
+	case chatllmrequest.FieldCachedInputTokens:
+		m.ResetCachedInputTokens()
+		return nil
+	case chatllmrequest.FieldCacheWriteTokens:
+		m.ResetCacheWriteTokens()
+		return nil
+	case chatllmrequest.FieldReasoningTokens:
+		m.ResetReasoningTokens()
+		return nil
+	case chatllmrequest.FieldTokenCountSource:
+		m.ResetTokenCountSource()
+		return nil
+	case chatllmrequest.FieldCurrency:
+		m.ResetCurrency()
+		return nil
+	case chatllmrequest.FieldProviderCost:
+		m.ResetProviderCost()
+		return nil
+	case chatllmrequest.FieldClassifierCost:
+		m.ResetClassifierCost()
+		return nil
+	case chatllmrequest.FieldInfrastructureCost:
+		m.ResetInfrastructureCost()
+		return nil
+	case chatllmrequest.FieldTotalCost:
+		m.ResetTotalCost()
+		return nil
+	case chatllmrequest.FieldCustomerCharge:
+		m.ResetCustomerCharge()
+		return nil
+	case chatllmrequest.FieldBaselineEstimatedCost:
+		m.ResetBaselineEstimatedCost()
+		return nil
+	case chatllmrequest.FieldEstimatedSavings:
+		m.ResetEstimatedSavings()
+		return nil
+	case chatllmrequest.FieldPricingVersion:
+		m.ResetPricingVersion()
+		return nil
+	case chatllmrequest.FieldCostIsEstimated:
+		m.ResetCostIsEstimated()
+		return nil
+	case chatllmrequest.FieldQueueMs:
+		m.ResetQueueMs()
+		return nil
+	case chatllmrequest.FieldTimeToFirstTokenMs:
+		m.ResetTimeToFirstTokenMs()
+		return nil
+	case chatllmrequest.FieldTotalLatencyMs:
+		m.ResetTotalLatencyMs()
+		return nil
+	case chatllmrequest.FieldOutputTokensPerSecond:
+		m.ResetOutputTokensPerSecond()
+		return nil
+	case chatllmrequest.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case chatllmrequest.FieldHTTPStatus:
+		m.ResetHTTPStatus()
+		return nil
+	case chatllmrequest.FieldFinishReason:
+		m.ResetFinishReason()
+		return nil
+	case chatllmrequest.FieldError:
+		m.ResetError()
+		return nil
+	case chatllmrequest.FieldTrainingEligible:
+		m.ResetTrainingEligible()
+		return nil
+	case chatllmrequest.FieldTrainingReviewStatus:
+		m.ResetTrainingReviewStatus()
+		return nil
+	case chatllmrequest.FieldMetadata:
+		m.ResetMetadata()
+		return nil
+	case chatllmrequest.FieldStartedAt:
+		m.ResetStartedAt()
+		return nil
+	case chatllmrequest.FieldFinishedAt:
+		m.ResetFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMRequest field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ChatLLMRequestMutation) AddedEdges() []string {
+	edges := make([]string, 0, 8)
+	if m.project != nil {
+		edges = append(edges, chatllmrequest.EdgeProject)
+	}
+	if m.user != nil {
+		edges = append(edges, chatllmrequest.EdgeUser)
+	}
+	if m.conversation != nil {
+		edges = append(edges, chatllmrequest.EdgeConversation)
+	}
+	if m.input_message != nil {
+		edges = append(edges, chatllmrequest.EdgeInputMessage)
+	}
+	if m.output_message != nil {
+		edges = append(edges, chatllmrequest.EdgeOutputMessage)
+	}
+	if m.classification != nil {
+		edges = append(edges, chatllmrequest.EdgeClassification)
+	}
+	if m.attempts != nil {
+		edges = append(edges, chatllmrequest.EdgeAttempts)
+	}
+	if m.classifications != nil {
+		edges = append(edges, chatllmrequest.EdgeClassifications)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ChatLLMRequestMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case chatllmrequest.EdgeProject:
+		if id := m.project; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatllmrequest.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatllmrequest.EdgeConversation:
+		if id := m.conversation; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatllmrequest.EdgeInputMessage:
+		if id := m.input_message; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatllmrequest.EdgeOutputMessage:
+		if id := m.output_message; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatllmrequest.EdgeClassification:
+		if id := m.classification; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatllmrequest.EdgeAttempts:
+		ids := make([]ent.Value, 0, len(m.attempts))
+		for id := range m.attempts {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatllmrequest.EdgeClassifications:
+		ids := make([]ent.Value, 0, len(m.classifications))
+		for id := range m.classifications {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ChatLLMRequestMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 8)
+	if m.removedattempts != nil {
+		edges = append(edges, chatllmrequest.EdgeAttempts)
+	}
+	if m.removedclassifications != nil {
+		edges = append(edges, chatllmrequest.EdgeClassifications)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ChatLLMRequestMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case chatllmrequest.EdgeAttempts:
+		ids := make([]ent.Value, 0, len(m.removedattempts))
+		for id := range m.removedattempts {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatllmrequest.EdgeClassifications:
+		ids := make([]ent.Value, 0, len(m.removedclassifications))
+		for id := range m.removedclassifications {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ChatLLMRequestMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 8)
+	if m.clearedproject {
+		edges = append(edges, chatllmrequest.EdgeProject)
+	}
+	if m.cleareduser {
+		edges = append(edges, chatllmrequest.EdgeUser)
+	}
+	if m.clearedconversation {
+		edges = append(edges, chatllmrequest.EdgeConversation)
+	}
+	if m.clearedinput_message {
+		edges = append(edges, chatllmrequest.EdgeInputMessage)
+	}
+	if m.clearedoutput_message {
+		edges = append(edges, chatllmrequest.EdgeOutputMessage)
+	}
+	if m.clearedclassification {
+		edges = append(edges, chatllmrequest.EdgeClassification)
+	}
+	if m.clearedattempts {
+		edges = append(edges, chatllmrequest.EdgeAttempts)
+	}
+	if m.clearedclassifications {
+		edges = append(edges, chatllmrequest.EdgeClassifications)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ChatLLMRequestMutation) EdgeCleared(name string) bool {
+	switch name {
+	case chatllmrequest.EdgeProject:
+		return m.clearedproject
+	case chatllmrequest.EdgeUser:
+		return m.cleareduser
+	case chatllmrequest.EdgeConversation:
+		return m.clearedconversation
+	case chatllmrequest.EdgeInputMessage:
+		return m.clearedinput_message
+	case chatllmrequest.EdgeOutputMessage:
+		return m.clearedoutput_message
+	case chatllmrequest.EdgeClassification:
+		return m.clearedclassification
+	case chatllmrequest.EdgeAttempts:
+		return m.clearedattempts
+	case chatllmrequest.EdgeClassifications:
+		return m.clearedclassifications
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ChatLLMRequestMutation) ClearEdge(name string) error {
+	switch name {
+	case chatllmrequest.EdgeProject:
+		m.ClearProject()
+		return nil
+	case chatllmrequest.EdgeUser:
+		m.ClearUser()
+		return nil
+	case chatllmrequest.EdgeConversation:
+		m.ClearConversation()
+		return nil
+	case chatllmrequest.EdgeInputMessage:
+		m.ClearInputMessage()
+		return nil
+	case chatllmrequest.EdgeOutputMessage:
+		m.ClearOutputMessage()
+		return nil
+	case chatllmrequest.EdgeClassification:
+		m.ClearClassification()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMRequest unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ChatLLMRequestMutation) ResetEdge(name string) error {
+	switch name {
+	case chatllmrequest.EdgeProject:
+		m.ResetProject()
+		return nil
+	case chatllmrequest.EdgeUser:
+		m.ResetUser()
+		return nil
+	case chatllmrequest.EdgeConversation:
+		m.ResetConversation()
+		return nil
+	case chatllmrequest.EdgeInputMessage:
+		m.ResetInputMessage()
+		return nil
+	case chatllmrequest.EdgeOutputMessage:
+		m.ResetOutputMessage()
+		return nil
+	case chatllmrequest.EdgeClassification:
+		m.ResetClassification()
+		return nil
+	case chatllmrequest.EdgeAttempts:
+		m.ResetAttempts()
+		return nil
+	case chatllmrequest.EdgeClassifications:
+		m.ResetClassifications()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatLLMRequest edge %s", name)
+}
+
+// ChatMessageMutation represents an operation that mutates the ChatMessage nodes in the graph.
+type ChatMessageMutation struct {
+	config
+	op                         Op
+	typ                        string
+	id                         *uuid.UUID
+	created_at                 *time.Time
+	updated_at                 *time.Time
+	deleted_at                 *int
+	adddeleted_at              *int
+	schema_version             *int16
+	addschema_version          *int16
+	project_id                 *int
+	addproject_id              *int
+	sequence                   *int32
+	addsequence                *int32
+	role                       *string
+	content                    *jsontext.Value
+	appendcontent              jsontext.Value
+	content_text               *string
+	content_hash               *string
+	prefix_hash                *string
+	token_count                *int32
+	addtoken_count             *int32
+	language                   *string
+	status                     *string
+	finish_reason              *string
+	model_provider             *string
+	model_name                 *string
+	llm_request_id             *uuid.UUID
+	metadata                   *jsontext.Value
+	appendmetadata             jsontext.Value
+	clearedFields              map[string]struct{}
+	conversation               *uuid.UUID
+	clearedconversation        bool
+	parent                     *uuid.UUID
+	clearedparent              bool
+	children                   map[uuid.UUID]struct{}
+	removedchildren            map[uuid.UUID]struct{}
+	clearedchildren            bool
+	attachments                map[uuid.UUID]struct{}
+	removedattachments         map[uuid.UUID]struct{}
+	clearedattachments         bool
+	input_llm_requests         map[uuid.UUID]struct{}
+	removedinput_llm_requests  map[uuid.UUID]struct{}
+	clearedinput_llm_requests  bool
+	output_llm_requests        map[uuid.UUID]struct{}
+	removedoutput_llm_requests map[uuid.UUID]struct{}
+	clearedoutput_llm_requests bool
+	done                       bool
+	oldValue                   func(context.Context) (*ChatMessage, error)
+	predicates                 []predicate.ChatMessage
+}
+
+var _ ent.Mutation = (*ChatMessageMutation)(nil)
+
+// chatmessageOption allows management of the mutation configuration using functional options.
+type chatmessageOption func(*ChatMessageMutation)
+
+// newChatMessageMutation creates new mutation for the ChatMessage entity.
+func newChatMessageMutation(c config, op Op, opts ...chatmessageOption) *ChatMessageMutation {
+	m := &ChatMessageMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeChatMessage,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withChatMessageID sets the ID field of the mutation.
+func withChatMessageID(id uuid.UUID) chatmessageOption {
+	return func(m *ChatMessageMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ChatMessage
+		)
+		m.oldValue = func(ctx context.Context) (*ChatMessage, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ChatMessage.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withChatMessage sets the old ChatMessage of the mutation.
+func withChatMessage(node *ChatMessage) chatmessageOption {
+	return func(m *ChatMessageMutation) {
+		m.oldValue = func(context.Context) (*ChatMessage, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ChatMessageMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ChatMessageMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ChatMessage entities.
+func (m *ChatMessageMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ChatMessageMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ChatMessageMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ChatMessage.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ChatMessageMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ChatMessageMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ChatMessageMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ChatMessageMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ChatMessageMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ChatMessageMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ChatMessageMutation) SetDeletedAt(i int) {
+	m.deleted_at = &i
+	m.adddeleted_at = nil
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ChatMessageMutation) DeletedAt() (r int, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldDeletedAt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// AddDeletedAt adds i to the "deleted_at" field.
+func (m *ChatMessageMutation) AddDeletedAt(i int) {
+	if m.adddeleted_at != nil {
+		*m.adddeleted_at += i
+	} else {
+		m.adddeleted_at = &i
+	}
+}
+
+// AddedDeletedAt returns the value that was added to the "deleted_at" field in this mutation.
+func (m *ChatMessageMutation) AddedDeletedAt() (r int, exists bool) {
+	v := m.adddeleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ChatMessageMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	m.adddeleted_at = nil
+}
+
+// SetSchemaVersion sets the "schema_version" field.
+func (m *ChatMessageMutation) SetSchemaVersion(i int16) {
+	m.schema_version = &i
+	m.addschema_version = nil
+}
+
+// SchemaVersion returns the value of the "schema_version" field in the mutation.
+func (m *ChatMessageMutation) SchemaVersion() (r int16, exists bool) {
+	v := m.schema_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSchemaVersion returns the old "schema_version" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldSchemaVersion(ctx context.Context) (v int16, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSchemaVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSchemaVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSchemaVersion: %w", err)
+	}
+	return oldValue.SchemaVersion, nil
+}
+
+// AddSchemaVersion adds i to the "schema_version" field.
+func (m *ChatMessageMutation) AddSchemaVersion(i int16) {
+	if m.addschema_version != nil {
+		*m.addschema_version += i
+	} else {
+		m.addschema_version = &i
+	}
+}
+
+// AddedSchemaVersion returns the value that was added to the "schema_version" field in this mutation.
+func (m *ChatMessageMutation) AddedSchemaVersion() (r int16, exists bool) {
+	v := m.addschema_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSchemaVersion resets all changes to the "schema_version" field.
+func (m *ChatMessageMutation) ResetSchemaVersion() {
+	m.schema_version = nil
+	m.addschema_version = nil
+}
+
+// SetConversationID sets the "conversation_id" field.
+func (m *ChatMessageMutation) SetConversationID(u uuid.UUID) {
+	m.conversation = &u
+}
+
+// ConversationID returns the value of the "conversation_id" field in the mutation.
+func (m *ChatMessageMutation) ConversationID() (r uuid.UUID, exists bool) {
+	v := m.conversation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConversationID returns the old "conversation_id" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldConversationID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConversationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConversationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConversationID: %w", err)
+	}
+	return oldValue.ConversationID, nil
+}
+
+// ResetConversationID resets all changes to the "conversation_id" field.
+func (m *ChatMessageMutation) ResetConversationID() {
+	m.conversation = nil
+}
+
+// SetProjectID sets the "project_id" field.
+func (m *ChatMessageMutation) SetProjectID(i int) {
+	m.project_id = &i
+	m.addproject_id = nil
+}
+
+// ProjectID returns the value of the "project_id" field in the mutation.
+func (m *ChatMessageMutation) ProjectID() (r int, exists bool) {
+	v := m.project_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProjectID returns the old "project_id" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldProjectID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProjectID: %w", err)
+	}
+	return oldValue.ProjectID, nil
+}
+
+// AddProjectID adds i to the "project_id" field.
+func (m *ChatMessageMutation) AddProjectID(i int) {
+	if m.addproject_id != nil {
+		*m.addproject_id += i
+	} else {
+		m.addproject_id = &i
+	}
+}
+
+// AddedProjectID returns the value that was added to the "project_id" field in this mutation.
+func (m *ChatMessageMutation) AddedProjectID() (r int, exists bool) {
+	v := m.addproject_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetProjectID resets all changes to the "project_id" field.
+func (m *ChatMessageMutation) ResetProjectID() {
+	m.project_id = nil
+	m.addproject_id = nil
+}
+
+// SetSequence sets the "sequence" field.
+func (m *ChatMessageMutation) SetSequence(i int32) {
+	m.sequence = &i
+	m.addsequence = nil
+}
+
+// Sequence returns the value of the "sequence" field in the mutation.
+func (m *ChatMessageMutation) Sequence() (r int32, exists bool) {
+	v := m.sequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSequence returns the old "sequence" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldSequence(ctx context.Context) (v int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSequence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSequence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSequence: %w", err)
+	}
+	return oldValue.Sequence, nil
+}
+
+// AddSequence adds i to the "sequence" field.
+func (m *ChatMessageMutation) AddSequence(i int32) {
+	if m.addsequence != nil {
+		*m.addsequence += i
+	} else {
+		m.addsequence = &i
+	}
+}
+
+// AddedSequence returns the value that was added to the "sequence" field in this mutation.
+func (m *ChatMessageMutation) AddedSequence() (r int32, exists bool) {
+	v := m.addsequence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSequence resets all changes to the "sequence" field.
+func (m *ChatMessageMutation) ResetSequence() {
+	m.sequence = nil
+	m.addsequence = nil
+}
+
+// SetParentMessageID sets the "parent_message_id" field.
+func (m *ChatMessageMutation) SetParentMessageID(u uuid.UUID) {
+	m.parent = &u
+}
+
+// ParentMessageID returns the value of the "parent_message_id" field in the mutation.
+func (m *ChatMessageMutation) ParentMessageID() (r uuid.UUID, exists bool) {
+	v := m.parent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParentMessageID returns the old "parent_message_id" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldParentMessageID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParentMessageID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParentMessageID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParentMessageID: %w", err)
+	}
+	return oldValue.ParentMessageID, nil
+}
+
+// ClearParentMessageID clears the value of the "parent_message_id" field.
+func (m *ChatMessageMutation) ClearParentMessageID() {
+	m.parent = nil
+	m.clearedFields[chatmessage.FieldParentMessageID] = struct{}{}
+}
+
+// ParentMessageIDCleared returns if the "parent_message_id" field was cleared in this mutation.
+func (m *ChatMessageMutation) ParentMessageIDCleared() bool {
+	_, ok := m.clearedFields[chatmessage.FieldParentMessageID]
+	return ok
+}
+
+// ResetParentMessageID resets all changes to the "parent_message_id" field.
+func (m *ChatMessageMutation) ResetParentMessageID() {
+	m.parent = nil
+	delete(m.clearedFields, chatmessage.FieldParentMessageID)
+}
+
+// SetRole sets the "role" field.
+func (m *ChatMessageMutation) SetRole(s string) {
+	m.role = &s
+}
+
+// Role returns the value of the "role" field in the mutation.
+func (m *ChatMessageMutation) Role() (r string, exists bool) {
+	v := m.role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRole returns the old "role" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldRole(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRole: %w", err)
+	}
+	return oldValue.Role, nil
+}
+
+// ResetRole resets all changes to the "role" field.
+func (m *ChatMessageMutation) ResetRole() {
+	m.role = nil
+}
+
+// SetContent sets the "content" field.
+func (m *ChatMessageMutation) SetContent(j jsontext.Value) {
+	m.content = &j
+	m.appendcontent = nil
+}
+
+// Content returns the value of the "content" field in the mutation.
+func (m *ChatMessageMutation) Content() (r jsontext.Value, exists bool) {
+	v := m.content
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContent returns the old "content" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldContent(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContent: %w", err)
+	}
+	return oldValue.Content, nil
+}
+
+// AppendContent adds j to the "content" field.
+func (m *ChatMessageMutation) AppendContent(j jsontext.Value) {
+	m.appendcontent = append(m.appendcontent, j...)
+}
+
+// AppendedContent returns the list of values that were appended to the "content" field in this mutation.
+func (m *ChatMessageMutation) AppendedContent() (jsontext.Value, bool) {
+	if len(m.appendcontent) == 0 {
+		return nil, false
+	}
+	return m.appendcontent, true
+}
+
+// ResetContent resets all changes to the "content" field.
+func (m *ChatMessageMutation) ResetContent() {
+	m.content = nil
+	m.appendcontent = nil
+}
+
+// SetContentText sets the "content_text" field.
+func (m *ChatMessageMutation) SetContentText(s string) {
+	m.content_text = &s
+}
+
+// ContentText returns the value of the "content_text" field in the mutation.
+func (m *ChatMessageMutation) ContentText() (r string, exists bool) {
+	v := m.content_text
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContentText returns the old "content_text" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldContentText(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContentText is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContentText requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContentText: %w", err)
+	}
+	return oldValue.ContentText, nil
+}
+
+// ResetContentText resets all changes to the "content_text" field.
+func (m *ChatMessageMutation) ResetContentText() {
+	m.content_text = nil
+}
+
+// SetContentHash sets the "content_hash" field.
+func (m *ChatMessageMutation) SetContentHash(s string) {
+	m.content_hash = &s
+}
+
+// ContentHash returns the value of the "content_hash" field in the mutation.
+func (m *ChatMessageMutation) ContentHash() (r string, exists bool) {
+	v := m.content_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContentHash returns the old "content_hash" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldContentHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContentHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContentHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContentHash: %w", err)
+	}
+	return oldValue.ContentHash, nil
+}
+
+// ResetContentHash resets all changes to the "content_hash" field.
+func (m *ChatMessageMutation) ResetContentHash() {
+	m.content_hash = nil
+}
+
+// SetPrefixHash sets the "prefix_hash" field.
+func (m *ChatMessageMutation) SetPrefixHash(s string) {
+	m.prefix_hash = &s
+}
+
+// PrefixHash returns the value of the "prefix_hash" field in the mutation.
+func (m *ChatMessageMutation) PrefixHash() (r string, exists bool) {
+	v := m.prefix_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrefixHash returns the old "prefix_hash" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldPrefixHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrefixHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrefixHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrefixHash: %w", err)
+	}
+	return oldValue.PrefixHash, nil
+}
+
+// ResetPrefixHash resets all changes to the "prefix_hash" field.
+func (m *ChatMessageMutation) ResetPrefixHash() {
+	m.prefix_hash = nil
+}
+
+// SetTokenCount sets the "token_count" field.
+func (m *ChatMessageMutation) SetTokenCount(i int32) {
+	m.token_count = &i
+	m.addtoken_count = nil
+}
+
+// TokenCount returns the value of the "token_count" field in the mutation.
+func (m *ChatMessageMutation) TokenCount() (r int32, exists bool) {
+	v := m.token_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTokenCount returns the old "token_count" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldTokenCount(ctx context.Context) (v *int32, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTokenCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTokenCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTokenCount: %w", err)
+	}
+	return oldValue.TokenCount, nil
+}
+
+// AddTokenCount adds i to the "token_count" field.
+func (m *ChatMessageMutation) AddTokenCount(i int32) {
+	if m.addtoken_count != nil {
+		*m.addtoken_count += i
+	} else {
+		m.addtoken_count = &i
+	}
+}
+
+// AddedTokenCount returns the value that was added to the "token_count" field in this mutation.
+func (m *ChatMessageMutation) AddedTokenCount() (r int32, exists bool) {
+	v := m.addtoken_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTokenCount clears the value of the "token_count" field.
+func (m *ChatMessageMutation) ClearTokenCount() {
+	m.token_count = nil
+	m.addtoken_count = nil
+	m.clearedFields[chatmessage.FieldTokenCount] = struct{}{}
+}
+
+// TokenCountCleared returns if the "token_count" field was cleared in this mutation.
+func (m *ChatMessageMutation) TokenCountCleared() bool {
+	_, ok := m.clearedFields[chatmessage.FieldTokenCount]
+	return ok
+}
+
+// ResetTokenCount resets all changes to the "token_count" field.
+func (m *ChatMessageMutation) ResetTokenCount() {
+	m.token_count = nil
+	m.addtoken_count = nil
+	delete(m.clearedFields, chatmessage.FieldTokenCount)
+}
+
+// SetLanguage sets the "language" field.
+func (m *ChatMessageMutation) SetLanguage(s string) {
+	m.language = &s
+}
+
+// Language returns the value of the "language" field in the mutation.
+func (m *ChatMessageMutation) Language() (r string, exists bool) {
+	v := m.language
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLanguage returns the old "language" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldLanguage(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLanguage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLanguage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLanguage: %w", err)
+	}
+	return oldValue.Language, nil
+}
+
+// ClearLanguage clears the value of the "language" field.
+func (m *ChatMessageMutation) ClearLanguage() {
+	m.language = nil
+	m.clearedFields[chatmessage.FieldLanguage] = struct{}{}
+}
+
+// LanguageCleared returns if the "language" field was cleared in this mutation.
+func (m *ChatMessageMutation) LanguageCleared() bool {
+	_, ok := m.clearedFields[chatmessage.FieldLanguage]
+	return ok
+}
+
+// ResetLanguage resets all changes to the "language" field.
+func (m *ChatMessageMutation) ResetLanguage() {
+	m.language = nil
+	delete(m.clearedFields, chatmessage.FieldLanguage)
+}
+
+// SetStatus sets the "status" field.
+func (m *ChatMessageMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ChatMessageMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ChatMessageMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetFinishReason sets the "finish_reason" field.
+func (m *ChatMessageMutation) SetFinishReason(s string) {
+	m.finish_reason = &s
+}
+
+// FinishReason returns the value of the "finish_reason" field in the mutation.
+func (m *ChatMessageMutation) FinishReason() (r string, exists bool) {
+	v := m.finish_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishReason returns the old "finish_reason" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldFinishReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishReason: %w", err)
+	}
+	return oldValue.FinishReason, nil
+}
+
+// ClearFinishReason clears the value of the "finish_reason" field.
+func (m *ChatMessageMutation) ClearFinishReason() {
+	m.finish_reason = nil
+	m.clearedFields[chatmessage.FieldFinishReason] = struct{}{}
+}
+
+// FinishReasonCleared returns if the "finish_reason" field was cleared in this mutation.
+func (m *ChatMessageMutation) FinishReasonCleared() bool {
+	_, ok := m.clearedFields[chatmessage.FieldFinishReason]
+	return ok
+}
+
+// ResetFinishReason resets all changes to the "finish_reason" field.
+func (m *ChatMessageMutation) ResetFinishReason() {
+	m.finish_reason = nil
+	delete(m.clearedFields, chatmessage.FieldFinishReason)
+}
+
+// SetModelProvider sets the "model_provider" field.
+func (m *ChatMessageMutation) SetModelProvider(s string) {
+	m.model_provider = &s
+}
+
+// ModelProvider returns the value of the "model_provider" field in the mutation.
+func (m *ChatMessageMutation) ModelProvider() (r string, exists bool) {
+	v := m.model_provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModelProvider returns the old "model_provider" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldModelProvider(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModelProvider is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModelProvider requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModelProvider: %w", err)
+	}
+	return oldValue.ModelProvider, nil
+}
+
+// ClearModelProvider clears the value of the "model_provider" field.
+func (m *ChatMessageMutation) ClearModelProvider() {
+	m.model_provider = nil
+	m.clearedFields[chatmessage.FieldModelProvider] = struct{}{}
+}
+
+// ModelProviderCleared returns if the "model_provider" field was cleared in this mutation.
+func (m *ChatMessageMutation) ModelProviderCleared() bool {
+	_, ok := m.clearedFields[chatmessage.FieldModelProvider]
+	return ok
+}
+
+// ResetModelProvider resets all changes to the "model_provider" field.
+func (m *ChatMessageMutation) ResetModelProvider() {
+	m.model_provider = nil
+	delete(m.clearedFields, chatmessage.FieldModelProvider)
+}
+
+// SetModelName sets the "model_name" field.
+func (m *ChatMessageMutation) SetModelName(s string) {
+	m.model_name = &s
+}
+
+// ModelName returns the value of the "model_name" field in the mutation.
+func (m *ChatMessageMutation) ModelName() (r string, exists bool) {
+	v := m.model_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModelName returns the old "model_name" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldModelName(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModelName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModelName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModelName: %w", err)
+	}
+	return oldValue.ModelName, nil
+}
+
+// ClearModelName clears the value of the "model_name" field.
+func (m *ChatMessageMutation) ClearModelName() {
+	m.model_name = nil
+	m.clearedFields[chatmessage.FieldModelName] = struct{}{}
+}
+
+// ModelNameCleared returns if the "model_name" field was cleared in this mutation.
+func (m *ChatMessageMutation) ModelNameCleared() bool {
+	_, ok := m.clearedFields[chatmessage.FieldModelName]
+	return ok
+}
+
+// ResetModelName resets all changes to the "model_name" field.
+func (m *ChatMessageMutation) ResetModelName() {
+	m.model_name = nil
+	delete(m.clearedFields, chatmessage.FieldModelName)
+}
+
+// SetLlmRequestID sets the "llm_request_id" field.
+func (m *ChatMessageMutation) SetLlmRequestID(u uuid.UUID) {
+	m.llm_request_id = &u
+}
+
+// LlmRequestID returns the value of the "llm_request_id" field in the mutation.
+func (m *ChatMessageMutation) LlmRequestID() (r uuid.UUID, exists bool) {
+	v := m.llm_request_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLlmRequestID returns the old "llm_request_id" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldLlmRequestID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLlmRequestID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLlmRequestID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLlmRequestID: %w", err)
+	}
+	return oldValue.LlmRequestID, nil
+}
+
+// ClearLlmRequestID clears the value of the "llm_request_id" field.
+func (m *ChatMessageMutation) ClearLlmRequestID() {
+	m.llm_request_id = nil
+	m.clearedFields[chatmessage.FieldLlmRequestID] = struct{}{}
+}
+
+// LlmRequestIDCleared returns if the "llm_request_id" field was cleared in this mutation.
+func (m *ChatMessageMutation) LlmRequestIDCleared() bool {
+	_, ok := m.clearedFields[chatmessage.FieldLlmRequestID]
+	return ok
+}
+
+// ResetLlmRequestID resets all changes to the "llm_request_id" field.
+func (m *ChatMessageMutation) ResetLlmRequestID() {
+	m.llm_request_id = nil
+	delete(m.clearedFields, chatmessage.FieldLlmRequestID)
+}
+
+// SetMetadata sets the "metadata" field.
+func (m *ChatMessageMutation) SetMetadata(j jsontext.Value) {
+	m.metadata = &j
+	m.appendmetadata = nil
+}
+
+// Metadata returns the value of the "metadata" field in the mutation.
+func (m *ChatMessageMutation) Metadata() (r jsontext.Value, exists bool) {
+	v := m.metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadata returns the old "metadata" field's value of the ChatMessage entity.
+// If the ChatMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatMessageMutation) OldMetadata(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadata: %w", err)
+	}
+	return oldValue.Metadata, nil
+}
+
+// AppendMetadata adds j to the "metadata" field.
+func (m *ChatMessageMutation) AppendMetadata(j jsontext.Value) {
+	m.appendmetadata = append(m.appendmetadata, j...)
+}
+
+// AppendedMetadata returns the list of values that were appended to the "metadata" field in this mutation.
+func (m *ChatMessageMutation) AppendedMetadata() (jsontext.Value, bool) {
+	if len(m.appendmetadata) == 0 {
+		return nil, false
+	}
+	return m.appendmetadata, true
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (m *ChatMessageMutation) ClearMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	m.clearedFields[chatmessage.FieldMetadata] = struct{}{}
+}
+
+// MetadataCleared returns if the "metadata" field was cleared in this mutation.
+func (m *ChatMessageMutation) MetadataCleared() bool {
+	_, ok := m.clearedFields[chatmessage.FieldMetadata]
+	return ok
+}
+
+// ResetMetadata resets all changes to the "metadata" field.
+func (m *ChatMessageMutation) ResetMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	delete(m.clearedFields, chatmessage.FieldMetadata)
+}
+
+// ClearConversation clears the "conversation" edge to the ChatConversation entity.
+func (m *ChatMessageMutation) ClearConversation() {
+	m.clearedconversation = true
+	m.clearedFields[chatmessage.FieldConversationID] = struct{}{}
+}
+
+// ConversationCleared reports if the "conversation" edge to the ChatConversation entity was cleared.
+func (m *ChatMessageMutation) ConversationCleared() bool {
+	return m.clearedconversation
+}
+
+// ConversationIDs returns the "conversation" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConversationID instead. It exists only for internal usage by the builders.
+func (m *ChatMessageMutation) ConversationIDs() (ids []uuid.UUID) {
+	if id := m.conversation; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConversation resets all changes to the "conversation" edge.
+func (m *ChatMessageMutation) ResetConversation() {
+	m.conversation = nil
+	m.clearedconversation = false
+}
+
+// SetParentID sets the "parent" edge to the ChatMessage entity by id.
+func (m *ChatMessageMutation) SetParentID(id uuid.UUID) {
+	m.parent = &id
+}
+
+// ClearParent clears the "parent" edge to the ChatMessage entity.
+func (m *ChatMessageMutation) ClearParent() {
+	m.clearedparent = true
+	m.clearedFields[chatmessage.FieldParentMessageID] = struct{}{}
+}
+
+// ParentCleared reports if the "parent" edge to the ChatMessage entity was cleared.
+func (m *ChatMessageMutation) ParentCleared() bool {
+	return m.ParentMessageIDCleared() || m.clearedparent
+}
+
+// ParentID returns the "parent" edge ID in the mutation.
+func (m *ChatMessageMutation) ParentID() (id uuid.UUID, exists bool) {
+	if m.parent != nil {
+		return *m.parent, true
+	}
+	return
+}
+
+// ParentIDs returns the "parent" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ParentID instead. It exists only for internal usage by the builders.
+func (m *ChatMessageMutation) ParentIDs() (ids []uuid.UUID) {
+	if id := m.parent; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetParent resets all changes to the "parent" edge.
+func (m *ChatMessageMutation) ResetParent() {
+	m.parent = nil
+	m.clearedparent = false
+}
+
+// AddChildIDs adds the "children" edge to the ChatMessage entity by ids.
+func (m *ChatMessageMutation) AddChildIDs(ids ...uuid.UUID) {
+	if m.children == nil {
+		m.children = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.children[ids[i]] = struct{}{}
+	}
+}
+
+// ClearChildren clears the "children" edge to the ChatMessage entity.
+func (m *ChatMessageMutation) ClearChildren() {
+	m.clearedchildren = true
+}
+
+// ChildrenCleared reports if the "children" edge to the ChatMessage entity was cleared.
+func (m *ChatMessageMutation) ChildrenCleared() bool {
+	return m.clearedchildren
+}
+
+// RemoveChildIDs removes the "children" edge to the ChatMessage entity by IDs.
+func (m *ChatMessageMutation) RemoveChildIDs(ids ...uuid.UUID) {
+	if m.removedchildren == nil {
+		m.removedchildren = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.children, ids[i])
+		m.removedchildren[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedChildren returns the removed IDs of the "children" edge to the ChatMessage entity.
+func (m *ChatMessageMutation) RemovedChildrenIDs() (ids []uuid.UUID) {
+	for id := range m.removedchildren {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ChildrenIDs returns the "children" edge IDs in the mutation.
+func (m *ChatMessageMutation) ChildrenIDs() (ids []uuid.UUID) {
+	for id := range m.children {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetChildren resets all changes to the "children" edge.
+func (m *ChatMessageMutation) ResetChildren() {
+	m.children = nil
+	m.clearedchildren = false
+	m.removedchildren = nil
+}
+
+// AddAttachmentIDs adds the "attachments" edge to the ChatAttachment entity by ids.
+func (m *ChatMessageMutation) AddAttachmentIDs(ids ...uuid.UUID) {
+	if m.attachments == nil {
+		m.attachments = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.attachments[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAttachments clears the "attachments" edge to the ChatAttachment entity.
+func (m *ChatMessageMutation) ClearAttachments() {
+	m.clearedattachments = true
+}
+
+// AttachmentsCleared reports if the "attachments" edge to the ChatAttachment entity was cleared.
+func (m *ChatMessageMutation) AttachmentsCleared() bool {
+	return m.clearedattachments
+}
+
+// RemoveAttachmentIDs removes the "attachments" edge to the ChatAttachment entity by IDs.
+func (m *ChatMessageMutation) RemoveAttachmentIDs(ids ...uuid.UUID) {
+	if m.removedattachments == nil {
+		m.removedattachments = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.attachments, ids[i])
+		m.removedattachments[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAttachments returns the removed IDs of the "attachments" edge to the ChatAttachment entity.
+func (m *ChatMessageMutation) RemovedAttachmentsIDs() (ids []uuid.UUID) {
+	for id := range m.removedattachments {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AttachmentsIDs returns the "attachments" edge IDs in the mutation.
+func (m *ChatMessageMutation) AttachmentsIDs() (ids []uuid.UUID) {
+	for id := range m.attachments {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAttachments resets all changes to the "attachments" edge.
+func (m *ChatMessageMutation) ResetAttachments() {
+	m.attachments = nil
+	m.clearedattachments = false
+	m.removedattachments = nil
+}
+
+// AddInputLlmRequestIDs adds the "input_llm_requests" edge to the ChatLLMRequest entity by ids.
+func (m *ChatMessageMutation) AddInputLlmRequestIDs(ids ...uuid.UUID) {
+	if m.input_llm_requests == nil {
+		m.input_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.input_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearInputLlmRequests clears the "input_llm_requests" edge to the ChatLLMRequest entity.
+func (m *ChatMessageMutation) ClearInputLlmRequests() {
+	m.clearedinput_llm_requests = true
+}
+
+// InputLlmRequestsCleared reports if the "input_llm_requests" edge to the ChatLLMRequest entity was cleared.
+func (m *ChatMessageMutation) InputLlmRequestsCleared() bool {
+	return m.clearedinput_llm_requests
+}
+
+// RemoveInputLlmRequestIDs removes the "input_llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (m *ChatMessageMutation) RemoveInputLlmRequestIDs(ids ...uuid.UUID) {
+	if m.removedinput_llm_requests == nil {
+		m.removedinput_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.input_llm_requests, ids[i])
+		m.removedinput_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedInputLlmRequests returns the removed IDs of the "input_llm_requests" edge to the ChatLLMRequest entity.
+func (m *ChatMessageMutation) RemovedInputLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.removedinput_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// InputLlmRequestsIDs returns the "input_llm_requests" edge IDs in the mutation.
+func (m *ChatMessageMutation) InputLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.input_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetInputLlmRequests resets all changes to the "input_llm_requests" edge.
+func (m *ChatMessageMutation) ResetInputLlmRequests() {
+	m.input_llm_requests = nil
+	m.clearedinput_llm_requests = false
+	m.removedinput_llm_requests = nil
+}
+
+// AddOutputLlmRequestIDs adds the "output_llm_requests" edge to the ChatLLMRequest entity by ids.
+func (m *ChatMessageMutation) AddOutputLlmRequestIDs(ids ...uuid.UUID) {
+	if m.output_llm_requests == nil {
+		m.output_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.output_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearOutputLlmRequests clears the "output_llm_requests" edge to the ChatLLMRequest entity.
+func (m *ChatMessageMutation) ClearOutputLlmRequests() {
+	m.clearedoutput_llm_requests = true
+}
+
+// OutputLlmRequestsCleared reports if the "output_llm_requests" edge to the ChatLLMRequest entity was cleared.
+func (m *ChatMessageMutation) OutputLlmRequestsCleared() bool {
+	return m.clearedoutput_llm_requests
+}
+
+// RemoveOutputLlmRequestIDs removes the "output_llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (m *ChatMessageMutation) RemoveOutputLlmRequestIDs(ids ...uuid.UUID) {
+	if m.removedoutput_llm_requests == nil {
+		m.removedoutput_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.output_llm_requests, ids[i])
+		m.removedoutput_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedOutputLlmRequests returns the removed IDs of the "output_llm_requests" edge to the ChatLLMRequest entity.
+func (m *ChatMessageMutation) RemovedOutputLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.removedoutput_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// OutputLlmRequestsIDs returns the "output_llm_requests" edge IDs in the mutation.
+func (m *ChatMessageMutation) OutputLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.output_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetOutputLlmRequests resets all changes to the "output_llm_requests" edge.
+func (m *ChatMessageMutation) ResetOutputLlmRequests() {
+	m.output_llm_requests = nil
+	m.clearedoutput_llm_requests = false
+	m.removedoutput_llm_requests = nil
+}
+
+// Where appends a list predicates to the ChatMessageMutation builder.
+func (m *ChatMessageMutation) Where(ps ...predicate.ChatMessage) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ChatMessageMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ChatMessageMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ChatMessage, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ChatMessageMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ChatMessageMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ChatMessage).
+func (m *ChatMessageMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ChatMessageMutation) Fields() []string {
+	fields := make([]string, 0, 21)
+	if m.created_at != nil {
+		fields = append(fields, chatmessage.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, chatmessage.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, chatmessage.FieldDeletedAt)
+	}
+	if m.schema_version != nil {
+		fields = append(fields, chatmessage.FieldSchemaVersion)
+	}
+	if m.conversation != nil {
+		fields = append(fields, chatmessage.FieldConversationID)
+	}
+	if m.project_id != nil {
+		fields = append(fields, chatmessage.FieldProjectID)
+	}
+	if m.sequence != nil {
+		fields = append(fields, chatmessage.FieldSequence)
+	}
+	if m.parent != nil {
+		fields = append(fields, chatmessage.FieldParentMessageID)
+	}
+	if m.role != nil {
+		fields = append(fields, chatmessage.FieldRole)
+	}
+	if m.content != nil {
+		fields = append(fields, chatmessage.FieldContent)
+	}
+	if m.content_text != nil {
+		fields = append(fields, chatmessage.FieldContentText)
+	}
+	if m.content_hash != nil {
+		fields = append(fields, chatmessage.FieldContentHash)
+	}
+	if m.prefix_hash != nil {
+		fields = append(fields, chatmessage.FieldPrefixHash)
+	}
+	if m.token_count != nil {
+		fields = append(fields, chatmessage.FieldTokenCount)
+	}
+	if m.language != nil {
+		fields = append(fields, chatmessage.FieldLanguage)
+	}
+	if m.status != nil {
+		fields = append(fields, chatmessage.FieldStatus)
+	}
+	if m.finish_reason != nil {
+		fields = append(fields, chatmessage.FieldFinishReason)
+	}
+	if m.model_provider != nil {
+		fields = append(fields, chatmessage.FieldModelProvider)
+	}
+	if m.model_name != nil {
+		fields = append(fields, chatmessage.FieldModelName)
+	}
+	if m.llm_request_id != nil {
+		fields = append(fields, chatmessage.FieldLlmRequestID)
+	}
+	if m.metadata != nil {
+		fields = append(fields, chatmessage.FieldMetadata)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ChatMessageMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case chatmessage.FieldCreatedAt:
+		return m.CreatedAt()
+	case chatmessage.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case chatmessage.FieldDeletedAt:
+		return m.DeletedAt()
+	case chatmessage.FieldSchemaVersion:
+		return m.SchemaVersion()
+	case chatmessage.FieldConversationID:
+		return m.ConversationID()
+	case chatmessage.FieldProjectID:
+		return m.ProjectID()
+	case chatmessage.FieldSequence:
+		return m.Sequence()
+	case chatmessage.FieldParentMessageID:
+		return m.ParentMessageID()
+	case chatmessage.FieldRole:
+		return m.Role()
+	case chatmessage.FieldContent:
+		return m.Content()
+	case chatmessage.FieldContentText:
+		return m.ContentText()
+	case chatmessage.FieldContentHash:
+		return m.ContentHash()
+	case chatmessage.FieldPrefixHash:
+		return m.PrefixHash()
+	case chatmessage.FieldTokenCount:
+		return m.TokenCount()
+	case chatmessage.FieldLanguage:
+		return m.Language()
+	case chatmessage.FieldStatus:
+		return m.Status()
+	case chatmessage.FieldFinishReason:
+		return m.FinishReason()
+	case chatmessage.FieldModelProvider:
+		return m.ModelProvider()
+	case chatmessage.FieldModelName:
+		return m.ModelName()
+	case chatmessage.FieldLlmRequestID:
+		return m.LlmRequestID()
+	case chatmessage.FieldMetadata:
+		return m.Metadata()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ChatMessageMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case chatmessage.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case chatmessage.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case chatmessage.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case chatmessage.FieldSchemaVersion:
+		return m.OldSchemaVersion(ctx)
+	case chatmessage.FieldConversationID:
+		return m.OldConversationID(ctx)
+	case chatmessage.FieldProjectID:
+		return m.OldProjectID(ctx)
+	case chatmessage.FieldSequence:
+		return m.OldSequence(ctx)
+	case chatmessage.FieldParentMessageID:
+		return m.OldParentMessageID(ctx)
+	case chatmessage.FieldRole:
+		return m.OldRole(ctx)
+	case chatmessage.FieldContent:
+		return m.OldContent(ctx)
+	case chatmessage.FieldContentText:
+		return m.OldContentText(ctx)
+	case chatmessage.FieldContentHash:
+		return m.OldContentHash(ctx)
+	case chatmessage.FieldPrefixHash:
+		return m.OldPrefixHash(ctx)
+	case chatmessage.FieldTokenCount:
+		return m.OldTokenCount(ctx)
+	case chatmessage.FieldLanguage:
+		return m.OldLanguage(ctx)
+	case chatmessage.FieldStatus:
+		return m.OldStatus(ctx)
+	case chatmessage.FieldFinishReason:
+		return m.OldFinishReason(ctx)
+	case chatmessage.FieldModelProvider:
+		return m.OldModelProvider(ctx)
+	case chatmessage.FieldModelName:
+		return m.OldModelName(ctx)
+	case chatmessage.FieldLlmRequestID:
+		return m.OldLlmRequestID(ctx)
+	case chatmessage.FieldMetadata:
+		return m.OldMetadata(ctx)
+	}
+	return nil, fmt.Errorf("unknown ChatMessage field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatMessageMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case chatmessage.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case chatmessage.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case chatmessage.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case chatmessage.FieldSchemaVersion:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSchemaVersion(v)
+		return nil
+	case chatmessage.FieldConversationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConversationID(v)
+		return nil
+	case chatmessage.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProjectID(v)
+		return nil
+	case chatmessage.FieldSequence:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSequence(v)
+		return nil
+	case chatmessage.FieldParentMessageID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParentMessageID(v)
+		return nil
+	case chatmessage.FieldRole:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRole(v)
+		return nil
+	case chatmessage.FieldContent:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContent(v)
+		return nil
+	case chatmessage.FieldContentText:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContentText(v)
+		return nil
+	case chatmessage.FieldContentHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContentHash(v)
+		return nil
+	case chatmessage.FieldPrefixHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrefixHash(v)
+		return nil
+	case chatmessage.FieldTokenCount:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTokenCount(v)
+		return nil
+	case chatmessage.FieldLanguage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLanguage(v)
+		return nil
+	case chatmessage.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case chatmessage.FieldFinishReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishReason(v)
+		return nil
+	case chatmessage.FieldModelProvider:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModelProvider(v)
+		return nil
+	case chatmessage.FieldModelName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModelName(v)
+		return nil
+	case chatmessage.FieldLlmRequestID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLlmRequestID(v)
+		return nil
+	case chatmessage.FieldMetadata:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadata(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatMessage field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ChatMessageMutation) AddedFields() []string {
+	var fields []string
+	if m.adddeleted_at != nil {
+		fields = append(fields, chatmessage.FieldDeletedAt)
+	}
+	if m.addschema_version != nil {
+		fields = append(fields, chatmessage.FieldSchemaVersion)
+	}
+	if m.addproject_id != nil {
+		fields = append(fields, chatmessage.FieldProjectID)
+	}
+	if m.addsequence != nil {
+		fields = append(fields, chatmessage.FieldSequence)
+	}
+	if m.addtoken_count != nil {
+		fields = append(fields, chatmessage.FieldTokenCount)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ChatMessageMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case chatmessage.FieldDeletedAt:
+		return m.AddedDeletedAt()
+	case chatmessage.FieldSchemaVersion:
+		return m.AddedSchemaVersion()
+	case chatmessage.FieldProjectID:
+		return m.AddedProjectID()
+	case chatmessage.FieldSequence:
+		return m.AddedSequence()
+	case chatmessage.FieldTokenCount:
+		return m.AddedTokenCount()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChatMessageMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case chatmessage.FieldDeletedAt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeletedAt(v)
+		return nil
+	case chatmessage.FieldSchemaVersion:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSchemaVersion(v)
+		return nil
+	case chatmessage.FieldProjectID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddProjectID(v)
+		return nil
+	case chatmessage.FieldSequence:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSequence(v)
+		return nil
+	case chatmessage.FieldTokenCount:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTokenCount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChatMessage numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ChatMessageMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(chatmessage.FieldParentMessageID) {
+		fields = append(fields, chatmessage.FieldParentMessageID)
+	}
+	if m.FieldCleared(chatmessage.FieldTokenCount) {
+		fields = append(fields, chatmessage.FieldTokenCount)
+	}
+	if m.FieldCleared(chatmessage.FieldLanguage) {
+		fields = append(fields, chatmessage.FieldLanguage)
+	}
+	if m.FieldCleared(chatmessage.FieldFinishReason) {
+		fields = append(fields, chatmessage.FieldFinishReason)
+	}
+	if m.FieldCleared(chatmessage.FieldModelProvider) {
+		fields = append(fields, chatmessage.FieldModelProvider)
+	}
+	if m.FieldCleared(chatmessage.FieldModelName) {
+		fields = append(fields, chatmessage.FieldModelName)
+	}
+	if m.FieldCleared(chatmessage.FieldLlmRequestID) {
+		fields = append(fields, chatmessage.FieldLlmRequestID)
+	}
+	if m.FieldCleared(chatmessage.FieldMetadata) {
+		fields = append(fields, chatmessage.FieldMetadata)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ChatMessageMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ChatMessageMutation) ClearField(name string) error {
+	switch name {
+	case chatmessage.FieldParentMessageID:
+		m.ClearParentMessageID()
+		return nil
+	case chatmessage.FieldTokenCount:
+		m.ClearTokenCount()
+		return nil
+	case chatmessage.FieldLanguage:
+		m.ClearLanguage()
+		return nil
+	case chatmessage.FieldFinishReason:
+		m.ClearFinishReason()
+		return nil
+	case chatmessage.FieldModelProvider:
+		m.ClearModelProvider()
+		return nil
+	case chatmessage.FieldModelName:
+		m.ClearModelName()
+		return nil
+	case chatmessage.FieldLlmRequestID:
+		m.ClearLlmRequestID()
+		return nil
+	case chatmessage.FieldMetadata:
+		m.ClearMetadata()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatMessage nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ChatMessageMutation) ResetField(name string) error {
+	switch name {
+	case chatmessage.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case chatmessage.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case chatmessage.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case chatmessage.FieldSchemaVersion:
+		m.ResetSchemaVersion()
+		return nil
+	case chatmessage.FieldConversationID:
+		m.ResetConversationID()
+		return nil
+	case chatmessage.FieldProjectID:
+		m.ResetProjectID()
+		return nil
+	case chatmessage.FieldSequence:
+		m.ResetSequence()
+		return nil
+	case chatmessage.FieldParentMessageID:
+		m.ResetParentMessageID()
+		return nil
+	case chatmessage.FieldRole:
+		m.ResetRole()
+		return nil
+	case chatmessage.FieldContent:
+		m.ResetContent()
+		return nil
+	case chatmessage.FieldContentText:
+		m.ResetContentText()
+		return nil
+	case chatmessage.FieldContentHash:
+		m.ResetContentHash()
+		return nil
+	case chatmessage.FieldPrefixHash:
+		m.ResetPrefixHash()
+		return nil
+	case chatmessage.FieldTokenCount:
+		m.ResetTokenCount()
+		return nil
+	case chatmessage.FieldLanguage:
+		m.ResetLanguage()
+		return nil
+	case chatmessage.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case chatmessage.FieldFinishReason:
+		m.ResetFinishReason()
+		return nil
+	case chatmessage.FieldModelProvider:
+		m.ResetModelProvider()
+		return nil
+	case chatmessage.FieldModelName:
+		m.ResetModelName()
+		return nil
+	case chatmessage.FieldLlmRequestID:
+		m.ResetLlmRequestID()
+		return nil
+	case chatmessage.FieldMetadata:
+		m.ResetMetadata()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatMessage field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ChatMessageMutation) AddedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.conversation != nil {
+		edges = append(edges, chatmessage.EdgeConversation)
+	}
+	if m.parent != nil {
+		edges = append(edges, chatmessage.EdgeParent)
+	}
+	if m.children != nil {
+		edges = append(edges, chatmessage.EdgeChildren)
+	}
+	if m.attachments != nil {
+		edges = append(edges, chatmessage.EdgeAttachments)
+	}
+	if m.input_llm_requests != nil {
+		edges = append(edges, chatmessage.EdgeInputLlmRequests)
+	}
+	if m.output_llm_requests != nil {
+		edges = append(edges, chatmessage.EdgeOutputLlmRequests)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ChatMessageMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case chatmessage.EdgeConversation:
+		if id := m.conversation; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatmessage.EdgeParent:
+		if id := m.parent; id != nil {
+			return []ent.Value{*id}
+		}
+	case chatmessage.EdgeChildren:
+		ids := make([]ent.Value, 0, len(m.children))
+		for id := range m.children {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatmessage.EdgeAttachments:
+		ids := make([]ent.Value, 0, len(m.attachments))
+		for id := range m.attachments {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatmessage.EdgeInputLlmRequests:
+		ids := make([]ent.Value, 0, len(m.input_llm_requests))
+		for id := range m.input_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatmessage.EdgeOutputLlmRequests:
+		ids := make([]ent.Value, 0, len(m.output_llm_requests))
+		for id := range m.output_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ChatMessageMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.removedchildren != nil {
+		edges = append(edges, chatmessage.EdgeChildren)
+	}
+	if m.removedattachments != nil {
+		edges = append(edges, chatmessage.EdgeAttachments)
+	}
+	if m.removedinput_llm_requests != nil {
+		edges = append(edges, chatmessage.EdgeInputLlmRequests)
+	}
+	if m.removedoutput_llm_requests != nil {
+		edges = append(edges, chatmessage.EdgeOutputLlmRequests)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ChatMessageMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case chatmessage.EdgeChildren:
+		ids := make([]ent.Value, 0, len(m.removedchildren))
+		for id := range m.removedchildren {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatmessage.EdgeAttachments:
+		ids := make([]ent.Value, 0, len(m.removedattachments))
+		for id := range m.removedattachments {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatmessage.EdgeInputLlmRequests:
+		ids := make([]ent.Value, 0, len(m.removedinput_llm_requests))
+		for id := range m.removedinput_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	case chatmessage.EdgeOutputLlmRequests:
+		ids := make([]ent.Value, 0, len(m.removedoutput_llm_requests))
+		for id := range m.removedoutput_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ChatMessageMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.clearedconversation {
+		edges = append(edges, chatmessage.EdgeConversation)
+	}
+	if m.clearedparent {
+		edges = append(edges, chatmessage.EdgeParent)
+	}
+	if m.clearedchildren {
+		edges = append(edges, chatmessage.EdgeChildren)
+	}
+	if m.clearedattachments {
+		edges = append(edges, chatmessage.EdgeAttachments)
+	}
+	if m.clearedinput_llm_requests {
+		edges = append(edges, chatmessage.EdgeInputLlmRequests)
+	}
+	if m.clearedoutput_llm_requests {
+		edges = append(edges, chatmessage.EdgeOutputLlmRequests)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ChatMessageMutation) EdgeCleared(name string) bool {
+	switch name {
+	case chatmessage.EdgeConversation:
+		return m.clearedconversation
+	case chatmessage.EdgeParent:
+		return m.clearedparent
+	case chatmessage.EdgeChildren:
+		return m.clearedchildren
+	case chatmessage.EdgeAttachments:
+		return m.clearedattachments
+	case chatmessage.EdgeInputLlmRequests:
+		return m.clearedinput_llm_requests
+	case chatmessage.EdgeOutputLlmRequests:
+		return m.clearedoutput_llm_requests
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ChatMessageMutation) ClearEdge(name string) error {
+	switch name {
+	case chatmessage.EdgeConversation:
+		m.ClearConversation()
+		return nil
+	case chatmessage.EdgeParent:
+		m.ClearParent()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatMessage unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ChatMessageMutation) ResetEdge(name string) error {
+	switch name {
+	case chatmessage.EdgeConversation:
+		m.ResetConversation()
+		return nil
+	case chatmessage.EdgeParent:
+		m.ResetParent()
+		return nil
+	case chatmessage.EdgeChildren:
+		m.ResetChildren()
+		return nil
+	case chatmessage.EdgeAttachments:
+		m.ResetAttachments()
+		return nil
+	case chatmessage.EdgeInputLlmRequests:
+		m.ResetInputLlmRequests()
+		return nil
+	case chatmessage.EdgeOutputLlmRequests:
+		m.ResetOutputLlmRequests()
+		return nil
+	}
+	return fmt.Errorf("unknown ChatMessage edge %s", name)
 }
 
 // CompanyMutation represents an operation that mutates the Company nodes in the graph.
@@ -18714,6 +37759,12 @@ type ProjectMutation struct {
 	api_key_profile_templates        map[int]struct{}
 	removedapi_key_profile_templates map[int]struct{}
 	clearedapi_key_profile_templates bool
+	chat_conversations               map[uuid.UUID]struct{}
+	removedchat_conversations        map[uuid.UUID]struct{}
+	clearedchat_conversations        bool
+	chat_llm_requests                map[uuid.UUID]struct{}
+	removedchat_llm_requests         map[uuid.UUID]struct{}
+	clearedchat_llm_requests         bool
 	project_users                    map[int]struct{}
 	removedproject_users             map[int]struct{}
 	clearedproject_users             bool
@@ -19721,6 +38772,114 @@ func (m *ProjectMutation) ResetAPIKeyProfileTemplates() {
 	m.removedapi_key_profile_templates = nil
 }
 
+// AddChatConversationIDs adds the "chat_conversations" edge to the ChatConversation entity by ids.
+func (m *ProjectMutation) AddChatConversationIDs(ids ...uuid.UUID) {
+	if m.chat_conversations == nil {
+		m.chat_conversations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.chat_conversations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearChatConversations clears the "chat_conversations" edge to the ChatConversation entity.
+func (m *ProjectMutation) ClearChatConversations() {
+	m.clearedchat_conversations = true
+}
+
+// ChatConversationsCleared reports if the "chat_conversations" edge to the ChatConversation entity was cleared.
+func (m *ProjectMutation) ChatConversationsCleared() bool {
+	return m.clearedchat_conversations
+}
+
+// RemoveChatConversationIDs removes the "chat_conversations" edge to the ChatConversation entity by IDs.
+func (m *ProjectMutation) RemoveChatConversationIDs(ids ...uuid.UUID) {
+	if m.removedchat_conversations == nil {
+		m.removedchat_conversations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.chat_conversations, ids[i])
+		m.removedchat_conversations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedChatConversations returns the removed IDs of the "chat_conversations" edge to the ChatConversation entity.
+func (m *ProjectMutation) RemovedChatConversationsIDs() (ids []uuid.UUID) {
+	for id := range m.removedchat_conversations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ChatConversationsIDs returns the "chat_conversations" edge IDs in the mutation.
+func (m *ProjectMutation) ChatConversationsIDs() (ids []uuid.UUID) {
+	for id := range m.chat_conversations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetChatConversations resets all changes to the "chat_conversations" edge.
+func (m *ProjectMutation) ResetChatConversations() {
+	m.chat_conversations = nil
+	m.clearedchat_conversations = false
+	m.removedchat_conversations = nil
+}
+
+// AddChatLlmRequestIDs adds the "chat_llm_requests" edge to the ChatLLMRequest entity by ids.
+func (m *ProjectMutation) AddChatLlmRequestIDs(ids ...uuid.UUID) {
+	if m.chat_llm_requests == nil {
+		m.chat_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.chat_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearChatLlmRequests clears the "chat_llm_requests" edge to the ChatLLMRequest entity.
+func (m *ProjectMutation) ClearChatLlmRequests() {
+	m.clearedchat_llm_requests = true
+}
+
+// ChatLlmRequestsCleared reports if the "chat_llm_requests" edge to the ChatLLMRequest entity was cleared.
+func (m *ProjectMutation) ChatLlmRequestsCleared() bool {
+	return m.clearedchat_llm_requests
+}
+
+// RemoveChatLlmRequestIDs removes the "chat_llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (m *ProjectMutation) RemoveChatLlmRequestIDs(ids ...uuid.UUID) {
+	if m.removedchat_llm_requests == nil {
+		m.removedchat_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.chat_llm_requests, ids[i])
+		m.removedchat_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedChatLlmRequests returns the removed IDs of the "chat_llm_requests" edge to the ChatLLMRequest entity.
+func (m *ProjectMutation) RemovedChatLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.removedchat_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ChatLlmRequestsIDs returns the "chat_llm_requests" edge IDs in the mutation.
+func (m *ProjectMutation) ChatLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.chat_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetChatLlmRequests resets all changes to the "chat_llm_requests" edge.
+func (m *ProjectMutation) ResetChatLlmRequests() {
+	m.chat_llm_requests = nil
+	m.clearedchat_llm_requests = false
+	m.removedchat_llm_requests = nil
+}
+
 // AddProjectUserIDs adds the "project_users" edge to the UserProject entity by ids.
 func (m *ProjectMutation) AddProjectUserIDs(ids ...int) {
 	if m.project_users == nil {
@@ -20057,7 +39216,7 @@ func (m *ProjectMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ProjectMutation) AddedEdges() []string {
-	edges := make([]string, 0, 12)
+	edges := make([]string, 0, 14)
 	if m.company != nil {
 		edges = append(edges, project.EdgeCompany)
 	}
@@ -20090,6 +39249,12 @@ func (m *ProjectMutation) AddedEdges() []string {
 	}
 	if m.api_key_profile_templates != nil {
 		edges = append(edges, project.EdgeAPIKeyProfileTemplates)
+	}
+	if m.chat_conversations != nil {
+		edges = append(edges, project.EdgeChatConversations)
+	}
+	if m.chat_llm_requests != nil {
+		edges = append(edges, project.EdgeChatLlmRequests)
 	}
 	if m.project_users != nil {
 		edges = append(edges, project.EdgeProjectUsers)
@@ -20165,6 +39330,18 @@ func (m *ProjectMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case project.EdgeChatConversations:
+		ids := make([]ent.Value, 0, len(m.chat_conversations))
+		for id := range m.chat_conversations {
+			ids = append(ids, id)
+		}
+		return ids
+	case project.EdgeChatLlmRequests:
+		ids := make([]ent.Value, 0, len(m.chat_llm_requests))
+		for id := range m.chat_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	case project.EdgeProjectUsers:
 		ids := make([]ent.Value, 0, len(m.project_users))
 		for id := range m.project_users {
@@ -20177,7 +39354,7 @@ func (m *ProjectMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ProjectMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 12)
+	edges := make([]string, 0, 14)
 	if m.removedusers != nil {
 		edges = append(edges, project.EdgeUsers)
 	}
@@ -20207,6 +39384,12 @@ func (m *ProjectMutation) RemovedEdges() []string {
 	}
 	if m.removedapi_key_profile_templates != nil {
 		edges = append(edges, project.EdgeAPIKeyProfileTemplates)
+	}
+	if m.removedchat_conversations != nil {
+		edges = append(edges, project.EdgeChatConversations)
+	}
+	if m.removedchat_llm_requests != nil {
+		edges = append(edges, project.EdgeChatLlmRequests)
 	}
 	if m.removedproject_users != nil {
 		edges = append(edges, project.EdgeProjectUsers)
@@ -20278,6 +39461,18 @@ func (m *ProjectMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case project.EdgeChatConversations:
+		ids := make([]ent.Value, 0, len(m.removedchat_conversations))
+		for id := range m.removedchat_conversations {
+			ids = append(ids, id)
+		}
+		return ids
+	case project.EdgeChatLlmRequests:
+		ids := make([]ent.Value, 0, len(m.removedchat_llm_requests))
+		for id := range m.removedchat_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	case project.EdgeProjectUsers:
 		ids := make([]ent.Value, 0, len(m.removedproject_users))
 		for id := range m.removedproject_users {
@@ -20290,7 +39485,7 @@ func (m *ProjectMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ProjectMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 12)
+	edges := make([]string, 0, 14)
 	if m.clearedcompany {
 		edges = append(edges, project.EdgeCompany)
 	}
@@ -20324,6 +39519,12 @@ func (m *ProjectMutation) ClearedEdges() []string {
 	if m.clearedapi_key_profile_templates {
 		edges = append(edges, project.EdgeAPIKeyProfileTemplates)
 	}
+	if m.clearedchat_conversations {
+		edges = append(edges, project.EdgeChatConversations)
+	}
+	if m.clearedchat_llm_requests {
+		edges = append(edges, project.EdgeChatLlmRequests)
+	}
 	if m.clearedproject_users {
 		edges = append(edges, project.EdgeProjectUsers)
 	}
@@ -20356,6 +39557,10 @@ func (m *ProjectMutation) EdgeCleared(name string) bool {
 		return m.clearedprompts
 	case project.EdgeAPIKeyProfileTemplates:
 		return m.clearedapi_key_profile_templates
+	case project.EdgeChatConversations:
+		return m.clearedchat_conversations
+	case project.EdgeChatLlmRequests:
+		return m.clearedchat_llm_requests
 	case project.EdgeProjectUsers:
 		return m.clearedproject_users
 	}
@@ -20409,6 +39614,12 @@ func (m *ProjectMutation) ResetEdge(name string) error {
 		return nil
 	case project.EdgeAPIKeyProfileTemplates:
 		m.ResetAPIKeyProfileTemplates()
+		return nil
+	case project.EdgeChatConversations:
+		m.ResetChatConversations()
+		return nil
+	case project.EdgeChatLlmRequests:
+		m.ResetChatLlmRequests()
 		return nil
 	case project.EdgeProjectUsers:
 		m.ResetProjectUsers()
@@ -36079,6 +55290,12 @@ type UserMutation struct {
 	oidc_identities                   map[int]struct{}
 	removedoidc_identities            map[int]struct{}
 	clearedoidc_identities            bool
+	chat_conversations                map[uuid.UUID]struct{}
+	removedchat_conversations         map[uuid.UUID]struct{}
+	clearedchat_conversations         bool
+	chat_llm_requests                 map[uuid.UUID]struct{}
+	removedchat_llm_requests          map[uuid.UUID]struct{}
+	clearedchat_llm_requests          bool
 	project_users                     map[int]struct{}
 	removedproject_users              map[int]struct{}
 	clearedproject_users              bool
@@ -37064,6 +56281,114 @@ func (m *UserMutation) ResetOidcIdentities() {
 	m.removedoidc_identities = nil
 }
 
+// AddChatConversationIDs adds the "chat_conversations" edge to the ChatConversation entity by ids.
+func (m *UserMutation) AddChatConversationIDs(ids ...uuid.UUID) {
+	if m.chat_conversations == nil {
+		m.chat_conversations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.chat_conversations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearChatConversations clears the "chat_conversations" edge to the ChatConversation entity.
+func (m *UserMutation) ClearChatConversations() {
+	m.clearedchat_conversations = true
+}
+
+// ChatConversationsCleared reports if the "chat_conversations" edge to the ChatConversation entity was cleared.
+func (m *UserMutation) ChatConversationsCleared() bool {
+	return m.clearedchat_conversations
+}
+
+// RemoveChatConversationIDs removes the "chat_conversations" edge to the ChatConversation entity by IDs.
+func (m *UserMutation) RemoveChatConversationIDs(ids ...uuid.UUID) {
+	if m.removedchat_conversations == nil {
+		m.removedchat_conversations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.chat_conversations, ids[i])
+		m.removedchat_conversations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedChatConversations returns the removed IDs of the "chat_conversations" edge to the ChatConversation entity.
+func (m *UserMutation) RemovedChatConversationsIDs() (ids []uuid.UUID) {
+	for id := range m.removedchat_conversations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ChatConversationsIDs returns the "chat_conversations" edge IDs in the mutation.
+func (m *UserMutation) ChatConversationsIDs() (ids []uuid.UUID) {
+	for id := range m.chat_conversations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetChatConversations resets all changes to the "chat_conversations" edge.
+func (m *UserMutation) ResetChatConversations() {
+	m.chat_conversations = nil
+	m.clearedchat_conversations = false
+	m.removedchat_conversations = nil
+}
+
+// AddChatLlmRequestIDs adds the "chat_llm_requests" edge to the ChatLLMRequest entity by ids.
+func (m *UserMutation) AddChatLlmRequestIDs(ids ...uuid.UUID) {
+	if m.chat_llm_requests == nil {
+		m.chat_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.chat_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearChatLlmRequests clears the "chat_llm_requests" edge to the ChatLLMRequest entity.
+func (m *UserMutation) ClearChatLlmRequests() {
+	m.clearedchat_llm_requests = true
+}
+
+// ChatLlmRequestsCleared reports if the "chat_llm_requests" edge to the ChatLLMRequest entity was cleared.
+func (m *UserMutation) ChatLlmRequestsCleared() bool {
+	return m.clearedchat_llm_requests
+}
+
+// RemoveChatLlmRequestIDs removes the "chat_llm_requests" edge to the ChatLLMRequest entity by IDs.
+func (m *UserMutation) RemoveChatLlmRequestIDs(ids ...uuid.UUID) {
+	if m.removedchat_llm_requests == nil {
+		m.removedchat_llm_requests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.chat_llm_requests, ids[i])
+		m.removedchat_llm_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedChatLlmRequests returns the removed IDs of the "chat_llm_requests" edge to the ChatLLMRequest entity.
+func (m *UserMutation) RemovedChatLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.removedchat_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ChatLlmRequestsIDs returns the "chat_llm_requests" edge IDs in the mutation.
+func (m *UserMutation) ChatLlmRequestsIDs() (ids []uuid.UUID) {
+	for id := range m.chat_llm_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetChatLlmRequests resets all changes to the "chat_llm_requests" edge.
+func (m *UserMutation) ResetChatLlmRequests() {
+	m.chat_llm_requests = nil
+	m.clearedchat_llm_requests = false
+	m.removedchat_llm_requests = nil
+}
+
 // AddProjectUserIDs adds the "project_users" edge to the UserProject entity by ids.
 func (m *UserMutation) AddProjectUserIDs(ids ...int) {
 	if m.project_users == nil {
@@ -37562,7 +56887,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 10)
 	if m.company != nil {
 		edges = append(edges, user.EdgeCompany)
 	}
@@ -37580,6 +56905,12 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.oidc_identities != nil {
 		edges = append(edges, user.EdgeOidcIdentities)
+	}
+	if m.chat_conversations != nil {
+		edges = append(edges, user.EdgeChatConversations)
+	}
+	if m.chat_llm_requests != nil {
+		edges = append(edges, user.EdgeChatLlmRequests)
 	}
 	if m.project_users != nil {
 		edges = append(edges, user.EdgeProjectUsers)
@@ -37628,6 +56959,18 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeChatConversations:
+		ids := make([]ent.Value, 0, len(m.chat_conversations))
+		for id := range m.chat_conversations {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeChatLlmRequests:
+		ids := make([]ent.Value, 0, len(m.chat_llm_requests))
+		for id := range m.chat_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	case user.EdgeProjectUsers:
 		ids := make([]ent.Value, 0, len(m.project_users))
 		for id := range m.project_users {
@@ -37646,7 +56989,7 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 10)
 	if m.removedprojects != nil {
 		edges = append(edges, user.EdgeProjects)
 	}
@@ -37661,6 +57004,12 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedoidc_identities != nil {
 		edges = append(edges, user.EdgeOidcIdentities)
+	}
+	if m.removedchat_conversations != nil {
+		edges = append(edges, user.EdgeChatConversations)
+	}
+	if m.removedchat_llm_requests != nil {
+		edges = append(edges, user.EdgeChatLlmRequests)
 	}
 	if m.removedproject_users != nil {
 		edges = append(edges, user.EdgeProjectUsers)
@@ -37705,6 +57054,18 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeChatConversations:
+		ids := make([]ent.Value, 0, len(m.removedchat_conversations))
+		for id := range m.removedchat_conversations {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeChatLlmRequests:
+		ids := make([]ent.Value, 0, len(m.removedchat_llm_requests))
+		for id := range m.removedchat_llm_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	case user.EdgeProjectUsers:
 		ids := make([]ent.Value, 0, len(m.removedproject_users))
 		for id := range m.removedproject_users {
@@ -37723,7 +57084,7 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 10)
 	if m.clearedcompany {
 		edges = append(edges, user.EdgeCompany)
 	}
@@ -37741,6 +57102,12 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedoidc_identities {
 		edges = append(edges, user.EdgeOidcIdentities)
+	}
+	if m.clearedchat_conversations {
+		edges = append(edges, user.EdgeChatConversations)
+	}
+	if m.clearedchat_llm_requests {
+		edges = append(edges, user.EdgeChatLlmRequests)
 	}
 	if m.clearedproject_users {
 		edges = append(edges, user.EdgeProjectUsers)
@@ -37767,6 +57134,10 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedchannel_override_templates
 	case user.EdgeOidcIdentities:
 		return m.clearedoidc_identities
+	case user.EdgeChatConversations:
+		return m.clearedchat_conversations
+	case user.EdgeChatLlmRequests:
+		return m.clearedchat_llm_requests
 	case user.EdgeProjectUsers:
 		return m.clearedproject_users
 	case user.EdgeUserRoles:
@@ -37807,6 +57178,12 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeOidcIdentities:
 		m.ResetOidcIdentities()
+		return nil
+	case user.EdgeChatConversations:
+		m.ResetChatConversations()
+		return nil
+	case user.EdgeChatLlmRequests:
+		m.ResetChatLlmRequests()
 		return nil
 	case user.EdgeProjectUsers:
 		m.ResetProjectUsers()
