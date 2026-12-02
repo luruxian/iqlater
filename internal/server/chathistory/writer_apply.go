@@ -57,6 +57,9 @@ func validateEvent(ev *Event) error {
 		return fmt.Errorf("%w: missing llm_request_id", errInvalidEvent)
 	case ev.CompanyID <= 0 || ev.ProjectID <= 0 || ev.UserID <= 0:
 		return fmt.Errorf("%w: missing company, department or user", errInvalidEvent)
+	case ev.Output != nil && ev.OutputMessageID == uuid.Nil:
+		// The answer ID was returned to the client and makes replays idempotent; a generated one would duplicate.
+		return fmt.Errorf("%w: answer without output_message_id", errInvalidEvent)
 	}
 
 	return nil

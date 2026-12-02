@@ -77,7 +77,11 @@ func classifyError(err error) errClass {
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) {
 		switch {
-		case strings.HasPrefix(pg.Code, "08"), pg.Code == "40001", pg.Code == "40P01", pg.Code == "57P01", pg.Code == "53300":
+		// 08 connection, 53 insufficient resources, 57P01-03 shutdown / cannot connect now, 55P03 lock not
+		// available, 40001 / 40P01 serialization failure and deadlock: the database, not the event, is the problem.
+		case strings.HasPrefix(pg.Code, "08"), strings.HasPrefix(pg.Code, "53"),
+			pg.Code == "57P01", pg.Code == "57P02", pg.Code == "57P03", pg.Code == "55P03",
+			pg.Code == "40001", pg.Code == "40P01":
 			return errTransient
 		case strings.HasPrefix(pg.Code, "23"), strings.HasPrefix(pg.Code, "22"):
 			return errEvent

@@ -14,12 +14,14 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/privacy"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
+	"github.com/looplj/axonhub/llm"
 )
 
 type timeoutErr struct{}
@@ -42,6 +44,12 @@ func TestClassifyError(t *testing.T) {
 		{"deadlock", pg("40P01"), errTransient},
 		{"admin shutdown", pg("57P01"), errTransient},
 		{"too many connections", pg("53300"), errTransient},
+		{"disk full", pg("53100"), errTransient},
+		{"out of memory", pg("53200"), errTransient},
+		{"crash shutdown", pg("57P02"), errTransient},
+		{"cannot connect now", pg("57P03"), errTransient},
+		{"lock not available", pg("55P03"), errTransient},
+		{"connection does not exist", pg("08003"), errTransient},
 		{"net error", fmt.Errorf("x: %w", timeoutErr{}), errTransient},
 		{"deadline", fmt.Errorf("x: %w", context.DeadlineExceeded), errTransient},
 		{"bad conn", fmt.Errorf("x: %w", driver.ErrBadConn), errTransient},
@@ -62,6 +70,19 @@ func TestClassifyError(t *testing.T) {
 			require.Equal(t, c.want, classifyError(c.err))
 		})
 	}
+}
+
+func TestValidateEvent(t *testing.T) {
+	ok := &Event{LLMRequestID: uuid.New(), CompanyID: 1, ProjectID: 1, UserID: 1}
+	require.NoError(t, validateEvent(ok))
+
+	noOutputID := *ok
+	noOutputID.Output = &llm.Message{Role: "assistant"}
+	require.ErrorIs(t, validateEvent(&noOutputID), errInvalidEvent)
+
+	withOutputID := noOutputID
+	withOutputID.OutputMessageID = uuid.New()
+	require.NoError(t, validateEvent(&withOutputID))
 }
 
 func TestApplicationLabel(t *testing.T) {

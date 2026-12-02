@@ -7,6 +7,7 @@
 //   internal/ent/schema/chat_message.go
 // 注意事项:
 //   引用列（parent_message_id、input_message_id、output_message_id）遇到 uuid.Nil 一律写 NULL，不写零值 UUID。
+//   写库的字符串经过 fitColumn / cleanText，jsonb 经过 cleanJSON（去掉 NUL、非法 UTF-8），哈希不受影响；
 //   每个有长度上限的字符串都先经过 fitColumn，超长的客户端值不能让 ent 校验失败、把整条事件送进死信。
 //   content 存片段数组（spec 第 10 节）；AttachmentStage 用 attachmentRefPart 就地替换附件片段，
 //   这里把带 attachmentIDKey 的片段序列化成 {"type":kind,"attachment_id":...}，不再存原始数据。
@@ -158,7 +159,7 @@ func messageContent(m llm.Message) (json.RawMessage, string, error) {
 		return nil, "", fmt.Errorf("%w: marshal message content: %w", errInvalidEvent, err)
 	}
 
-	return b, strings.Join(texts, "\n"), nil
+	return cleanJSON(b), cleanText(strings.Join(texts, "\n")), nil
 }
 
 func partContent(p llm.MessageContentPart, textPart func(string) contentPart) (contentPart, error) {
@@ -311,7 +312,7 @@ func requestCreate(tx *ent.Tx, ev *Event, res *Resolution, outputID *uuid.UUID, 
 	setOpt(c.SetCurrency, fitColumn(t, chatllmrequest.FieldCurrency, currency))
 
 	if len(ev.Parameters) > 0 && json.Valid(ev.Parameters) {
-		c.SetParameters(ev.Parameters)
+		c.SetParameters(cleanJSON(ev.Parameters))
 	}
 
 	if ev.HTTPStatus != 0 {
@@ -363,7 +364,7 @@ func requestCreate(tx *ent.Tx, ev *Event, res *Resolution, outputID *uuid.UUID, 
 			return nil, fmt.Errorf("%w: marshal request error: %w", errInvalidEvent, err)
 		}
 
-		c.SetError(b)
+		c.SetError(cleanJSON(b))
 	}
 
 	md := requestMetadata{
@@ -452,7 +453,7 @@ func attemptCreate(tx *ent.Tx, ev *Event, a *Attempt) (*ent.ChatLLMAttemptCreate
 			return nil, fmt.Errorf("%w: marshal attempt error: %w", errInvalidEvent, err)
 		}
 
-		c.SetError(b)
+		c.SetError(cleanJSON(b))
 	}
 
 	return c, nil

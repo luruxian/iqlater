@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -643,6 +644,118 @@ func TestWriteBatchAnswerOnlyRequestHasNullInput(t *testing.T) {
 	answer := e.client.ChatMessage.GetX(e.ctx, ev.OutputMessageID)
 	require.Nil(t, answer.ParentMessageID)
 	require.Equal(t, 0, e.client.ChatLLMRequest.Query().Where(chatllmrequest.InputMessageID(uuid.Nil)).CountX(e.ctx))
+}
+
+// NUL bytes and invalid UTF-8 from clients are stripped from stored text and jsonb (PostgreSQL rejects both),
+// while hashes stay computed from the original message, so the next turn still matches the stored history.
+func TestWriteBatchStripsNULAndInvalidUTF8(t *testing.T) {
+	e := newWriterEnv(t)
+
+	bad := "he\x00llo \xff"
+	u1 := userMsg(bad)
+	call := toolCallMsg("c1", "lookup", `{"q":"a\u0000b"}`)
+	res := toolResultMsg("c1", "res\x00ult")
+
+	ev1 := e.event(e.ts.A, "thread\x00nul", []llm.Message{u1, call, res}, "ans\x00wer")
+	ev1.Parameters = json.RawMessage(`{"stop":"\u0000"}`)
+	ev1.Error = &EventError{Stage: StageUpstream, Message: "bad\x00 thing"}
+	ev1.Attempts = []Attempt{{Number: 1, Status: "failed", Error: &EventError{Message: "x\x00y"}}}
+	ev1.TraceID = "tr\x00ace"
+	ev1.UserAgent = "agent\x00/1"
+
+	ev2 := e.event(e.ts.A, "thread\x00nul", []llm.Message{u1, call, res, asstMsg("ans\x00wer"), userMsg("next")}, "a2")
+
+	e.write(ev1, ev2)
+	require.Empty(t, e.deadLines())
+
+	// ev2 matched the stored history: only "next" and its answer are new.
+	_, msgs, reqs, _ := e.counts()
+	require.Equal(t, []int{6, 2}, []int{msgs, reqs})
+
+	stored := e.client.ChatMessage.Query().Where(chatmessage.Role("user")).Order(ent.Asc(chatmessage.FieldSequence)).FirstX(e.ctx)
+	require.Equal(t, ContentHash(u1), stored.ContentHash)
+	require.Equal(t, "hello \uFFFD", stored.ContentText)
+	require.False(t, jsonHasNUL(t, stored.Content))
+
+	for _, m := range e.client.ChatMessage.Query().AllX(e.ctx) {
+		require.False(t, jsonHasNUL(t, m.Content))
+		require.NotContains(t, m.ContentText, "\x00")
+	}
+
+	// The tool call keeps its arguments text: there the client sent the six characters \u0000, not a NUL.
+	callRow := e.client.ChatMessage.Query().Where(chatmessage.Role("assistant")).Order(ent.Asc(chatmessage.FieldSequence)).FirstX(e.ctx)
+	require.Contains(t, string(callRow.Content), `a\\u0000b`)
+
+	conv := e.client.ChatConversation.Query().OnlyX(e.ctx)
+	require.Equal(t, "threadnul", *conv.ExternalID)
+
+	req := e.client.ChatLLMRequest.GetX(e.ctx, ev1.LLMRequestID)
+	require.Equal(t, "trace", *req.TraceID)
+	require.False(t, jsonHasNUL(t, req.Parameters))
+	require.False(t, jsonHasNUL(t, req.Error))
+	require.JSONEq(t, `{"stage":"upstream","message":"bad thing"}`, string(req.Error))
+	require.False(t, jsonHasNUL(t, e.client.ChatLLMAttempt.Query().OnlyX(e.ctx).Error))
+}
+
+// jsonHasNUL reports whether any decoded string or key in b contains a NUL character.
+func jsonHasNUL(t *testing.T, b []byte) bool {
+	t.Helper()
+
+	var v any
+	require.NoError(t, json.Unmarshal(b, &v))
+
+	var walk func(any) bool
+	walk = func(v any) bool {
+		switch x := v.(type) {
+		case string:
+			return strings.ContainsRune(x, 0)
+		case []any:
+			return slices.ContainsFunc(x, walk)
+		case map[string]any:
+			for k, val := range x {
+				if strings.ContainsRune(k, 0) || walk(val) {
+					return true
+				}
+			}
+		}
+
+		return false
+	}
+
+	return walk(v)
+}
+
+// A real PostgreSQL error inside one event aborts the transaction; ROLLBACK TO SAVEPOINT must recover it so the
+// later events of the batch still commit.
+func TestWriteBatchRecoversFromPGErrorInEvent(t *testing.T) {
+	e := newWriterEnv(t)
+
+	// For the second event, occupy the primary key of its first new message with an unrelated row. The insert's
+	// ON CONFLICT target is (conversation_id, prefix_hash), so the key clash raises a genuine 23505.
+	e.w.afterResolve = func(ctx context.Context, tx *ent.Tx, ev *Event, res *Resolution) {
+		if ev.ExternalID != "clash" {
+			return
+		}
+
+		tx.ChatMessage.Create().SetID(res.NewMessages[0].ID).SetConversationID(uuid.Must(uuid.NewV7())).
+			SetProjectID(ev.ProjectID).SetSequence(1).SetRole("user").SetContent(json.RawMessage(`[]`)).
+			SetContentHash(hash64()[:64]).SetPrefixHash(hash64()[:64]).SaveX(ctx)
+	}
+
+	ev1 := e.event(e.ts.A, "one", []llm.Message{userMsg("u1")}, "a1")
+	ev2 := e.event(e.ts.A, "clash", []llm.Message{userMsg("u2")}, "a2")
+	ev3 := e.event(e.ts.A, "three", []llm.Message{userMsg("u3")}, "a3")
+
+	e.write(ev1, ev2, ev3)
+
+	ids := e.client.ChatLLMRequest.Query().IDsX(e.ctx)
+	require.ElementsMatch(t, []uuid.UUID{ev1.LLMRequestID, ev3.LLMRequestID}, ids)
+	require.Equal(t, 4, e.client.ChatMessage.Query().CountX(e.ctx), "the clashing row was rolled back with the event")
+
+	dead := e.deadLines()
+	require.Len(t, dead, 1)
+	require.Equal(t, ev2.LLMRequestID, dead[0].Event.LLMRequestID)
+	require.Contains(t, dead[0].Error, "23505")
 }
 
 func TestWriteBatchSequenceAndCounts(t *testing.T) {

@@ -272,6 +272,14 @@ func (w *Writer) writeEvent(ctx context.Context, tx *ent.Tx, ev *Event, currenci
 
 		if _, spErr := tx.ExecContext(ectx, stmt); spErr != nil {
 			out, err = nil, &savepointError{event: err, sp: spErr}
+			return
+		}
+
+		// ROLLBACK TO keeps the savepoint; release it so a long batch does not pile them up.
+		if err != nil {
+			if _, spErr := tx.ExecContext(ectx, "RELEASE SAVEPOINT "+savepointName); spErr != nil {
+				out, err = nil, &savepointError{event: err, sp: spErr}
+			}
 		}
 	}()
 
@@ -331,6 +339,10 @@ func (w *Writer) deadLetter(ctx context.Context, ev *Event, cause error) {
 
 	switch {
 	case ev == nil:
+		w.m.Dropped.Add(ctx, 1)
+		log.Error(ctx, "failed to dead-letter chat history event", log.Cause(errors.New("nil event")),
+			log.NamedError("event_error", cause))
+
 		return
 	case w.spill == nil:
 		err = errors.New("no spill configured")
