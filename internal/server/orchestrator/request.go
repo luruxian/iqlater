@@ -53,6 +53,7 @@ func (m *persistRequestMiddleware) OnInboundLlmRequest(ctx context.Context, llmR
 	}
 
 	m.inbound.state.Request = request
+	m.inbound.state.ChatHistory.SetRequestID(request.ID)
 
 	return llmRequest, nil
 }
@@ -97,6 +98,7 @@ func (m *persistRequestMiddleware) OnOutboundLlmResponse(ctx context.Context, ll
 
 	// Store LLM response locally for use in OnInboundRawResponse
 	m.llmResponse = llmResp
+	state.ChatHistory.ObserveResponse(llmResp)
 
 	// Use context without cancellation to ensure persistence even if client canceled
 	persistCtx, cancel := xcontext.DetachWithTimeout(ctx, time.Second*10)
@@ -106,10 +108,11 @@ func (m *persistRequestMiddleware) OnOutboundLlmResponse(ctx context.Context, ll
 	usageToLog := llmResp.Usage
 	m.injectUsageCost(ctx, llmResp)
 
-	_, err := state.UsageLogService.CreateUsageLogFromRequest(persistCtx, state.Request, state.RequestExec, usageToLog)
+	usageLog, err := state.UsageLogService.CreateUsageLogFromRequest(persistCtx, state.Request, state.RequestExec, usageToLog)
 	if err != nil {
 		log.Warn(persistCtx, "Failed to create usage log from request", log.Cause(err))
 	}
+	state.ChatHistory.SetUsageLog(usageLog)
 
 	return llmResp, nil
 }
@@ -120,6 +123,7 @@ func (m *persistRequestMiddleware) OnOutboundLlmStream(ctx context.Context, stre
 		inject: func(resp *llm.Response) {
 			m.injectUsageCost(ctx, resp)
 		},
+		observe: m.inbound.state.ChatHistory.ObserveStreamChunk,
 	}, nil
 }
 
@@ -143,15 +147,26 @@ func (m *persistRequestMiddleware) injectUsageCost(ctx context.Context, resp *ll
 type usageCostStream struct {
 	stream streams.Stream[*llm.Response]
 	inject func(*llm.Response)
+	// observe sees each unified chunk once: Current may be read more than once per
+	// Next, and some sources advance on Current, so only the first read is observed.
+	observe  func(*llm.Response)
+	observed bool
 }
 
 func (s *usageCostStream) Next() bool {
+	s.observed = false
+
 	return s.stream.Next()
 }
 
 func (s *usageCostStream) Current() *llm.Response {
 	resp := s.stream.Current()
 	s.inject(resp)
+
+	if s.observe != nil && !s.observed {
+		s.observed = true
+		s.observe(resp)
+	}
 
 	return resp
 }
@@ -166,6 +181,10 @@ func (s *usageCostStream) Close() error {
 
 func (m *persistRequestMiddleware) OnInboundRawResponse(ctx context.Context, httpResp *httpclient.Response) (*httpclient.Response, error) {
 	state := m.inbound.state
+	if httpResp != nil {
+		// Non-stream success: the response is final once it reaches the client format.
+		defer state.ChatHistory.Finish(chatHistoryStatusCompleted, httpResp.StatusCode, nil)
+	}
 	if state.Request == nil || httpResp == nil {
 		return httpResp, nil
 	}

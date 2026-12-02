@@ -307,6 +307,8 @@ func (handlers *PlaygroundHandlers) ChatCompletion(c *gin.Context) {
 		return
 	}
 
+	writeChatHistoryHeaders(c.Writer.Header(), result)
+
 	if result.ChatCompletion != nil {
 		resp := result.ChatCompletion
 

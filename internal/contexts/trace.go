@@ -7,7 +7,7 @@ import (
 )
 
 // WithTrace stores the trace for this request.
-// The trace middleware fills only ID, ProjectID, TraceID, and ThreadID.
+// The trace middleware fills only ID, ProjectID, TraceID, ThreadID, and Kind.
 func WithTrace(ctx context.Context, trace *ent.Trace) context.Context {
 	container := getContainer(ctx)
 	container.Trace = trace

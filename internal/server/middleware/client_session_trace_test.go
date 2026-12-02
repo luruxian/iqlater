@@ -39,6 +39,7 @@ type clientSessionHarness struct {
 	client    *ent.Client
 	ctx       *gin.Context
 	sessionID string
+	traceKind trace.Kind
 }
 
 func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessionHarness {
@@ -71,6 +72,10 @@ func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessi
 
 	handler := func(c *gin.Context) {
 		h.sessionID, _ = shared.GetSessionID(c.Request.Context())
+		h.traceKind = ""
+		if tr, ok := contexts.GetTrace(c.Request.Context()); ok {
+			h.traceKind = tr.Kind
+		}
 		c.Status(http.StatusOK)
 	}
 	router.POST("/v1/responses", handler)
@@ -191,6 +196,26 @@ func TestClientSession_AuxiliaryTraceMarked(t *testing.T) {
 	require.Equal(t, trace.KindAuxiliary, traces[0].Kind)
 	require.NotNil(t, traces[0].Edges.Thread)
 	require.Equal(t, csThread, traces[0].Edges.Thread.ThreadID)
+}
+
+func TestClientSession_ContextTraceCarriesKind(t *testing.T) {
+	h := setupClientSessionHarness(t, onOff(true))
+
+	aux := map[string]string{
+		"thread_id":        "aux-thread",
+		"parent_thread_id": csThread,
+		"thread_source":    "thread_title",
+		"turn_id":          csTurn1,
+	}
+	h.do(t, newCodexRequest(t, aux, `{}`))
+	require.Equal(t, trace.KindAuxiliary, h.traceKind)
+
+	// The cached identity keeps the persisted kind on repeated turns.
+	h.do(t, newCodexRequest(t, aux, `{}`))
+	require.Equal(t, trace.KindAuxiliary, h.traceKind)
+
+	h.do(t, newCodexRequest(t, map[string]string{"thread_id": csThread, "turn_id": csTurn2, "thread_source": "user"}, `{}`))
+	require.Equal(t, trace.KindUser, h.traceKind)
 }
 
 func TestClientSession_VendorSessionIDIsClientSession(t *testing.T) {

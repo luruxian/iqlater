@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-contrib/sse"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/tidwall/gjson"
 
 	"github.com/looplj/axonhub/internal/contexts"
@@ -140,6 +141,7 @@ func (handlers *ChatCompletionHandlers) ChatCompletionWithRequest(c *gin.Context
 	}
 
 	writeForwardResponseHeaders(c, genericReq, result)
+	writeChatHistoryHeaders(c.Writer.Header(), result)
 
 	if result.ChatCompletion != nil {
 		resp := result.ChatCompletion
@@ -203,6 +205,25 @@ func writeForwardResponseHeaders(c *gin.Context, request *httpclient.Request, re
 	}
 
 	_ = httpclient.MergeForwardResponseHeaders(c.Writer.Header(), headers)
+}
+
+const (
+	chatRequestIDHeader = "AH-Chat-Request-Id"
+	chatMessageIDHeader = "AH-Chat-Message-Id"
+)
+
+// writeChatHistoryHeaders returns the chat history IDs so clients can submit
+// feedback. HTTP only: WebSocket responses do not carry them.
+func writeChatHistoryHeaders(dst http.Header, result orchestrator.ChatCompletionResult) {
+	if dst == nil {
+		return
+	}
+	if result.ChatHistoryRequestID != uuid.Nil {
+		dst.Set(chatRequestIDHeader, result.ChatHistoryRequestID.String())
+	}
+	if result.ChatHistoryMessageID != uuid.Nil {
+		dst.Set(chatMessageIDHeader, result.ChatHistoryMessageID.String())
+	}
 }
 
 func copyCodexTurnStateHeader(dst, src http.Header) {

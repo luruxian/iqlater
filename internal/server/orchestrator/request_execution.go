@@ -155,6 +155,7 @@ func (m *persistRequestExecutionMiddleware) OnOutboundRawRequest(ctx context.Con
 	}
 
 	state.RequestExec = requestExec
+	state.ChatHistory.SetRoute(channel.ID, string(channel.Type), entry.ActualModel)
 	m.headerObserver = &executionHeaderObserver{executionID: requestExec.ID}
 	state.ExecutionHeaders = m.headerObserver
 	request.OnResponseHeaders = m.headerObserver.observe
@@ -220,6 +221,17 @@ func (m *persistRequestExecutionMiddleware) OnOutboundLlmResponse(ctx context.Co
 	// before persisting into the JSON response_body column.
 	respBody := audioSafeResponseBody(llmResp.RequestType, m.rawResponse.Headers.Get("Content-Type"), m.rawResponse.Body)
 
+	httpStatus := http.StatusOK
+	if m.rawResponse != nil {
+		httpStatus = m.rawResponse.StatusCode
+	}
+	recordChatHistoryAttempt(persistCtx, state, state.RequestExec, chatHistoryAttemptInput{
+		status:     string(requestexecution.StatusCompleted),
+		httpStatus: httpStatus,
+		metrics:    metrics,
+		usage:      llmResp.Usage,
+	})
+
 	err := state.RequestService.UpdateRequestExecutionFinalized(
 		persistCtx,
 		state.RequestExec,
@@ -276,6 +288,11 @@ func (m *persistRequestExecutionMiddleware) OnOutboundRawError(ctx context.Conte
 	defer cancel()
 
 	failure := ClassifyUpstreamTransportError(err)
+
+	recordChatHistoryAttempt(persistCtx, state, state.RequestExec, chatHistoryAttemptInput{
+		status: string(requestexecution.StatusFailed),
+		err:    err,
+	})
 
 	updateErr := state.RequestService.UpdateRequestExecutionStatusWithMetrics(
 		persistCtx,

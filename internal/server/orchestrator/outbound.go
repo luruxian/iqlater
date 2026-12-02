@@ -391,6 +391,12 @@ func (ts *OutboundPersistentStream) persistResponseChunks(ctx context.Context, s
 			// overwrite it with a local processing error. Persist status separately
 			// without trusting any partial response or usage returned with the error.
 			status := ts.terminalState.executionStatus()
+			recordChatHistoryAttempt(persistCtx, ts.state, ts.requestExec, chatHistoryAttemptInput{
+				status:     string(status),
+				httpStatus: http.StatusOK,
+				err:        terminalErrorOrNil(ts.terminalError),
+				metrics:    ts.failureLatencyMetrics(),
+			})
 			if updateErr := ts.RequestService.UpdateRequestExecutionStatusWithMetrics(
 				persistCtx, ts.requestExec, status, ts.terminalError, nil, ts.failureLatencyMetrics(), ts.upstreamModelID,
 				ts.responseHeaders(), ts.responseChunks...,
@@ -444,7 +450,7 @@ func (ts *OutboundPersistentStream) persistExecutionFailure(ctx context.Context,
 		return
 	}
 
-	err := persistRequestExecutionFailure(ctx, ts.RequestService, ts.requestExec, rawErr, ts.failureLatencyMetrics(), ts.upstreamModelID, ts.responseHeaders(), ts.responseChunks...)
+	err := persistRequestExecutionFailure(ctx, ts.state, ts.RequestService, ts.requestExec, rawErr, ts.failureLatencyMetrics(), ts.upstreamModelID, ts.responseHeaders(), ts.responseChunks...)
 	if err != nil {
 		log.Warn(ctx, "Failed to update request execution status from error", log.Cause(err))
 	}
@@ -457,10 +463,13 @@ func (ts *OutboundPersistentStream) persistAggregatedResponse(ctx context.Contex
 
 	// Try to create usage log from aggregated response
 	if usage := meta.Usage; usage != nil && accountingMayBeFinal(ts.apiFormat, meta, sourceEnd) {
-		_, err := ts.UsageLogService.CreateUsageLogFromRequest(ctx, ts.request, ts.requestExec, usage)
+		usageLog, err := ts.UsageLogService.CreateUsageLogFromRequest(ctx, ts.request, ts.requestExec, usage)
 		if err != nil {
 			log.Warn(ctx, "Failed to create usage log from request", log.Cause(err))
 			ts.persistenceErr = errors.Join(ts.persistenceErr, err)
+		}
+		if ts.state != nil {
+			ts.state.ChatHistory.SetUsageLog(usageLog)
 		}
 	}
 	if meta.Usage == nil || !accountingMayBeFinal(ts.apiFormat, meta, sourceEnd) {
@@ -483,6 +492,13 @@ func (ts *OutboundPersistentStream) persistAggregatedResponse(ctx context.Contex
 	}
 
 	status := ts.terminalState.executionStatus()
+	recordChatHistoryAttempt(ctx, ts.state, ts.requestExec, chatHistoryAttemptInput{
+		status:     string(status),
+		httpStatus: http.StatusOK,
+		err:        terminalErrorOrNil(ts.terminalError),
+		metrics:    metrics,
+		usage:      meta.Usage,
+	})
 	err := ts.RequestService.UpdateRequestExecutionFinalized(
 		ctx,
 		ts.requestExec,

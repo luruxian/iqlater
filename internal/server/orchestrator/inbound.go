@@ -305,6 +305,9 @@ func (ts *InboundPersistentStream) Close() error {
 	ts.closed = true
 	ts.closeMu.Unlock()
 	defer close(ts.closeDone)
+	// Every Close exit (completed, failed, canceled, incomplete) ends the chat
+	// history event; it runs after the final outcome below is resolved.
+	defer ts.finishChatHistory()
 
 	// The lifecycle finalizes the upstream attempt before the chain is closed:
 	// closing the chain may cancel the attempt's transport before its tail is read.
@@ -482,6 +485,29 @@ func (ts *InboundPersistentStream) _persistResponse(ctx context.Context, respons
 	if status == request.StatusCompleted {
 		publishRequestCompleted(ctx, ts.state, meta.Usage, true, metrics)
 	}
+}
+
+// finishChatHistory runs with stateMu released, after Close resolved the outcome.
+func (ts *InboundPersistentStream) finishChatHistory() {
+	if ts.state == nil || ts.state.ChatHistory == nil {
+		return
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error(ts.ctx, "chat history stream finish panicked", log.Any("panic", r))
+		}
+	}()
+
+	ts.stateMu.Lock()
+	terminal := ts.terminalState
+	var cause error
+	if terminal != streamTerminalCompleted {
+		cause = ts.outcome.deliveryDecision().cause
+	}
+	ts.stateMu.Unlock()
+
+	finishStreamChatHistory(ts.state, terminal, cause)
 }
 
 func (s streamTerminalState) requestStatus() request.Status {

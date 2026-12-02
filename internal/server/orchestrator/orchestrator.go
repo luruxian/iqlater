@@ -3,8 +3,10 @@ package orchestrator
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/tidwall/gjson"
 
 	"github.com/looplj/axonhub/internal/authz"
@@ -14,6 +16,7 @@ import (
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/pkg/xcontext"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/events"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/pipeline"
@@ -159,6 +162,10 @@ type ChatCompletionOrchestrator struct {
 	// EventBus publishes plugin events. Nil skips publication. FX threads the
 	// process bus through ChannelService, and the constructor copies it here.
 	EventBus *events.Bus
+
+	// ChatHistory receives one chat history event per conversation request.
+	// Nil disables collection.
+	ChatHistory chathistory.Sink
 }
 
 func (processor *ChatCompletionOrchestrator) WithChannelSelector(selector CandidateSelector) *ChatCompletionOrchestrator {
@@ -199,6 +206,15 @@ func (processor *ChatCompletionOrchestrator) WithEventBus(bus *events.Bus) *Chat
 	return &c
 }
 
+// WithChatHistory returns a copy that records conversation requests to sink.
+// A nil sink disables collection.
+func (processor *ChatCompletionOrchestrator) WithChatHistory(sink chathistory.Sink) *ChatCompletionOrchestrator {
+	c := *processor
+	c.ChatHistory = sink
+
+	return &c
+}
+
 // ResponseRoute identifies the committed upstream attempt without retaining
 // mutable persistence state or exposing provider credentials.
 type ResponseRoute struct {
@@ -212,9 +228,17 @@ type ChatCompletionResult struct {
 	ChatCompletion                *httpclient.Response
 	ChatCompletionStream          streams.Stream[*httpclient.StreamEvent]
 	CodexResponseHeadersSupported bool
+
+	// ChatHistoryRequestID and ChatHistoryMessageID are returned to the client as
+	// AH-Chat-Request-Id and AH-Chat-Message-Id. Zero when no history is collected.
+	ChatHistoryRequestID uuid.UUID
+	ChatHistoryMessageID uuid.UUID
 }
 
 func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, request *httpclient.Request) (ChatCompletionResult, error) {
+	// The lifecycle cancels the execution context on close; chat history reads
+	// client cancellation from the caller's context.
+	clientCtx := ctx
 	lifecycleOwner, executionCtx := newStreamLifecycle(ctx)
 	ctx = executionCtx
 
@@ -328,6 +352,9 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 
 	// Add inbound middlewares (executed after inbound.TransformRequest)
 	middlewares = append(middlewares,
+		// Chat history starts first so requests rejected by quota, model access or
+		// candidate selection still produce an event.
+		startChatHistory(inbound, processor.ChatHistory),
 		enforceQuota(inbound, processor.QuotaService),
 		applyAutoReasoningEffort(settings),
 		checkApiKeyModelAccess(inbound),
@@ -422,6 +449,7 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 		if requestExec := outbound.GetRequestExecution(); requestExec != nil && !isPluginOverloaded(err) {
 			if updateErr := persistRequestExecutionFailure(
 				persistCtx,
+				state,
 				processor.RequestService,
 				requestExec,
 				err,
@@ -449,9 +477,12 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 		}
 
 		publishRequestFailed(persistCtx, state, err)
+		finishChatHistoryWithError(persistCtx, clientCtx, state, processor.Inbound, err)
 
 		return ChatCompletionResult{}, err
 	}
+
+	chatRequestID, chatMessageID := state.ChatHistory.IDs()
 
 	// Pipeline retries finish before the response is returned. Snapshot the final
 	// route so downstream display estimates cannot share calibration across routes.
@@ -480,6 +511,8 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 			ChatCompletion:                nil,
 			ChatCompletionStream:          result.EventStream,
 			CodexResponseHeadersSupported: outbound.SupportsCodexResponseHeaders(),
+			ChatHistoryRequestID:          chatRequestID,
+			ChatHistoryMessageID:          chatMessageID,
 		}, nil
 	}
 	if continuation != nil && result.Response != nil {
@@ -487,11 +520,24 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 	}
 	lifecycleOwner.Close()
 
+	// persist-request normally finishes the event in OnInboundRawResponse; this
+	// covers non-stream results that skipped it. Finish runs only once.
+	if state.ChatHistory != nil {
+		httpStatus := http.StatusOK
+		if result.Response != nil {
+			httpStatus = result.Response.StatusCode
+		}
+		state.ChatHistory.Finish(chatHistoryStatusCompleted, httpStatus, nil)
+		chatRequestID, chatMessageID = state.ChatHistory.IDs()
+	}
+
 	return ChatCompletionResult{
 		Route:                         route,
 		ChatCompletion:                result.Response,
 		ChatCompletionStream:          nil,
 		CodexResponseHeadersSupported: outbound.SupportsCodexResponseHeaders(),
+		ChatHistoryRequestID:          chatRequestID,
+		ChatHistoryMessageID:          chatMessageID,
 	}, nil
 }
 

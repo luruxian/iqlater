@@ -76,7 +76,7 @@ func tryGetTraceIDFromBody(c *gin.Context, config tracing.Config) (string, error
 }
 
 // WithTrace extracts the configured trace ID and stores its identity in the
-// request context. The stored trace has only ID, ProjectID, TraceID, and ThreadID.
+// request context. The stored trace has only ID, ProjectID, TraceID, ThreadID, and Kind.
 func WithTrace(config tracing.Config, traceService *biz.TraceService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		traceID := getTraceIDFromHeader(c, config)
@@ -139,7 +139,7 @@ func WithTrace(config tracing.Config, traceService *biz.TraceService) gin.Handle
 
 // resolveAndStoreTrace persists the trace for traceID and stores it in the request
 // context, then calls c.Next. sessionID is passed to providers for prompt caching;
-// kind applies only when the trace is created.
+// kind applies only when the trace is created; the context value carries the persisted kind.
 func resolveAndStoreTrace(c *gin.Context, config tracing.Config, traceService *biz.TraceService, traceID, sessionID string, kind trace.Kind) {
 	// The trace middleware can resolve a more specific ID from fallback headers
 	// or request bodies. Keep the request context in sync with that final value.
@@ -186,7 +186,8 @@ func resolveAndStoreTrace(c *gin.Context, config tracing.Config, traceService *b
 		log.Debug(c.Request.Context(), "Trace created", log.Any("trace", tr))
 	}
 
-	// Stored value has only ID, ProjectID, TraceID, and ThreadID.
+	// Stored value has only ID, ProjectID, TraceID, ThreadID, and the persisted Kind
+	// (chat history skips auxiliary turns).
 	ctx := contexts.WithTrace(c.Request.Context(), tr)
 
 	// Set session ID in context if available, to let the provider use it for cache if needed.

@@ -5,6 +5,7 @@ import (
 
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/events"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -118,6 +119,11 @@ type PersistenceState struct {
 	// OutboundAttempt is the 1-based count of outbound attempts started for this
 	// request, including same-channel retries. Zero means no attempt has started.
 	OutboundAttempt int
+
+	// ChatHistory accumulates this request's chat history event. Nil when the
+	// request is not recorded (no sink, not a conversation, or an auxiliary turn).
+	ChatHistory         *chathistory.Collector
+	chatHistoryAttempts chatHistoryAttempts
 
 	requestFailedEvent sync.Once
 }

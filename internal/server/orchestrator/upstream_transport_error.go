@@ -104,8 +104,10 @@ func ClassifyUpstreamTransportError(err error) error {
 
 // persistRequestExecutionFailure marks an execution failed (or canceled) with a classified
 // error message and status code, keeping any latency metrics captured before the failure.
+// It also records the attempt on the request's chat history collector, if any.
 func persistRequestExecutionFailure(
 	ctx context.Context,
+	state *PersistenceState,
 	requestService *biz.RequestService,
 	execution *ent.RequestExecution,
 	rawErr error,
@@ -121,6 +123,12 @@ func persistRequestExecutionFailure(
 	}
 
 	failure := ClassifyUpstreamTransportError(rawErr)
+
+	recordChatHistoryAttempt(ctx, state, execution, chatHistoryAttemptInput{
+		status:  string(status),
+		err:     rawErr,
+		metrics: metrics,
+	})
 
 	return requestService.UpdateRequestExecutionStatusWithMetrics(
 		ctx,

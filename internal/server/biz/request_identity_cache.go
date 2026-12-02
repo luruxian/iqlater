@@ -13,7 +13,7 @@
 //
 // 注意事项:
 //
-//	只缓存身份字段，不提供状态或时间戳快照。放进请求 context 的 trace/thread 也只有这些字段。
+//	只缓存身份字段（trace 另带 kind），不提供状态或时间戳快照。放进请求 context 的 trace/thread 也只有这些字段。
 //	事务和其他数据库客户端绕过缓存。
 //	删除、重命名及父实体删除在提交后失效；Redis 通知为尽力交付，TTL 限制漏通知的影响。
 
@@ -46,7 +46,9 @@ type requestIdentityKey struct {
 
 type requestIdentity struct {
 	id, threadID int
-	expires      time.Time
+	// kind is the persisted trace kind; empty for threads.
+	kind    trace.Kind
+	expires time.Time
 }
 
 type requestIdentityCache struct {
@@ -157,7 +159,7 @@ func (c *requestIdentityCache) resolve(ctx context.Context, client *ent.Client, 
 	return value, nil
 }
 
-// ResolveTraceForRequest returns ID, ProjectID, TraceID, and ThreadID only.
+// ResolveTraceForRequest returns ID, ProjectID, TraceID, ThreadID, and Kind only.
 // Status, timestamps, and edges are zero, including the value stored in the
 // request context. Entity readers keep using GetOrCreateTrace.
 func (s *TraceService) ResolveTraceForRequest(ctx context.Context, projectID int, externalID string, threadID *int) (*ent.Trace, error) {
@@ -165,7 +167,8 @@ func (s *TraceService) ResolveTraceForRequest(ctx context.Context, projectID int
 }
 
 // ResolveTraceForRequestWithKind is ResolveTraceForRequest with an explicit turn
-// kind used when the trace is created. The identity cache key is kind-agnostic.
+// kind used when the trace is created. The identity cache key is kind-agnostic;
+// the returned Kind is the persisted one, which an existing trace keeps.
 func (s *TraceService) ResolveTraceForRequestWithKind(ctx context.Context, projectID int, externalID string, threadID *int, kind trace.Kind) (*ent.Trace, error) {
 	if project, ok := contexts.GetProjectID(ctx); !ok || project != projectID {
 		return nil, fmt.Errorf("trace project does not match request")
@@ -177,13 +180,17 @@ func (s *TraceService) ResolveTraceForRequestWithKind(ctx context.Context, proje
 			if err != nil {
 				return requestIdentity{}, err
 			}
-			return requestIdentity{id: row.ID, threadID: row.ThreadID}, nil
+			return requestIdentity{id: row.ID, threadID: row.ThreadID, kind: row.Kind}, nil
 		})
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &ent.Trace{ID: value.id, ProjectID: projectID, TraceID: externalID, ThreadID: value.threadID}, nil
+	persisted := value.kind
+	if persisted == "" {
+		persisted = trace.KindUser
+	}
+	return &ent.Trace{ID: value.id, ProjectID: projectID, TraceID: externalID, ThreadID: value.threadID, Kind: persisted}, nil
 }
 
 // ResolveThreadForRequest returns ID, ProjectID, and ThreadID only.
