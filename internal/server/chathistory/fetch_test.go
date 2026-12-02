@@ -102,6 +102,9 @@ func TestFetchBlocksPrivateRanges(t *testing.T) {
 		// IPv4-mapped IPv6 形式也要拦。
 		"::ffff:127.0.0.1", "::ffff:10.0.0.1", "::ffff:169.254.169.254",
 		"::ffff:100.64.0.1", "::ffff:0.0.0.0", "::ffff:255.255.255.255",
+		// 内嵌 IPv4 的 IPv6 前缀：NAT64、6to4、IPv4-compatible，连公网 IPv4 也一并拒绝。
+		"64:ff9b::7f00:1", "64:ff9b::808:808", "64:ff9b:1::a00:1", "2002:7f00:1::1", "2002:808:808::1",
+		"::127.0.0.1", "::10.0.0.1", "::8.8.8.8",
 	}
 	for _, s := range blocked {
 		require.Falsef(t, defaultAllowAddr(netip.MustParseAddr(s)), "%s should be blocked", s)
@@ -127,6 +130,8 @@ func TestFetchBlocksPrivateRanges(t *testing.T) {
 		"http://0.0.0.0/",
 		"http://[::ffff:127.0.0.1]/",
 		"http://localhost/",
+		"http://[64:ff9b::a9fe:a9fe]/",
+		"http://[2002:a00:1::1]/",
 	} {
 		_, _, err := f.Fetch(context.Background(), u)
 		require.ErrorIsf(t, err, ErrBlockedAddress, "%s: %v", u, err)
