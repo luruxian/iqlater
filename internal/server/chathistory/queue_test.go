@@ -297,3 +297,27 @@ func TestQueueDrainToSpillOnStopReplaysMemoryFirst(t *testing.T) {
 	sp2 := openTestSpill(t, dir, 1, 1<<30)
 	require.Equal(t, ids(evs), ids(replayAll(t, sp2, 0)))
 }
+
+func TestQueueEnqueueAcceptedWhileLargeBacklogBuffered(t *testing.T) {
+	q, sp, _ := newTestQueue(t, Config{QueueSize: 2000, QueueMaxBytes: 1 << 30, Workers: 1}, 1<<30)
+
+	backlog := make([]*Event, 1500)
+	for i := range backlog {
+		backlog[i] = smallEvent(1, 1)
+		q.Enqueue(backlog[i])
+	}
+
+	// 写入器还没写完队头段时，新事件也要被溢出接收，而不是因为缓冲区计数被积压占满而丢弃。
+	resume := pauseWriterT(t, sp, 0)
+	require.True(t, q.SpillBacklog(0, nil))
+
+	news := []*Event{smallEvent(1, 1), smallEvent(1, 1)}
+	for _, ev := range news {
+		q.Enqueue(ev)
+	}
+
+	require.Equal(t, int64(0), q.droppedCount())
+
+	resume()
+	require.Equal(t, ids(append(backlog, news...)), ids(replayAll(t, sp, 0)))
+}

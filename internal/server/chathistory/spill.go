@@ -64,8 +64,11 @@ type spillShard struct {
 	closed   bool
 	ch       chan spillItem
 
-	// buffered 是已接收但还没落盘的事件数。
+	// buffered 是已接收但还没落盘的事件数（含 Prepend 的）；Pending 看它。
 	buffered atomic.Int64
+	// headBuffered 是 buffered 里 Prepend 的部分，不占 Append 的 1000 个事件上限，
+	// 否则积压放回队头后，写入器写完之前新事件会全被拒收丢弃。
+	headBuffered atomic.Int64
 
 	// replayMu 让同一分片同一时刻只有一个 Replay。
 	replayMu sync.Mutex
@@ -339,12 +342,16 @@ func (s *Spill) enqueueItem(shard int, evs []*Event, head bool) bool {
 		return false
 	}
 
-	if n := sh.buffered.Load(); !head && n > 0 && n+int64(len(evs)) > spillBufferEvents {
+	if n := sh.buffered.Load() - sh.headBuffered.Load(); !head && n > 0 && n+int64(len(evs)) > spillBufferEvents {
 		return false
 	}
 
 	if s.diskBytes.Load()+s.reservedBytes.Load()+reserve > s.maxBytes {
 		return false
+	}
+
+	if head {
+		sh.headBuffered.Add(int64(len(evs)))
 	}
 
 	sh.buffered.Add(int64(len(evs)))
@@ -355,6 +362,10 @@ func (s *Spill) enqueueItem(shard int, evs []*Event, head bool) bool {
 	default:
 		sh.buffered.Add(-int64(len(evs)))
 		s.reservedBytes.Add(-reserve)
+
+		if head {
+			sh.headBuffered.Add(-int64(len(evs)))
+		}
 
 		return false
 	}
@@ -406,9 +417,14 @@ func (s *Spill) handleItem(sh *spillShard, item spillItem) {
 	settled := make([]bool, len(item.evs))
 
 	// 先登记并写盘，最后才扣减缓冲计数，保证 Pending 没有空档。
+	// headBuffered 在 buffered 之后扣减，读到的非队头计数只会偏小，不会误拒。
 	defer func() {
 		sh.buffered.Add(-int64(len(item.evs)))
 		s.reservedBytes.Add(-item.reserved)
+
+		if item.head {
+			sh.headBuffered.Add(-int64(len(item.evs)))
+		}
 	}()
 
 	defer func() {

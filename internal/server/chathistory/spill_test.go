@@ -158,7 +158,7 @@ func TestSpillDeadLetterFormat(t *testing.T) {
 func TestSpillAppendRejectsWhenBufferFull(t *testing.T) {
 	sp := openTestSpill(t, t.TempDir(), 1, 1<<30)
 
-	sp.pauseWriter(0)
+	resume := pauseWriterT(t, sp, 0)
 
 	evs := make([]*Event, spillBufferEvents)
 	for i := range evs {
@@ -168,7 +168,7 @@ func TestSpillAppendRejectsWhenBufferFull(t *testing.T) {
 	require.True(t, sp.Append(0, evs))
 	require.False(t, sp.Append(0, []*Event{smallEvent(1, 1)}))
 
-	sp.resumeWriter(0)
+	resume()
 	require.Len(t, replayAll(t, sp, 0), spillBufferEvents)
 }
 
@@ -361,4 +361,44 @@ func TestSpillPrependSortsBeforeExistingSegments(t *testing.T) {
 
 	sp2 := openTestSpill(t, dir, 1, 1<<30)
 	require.Equal(t, ids([]*Event{h1, h2, s1, s2}), ids(replayAll(t, sp2, 0)))
+}
+
+func TestSpillPrependDoesNotCountAgainstAppendCap(t *testing.T) {
+	sp := openTestSpill(t, t.TempDir(), 1, 1<<30)
+
+	resume := pauseWriterT(t, sp, 0)
+
+	head := make([]*Event, spillBufferEvents+500)
+	for i := range head {
+		head[i] = smallEvent(1, 1)
+	}
+
+	require.True(t, sp.Prepend(0, head))
+
+	// 非队头事件仍然按 1000 个上限计算。
+	tail := make([]*Event, spillBufferEvents)
+	for i := range tail {
+		tail[i] = smallEvent(1, 1)
+	}
+
+	require.True(t, sp.Append(0, tail[:1]))
+	require.True(t, sp.Append(0, tail[1:]))
+	require.False(t, sp.Append(0, []*Event{smallEvent(1, 1)}))
+
+	resume()
+	require.Equal(t, ids(append(head, tail...)), ids(replayAll(t, sp, 0)))
+}
+
+// pauseWriterT 暂停写入器，并在测试结束时（早于关闭 Spill）恢复，断言失败时不会卡死在 Close。
+func pauseWriterT(t *testing.T, sp *Spill, shard int) func() {
+	t.Helper()
+
+	sp.pauseWriter(shard)
+
+	var once sync.Once
+
+	resume := func() { once.Do(func() { sp.resumeWriter(shard) }) }
+	t.Cleanup(resume)
+
+	return resume
 }
