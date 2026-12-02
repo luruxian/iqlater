@@ -1,6 +1,7 @@
 // 职责: 会话识别和增量消息（spec 第 7 节第 1–6 步）：判断一次事件属于哪个会话、哪些消息是新的，只计算不写入。
 // 关联文件:
 //   internal/server/chathistory/resolve_anchor.go
+//   internal/server/chathistory/truncate.go
 //   internal/server/chathistory/normalize.go
 //   internal/server/chathistory/event.go
 //   internal/ent/schema/chat_message.go
@@ -8,6 +9,7 @@
 //   在调用方的事务里运行，查询要看得到同一事务里先写入的行；ctx 必须带事件所属公司和系统身份。
 //   新消息的 prefix_hash 从库里匹配点（或锚点）的 prefix_hash 接着累积，不按请求重新算，锚定后下一轮才接得上。
 //   sequence 不在这里分配，由写入方取会话当前最大值 + 1。
+//   会话的字符串字段先按列长截断（truncate.go），external_id 截断后再查找，查找和写入用同一个值。
 
 package chathistory
 
@@ -20,6 +22,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/migrate"
 	"github.com/looplj/axonhub/internal/pkg/xtime"
 	"github.com/looplj/axonhub/llm"
 )
@@ -68,7 +72,7 @@ func Resolve(ctx context.Context, tx *ent.Tx, ev *Event) (*Resolution, error) {
 	r := &resolver{
 		ctx:     ctx,
 		tx:      tx,
-		ev:      ev,
+		ev:      fitConversationFields(ev),
 		content: make([]string, len(ev.Messages)),
 		prefix:  PrefixHashes(ev.Messages),
 		res:     &Resolution{HistoryIncomplete: ev.HistoryIncomplete},
@@ -86,6 +90,22 @@ func Resolve(ctx context.Context, tx *ent.Tx, ev *Event) (*Resolution, error) {
 	}
 
 	return r.res, nil
+}
+
+// fitConversationFields returns a shallow copy of ev whose conversation strings fit their columns. The same
+// truncated external_id and end_user_id are used for lookup and insert, so an over-long value still finds its
+// conversation. The caller's event is not modified.
+func fitConversationFields(ev *Event) *Event {
+	t := migrate.ChatConversationsTable
+	c := *ev
+	c.EndUserID = fitColumn(t, chatconversation.FieldEndUserID, ev.EndUserID)
+	c.ExternalID = fitColumn(t, chatconversation.FieldExternalID, ev.ExternalID)
+	c.Platform = fitColumn(t, chatconversation.FieldPlatform, ev.Platform)
+	c.Application = fitColumn(t, chatconversation.FieldApplication, ev.Application)
+	c.ApplicationVersion = fitColumn(t, chatconversation.FieldApplicationVersion, ev.ApplicationVersion)
+	c.UserAgent = fitColumn(t, chatconversation.FieldUserAgent, ev.UserAgent)
+
+	return &c
 }
 
 type resolver struct {

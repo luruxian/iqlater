@@ -144,7 +144,8 @@ func strictMatch(prefix []string, nonAnswerPos []int, hits []*ent.ChatMessage) (
 }
 
 // anchorCandidate picks, among the caller's conversations active within anchorWindow, the one containing the
-// most of the request's non-answer content hashes, ties broken by latest activity. ok is false when none overlaps.
+// most of the request's non-answer content hashes, ties broken by latest activity. The window ends at
+// ev.StartedAt (now when unset). ok is false when none overlaps.
 func anchorCandidate(ctx context.Context, tx *ent.Tx, ev *Event, contentHashes []string) (uuid.UUID, bool, error) {
 	if len(contentHashes) == 0 {
 		return uuid.Nil, false, nil
@@ -155,7 +156,14 @@ func anchorCandidate(ctx context.Context, tx *ent.Tx, ev *Event, contentHashes [
 		N              int       `json:"n"`
 	}
 
-	since := xtime.UTCNow().Add(-anchorWindow)
+	// Measured from the event's time so that events replayed from spill days later anchor as they would have
+	// at request time.
+	at := ev.StartedAt
+	if at.IsZero() {
+		at = xtime.UTCNow()
+	}
+
+	since := at.Add(-anchorWindow)
 
 	err := tx.ChatMessage.Query().Where(
 		chatmessage.ProjectID(ev.ProjectID), nonAnswer(), chatmessage.ContentHashIn(contentHashes...),

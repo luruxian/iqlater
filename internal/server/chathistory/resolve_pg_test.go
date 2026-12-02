@@ -13,7 +13,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
+	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -626,4 +629,88 @@ func TestResolveHistoryIncompleteAppendsToConversation(t *testing.T) {
 	require.NotNil(t, r3.NewConversation)
 	require.True(t, r3.HistoryIncomplete)
 	require.False(t, r3.HistoryRewritten)
+}
+
+func TestResolveAnchorWindowFollowsEventTime(t *testing.T) {
+	e := newResolveEnv(t)
+
+	r1 := e.turn(e.event(e.ts.A, []llm.Message{sysMsg("sys v1"), userMsg("u1")}, "a1"))
+	e.tx.ChatConversation.UpdateOneID(r1.ConversationID).
+		SetLastMessageAt(xtime.UTCNow().Add(-9 * 24 * time.Hour)).ExecX(e.ctx)
+
+	req := []llm.Message{sysMsg("sys v2"), userMsg("u1"), asstMsg("a1"), userMsg("u2")}
+
+	// Replayed from spill: the request happened 3 days ago, when the conversation was 6 days old.
+	replayed := e.event(e.ts.A, req, "a2")
+	replayed.StartedAt = xtime.UTCNow().Add(-3 * 24 * time.Hour)
+	r := e.resolve(replayed)
+	require.Nil(t, r.NewConversation)
+	require.Equal(t, r1.ConversationID, r.ConversationID)
+	require.True(t, r.Anchored)
+	require.Equal(t, []string{"user:u2", "assistant:a2"}, texts(r))
+
+	// Without an event time the window ends now and the 9-day-old conversation is out of reach.
+	r = e.resolve(e.event(e.ts.A, req, "a2"))
+	require.NotNil(t, r.NewConversation)
+	require.False(t, r.Anchored)
+}
+
+func TestResolveTruncatesOverlongConversationFields(t *testing.T) {
+	e := newResolveEnv(t)
+	longThread := strings.Repeat("会", 300) // 900 bytes
+	longUA := strings.Repeat("ü", 1000)    // 2000 bytes, user_agent is unbounded text
+	longApp := strings.Repeat("应", 200)
+	longEndUser := strings.Repeat("é", 300)
+
+	mk := func(msgs []llm.Message, out string) *Event {
+		ev := e.event(e.ts.A, msgs, out)
+		ev.ExternalID = longThread
+		ev.EndUserID = longEndUser
+		ev.UserAgent = longUA
+		ev.Application = longApp
+		ev.ApplicationVersion = strings.Repeat("v", 300)
+		ev.Platform = strings.Repeat("平", 20)
+
+		return ev
+	}
+
+	ev1 := mk([]llm.Message{userMsg("u1")}, "a1")
+	r1 := e.turn(ev1)
+	require.NotNil(t, r1.NewConversation)
+	require.Equal(t, longThread, ev1.ExternalID, "the caller's event is not modified")
+
+	conv := e.tx.ChatConversation.GetX(e.ctx, r1.ConversationID)
+	for name, v := range map[string]string{
+		"external_id": *conv.ExternalID, "end_user_id": *conv.EndUserID, "application": *conv.Application,
+		"application_version": *conv.ApplicationVersion, "platform": *conv.Platform,
+	} {
+		require.True(t, utf8.ValidString(v), name)
+		require.NotEmpty(t, v, name)
+	}
+
+	require.Equal(t, strings.Repeat("会", 85), *conv.ExternalID) // 255 bytes
+	require.Equal(t, strings.Repeat("é", 127), *conv.EndUserID) // 254 bytes
+	require.Equal(t, strings.Repeat("平", 10), *conv.Platform)   // 30 bytes of 32
+	require.Equal(t, longUA, *conv.UserAgent)
+
+	// The same over-long thread ID finds the conversation again.
+	r2 := e.turn(mk([]llm.Message{userMsg("u1"), asstMsg("a1"), userMsg("u2")}, "a2"))
+	require.Nil(t, r2.NewConversation)
+	require.Equal(t, r1.ConversationID, r2.ConversationID)
+	require.Equal(t, []string{"user:u2", "assistant:a2"}, texts(r2))
+
+	// Without the thread ID the truncated end_user_id still matches the caller's conversation.
+	ev3 := mk([]llm.Message{userMsg("u1"), asstMsg("a1"), userMsg("u2"), asstMsg("a2"), userMsg("u3")}, "a3")
+	ev3.ExternalID = ""
+	r3 := e.turn(ev3)
+	require.Equal(t, r1.ConversationID, r3.ConversationID)
+	require.Equal(t, []string{"user:u3", "assistant:a3"}, texts(r3))
+}
+
+func TestTruncateUTF8(t *testing.T) {
+	require.Equal(t, "abc", truncateUTF8("abc", 5))
+	require.Equal(t, "ab", truncateUTF8("abc", 2))
+	require.Equal(t, "会", truncateUTF8("会会", 5))
+	require.Equal(t, "", truncateUTF8("会", 2))
+	require.Equal(t, "会会", truncateUTF8("会会", 0), "0 means unbounded")
 }
