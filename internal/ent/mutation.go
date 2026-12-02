@@ -19520,7 +19520,7 @@ func (m *ChatLLMRequestMutation) InputMessageID() (r uuid.UUID, exists bool) {
 // OldInputMessageID returns the old "input_message_id" field's value of the ChatLLMRequest entity.
 // If the ChatLLMRequest object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ChatLLMRequestMutation) OldInputMessageID(ctx context.Context) (v uuid.UUID, err error) {
+func (m *ChatLLMRequestMutation) OldInputMessageID(ctx context.Context) (v *uuid.UUID, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldInputMessageID is only allowed on UpdateOne operations")
 	}
@@ -19534,9 +19534,22 @@ func (m *ChatLLMRequestMutation) OldInputMessageID(ctx context.Context) (v uuid.
 	return oldValue.InputMessageID, nil
 }
 
+// ClearInputMessageID clears the value of the "input_message_id" field.
+func (m *ChatLLMRequestMutation) ClearInputMessageID() {
+	m.input_message = nil
+	m.clearedFields[chatllmrequest.FieldInputMessageID] = struct{}{}
+}
+
+// InputMessageIDCleared returns if the "input_message_id" field was cleared in this mutation.
+func (m *ChatLLMRequestMutation) InputMessageIDCleared() bool {
+	_, ok := m.clearedFields[chatllmrequest.FieldInputMessageID]
+	return ok
+}
+
 // ResetInputMessageID resets all changes to the "input_message_id" field.
 func (m *ChatLLMRequestMutation) ResetInputMessageID() {
 	m.input_message = nil
+	delete(m.clearedFields, chatllmrequest.FieldInputMessageID)
 }
 
 // SetOutputMessageID sets the "output_message_id" field.
@@ -22848,7 +22861,7 @@ func (m *ChatLLMRequestMutation) ClearInputMessage() {
 
 // InputMessageCleared reports if the "input_message" edge to the ChatMessage entity was cleared.
 func (m *ChatLLMRequestMutation) InputMessageCleared() bool {
-	return m.clearedinput_message
+	return m.InputMessageIDCleared() || m.clearedinput_message
 }
 
 // InputMessageIDs returns the "input_message" edge IDs in the mutation.
@@ -24396,6 +24409,9 @@ func (m *ChatLLMRequestMutation) ClearedFields() []string {
 	if m.FieldCleared(chatllmrequest.FieldTraceID) {
 		fields = append(fields, chatllmrequest.FieldTraceID)
 	}
+	if m.FieldCleared(chatllmrequest.FieldInputMessageID) {
+		fields = append(fields, chatllmrequest.FieldInputMessageID)
+	}
 	if m.FieldCleared(chatllmrequest.FieldOutputMessageID) {
 		fields = append(fields, chatllmrequest.FieldOutputMessageID)
 	}
@@ -24559,6 +24575,9 @@ func (m *ChatLLMRequestMutation) ClearField(name string) error {
 		return nil
 	case chatllmrequest.FieldTraceID:
 		m.ClearTraceID()
+		return nil
+	case chatllmrequest.FieldInputMessageID:
+		m.ClearInputMessageID()
 		return nil
 	case chatllmrequest.FieldOutputMessageID:
 		m.ClearOutputMessageID()

@@ -781,6 +781,16 @@ func InputMessageIDNotIn(vs ...uuid.UUID) predicate.ChatLLMRequest {
 	return predicate.ChatLLMRequest(sql.FieldNotIn(FieldInputMessageID, vs...))
 }
 
+// InputMessageIDIsNil applies the IsNil predicate on the "input_message_id" field.
+func InputMessageIDIsNil() predicate.ChatLLMRequest {
+	return predicate.ChatLLMRequest(sql.FieldIsNull(FieldInputMessageID))
+}
+
+// InputMessageIDNotNil applies the NotNil predicate on the "input_message_id" field.
+func InputMessageIDNotNil() predicate.ChatLLMRequest {
+	return predicate.ChatLLMRequest(sql.FieldNotNull(FieldInputMessageID))
+}
+
 // OutputMessageIDEQ applies the EQ predicate on the "output_message_id" field.
 func OutputMessageIDEQ(v uuid.UUID) predicate.ChatLLMRequest {
 	return predicate.ChatLLMRequest(sql.FieldEQ(FieldOutputMessageID, v))

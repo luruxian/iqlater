@@ -598,7 +598,7 @@ var (
 		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
 		{Name: "classification_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "conversation_id", Type: field.TypeUUID},
-		{Name: "input_message_id", Type: field.TypeUUID},
+		{Name: "input_message_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "output_message_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "project_id", Type: field.TypeInt},
 		{Name: "user_id", Type: field.TypeInt},
@@ -625,7 +625,7 @@ var (
 				Symbol:     "chat_llm_requests_chat_messages_input_llm_requests",
 				Columns:    []*schema.Column{ChatLlmRequestsColumns[65]},
 				RefColumns: []*schema.Column{ChatMessagesColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "chat_llm_requests_chat_messages_output_llm_requests",

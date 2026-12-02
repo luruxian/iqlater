@@ -46,8 +46,8 @@ type ChatLLMRequest struct {
 	RequestID *int `json:"request_id,omitempty"`
 	// Trace ID resolved by the gateway for this request (traces.trace_id: explicit AH-Trace-Id header or recognized client session); null when there is no trace. Only user traces appear here, because auxiliary requests are not recorded
 	TraceID *string `json:"trace_id,omitempty"`
-	// Last input message of this call, usually the user question
-	InputMessageID uuid.UUID `json:"input_message_id,omitempty"`
+	// Last input message of this call, usually the user question; null when the request carried no input message
+	InputMessageID *uuid.UUID `json:"input_message_id,omitempty"`
 	// Model answer produced by this call; null when the call failed
 	OutputMessageID *uuid.UUID `json:"output_message_id,omitempty"`
 	// IDs of every message actually sent to the model, in order
@@ -285,7 +285,7 @@ func (*ChatLLMRequest) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case chatllmrequest.FieldOutputMessageID, chatllmrequest.FieldClassificationID:
+		case chatllmrequest.FieldInputMessageID, chatllmrequest.FieldOutputMessageID, chatllmrequest.FieldClassificationID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case chatllmrequest.FieldContextMessageIds, chatllmrequest.FieldParameters, chatllmrequest.FieldSecurityFlags, chatllmrequest.FieldCandidateModels, chatllmrequest.FieldError, chatllmrequest.FieldMetadata:
 			values[i] = new([]byte)
@@ -299,7 +299,7 @@ func (*ChatLLMRequest) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case chatllmrequest.FieldCreatedAt, chatllmrequest.FieldUpdatedAt, chatllmrequest.FieldStartedAt, chatllmrequest.FieldFinishedAt:
 			values[i] = new(sql.NullTime)
-		case chatllmrequest.FieldID, chatllmrequest.FieldConversationID, chatllmrequest.FieldInputMessageID:
+		case chatllmrequest.FieldID, chatllmrequest.FieldConversationID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -386,10 +386,11 @@ func (_m *ChatLLMRequest) assignValues(columns []string, values []any) error {
 				*_m.TraceID = value.String
 			}
 		case chatllmrequest.FieldInputMessageID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
+			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field input_message_id", values[i])
-			} else if value != nil {
-				_m.InputMessageID = *value
+			} else if value.Valid {
+				_m.InputMessageID = new(uuid.UUID)
+				*_m.InputMessageID = *value.S.(*uuid.UUID)
 			}
 		case chatllmrequest.FieldOutputMessageID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -898,8 +899,10 @@ func (_m *ChatLLMRequest) String() string {
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
-	builder.WriteString("input_message_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.InputMessageID))
+	if v := _m.InputMessageID; v != nil {
+		builder.WriteString("input_message_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	if v := _m.OutputMessageID; v != nil {
 		builder.WriteString("output_message_id=")

@@ -144,6 +144,12 @@ func (_u *ChatLLMRequestUpdate) SetNillableInputMessageID(v *uuid.UUID) *ChatLLM
 	return _u
 }
 
+// ClearInputMessageID clears the value of the "input_message_id" field.
+func (_u *ChatLLMRequestUpdate) ClearInputMessageID() *ChatLLMRequestUpdate {
+	_u.mutation.ClearInputMessageID()
+	return _u
+}
+
 // SetOutputMessageID sets the "output_message_id" field.
 func (_u *ChatLLMRequestUpdate) SetOutputMessageID(v uuid.UUID) *ChatLLMRequestUpdate {
 	_u.mutation.SetOutputMessageID(v)
@@ -1629,9 +1635,6 @@ func (_u *ChatLLMRequestUpdate) check() error {
 	if _u.mutation.ConversationCleared() && len(_u.mutation.ConversationIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "ChatLLMRequest.conversation"`)
 	}
-	if _u.mutation.InputMessageCleared() && len(_u.mutation.InputMessageIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "ChatLLMRequest.input_message"`)
-	}
 	return nil
 }
 
@@ -2387,6 +2390,12 @@ func (_u *ChatLLMRequestUpdateOne) SetNillableInputMessageID(v *uuid.UUID) *Chat
 	if v != nil {
 		_u.SetInputMessageID(*v)
 	}
+	return _u
+}
+
+// ClearInputMessageID clears the value of the "input_message_id" field.
+func (_u *ChatLLMRequestUpdateOne) ClearInputMessageID() *ChatLLMRequestUpdateOne {
+	_u.mutation.ClearInputMessageID()
 	return _u
 }
 
@@ -3887,9 +3896,6 @@ func (_u *ChatLLMRequestUpdateOne) check() error {
 	}
 	if _u.mutation.ConversationCleared() && len(_u.mutation.ConversationIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "ChatLLMRequest.conversation"`)
-	}
-	if _u.mutation.InputMessageCleared() && len(_u.mutation.InputMessageIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "ChatLLMRequest.input_message"`)
 	}
 	return nil
 }

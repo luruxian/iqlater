@@ -831,7 +831,10 @@ func (_q *ChatLLMRequestQuery) loadInputMessage(ctx context.Context, query *Chat
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*ChatLLMRequest)
 	for i := range nodes {
-		fk := nodes[i].InputMessageID
+		if nodes[i].InputMessageID == nil {
+			continue
+		}
+		fk := *nodes[i].InputMessageID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}

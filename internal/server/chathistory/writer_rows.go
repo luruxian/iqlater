@@ -6,6 +6,7 @@
 //   internal/ent/schema/chat_llm_request.go
 //   internal/ent/schema/chat_message.go
 // 注意事项:
+//   引用列（parent_message_id、input_message_id、output_message_id）遇到 uuid.Nil 一律写 NULL，不写零值 UUID。
 //   每个有长度上限的字符串都先经过 fitColumn，超长的客户端值不能让 ent 校验失败、把整条事件送进死信。
 //   content 存片段数组（spec 第 10 节）；AttachmentStage 用 attachmentRefPart 就地替换附件片段，
 //   这里把带 attachmentIDKey 的片段序列化成 {"type":kind,"attachment_id":...}，不再存原始数据。
@@ -202,6 +203,10 @@ func partContent(p llm.MessageContentPart, textPart func(string) contentPart) (c
 // messageCreate builds the insert of row with the given sequence and creation time and returns it with the content
 // it writes. output marks this call's answer, which carries the call ID, model and finish reason.
 func messageCreate(tx *ent.Tx, ev *Event, row *MessageRow, seq int32, at time.Time, output bool) (*ent.ChatMessageCreate, []byte, error) {
+	if row.ID == uuid.Nil || row.ConversationID == uuid.Nil {
+		return nil, nil, fmt.Errorf("%w: message without id or conversation", errInvalidEvent)
+	}
+
 	content, text, err := messageContent(row.Msg)
 	if err != nil {
 		return nil, nil, err
@@ -214,7 +219,7 @@ func messageCreate(tx *ent.Tx, ev *Event, row *MessageRow, seq int32, at time.Ti
 		SetConversationID(row.ConversationID).
 		SetProjectID(ev.ProjectID).
 		SetSequence(seq).
-		SetNillableParentMessageID(row.ParentID).
+		SetNillableParentMessageID(nilIfZero(row.ParentID)).
 		SetRole(fitColumn(t, chatmessage.FieldRole, row.Msg.Role)).
 		SetContent(content).
 		SetContentText(text).
@@ -259,6 +264,17 @@ type requestMetadata struct {
 // requestCreate builds the chat_llm_requests insert. res must already carry remapped IDs; outputID is nil when the
 // event has no answer.
 func requestCreate(tx *ent.Tx, ev *Event, res *Resolution, outputID *uuid.UUID, currency string) (*ent.ChatLLMRequestCreate, error) {
+	if res.ConversationID == uuid.Nil {
+		return nil, fmt.Errorf("%w: llm request without conversation", errInvalidEvent)
+	}
+
+	contextIDs := make([]uuid.UUID, 0, len(res.ContextMessageIDs))
+	for _, id := range res.ContextMessageIDs {
+		if id != uuid.Nil {
+			contextIDs = append(contextIDs, id)
+		}
+	}
+
 	t := migrate.ChatLlmRequestsTable
 	c := tx.ChatLLMRequest.Create().
 		SetID(ev.LLMRequestID).
@@ -268,9 +284,9 @@ func requestCreate(tx *ent.Tx, ev *Event, res *Resolution, outputID *uuid.UUID, 
 		SetNillableAPIKeyID(ev.APIKeyID).
 		SetConversationID(res.ConversationID).
 		SetNillableRequestID(ev.RequestID).
-		SetInputMessageID(res.InputMessageID).
-		SetNillableOutputMessageID(outputID).
-		SetContextMessageIds(res.ContextMessageIDs).
+		SetNillableInputMessageID(nilIfZero(&res.InputMessageID)).
+		SetNillableOutputMessageID(nilIfZero(outputID)).
+		SetContextMessageIds(contextIDs).
 		SetSource(fitColumn(t, chatllmrequest.FieldSource, orDefault(ev.Source, "api"))).
 		SetRoutingMode(routingModeManual).
 		SetStream(ev.Stream).
@@ -440,6 +456,15 @@ func attemptCreate(tx *ent.Tx, ev *Event, a *Attempt) (*ent.ChatLLMAttemptCreate
 	}
 
 	return c, nil
+}
+
+// nilIfZero returns nil for a nil pointer or uuid.Nil, so reference columns get NULL instead of the zero UUID.
+func nilIfZero(id *uuid.UUID) *uuid.UUID {
+	if id == nil || *id == uuid.Nil {
+		return nil
+	}
+
+	return id
 }
 
 // setOpt calls set when v is not empty, leaving optional columns NULL otherwise.

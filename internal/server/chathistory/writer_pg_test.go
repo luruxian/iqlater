@@ -264,7 +264,7 @@ func TestWriteBatchWritesAllRows(t *testing.T) {
 	require.Equal(t, "stop", *out.FinishReason)
 	require.Equal(t, OutputCompleted, out.Status)
 
-	require.Equal(t, rows[1].ID, req.InputMessageID)
+	require.Equal(t, rows[1].ID, *req.InputMessageID)
 	require.Equal(t, ev.OutputMessageID, *req.OutputMessageID)
 	require.Equal(t, []uuid.UUID{rows[0].ID, rows[1].ID}, req.ContextMessageIds)
 	require.Equal(t, 42, *req.RequestID)
@@ -413,7 +413,7 @@ func TestWriteBatchMessageConflictRemaps(t *testing.T) {
 	require.EqualValues(t, 2, answer.Sequence)
 
 	req := e.client.ChatLLMRequest.GetX(e.ctx, ev.LLMRequestID)
-	require.Equal(t, existing, req.InputMessageID)
+	require.Equal(t, existing, *req.InputMessageID)
 	require.Equal(t, []uuid.UUID{existing}, req.ContextMessageIds)
 	require.EqualValues(t, 1, e.client.ChatConversation.Query().OnlyX(e.ctx).MessageCount)
 }
@@ -609,6 +609,40 @@ func TestWriteBatchPanicDeadLettersEvent(t *testing.T) {
 	require.Len(t, dead, 1)
 	require.Equal(t, ev1.LLMRequestID, dead[0].Event.LLMRequestID)
 	require.Contains(t, dead[0].Error, "panic")
+}
+
+// A dead letter that cannot be written loses the event, so it is counted as dropped.
+func TestWriteBatchDeadLetterFailureCountsDropped(t *testing.T) {
+	e := newWriterEnv(t)
+
+	dead := filepath.Join(e.dir, "dead")
+	require.NoError(t, os.RemoveAll(dead))
+	require.NoError(t, os.WriteFile(dead, []byte("not a directory"), 0o600))
+
+	ev := e.event(e.ts.A, "", []llm.Message{userMsg("x")}, "a")
+	ev.ProjectID = e.ts.B.Project.ID
+
+	e.write(ev)
+
+	require.EqualValues(t, 1, e.sum("chat_history_dropped_total", ""))
+	require.EqualValues(t, 0, e.sum("chat_history_dead_letter_total", ""))
+}
+
+// A request without any input message stores NULL, not the zero UUID, in input_message_id.
+func TestWriteBatchAnswerOnlyRequestHasNullInput(t *testing.T) {
+	e := newWriterEnv(t)
+
+	ev := e.event(e.ts.A, "", nil, "answer only")
+	e.write(ev)
+
+	req := e.client.ChatLLMRequest.GetX(e.ctx, ev.LLMRequestID)
+	require.Nil(t, req.InputMessageID)
+	require.Empty(t, req.ContextMessageIds)
+	require.Equal(t, ev.OutputMessageID, *req.OutputMessageID)
+
+	answer := e.client.ChatMessage.GetX(e.ctx, ev.OutputMessageID)
+	require.Nil(t, answer.ParentMessageID)
+	require.Equal(t, 0, e.client.ChatLLMRequest.Query().Where(chatllmrequest.InputMessageID(uuid.Nil)).CountX(e.ctx))
 }
 
 func TestWriteBatchSequenceAndCounts(t *testing.T) {

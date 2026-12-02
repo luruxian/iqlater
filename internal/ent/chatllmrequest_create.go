@@ -153,6 +153,14 @@ func (_c *ChatLLMRequestCreate) SetInputMessageID(v uuid.UUID) *ChatLLMRequestCr
 	return _c
 }
 
+// SetNillableInputMessageID sets the "input_message_id" field if the given value is not nil.
+func (_c *ChatLLMRequestCreate) SetNillableInputMessageID(v *uuid.UUID) *ChatLLMRequestCreate {
+	if v != nil {
+		_c.SetInputMessageID(*v)
+	}
+	return _c
+}
+
 // SetOutputMessageID sets the "output_message_id" field.
 func (_c *ChatLLMRequestCreate) SetOutputMessageID(v uuid.UUID) *ChatLLMRequestCreate {
 	_c.mutation.SetOutputMessageID(v)
@@ -1087,9 +1095,6 @@ func (_c *ChatLLMRequestCreate) check() error {
 			return &ValidationError{Name: "trace_id", err: fmt.Errorf(`ent: validator failed for field "ChatLLMRequest.trace_id": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.InputMessageID(); !ok {
-		return &ValidationError{Name: "input_message_id", err: errors.New(`ent: missing required field "ChatLLMRequest.input_message_id"`)}
-	}
 	if _, ok := _c.mutation.Source(); !ok {
 		return &ValidationError{Name: "source", err: errors.New(`ent: missing required field "ChatLLMRequest.source"`)}
 	}
@@ -1223,9 +1228,6 @@ func (_c *ChatLLMRequestCreate) check() error {
 	}
 	if len(_c.mutation.ConversationIDs()) == 0 {
 		return &ValidationError{Name: "conversation", err: errors.New(`ent: missing required edge "ChatLLMRequest.conversation"`)}
-	}
-	if len(_c.mutation.InputMessageIDs()) == 0 {
-		return &ValidationError{Name: "input_message", err: errors.New(`ent: missing required edge "ChatLLMRequest.input_message"`)}
 	}
 	return nil
 }
@@ -1576,7 +1578,7 @@ func (_c *ChatLLMRequestCreate) createSpec() (*ChatLLMRequest, *sqlgraph.CreateS
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.InputMessageID = nodes[0]
+		_node.InputMessageID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.OutputMessageIDs(); len(nodes) > 0 {
@@ -1796,6 +1798,12 @@ func (u *ChatLLMRequestUpsert) SetInputMessageID(v uuid.UUID) *ChatLLMRequestUps
 // UpdateInputMessageID sets the "input_message_id" field to the value that was provided on create.
 func (u *ChatLLMRequestUpsert) UpdateInputMessageID() *ChatLLMRequestUpsert {
 	u.SetExcluded(chatllmrequest.FieldInputMessageID)
+	return u
+}
+
+// ClearInputMessageID clears the value of the "input_message_id" field.
+func (u *ChatLLMRequestUpsert) ClearInputMessageID() *ChatLLMRequestUpsert {
+	u.SetNull(chatllmrequest.FieldInputMessageID)
 	return u
 }
 
@@ -3076,6 +3084,13 @@ func (u *ChatLLMRequestUpsertOne) SetInputMessageID(v uuid.UUID) *ChatLLMRequest
 func (u *ChatLLMRequestUpsertOne) UpdateInputMessageID() *ChatLLMRequestUpsertOne {
 	return u.Update(func(s *ChatLLMRequestUpsert) {
 		s.UpdateInputMessageID()
+	})
+}
+
+// ClearInputMessageID clears the value of the "input_message_id" field.
+func (u *ChatLLMRequestUpsertOne) ClearInputMessageID() *ChatLLMRequestUpsertOne {
+	return u.Update(func(s *ChatLLMRequestUpsert) {
+		s.ClearInputMessageID()
 	})
 }
 
@@ -4706,6 +4721,13 @@ func (u *ChatLLMRequestUpsertBulk) SetInputMessageID(v uuid.UUID) *ChatLLMReques
 func (u *ChatLLMRequestUpsertBulk) UpdateInputMessageID() *ChatLLMRequestUpsertBulk {
 	return u.Update(func(s *ChatLLMRequestUpsert) {
 		s.UpdateInputMessageID()
+	})
+}
+
+// ClearInputMessageID clears the value of the "input_message_id" field.
+func (u *ChatLLMRequestUpsertBulk) ClearInputMessageID() *ChatLLMRequestUpsertBulk {
+	return u.Update(func(s *ChatLLMRequestUpsert) {
+		s.ClearInputMessageID()
 	})
 }
 

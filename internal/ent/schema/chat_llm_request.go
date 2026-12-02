@@ -75,7 +75,9 @@ func (ChatLLMRequest) Fields() []ent.Field {
 			Nillable().
 			Comment("Trace ID resolved by the gateway for this request (traces.trace_id: explicit AH-Trace-Id header or recognized client session); null when there is no trace. Only user traces appear here, because auxiliary requests are not recorded"),
 		field.UUID("input_message_id", uuid.UUID{}).
-			Comment("Last input message of this call, usually the user question"),
+			Optional().
+			Nillable().
+			Comment("Last input message of this call, usually the user question; null when the request carried no input message"),
 		field.UUID("output_message_id", uuid.UUID{}).
 			Optional().
 			Nillable().
@@ -316,7 +318,6 @@ func (ChatLLMRequest) Edges() []ent.Edge {
 		edge.From("input_message", ChatMessage.Type).
 			Ref("input_llm_requests").
 			Field("input_message_id").
-			Required().
 			Unique(),
 		edge.From("output_message", ChatMessage.Type).
 			Ref("output_llm_requests").

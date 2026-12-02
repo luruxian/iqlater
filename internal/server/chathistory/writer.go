@@ -9,6 +9,7 @@
 //   每个事件都在 contexts.WithCompany(系统身份, 事件公司) 下查询和写入，漏写条件也查不到、写不进别家公司。
 //   PostgreSQL 事务里一条语句失败后整个事务不可用，直到 ROLLBACK TO SAVEPOINT；事件级错误必须先回滚到 savepoint 再继续。
 //   死信、指标、AfterCommit、归档都在提交之后做：事务回滚重试时不能重复写死信、重复计数。
+//   死信写盘失败时事件就丢了：除了 error 日志，还要累加 chat_history_dropped_total。
 //   WriteBatch 返回 error 时调用方会把整批写进溢出文件，靠写入去重保证补写幂等。
 
 package chathistory
@@ -323,26 +324,28 @@ func (w *Writer) afterCommit(ctx context.Context, evs []*Event, res *batchResult
 	safely(ctx, "archive", func() { w.archive.Archive(ctx, evs) })
 }
 
+// deadLetter writes ev to the dead-letter file. If that fails the event is lost: besides the error log it counts
+// toward chat_history_dropped_total so the loss is never silent.
 func (w *Writer) deadLetter(ctx context.Context, ev *Event, cause error) {
-	if ev == nil {
-		log.Error(ctx, "failed to dead-letter chat history event", log.Cause(cause))
+	var err error
+
+	switch {
+	case ev == nil:
+		return
+	case w.spill == nil:
+		err = errors.New("no spill configured")
+	default:
+		err = w.spill.DeadLetter(ev, cause)
+	}
+
+	if err == nil {
 		return
 	}
 
-	if w.spill == nil {
-		log.Error(ctx, "failed to dead-letter chat history event",
-			log.String("llm_request_id", ev.LLMRequestID.String()), log.Int("company_id", ev.CompanyID),
-			log.Int("project_id", ev.ProjectID), log.Cause(errors.New("no spill configured")),
-			log.NamedError("event_error", cause))
-
-		return
-	}
-
-	if err := w.spill.DeadLetter(ev, cause); err != nil {
-		log.Error(ctx, "failed to dead-letter chat history event",
-			log.String("llm_request_id", ev.LLMRequestID.String()), log.Int("company_id", ev.CompanyID),
-			log.Int("project_id", ev.ProjectID), log.Cause(err), log.NamedError("event_error", cause))
-	}
+	w.m.Dropped.Add(ctx, 1)
+	log.Error(ctx, "failed to dead-letter chat history event",
+		log.String("llm_request_id", ev.LLMRequestID.String()), log.Int("company_id", ev.CompanyID),
+		log.Int("project_id", ev.ProjectID), log.Cause(err), log.NamedError("event_error", cause))
 }
 
 // safely runs fn and logs a panic instead of propagating it.
