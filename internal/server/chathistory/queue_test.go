@@ -321,3 +321,21 @@ func TestQueueEnqueueAcceptedWhileLargeBacklogBuffered(t *testing.T) {
 	resume()
 	require.Equal(t, ids(append(backlog, news...)), ids(replayAll(t, sp, 0)))
 }
+
+func TestQueueStopAcceptingRoutesToSpillAfterMemory(t *testing.T) {
+	q, sp, _ := newTestQueue(t, Config{QueueSize: 10, QueueMaxBytes: 1 << 30, Workers: 1}, 1<<30)
+
+	first := smallEvent(1, 1)
+	q.Enqueue(first)
+	require.False(t, sp.Pending(0))
+
+	q.StopAccepting()
+
+	late := smallEvent(1, 1)
+	q.Enqueue(late)
+	require.Equal(t, 1, q.memLen(0), "events after StopAccepting skip memory")
+	require.True(t, sp.Pending(0))
+
+	require.True(t, q.DrainToSpill(0))
+	require.Equal(t, []uuid.UUID{first.LLMRequestID, late.LLMRequestID}, ids(replayAll(t, sp, 0)))
+}

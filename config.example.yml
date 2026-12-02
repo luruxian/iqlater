@@ -214,6 +214,29 @@ provider_quota:
                                  # Warning channels are checked at check_interval / ratio
                                  # Default: 4 (warning channels checked every 20m with 5m base interval)
 
+# Chat history (PostgreSQL only; disabled with a warning on other databases or
+# when object_store.endpoint / object_store.bucket are empty)
+chat_history:
+  enabled: true                  # Master switch (env: AXONHUB_CHAT_HISTORY_ENABLED)
+  queue_size: 10000              # In-memory queue capacity, split across workers (env: AXONHUB_CHAT_HISTORY_QUEUE_SIZE)
+  queue_max_bytes: 536870912     # In-memory queue byte budget (512MB), split across workers (env: AXONHUB_CHAT_HISTORY_QUEUE_MAX_BYTES)
+  workers: 2                     # Writer workers; events are sharded by (project_id, user_id) (env: AXONHUB_CHAT_HISTORY_WORKERS)
+  batch_size: 200                # Events per database batch (env: AXONHUB_CHAT_HISTORY_BATCH_SIZE)
+  flush_interval: "1s"           # Longest wait before writing a partial batch (env: AXONHUB_CHAT_HISTORY_FLUSH_INTERVAL)
+  spill_dir: "data/chat_history_spill" # Spill, dead-letter and archive fallback files; mount it on a persistent volume
+                                 # (env: AXONHUB_CHAT_HISTORY_SPILL_DIR)
+  spill_max_bytes: 10737418240   # Spill size limit (10GB); events beyond it are dropped and counted (env: AXONHUB_CHAT_HISTORY_SPILL_MAX_BYTES)
+  attachment_max_bytes: 20971520 # Largest attachment stored (20MB) (env: AXONHUB_CHAT_HISTORY_ATTACHMENT_MAX_BYTES)
+  attachment_fetch_timeout: "10s"  # Timeout for downloading URL attachments (env: AXONHUB_CHAT_HISTORY_ATTACHMENT_FETCH_TIMEOUT)
+  attachment_upload_timeout: "10s" # Timeout for one upload to the object store (env: AXONHUB_CHAT_HISTORY_ATTACHMENT_UPLOAD_TIMEOUT)
+  object_store:                  # Platform-wide MinIO / S3 bucket shared by all companies
+    endpoint: ""                 # e.g. "minio:9000" (env: AXONHUB_CHAT_HISTORY_OBJECT_STORE_ENDPOINT)
+    bucket: ""                   # (env: AXONHUB_CHAT_HISTORY_OBJECT_STORE_BUCKET)
+    access_key: ""               # (env: AXONHUB_CHAT_HISTORY_OBJECT_STORE_ACCESS_KEY)
+    secret_key: ""               # (env: AXONHUB_CHAT_HISTORY_OBJECT_STORE_SECRET_KEY)
+    region: "us-east-1"          # (env: AXONHUB_CHAT_HISTORY_OBJECT_STORE_REGION)
+    use_tls: false               # Use https when the endpoint has no scheme (env: AXONHUB_CHAT_HISTORY_OBJECT_STORE_USE_TLS)
+
 # Environment Variable Examples:
 # export AXONHUB_SERVER_PORT=8080
 # export AXONHUB_DB_DSN="postgres://user:pass@localhost/axonhub?sslmode=disable"

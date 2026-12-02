@@ -20,9 +20,17 @@ import (
 // persistence pipeline. It does not reenter the Anthropic HTTP handler, so a
 // classifier cannot recursively trigger review. The caller supplies its deadline.
 func newSafeguardsClassifier(parent *orchestrator.ChatCompletionOrchestrator) safeguards.ClassifierFunc {
+	return safeguardsClassifierWithProcess(safeguardsClassifierOrchestrator(parent).Process)
+}
+
+// safeguardsClassifierOrchestrator copies parent for classifier calls. The gateway's own review calls are not
+// employee conversations, so the copy records no chat history.
+func safeguardsClassifierOrchestrator(parent *orchestrator.ChatCompletionOrchestrator) *orchestrator.ChatCompletionOrchestrator {
 	classifier := *parent
 	classifier.Inbound = openai.NewInboundTransformer()
-	return safeguardsClassifierWithProcess(classifier.Process)
+	classifier.ChatHistory = nil
+
+	return &classifier
 }
 
 // safeguardsClassifierWithProcess adapts the pipeline to a tool-free, non-streaming

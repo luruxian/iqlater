@@ -3,6 +3,7 @@
 #   docker build -f migrate/Dockerfile -t iqlater-migrate:local ../..
 #   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d axonhub
 # 先停掉 dev/ 的 magpie 和本机 axonhub，避免 3430、8090 端口冲突。
+# MinIO 控制台：http://127.0.0.1:9001（账号见 .env 的 MINIO_ROOT_USER / MINIO_ROOT_PASSWORD）。
 services:
   axonhub:
     image: iqlater:local
@@ -10,3 +11,8 @@ services:
       - "127.0.0.1:8090:8090"
   migrate:
     image: iqlater-migrate:local
+  minio:
+    # backend 是 internal 网络，不能发布端口；本机验证时多接 edge 以便打开控制台
+    networks: [backend, edge]
+    ports:
+      - "127.0.0.1:9001:9001"

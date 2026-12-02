@@ -19,6 +19,7 @@ import (
 	entprivacy "github.com/looplj/axonhub/internal/ent/privacy"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/middleware"
 	"github.com/looplj/axonhub/internal/server/orchestrator"
 	"github.com/looplj/axonhub/internal/server/plugin"
@@ -51,6 +52,7 @@ type OpenAIHandlersParams struct {
 	PluginManager               *plugin.Manager
 	Client                      *ent.Client
 	SSEKeepAliveConfig          SSEKeepAliveConfig
+	ChatHistory                 *chathistory.Service `optional:"true"`
 }
 
 type OpenAIHandlers struct {
@@ -351,6 +353,8 @@ func NewOpenAIHandlers(params OpenAIHandlersParams) *OpenAIHandlers {
 				orchestratorPlugins(params.PluginManager)),
 		},
 	}
+
+	attachOpenAIChatHistory(handlers, params.ChatHistory.Sink())
 
 	for _, handler := range []*ChatCompletionHandlers{
 		handlers.ChatCompletionHandlers,

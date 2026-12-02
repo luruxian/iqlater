@@ -14,6 +14,7 @@ import (
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/middleware"
 	"github.com/looplj/axonhub/internal/server/orchestrator"
 	"github.com/looplj/axonhub/internal/server/plugin"
@@ -48,6 +49,7 @@ type PlaygroundHandlersParams struct {
 	ChannelLimiterManager       *orchestrator.ChannelLimiterManager
 	ProviderQuotaStatusProvider orchestrator.ProviderQuotaStatusProvider
 	PluginManager               *plugin.Manager
+	ChatHistory                 *chathistory.Service `optional:"true"`
 }
 
 type PlaygroundHandlers struct {
@@ -56,7 +58,7 @@ type PlaygroundHandlers struct {
 }
 
 func NewPlaygroundHandlers(params PlaygroundHandlersParams) *PlaygroundHandlers {
-	return &PlaygroundHandlers{
+	handlers := &PlaygroundHandlers{
 		ChannelService: params.ChannelService,
 		ChatCompletionOrchestrator: orchestrator.NewChatCompletionOrchestrator(
 			params.ChannelService,
@@ -74,6 +76,9 @@ func NewPlaygroundHandlers(params PlaygroundHandlersParams) *PlaygroundHandlers 
 			params.ProviderQuotaStatusProvider,
 			orchestratorPlugins(params.PluginManager)),
 	}
+	attachPlaygroundChatHistory(handlers, params.ChatHistory.Sink())
+
+	return handlers
 }
 
 // tryExtractUpstreamErrorMessage attempts to extract a meaningful error message

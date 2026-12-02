@@ -12,6 +12,7 @@ import (
 	entprivacy "github.com/looplj/axonhub/internal/ent/privacy"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/orchestrator"
 	"github.com/looplj/axonhub/internal/server/plugin"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -36,6 +37,7 @@ type GeminiHandlersParams struct {
 	ChannelLimiterManager       *orchestrator.ChannelLimiterManager
 	ProviderQuotaStatusProvider orchestrator.ProviderQuotaStatusProvider
 	PluginManager               *plugin.Manager
+	ChatHistory                 *chathistory.Service `optional:"true"`
 }
 
 type GeminiHandlers struct {
@@ -45,7 +47,7 @@ type GeminiHandlers struct {
 }
 
 func NewGeminiHandlers(params GeminiHandlersParams) *GeminiHandlers {
-	return &GeminiHandlers{
+	handlers := &GeminiHandlers{
 		ChatCompletionHandlers: NewChatCompletionHandlers(
 			orchestrator.NewChatCompletionOrchestrator(
 				params.ChannelService,
@@ -66,6 +68,9 @@ func NewGeminiHandlers(params GeminiHandlersParams) *GeminiHandlers {
 		ChannelService: params.ChannelService,
 		ModelService:   params.ModelService,
 	}
+	attachChatHistory(params.ChatHistory.Sink(), handlers.ChatCompletionHandlers)
+
+	return handlers
 }
 
 func (handlers *GeminiHandlers) GenerateContent(c *gin.Context) {

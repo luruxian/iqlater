@@ -16,6 +16,7 @@ import (
 	"github.com/looplj/axonhub/internal/server/api"
 	"github.com/looplj/axonhub/internal/server/backup"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/dependencies"
 	"github.com/looplj/axonhub/internal/server/events"
 	"github.com/looplj/axonhub/internal/server/gc"
@@ -139,6 +140,8 @@ func Run(opts ...fx.Option) {
 			plugin.Module,
 			backup.Module,
 			video_storage.Module,
+			// Registered before api.Module and SetupRoutes so it stops after the HTTP server.
+			chathistory.Module,
 			api.Module,
 			fx.Provide(fx.Annotate(func(cfg Config) string { return cfg.PublicURL }, fx.ResultTags(`name:"public_url"`))),
 			fx.Provide(func(cfg Config) safeguards.Config { return cfg.Safeguards }),

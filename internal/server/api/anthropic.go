@@ -11,6 +11,7 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	entprivacy "github.com/looplj/axonhub/internal/ent/privacy"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/orchestrator"
 	"github.com/looplj/axonhub/internal/server/plugin"
 	"github.com/looplj/axonhub/internal/server/safeguards"
@@ -36,7 +37,8 @@ type AnthropicHandlersParams struct {
 	ProviderQuotaStatusProvider orchestrator.ProviderQuotaStatusProvider
 	PluginManager               *plugin.Manager
 	SSEKeepAliveConfig          SSEKeepAliveConfig
-	SafeguardsConfig            safeguards.Config `optional:"true"`
+	SafeguardsConfig            safeguards.Config    `optional:"true"`
+	ChatHistory                 *chathistory.Service `optional:"true"`
 }
 
 type AnthropicHandlers struct {
@@ -74,6 +76,7 @@ func NewAnthropicHandlers(params AnthropicHandlersParams) *AnthropicHandlers {
 		ModelService:   params.ModelService,
 		SystemService:  params.SystemService,
 	}
+	attachChatHistory(params.ChatHistory.Sink(), handlers.ChatCompletionHandlers)
 	handlers.ChatCompletionHandlers.reviewer = newSafeguardsClassifier(handlers.ChatCompletionHandlers.ChatCompletionOrchestrator)
 	return handlers
 }

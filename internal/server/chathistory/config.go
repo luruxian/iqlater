@@ -6,7 +6,6 @@
 //
 // 注意事项:
 //
-//	AttachmentFetchAllowPrivate 只给测试放行内网地址，不写进对外文档。
 //	conf/conf.go 中的 viper 默认值要与 DefaultConfig 保持一致。
 package chathistory
 
@@ -37,8 +36,6 @@ type Config struct {
 	AttachmentMaxBytes      int64         `conf:"attachment_max_bytes" yaml:"attachment_max_bytes" json:"attachment_max_bytes"`
 	AttachmentFetchTimeout  time.Duration `conf:"attachment_fetch_timeout" yaml:"attachment_fetch_timeout" json:"attachment_fetch_timeout"`
 	AttachmentUploadTimeout time.Duration `conf:"attachment_upload_timeout" yaml:"attachment_upload_timeout" json:"attachment_upload_timeout"`
-	// AttachmentFetchAllowPrivate 只给测试用，配置文件里不文档化。
-	AttachmentFetchAllowPrivate bool `conf:"attachment_fetch_allow_private" yaml:"attachment_fetch_allow_private" json:"attachment_fetch_allow_private"`
 
 	ObjectStore ObjectStoreConfig `conf:"object_store" yaml:"object_store" json:"object_store"`
 }

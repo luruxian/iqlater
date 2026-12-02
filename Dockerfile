@@ -52,6 +52,9 @@ RUN addgroup -S -g 65532 axonhub \
 
 WORKDIR /app
 COPY --from=backend-builder --chown=axonhub:axonhub /build/axonhub /app/axonhub
+# Chat history spill dir. A new named volume mounted here inherits the 65532
+# owner, so the unprivileged user can write spill, dead-letter and archive files.
+RUN mkdir -p /app/data/chat_history_spill && chown -R axonhub:axonhub /app/data
 
 # Keep root as the image default for backward compatibility with SQLite data
 # directories created by older images. Deployments that have prepared writable

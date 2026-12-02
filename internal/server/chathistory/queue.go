@@ -14,7 +14,8 @@
 //	  1. 用 Batch 从内存取批次写库；写库最终失败（临时错误重试后）时调用 SpillBacklog(shard, batch)，
 //	     批次和剩余内存按序放到溢出数据队头，之后的新事件排在后面。
 //	  2. 内存取空且 Spill.Pending 为真时 Replay；Replay 中失败的事件留在文件里，不调 SpillBacklog。
-//	停止：worker 退出（它自己的在途批次按第 1 步处理）后，对每个分片调 DrainToSpill，再 Spill.Close。
+//	停止：先 StopAccepting（新事件只进溢出文件），worker 退出（它自己的在途批次按第 1 步处理）后，
+//	对每个分片调 DrainToSpill，再 Spill.Close。
 package chathistory
 
 import (
@@ -45,6 +46,8 @@ type Queue struct {
 	spill    *Spill
 	m        *Metrics
 
+	// closed 为真后新事件不再进内存，一律交给溢出写入器（停止时用，见 StopAccepting）。
+	closed  atomic.Bool
 	dropped atomic.Int64
 }
 
@@ -108,7 +111,7 @@ func (q *Queue) place(shard int, ev *Event) bool {
 	sq.mu.Lock()
 	defer sq.mu.Unlock()
 
-	if !q.spill.Pending(shard) && len(sq.ch) < cap(sq.ch) && sq.bytes.Load()+size <= q.maxBytes {
+	if !q.closed.Load() && !q.spill.Pending(shard) && len(sq.ch) < cap(sq.ch) && sq.bytes.Load()+size <= q.maxBytes {
 		sq.bytes.Add(size)
 
 		select {
@@ -157,6 +160,14 @@ func (q *Queue) SpillBacklog(shard int, head []*Event) bool {
 	}
 
 	return ok
+}
+
+// StopAccepting 让之后的事件不再进内存、直接交给溢出写入器（溢出写入器关闭后计入丢弃）。
+// 在分片锁外设置；正在锁内放置的事件仍会进内存，由随后取锁的 DrainToSpill 收走。
+func (q *Queue) StopAccepting() {
+	if q != nil {
+		q.closed.Store(true)
+	}
 }
 
 // DrainToSpill 在停止时把分片内存队列里剩下的事件放到溢出数据的队头，重启后先补写它们。
@@ -223,6 +234,8 @@ func (q *Queue) Batch(ctx context.Context, shard, max int, wait time.Duration) [
 
 	return out
 }
+
+func (q *Queue) memLen(shard int) int { return len(q.shards[shard].ch) }
 
 func (q *Queue) memBytes(shard int) int64 { return q.shards[shard].bytes.Load() }
 

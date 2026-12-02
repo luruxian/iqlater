@@ -404,7 +404,6 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("chat_history.attachment_max_bytes", 20<<20)
 	v.SetDefault("chat_history.attachment_fetch_timeout", "10s")
 	v.SetDefault("chat_history.attachment_upload_timeout", "10s")
-	v.SetDefault("chat_history.attachment_fetch_allow_private", false)
 	v.SetDefault("chat_history.object_store.endpoint", "")
 	v.SetDefault("chat_history.object_store.bucket", "")
 	v.SetDefault("chat_history.object_store.access_key", "")

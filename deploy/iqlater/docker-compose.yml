@@ -1,4 +1,4 @@
-# iqlater 部署：Caddy（HTTPS）→ axonhub（统一入口）→ magpie（上游渠道）；PostgreSQL 仅 axonhub 可达。
+# iqlater 部署：Caddy（HTTPS）→ axonhub（统一入口）→ magpie（上游渠道）；PostgreSQL 和 MinIO（聊天履历附件、归档）仅 axonhub 可达。
 # 用法（在本目录）：cp .env.example .env 并填写，然后 docker compose up -d
 name: iqlater
 
@@ -32,12 +32,22 @@ services:
       AXONHUB_DB_DSN: postgres://iqlater:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/iqlater?sslmode=disable
       # 表结构由 migrate 服务（Atlas）管理，axonhub 不再自动建表
       AXONHUB_DB_MIGRATION_MODE: versioned
+      # 聊天履历：溢出、死信和归档回退文件写在持久卷上；附件和原始事件归档写 MinIO
+      AXONHUB_CHAT_HISTORY_SPILL_DIR: /app/data/chat_history_spill
+      AXONHUB_CHAT_HISTORY_OBJECT_STORE_ENDPOINT: minio:9000
+      AXONHUB_CHAT_HISTORY_OBJECT_STORE_BUCKET: ${CHAT_HISTORY_BUCKET:-iqlater-chat-history}
+      AXONHUB_CHAT_HISTORY_OBJECT_STORE_ACCESS_KEY: axonhub
+      AXONHUB_CHAT_HISTORY_OBJECT_STORE_SECRET_KEY: ${CHAT_HISTORY_S3_SECRET_KEY:?set CHAT_HISTORY_S3_SECRET_KEY in .env}
+      AXONHUB_CHAT_HISTORY_OBJECT_STORE_USE_TLS: "false"
       TZ: Asia/Shanghai
     user: "65532:65532"
     init: true
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m
+    volumes:
+      # 镜像里 /app/data/chat_history_spill 属于 65532，新建的命名卷沿用这个属主
+      - chat_history_spill:/app/data/chat_history_spill
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     depends_on:
@@ -47,6 +57,8 @@ services:
         condition: service_completed_successfully
       magpie:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8090/health"]
       interval: 30s
@@ -120,6 +132,48 @@ services:
     stop_grace_period: 60s
     networks: [backend]
 
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    restart: unless-stopped
+    command: [server, /data, --console-address, ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-iqlater-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+      TZ: Asia/Shanghai
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    stop_grace_period: 30s
+    networks: [backend]
+
+  # 建 bucket 和 axonhub 专用账号（只能读写该 bucket）；可重复执行
+  minio-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    restart: "no"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-iqlater-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+      BUCKET: ${CHAT_HISTORY_BUCKET:-iqlater-chat-history}
+      AXONHUB_SECRET: ${CHAT_HISTORY_S3_SECRET_KEY:?set CHAT_HISTORY_S3_SECRET_KEY in .env}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$BUCKET"
+        printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:PutObject","s3:GetObject","s3:ListBucket","s3:GetBucketLocation"],"Resource":["arn:aws:s3:::%s","arn:aws:s3:::%s/*"]}]}' "$$BUCKET" "$$BUCKET" > /tmp/chat-history-policy.json
+        mc admin policy create local chat-history /tmp/chat-history-policy.json
+        mc admin user add local axonhub "$$AXONHUB_SECRET"
+        mc admin policy attach local chat-history --user axonhub || true
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks: [backend]
+
 networks:
   edge:
     ipam:
@@ -130,6 +184,8 @@ networks:
 
 volumes:
   postgres_data:
+  minio_data:
+  chat_history_spill:
   magpie_config:
   caddy_data:
   caddy_config:
