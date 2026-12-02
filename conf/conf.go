@@ -21,6 +21,7 @@ import (
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/db"
 	"github.com/looplj/axonhub/internal/server/gc"
 )
@@ -36,6 +37,7 @@ type Config struct {
 	Cache            xcache.Config       `conf:"cache" yaml:"cache" json:"cache"`
 	ProviderQuota    providerQuotaConfig `conf:"provider_quota" yaml:"provider_quota" json:"provider_quota"`
 	OIDC             biz.OIDCConfig      `conf:"oidc" yaml:"oidc" json:"oidc"`
+	ChatHistory      chathistory.Config  `conf:"chat_history" yaml:"chat_history" json:"chat_history"`
 	DisableSSLVerify bool                `name:"disable_ssl_verify" yaml:"-" json:"-"`
 	AllowNoAuth      bool                `name:"allow_no_auth" yaml:"-" json:"-"`
 	APIKeyPrefix     string              `name:"api_key_prefix" yaml:"-" json:"-"`
@@ -389,6 +391,26 @@ func setDefaults(v *viper.Viper) {
 	// Note: cache.redis.db has no default value to allow explicit override to 0
 	v.SetDefault("cache.redis.tls", false)
 	v.SetDefault("cache.redis.tls_insecure_skip_verify", false)
+
+	// Chat history defaults
+	v.SetDefault("chat_history.enabled", true)
+	v.SetDefault("chat_history.queue_size", 10000)
+	v.SetDefault("chat_history.queue_max_bytes", 512<<20)
+	v.SetDefault("chat_history.workers", 2)
+	v.SetDefault("chat_history.batch_size", 200)
+	v.SetDefault("chat_history.flush_interval", "1s")
+	v.SetDefault("chat_history.spill_dir", "data/chat_history_spill")
+	v.SetDefault("chat_history.spill_max_bytes", 10<<30)
+	v.SetDefault("chat_history.attachment_max_bytes", 20<<20)
+	v.SetDefault("chat_history.attachment_fetch_timeout", "10s")
+	v.SetDefault("chat_history.attachment_upload_timeout", "10s")
+	v.SetDefault("chat_history.attachment_fetch_allow_private", false)
+	v.SetDefault("chat_history.object_store.endpoint", "")
+	v.SetDefault("chat_history.object_store.bucket", "")
+	v.SetDefault("chat_history.object_store.access_key", "")
+	v.SetDefault("chat_history.object_store.secret_key", "")
+	v.SetDefault("chat_history.object_store.region", "us-east-1")
+	v.SetDefault("chat_history.object_store.use_tls", false)
 
 	// OIDC defaults
 	v.SetDefault("oidc.providers", []biz.OIDCProvider{})
