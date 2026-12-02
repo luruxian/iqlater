@@ -8,6 +8,7 @@ package orchestrator
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"sync"
 	"testing"
@@ -344,15 +345,49 @@ func TestChatHistoryUserTraceRecorded(t *testing.T) {
 	require.Equal(t, "client-thread", events[0].ExternalID)
 }
 
+// requestEchoExecutor returns the response with Request set, as the real HTTP
+// executor does, so format-specific response transforms (embeddings) run.
+type requestEchoExecutor struct {
+	response *httpclient.Response
+}
+
+func (e *requestEchoExecutor) Do(_ context.Context, request *httpclient.Request) (*httpclient.Response, error) {
+	resp := *e.response
+	resp.Request = request
+
+	return &resp, nil
+}
+
+func (e *requestEchoExecutor) DoStream(context.Context, *httpclient.Request) (streams.Stream[*httpclient.StreamEvent], error) {
+	return nil, errors.New("streaming not supported")
+}
+
+// requestTypeRecorder records the unified request type seen by the middleware chain.
+type requestTypeRecorder struct {
+	pipeline.DummyMiddleware
+
+	seen []llm.RequestType
+}
+
+func (r *requestTypeRecorder) Name() string { return "test-request-type-recorder" }
+
+func (r *requestTypeRecorder) OnInboundLlmRequest(_ context.Context, req *llm.Request) (*llm.Request, error) {
+	r.seen = append(r.seen, req.RequestType)
+
+	return req, nil
+}
+
 func TestChatHistoryEmbeddingSkipped(t *testing.T) {
 	env := newChatHistoryEnv(t, 1, nil)
 	sink := &recordingChatSink{}
-	executor := &mockExecutor{response: &httpclient.Response{
+	executor := &requestEchoExecutor{response: &httpclient.Response{
 		StatusCode: http.StatusOK,
 		Body:       []byte(`{"object":"list","data":[{"object":"embedding","index":0,"embedding":[0.1,0.2]}],"model":"gpt-4","usage":{"prompt_tokens":2,"total_tokens":2}}`),
 		Headers:    http.Header{"Content-Type": []string{"application/json"}},
 	}}
 	o := env.orchestrator(t, executor, openai.NewEmbeddingInboundTransformer(), sink)
+	recorder := &requestTypeRecorder{}
+	o.Middlewares = append(o.Middlewares, recorder)
 
 	req := &httpclient.Request{
 		Method:  http.MethodPost,
@@ -361,12 +396,15 @@ func TestChatHistoryEmbeddingSkipped(t *testing.T) {
 		Body:    []byte(`{"model":"gpt-4","input":"hello"}`),
 	}
 
-	// The chat outbound may reject the embedding response; with or without an
-	// error, non-conversation requests must never produce a history event.
-	result, _ := o.Process(env.ctx, req)
+	result, err := o.Process(env.ctx, req)
+	require.NoError(t, err)
+	require.NotNil(t, result.ChatCompletion)
+	// The request went through the chain right behind start-chat-history.
+	require.Equal(t, []llm.RequestType{llm.RequestTypeEmbedding}, recorder.seen)
 
 	require.Empty(t, sink.all())
 	require.Equal(t, uuid.Nil, result.ChatHistoryRequestID)
+	require.Equal(t, uuid.Nil, result.ChatHistoryMessageID)
 }
 
 func TestChatHistoryPlaygroundUser(t *testing.T) {
@@ -619,7 +657,9 @@ func TestChatHistoryResponsesContinuationRestoresHistory(t *testing.T) {
 	)
 
 	o := newResponsesChatHistoryOrchestrator(t, env, sink, store)
-	_, _ = o.Process(ctx, responsesRequest(`{"model":"gpt-4","previous_response_id":"resp_prev","input":[{"type":"message","role":"user","content":"second question"}]}`))
+	result, err := o.Process(ctx, responsesRequest(`{"model":"gpt-4","previous_response_id":"resp_prev","input":[{"type":"message","role":"user","content":"second question"}]}`))
+	require.NoError(t, err)
+	require.NotNil(t, result.ChatCompletion)
 
 	events := sink.all()
 	require.Len(t, events, 1)
@@ -641,7 +681,13 @@ func TestChatHistoryResponsesContinuationUnknownPrevious(t *testing.T) {
 	ctx := shared.WithSessionScope(shared.WithResponsesAPI(env.ctx), "api_key:1:project:1")
 
 	o := newResponsesChatHistoryOrchestrator(t, env, sink, newResponsesSessionStore())
-	_, _ = o.Process(ctx, responsesRequest(`{"model":"gpt-4","previous_response_id":"resp_unknown","input":[{"type":"message","role":"user","content":"second question"}]}`))
+	body := `{"model":"gpt-4","previous_response_id":"resp_unknown","input":[{"type":"message","role":"user","content":"second question"}]}`
+	_, err := o.Process(ctx, responsesRequest(body))
+	// An unknown previous response fails exactly as it does without chat history.
+	require.ErrorIs(t, err, shared.ErrResponsesContinuationUnavailable)
+	withoutHistory := newResponsesChatHistoryOrchestrator(t, env, nil, newResponsesSessionStore())
+	_, errWithout := withoutHistory.Process(ctx, responsesRequest(body))
+	require.ErrorIs(t, errWithout, shared.ErrResponsesContinuationUnavailable)
 
 	events := sink.all()
 	require.Len(t, events, 1)
@@ -658,10 +704,135 @@ func TestChatHistoryResponsesWithoutPreviousIsComplete(t *testing.T) {
 	ctx := shared.WithSessionScope(shared.WithResponsesAPI(env.ctx), "api_key:1:project:1")
 
 	o := newResponsesChatHistoryOrchestrator(t, env, sink, newResponsesSessionStore())
-	_, _ = o.Process(ctx, responsesRequest(`{"model":"gpt-4","input":[{"type":"message","role":"user","content":"only question"}]}`))
+	result, err := o.Process(ctx, responsesRequest(`{"model":"gpt-4","input":[{"type":"message","role":"user","content":"only question"}]}`))
+	require.NoError(t, err)
+	require.NotNil(t, result.ChatCompletion)
 
 	events := sink.all()
 	require.Len(t, events, 1)
 	require.False(t, events[0].HistoryIncomplete)
 	require.Len(t, events[0].Messages, 1)
+}
+
+// storeSnapshot captures the session store contents for comparison.
+func storeSnapshot(store *responsesSessionStore) (map[responsesSessionKey]responsesSessionRecord, int) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
+
+	out := make(map[responsesSessionKey]responsesSessionRecord, len(store.byResponse))
+	for k, v := range store.byResponse {
+		out[k] = *v
+	}
+
+	return out, store.totalBytes
+}
+
+// TestChatHistoryResponsesRebuildLeavesContinuationUntouched runs the start
+// middleware directly and checks the rebuild changes neither the continuation
+// (owner, effective body, retention, capture) nor the session store.
+func TestChatHistoryResponsesRebuildLeavesContinuationUntouched(t *testing.T) {
+	env := newChatHistoryEnv(t, 1, nil)
+	ctx := shared.WithSessionScope(shared.WithResponsesAPI(env.ctx), "api_key:1:project:1")
+
+	for _, tc := range []struct {
+		name       string
+		previous   string
+		incomplete bool
+	}{
+		{name: "stored previous", previous: "resp_prev"},
+		{name: "unknown previous", previous: "resp_unknown", incomplete: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			loads := 0
+			store := newResponsesSessionStore(func(context.Context, string) ([]byte, []byte, bool, error) {
+				loads++
+				return nil, nil, false, nil
+			})
+			store.record(ctx,
+				[]byte(`{"model":"gpt-4","input":[{"type":"message","role":"user","content":"first question"}]}`),
+				[]byte(`{"id":"resp_prev","status":"completed","output":[{"id":"msg_1","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"first answer"}]}]}`),
+			)
+
+			body := []byte(`{"model":"gpt-4","previous_response_id":"` + tc.previous + `","input":[{"type":"message","role":"user","content":"second question"}]}`)
+			c := newResponsesContinuation(store, body)
+			state := &PersistenceState{ResponsesContinuation: c, APIKey: env.apiKey}
+
+			inbound := openairesponses.NewInboundTransformer()
+			raw := responsesRequest(string(body))
+			llmRequest, err := inbound.TransformRequest(ctx, raw)
+			require.NoError(t, err)
+			llmRequest.RawRequest = raw
+
+			beforeC := *c
+			beforeStore, beforeBytes := storeSnapshot(store)
+
+			sink := &recordingChatSink{}
+			out, err := startChatHistory(state, inbound, sink).OnInboundLlmRequest(ctx, llmRequest)
+			require.NoError(t, err)
+			require.Same(t, llmRequest, out)
+			require.NotNil(t, state.ChatHistory)
+
+			require.Equal(t, beforeC, *c)
+			require.Nil(t, c.owner)
+			require.Nil(t, c.effective)
+			require.False(t, c.retain)
+			require.Zero(t, c.retentionBytes)
+			afterStore, afterBytes := storeSnapshot(store)
+			require.Equal(t, beforeStore, afterStore)
+			require.Equal(t, beforeBytes, afterBytes)
+
+			state.ChatHistory.Finish("completed", http.StatusOK, nil)
+			events := sink.all()
+			require.Len(t, events, 1)
+			require.Equal(t, tc.incomplete, events[0].HistoryIncomplete)
+			if tc.incomplete {
+				require.Equal(t, 1, loads)
+				require.Len(t, events[0].Messages, 1)
+			} else {
+				require.Zero(t, loads)
+				require.Len(t, events[0].Messages, 3)
+			}
+		})
+	}
+}
+
+// panickingRebuildInbound delegates the client request transform and panics on
+// any later call, which is the chat history Responses rebuild.
+type panickingRebuildInbound struct {
+	transformer.Inbound
+
+	calls int
+}
+
+func (p *panickingRebuildInbound) TransformRequest(ctx context.Context, req *httpclient.Request) (*llm.Request, error) {
+	p.calls++
+	if p.calls > 1 {
+		panic("chat history rebuild exploded")
+	}
+
+	return p.Inbound.TransformRequest(ctx, req)
+}
+
+func TestChatHistoryStartPanicKeepsRequest(t *testing.T) {
+	env := newChatHistoryEnv(t, 1, nil)
+	sink := &recordingChatSink{}
+	store := newResponsesSessionStore()
+	ctx := shared.WithSessionScope(shared.WithResponsesAPI(env.ctx), "api_key:1:project:1")
+	store.record(ctx,
+		[]byte(`{"model":"gpt-4","input":[{"type":"message","role":"user","content":"first question"}]}`),
+		[]byte(`{"id":"resp_prev","status":"completed","output":[{"id":"msg_1","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"first answer"}]}]}`),
+	)
+
+	inbound := &panickingRebuildInbound{Inbound: openairesponses.NewInboundTransformer()}
+	o := env.orchestrator(t, &mockExecutor{response: okChatResponse()}, inbound, sink)
+	o.responsesSessions = store
+
+	result, err := o.Process(ctx, responsesRequest(`{"model":"gpt-4","previous_response_id":"resp_prev","input":[{"type":"message","role":"user","content":"second question"}]}`))
+	require.NoError(t, err)
+	require.NotNil(t, result.ChatCompletion)
+	require.Equal(t, 2, inbound.calls, "the rebuild path must have run and panicked")
+
+	require.Empty(t, sink.all())
+	require.Equal(t, uuid.Nil, result.ChatHistoryRequestID)
+	require.Equal(t, uuid.Nil, result.ChatHistoryMessageID)
 }

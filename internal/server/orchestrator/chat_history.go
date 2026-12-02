@@ -102,7 +102,15 @@ func (m *startChatHistoryMiddleware) Name() string {
 	return "start-chat-history"
 }
 
+// OnInboundLlmRequest always passes llmRequest through unchanged; collection
+// failures, including panics, are contained in start.
 func (m *startChatHistoryMiddleware) OnInboundLlmRequest(ctx context.Context, llmRequest *llm.Request) (*llm.Request, error) {
+	m.start(ctx, llmRequest)
+
+	return llmRequest, nil
+}
+
+func (m *startChatHistoryMiddleware) start(ctx context.Context, llmRequest *llm.Request) {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Error(ctx, "chat history start panicked", log.Any("panic", r))
@@ -110,23 +118,21 @@ func (m *startChatHistoryMiddleware) OnInboundLlmRequest(ctx context.Context, ll
 	}()
 
 	if m.sink == nil || llmRequest == nil || m.state == nil || m.state.ChatHistory != nil {
-		return llmRequest, nil
+		return
 	}
 	if llmRequest.RequestType != "" && llmRequest.RequestType != llm.RequestTypeChat {
-		return llmRequest, nil
+		return
 	}
 	if tr, ok := contexts.GetTrace(ctx); ok && tr.Kind == trace.KindAuxiliary {
-		return llmRequest, nil
+		return
 	}
 
 	ev := m.buildEvent(ctx, llmRequest)
 	if ev == nil {
-		return llmRequest, nil
+		return
 	}
 
 	m.state.ChatHistory = chathistory.NewCollector(m.sink, ev)
-
-	return llmRequest, nil
 }
 
 func (m *startChatHistoryMiddleware) buildEvent(ctx context.Context, llmRequest *llm.Request) *chathistory.Event {
