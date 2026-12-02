@@ -83,6 +83,9 @@ type Event struct {
 	Parameters     json.RawMessage `json:"parameters,omitempty"`
 
 	Messages []llm.Message `json:"messages,omitempty"`
+	// HistoryIncomplete marks a continuation (e.g. Responses previous_response_id)
+	// whose earlier turns could not be restored: Messages hold only the new input.
+	HistoryIncomplete bool `json:"history_incomplete,omitempty"`
 
 	Output       *llm.Message `json:"output,omitempty"`
 	OutputStatus string       `json:"output_status,omitempty"`

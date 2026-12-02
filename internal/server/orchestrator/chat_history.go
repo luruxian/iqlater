@@ -14,7 +14,8 @@
 // 注意事项:
 //
 //	所有入口都 recover 并只记日志，采集失败不能影响请求；日志里不能出现消息内容。
-//	start-chat-history 必须排在 enforceQuota 之前，否则额度、模型权限、选渠道拒绝的请求不会产生事件。
+//	start-chat-history 必须是中间件链的第一个（在全局中间件和请求阶段插件之前），否则插件、额度、模型权限、选渠道拒绝的请求不会产生事件。
+//	Responses 续接（previous_response_id）只读取 continuation 和会话存储来重建完整历史，不能改动 continuation 的状态或保留预算；找不到上一轮时标记 HistoryIncomplete。
 //	同一次执行可能从多个出口收尾（OnOutboundRawError 后 Process 错误分支再收尾一次），按执行 ID 去重，先到者生效。
 package orchestrator
 
@@ -41,6 +42,7 @@ import (
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/pipeline"
 	"github.com/looplj/axonhub/llm/transformer"
+	"github.com/looplj/axonhub/llm/transformer/shared"
 )
 
 const (
@@ -83,13 +85,17 @@ func (a *chatHistoryAttempts) claim(executionID int) int {
 type startChatHistoryMiddleware struct {
 	pipeline.DummyMiddleware
 
-	inbound *PersistentInboundTransformer
+	state   *PersistenceState
+	inbound transformer.Inbound
 	sink    chathistory.Sink
 }
 
-// startChatHistory starts the collector after inbound transformation. It never fails the request.
-func startChatHistory(inbound *PersistentInboundTransformer, sink chathistory.Sink) pipeline.Middleware {
-	return &startChatHistoryMiddleware{inbound: inbound, sink: sink}
+// startChatHistory starts the collector after inbound transformation. It is the first
+// middleware so request-stage plugin rejections are recorded too. inbound is the
+// unwrapped client-format transformer used to rebuild Responses continuation history.
+// It never fails the request.
+func startChatHistory(state *PersistenceState, inbound transformer.Inbound, sink chathistory.Sink) pipeline.Middleware {
+	return &startChatHistoryMiddleware{state: state, inbound: inbound, sink: sink}
 }
 
 func (m *startChatHistoryMiddleware) Name() string {
@@ -103,7 +109,7 @@ func (m *startChatHistoryMiddleware) OnInboundLlmRequest(ctx context.Context, ll
 		}
 	}()
 
-	if m.sink == nil || llmRequest == nil || m.inbound == nil || m.inbound.state == nil || m.inbound.state.ChatHistory != nil {
+	if m.sink == nil || llmRequest == nil || m.state == nil || m.state.ChatHistory != nil {
 		return llmRequest, nil
 	}
 	if llmRequest.RequestType != "" && llmRequest.RequestType != llm.RequestTypeChat {
@@ -118,13 +124,13 @@ func (m *startChatHistoryMiddleware) OnInboundLlmRequest(ctx context.Context, ll
 		return llmRequest, nil
 	}
 
-	m.inbound.state.ChatHistory = chathistory.NewCollector(m.sink, ev)
+	m.state.ChatHistory = chathistory.NewCollector(m.sink, ev)
 
 	return llmRequest, nil
 }
 
 func (m *startChatHistoryMiddleware) buildEvent(ctx context.Context, llmRequest *llm.Request) *chathistory.Event {
-	state := m.inbound.state
+	state := m.state
 	ev := &chathistory.Event{StartedAt: time.Now()}
 
 	if apiKey := state.APIKey; apiKey != nil {
@@ -191,7 +197,89 @@ func (m *startChatHistoryMiddleware) buildEvent(ctx context.Context, llmRequest 
 	// keep the client's messages as they arrived.
 	ev.Messages = append([]llm.Message(nil), llmRequest.Messages...)
 
+	if messages, applies, ok := m.responsesHistory(ctx, llmRequest); applies {
+		if ok {
+			ev.Messages = messages
+		} else {
+			ev.HistoryIncomplete = true
+		}
+	}
+
 	return ev
+}
+
+// responsesHistory rebuilds the full message list of a Responses request that
+// continues previous_response_id, from the same stored turn (memory or DB loader)
+// the attempt will use. It reads the continuation without changing its state.
+// applies is false when the request is not such a continuation; ok is false when
+// the previous turn cannot be restored.
+func (m *startChatHistoryMiddleware) responsesHistory(ctx context.Context, llmRequest *llm.Request) (messages []llm.Message, applies, ok bool) {
+	c := m.state.ResponsesContinuation
+	if c == nil || c.previous == "" {
+		return nil, false, false
+	}
+	switch llmRequest.APIFormat {
+	case llm.APIFormatOpenAIResponse, llm.APIFormatOpenAIResponseWebSocket:
+	default:
+		return nil, false, false
+	}
+
+	body, found := responsesContinuationHistoryBody(ctx, c)
+	if !found || m.inbound == nil {
+		return nil, true, false
+	}
+
+	raw := httpclient.Request{}
+	if llmRequest.RawRequest != nil {
+		raw = *llmRequest.RawRequest
+	}
+	raw.Body = body
+
+	full, err := m.inbound.TransformRequest(ctx, &raw)
+	if err != nil || full == nil {
+		log.Warn(ctx, "failed to rebuild responses history for chat history", log.Cause(err))
+		return nil, true, false
+	}
+
+	return full.Messages, true, true
+}
+
+// responsesContinuationHistoryBody returns the client body with the stored previous
+// turn's input and output prepended to the new input. found is false when the
+// previous turn is unknown or was not stored completely.
+func responsesContinuationHistoryBody(ctx context.Context, c *responsesContinuation) ([]byte, bool) {
+	if _, ok := shared.GetSessionScope(ctx); !ok {
+		return nil, false
+	}
+
+	owner := loadResponsesContinuationOwner(ctx, c)
+	if owner == nil || owner.Snapshot == nil {
+		return nil, false
+	}
+
+	var payload map[string]json.RawMessage
+	if err := json.Unmarshal(c.original, &payload); err != nil || payload == nil {
+		return nil, false
+	}
+
+	items := make([]json.RawMessage, 0, len(owner.Snapshot.Input)+len(owner.Snapshot.Output)+1)
+	items = append(items, owner.Snapshot.Input...)
+	items = append(items, owner.Snapshot.Output...)
+	items = append(items, responseSessionInputItems(payload["input"])...)
+
+	encoded, err := json.Marshal(items)
+	if err != nil {
+		return nil, false
+	}
+	payload["input"] = encoded
+	delete(payload, "previous_response_id")
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, false
+	}
+
+	return body, true
 }
 
 // projectCompanyID reads the project's company as System; 0 when unknown.

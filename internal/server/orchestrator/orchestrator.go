@@ -338,6 +338,10 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 
 	var middlewares []pipeline.Middleware
 
+	// Chat history starts first so requests rejected by request-stage plugins,
+	// quota, model access or candidate selection still produce an event.
+	middlewares = append(middlewares, startChatHistory(state, processor.Inbound, processor.ChatHistory))
+
 	// Add global middlewares
 	middlewares = append(middlewares, processor.Middlewares...)
 	middlewares = append(middlewares, newBillingSystemMessageMiddleware(state))
@@ -352,9 +356,6 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 
 	// Add inbound middlewares (executed after inbound.TransformRequest)
 	middlewares = append(middlewares,
-		// Chat history starts first so requests rejected by quota, model access or
-		// candidate selection still produce an event.
-		startChatHistory(inbound, processor.ChatHistory),
 		enforceQuota(inbound, processor.QuotaService),
 		applyAutoReasoningEffort(settings),
 		checkApiKeyModelAccess(inbound),

@@ -28,7 +28,10 @@ import (
 	"github.com/looplj/axonhub/llm/pipeline/stream"
 	"github.com/looplj/axonhub/llm/streams"
 	"github.com/looplj/axonhub/llm/transformer"
+	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/transformer/openai"
+	openairesponses "github.com/looplj/axonhub/llm/transformer/openai/responses"
+	"github.com/looplj/axonhub/llm/transformer/shared"
 )
 
 type recordingChatSink struct {
@@ -533,4 +536,132 @@ func TestChatHistoryStreamCanceledBeforeDelivery(t *testing.T) {
 	require.Equal(t, string(env.client.Request.Query().OnlyX(env.ctx).Status), ev.Status)
 	require.Equal(t, "canceled", ev.Status)
 	require.NotNil(t, ev.Error)
+}
+
+type rejectingRequestHooks struct{}
+
+func (rejectingRequestHooks) Middleware(context.Context) (RequestHooks, error) {
+	return RequestHooks{Request: pipeline.OnLlmRequest("reject-plugin", func(context.Context, *llm.Request) (*llm.Request, error) {
+		return nil, &llm.ResponseError{
+			StatusCode: http.StatusForbidden,
+			Detail:     llm.ErrorDetail{Code: "plugin_rejected", Type: "plugin_error", Message: "rejected by plugin"},
+		}
+	})}, nil
+}
+
+func (rejectingRequestHooks) PassThroughApplied(context.Context, int) {}
+
+func TestChatHistoryPluginRequestStageRejected(t *testing.T) {
+	env := newChatHistoryEnv(t, 1, nil)
+	sink := &recordingChatSink{}
+	executor := &mockExecutor{response: okChatResponse()}
+	o := env.orchestrator(t, executor, nil, sink)
+	o.Plugins = PluginIntegration{Hooks: rejectingRequestHooks{}}
+
+	_, err := o.Process(env.ctx, buildTestRequest("gpt-4", "Hi!", false))
+	require.Error(t, err)
+	require.False(t, executor.requestCalled)
+
+	events := sink.all()
+	require.Len(t, events, 1)
+	ev := events[0]
+
+	require.Equal(t, "failed", ev.Status)
+	require.Empty(t, ev.Attempts)
+	require.NotNil(t, ev.Error)
+	require.Equal(t, chathistory.StagePreUpstream, ev.Error.Stage)
+	require.Equal(t, "plugin_rejected", ev.Error.Code)
+	require.Equal(t, http.StatusForbidden, ev.HTTPStatus)
+	require.Len(t, ev.Messages, 1)
+}
+
+func responsesRequest(body string) *httpclient.Request {
+	return &httpclient.Request{
+		Method:  http.MethodPost,
+		URL:     "/v1/responses",
+		Path:    "/v1/responses",
+		Headers: http.Header{"Content-Type": []string{"application/json"}},
+		Body:    []byte(body),
+	}
+}
+
+func messageText(m llm.Message) string {
+	if m.Content.Content != nil {
+		return *m.Content.Content
+	}
+	var out string
+	for _, p := range m.Content.MultipleContent {
+		if p.Text != nil {
+			out += *p.Text
+		}
+	}
+	return out
+}
+
+func newResponsesChatHistoryOrchestrator(t *testing.T, env *chatHistoryEnv, sink chathistory.Sink, store *responsesSessionStore) *ChatCompletionOrchestrator {
+	t.Helper()
+
+	o := env.orchestrator(t, &mockExecutor{response: okChatResponse()}, openairesponses.NewInboundTransformer(), sink)
+	o.responsesSessions = store
+
+	return o
+}
+
+func TestChatHistoryResponsesContinuationRestoresHistory(t *testing.T) {
+	env := newChatHistoryEnv(t, 1, nil)
+	sink := &recordingChatSink{}
+	store := newResponsesSessionStore()
+	ctx := shared.WithSessionScope(shared.WithResponsesAPI(env.ctx), "api_key:1:project:1")
+
+	store.record(ctx,
+		[]byte(`{"model":"gpt-4","input":[{"type":"message","role":"user","content":"first question"}]}`),
+		[]byte(`{"id":"resp_prev","status":"completed","output":[{"id":"msg_1","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"first answer"}]}]}`),
+	)
+
+	o := newResponsesChatHistoryOrchestrator(t, env, sink, store)
+	_, _ = o.Process(ctx, responsesRequest(`{"model":"gpt-4","previous_response_id":"resp_prev","input":[{"type":"message","role":"user","content":"second question"}]}`))
+
+	events := sink.all()
+	require.Len(t, events, 1)
+	ev := events[0]
+
+	require.False(t, ev.HistoryIncomplete)
+	require.Len(t, ev.Messages, 3)
+	require.Equal(t, "user", ev.Messages[0].Role)
+	require.Equal(t, "first question", messageText(ev.Messages[0]))
+	require.Equal(t, "assistant", ev.Messages[1].Role)
+	require.Equal(t, "first answer", messageText(ev.Messages[1]))
+	require.Equal(t, "user", ev.Messages[2].Role)
+	require.Equal(t, "second question", messageText(ev.Messages[2]))
+}
+
+func TestChatHistoryResponsesContinuationUnknownPrevious(t *testing.T) {
+	env := newChatHistoryEnv(t, 1, nil)
+	sink := &recordingChatSink{}
+	ctx := shared.WithSessionScope(shared.WithResponsesAPI(env.ctx), "api_key:1:project:1")
+
+	o := newResponsesChatHistoryOrchestrator(t, env, sink, newResponsesSessionStore())
+	_, _ = o.Process(ctx, responsesRequest(`{"model":"gpt-4","previous_response_id":"resp_unknown","input":[{"type":"message","role":"user","content":"second question"}]}`))
+
+	events := sink.all()
+	require.Len(t, events, 1)
+	ev := events[0]
+
+	require.True(t, ev.HistoryIncomplete)
+	require.Len(t, ev.Messages, 1)
+	require.Equal(t, "second question", messageText(ev.Messages[0]))
+}
+
+func TestChatHistoryResponsesWithoutPreviousIsComplete(t *testing.T) {
+	env := newChatHistoryEnv(t, 1, nil)
+	sink := &recordingChatSink{}
+	ctx := shared.WithSessionScope(shared.WithResponsesAPI(env.ctx), "api_key:1:project:1")
+
+	o := newResponsesChatHistoryOrchestrator(t, env, sink, newResponsesSessionStore())
+	_, _ = o.Process(ctx, responsesRequest(`{"model":"gpt-4","input":[{"type":"message","role":"user","content":"only question"}]}`))
+
+	events := sink.all()
+	require.Len(t, events, 1)
+	require.False(t, events[0].HistoryIncomplete)
+	require.Len(t, events[0].Messages, 1)
 }
