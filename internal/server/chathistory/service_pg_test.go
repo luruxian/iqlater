@@ -1,4 +1,5 @@
-// 职责: 在 PostgreSQL 上验证履历服务的 worker 生命周期：端到端写入、停止时转溢出、重启补写、临时故障恢复和停止期间的并发入队。
+// 职责: 在 PostgreSQL 上验证履历服务的 worker 生命周期：端到端写入、停止时转溢出、重启补写、临时故障恢复、
+//       停止期间的并发入队，以及数据库卡住时在停止截止前完成溢出。
 // 关联文件:
 //   internal/server/chathistory/service.go
 //   internal/server/chathistory/queue.go
@@ -20,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"entgo.io/ent/dialect"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
@@ -371,4 +373,76 @@ func TestServiceStopWithConcurrentProducers(t *testing.T) {
 	// written ∪ spilled ∪ dropped == sent: what is neither written nor spilled is exactly what was counted dropped.
 	require.GreaterOrEqual(t, missing, int64(producers), "events after Stop returned are not kept")
 	require.Equal(t, missing, e.sum("chat_history_dropped_total", ""))
+}
+
+// hungDriver makes every transaction hang until its ctx ends, like a database that stopped answering.
+type hungDriver struct {
+	dialect.Driver
+	entered chan struct{}
+	once    sync.Once
+}
+
+func (d *hungDriver) Tx(ctx context.Context) (dialect.Tx, error) {
+	d.once.Do(func() { close(d.entered) })
+	<-ctx.Done()
+
+	return nil, ctx.Err()
+}
+
+// When the database hangs at shutdown, Stop must spill the in-flight batch and the memory queue and close the
+// spill before its ctx expires: fx returns at that deadline and the process exits.
+func TestServiceStopSpillsBeforeDeadline(t *testing.T) {
+	e := newServiceEnv(t)
+
+	cfg := e.config()
+	cfg.Workers = 1
+	cfg.BatchSize = 2
+
+	hung := &hungDriver{Driver: e.client.Driver(), entered: make(chan struct{})}
+	svc, err := NewService(cfg, ent.NewClient(ent.Driver(hung)), "postgres", nil,
+		WithMeter(e.meterProvider.Meter("test")),
+		withObjectStore(e.store),
+		withWriterBackoff(time.Millisecond, time.Millisecond, time.Millisecond),
+		withRetryDelay(10*time.Millisecond, 50*time.Millisecond),
+	)
+	require.NoError(t, err)
+	e.start(svc)
+
+	evs := rounds(e.ts.A, 6, false)
+
+	want := map[uuid.UUID]bool{}
+	for _, ev := range evs {
+		want[ev.LLMRequestID] = true
+		svc.Enqueue(ev)
+	}
+
+	select {
+	case <-hung.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the worker never started writing a batch")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+
+	require.NoError(t, svc.Stop(ctx))
+	require.NoError(t, ctx.Err(), "Stop must finish before its deadline")
+	require.False(t, svc.spill.Append(0, evs[:1]), "the spill is closed when Stop returns")
+
+	// Reopen the spill like the next start does: every in-flight and queued event is there.
+	spill, err := OpenSpill(e.dir, cfg.Workers, cfg.SpillMaxBytes, nil)
+	require.NoError(t, err)
+
+	got := map[uuid.UUID]bool{}
+	require.NoError(t, spill.Replay(context.Background(), 0, 100, func(batch []*Event) error {
+		for _, ev := range batch {
+			got[ev.LLMRequestID] = true
+		}
+
+		return nil
+	}))
+	require.NoError(t, spill.Close())
+
+	require.Equal(t, want, got)
+	require.Zero(t, e.sum("chat_history_dropped_total", ""))
 }

@@ -9,6 +9,7 @@
 //   每个事件都在 contexts.WithCompany(系统身份, 事件公司) 下查询和写入，漏写条件也查不到、写不进别家公司。
 //   PostgreSQL 事务里一条语句失败后整个事务不可用，直到 ROLLBACK TO SAVEPOINT；事件级错误必须先回滚到 savepoint 再继续。
 //   死信、指标、AfterCommit、归档都在提交之后做：事务回滚重试时不能重复写死信、重复计数。
+//   AfterCommit 用 attachCtx（服务的 soft ctx），不用批次 ctx：停止时不在 URL 下载上耗停止预算。
 //   死信写盘失败时事件就丢了：除了 error 日志，还要累加 chat_history_dropped_total。
 //   WriteBatch 返回 error 时调用方会把整批写进溢出文件，靠写入去重保证补写幂等。
 
@@ -69,6 +70,9 @@ type Writer struct {
 	m        *Metrics
 	currency func(context.Context) string
 	backoff  []time.Duration
+	// attachCtx, when set, replaces the batch ctx for AfterCommit: downloads stop when Stop begins and the rows
+	// left pending are retried by SweepPending, so they never use the shutdown budget.
+	attachCtx context.Context
 
 	// afterResolve is a test hook run between Resolve and the writes of each event.
 	afterResolve func(ctx context.Context, tx *ent.Tx, ev *Event, res *Resolution)
@@ -328,9 +332,14 @@ func (w *Writer) afterCommit(ctx context.Context, evs []*Event, res *batchResult
 		pending = append(pending, o.pendingIDs...)
 	}
 
+	actx := ctx
+	if w.attachCtx != nil {
+		actx = w.attachCtx
+	}
+
 	safely(ctx, "attachments_after_commit", func() {
 		if len(pending) > 0 {
-			w.att.AfterCommit(ctx, pending)
+			w.att.AfterCommit(actx, pending)
 		}
 	})
 	safely(ctx, "archive", func() { w.archive.Archive(ctx, evs) })

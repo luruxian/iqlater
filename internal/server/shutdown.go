@@ -1,6 +1,7 @@
-// 职责: 计算 HTTP 服务停止可用的时间，给 fx 中排在它之后的 OnStop 钩子留出预算。
+// 职责: 计算 HTTP 与 pprof 服务停止可用的时间，给 fx 中排在它之后的 OnStop 钩子留出预算。
 // 关联文件:
 //   internal/server/server.go
+//   internal/server/pprof.go
 //   internal/server/chathistory/fx_module.go
 //   internal/server/dependencies/fx_module.go
 // 注意事项:

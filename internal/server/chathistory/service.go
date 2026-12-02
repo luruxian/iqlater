@@ -12,8 +12,10 @@
 //   停用只在运维明确想启用时记 error（显式配置了 enabled，或对象存储只配了 endpoint、bucket 之一），否则 warn，
 //   避免没打算用履历的默认安装每次启动都报 error。
 //   每个分片只有一个 worker goroutine，SpillBacklog、DrainToSpill 和同分片的 Replay 因此不会并发（queue.go 的约定）。
-//   worker 有两个 context：soft 在 Stop 开始时取消，只打断等待和 Replay；hard 在 Stop 的 ctx 到期时才取消，
-//   保证在途批次在停止超时内尽量写完，写不完的整批回到溢出文件队头。
+//   worker 有两个 context：soft 在 Stop 开始时取消，只打断等待、Replay 和提交后的附件下载；hard 在 Stop 的
+//   ctx 到期前留出余量（min(5s, 剩余时间/4)）时取消，保证在途批次尽量写完，写不完的整批回到溢出文件队头。
+//   余量不能省：fx 的 App.Stop 到期即返回、进程随即退出，到期后才做的溢出写入和 Spill.Close 会与退出赛跑而丢事件。
+//   提交后的附件下载跑在 soft 上，停止时剩下的 pending 行由下次启动的 SweepPending 补做，不占停止预算。
 //   Stop 顺序不能改：StopAccepting → 等 worker 退出 → DrainToSpill → Spill.Close；之后的事件计入丢弃。
 
 package chathistory
@@ -40,6 +42,8 @@ const (
 	// breakerFailures and breakerOpen configure the object store circuit breaker (spec section 8).
 	breakerFailures = 5
 	breakerOpen     = 30 * time.Second
+	// stopSpillReserve is the most of Stop's deadline kept for spilling in-flight batches and closing the spill.
+	stopSpillReserve = 5 * time.Second
 )
 
 // Option customizes NewService.
@@ -264,6 +268,10 @@ func (s *Service) Start(context.Context) error {
 	s.softCtx, s.softCancel = context.WithCancel(context.Background())
 	s.hardCtx, s.hardCancel = context.WithCancel(context.Background())
 
+	for _, w := range s.writers {
+		w.attachCtx = s.softCtx
+	}
+
 	for shard := range s.queue.Shards() {
 		s.workers.Add(1)
 
@@ -287,7 +295,8 @@ func (s *Service) Start(context.Context) error {
 }
 
 // Stop stops accepting events into memory, lets the workers finish what they hold within ctx, moves the rest of
-// the memory queues to the spill and closes it.
+// the memory queues to the spill and closes it. In-flight batches are cut off a margin before ctx's deadline so
+// that spilling and closing finish before it.
 func (s *Service) Stop(ctx context.Context) error {
 	if !s.Enabled() {
 		return nil
@@ -314,10 +323,13 @@ func (s *Service) Stop(ctx context.Context) error {
 			close(done)
 		}()
 
+		hard, stopTimer := hardStopSignal(ctx, time.Now())
+		defer stopTimer()
+
 		select {
 		case <-done:
-		case <-ctx.Done():
-			log.Warn(ctx, "chat history stop timed out, spilling in-flight batches")
+		case <-hard:
+			log.Warn(context.Background(), "chat history stop deadline near, spilling in-flight batches")
 			s.hardCancel()
 			<-done
 		}
@@ -336,6 +348,20 @@ func (s *Service) Stop(ctx context.Context) error {
 	log.Info(ctx, "chat history service stopped", log.Int64("spill_bytes", s.spill.Bytes()))
 
 	return nil
+}
+
+// hardStopSignal fires when the in-flight batches must be abandoned: stopSpillReserve (at most a quarter of
+// the time left) before ctx's deadline, or when ctx ends without one.
+func hardStopSignal(ctx context.Context, now time.Time) (<-chan struct{}, func()) {
+	dl, ok := ctx.Deadline()
+	if !ok {
+		return ctx.Done(), func() {}
+	}
+
+	left := dl.Sub(now)
+	hctx, cancel := context.WithDeadline(ctx, dl.Add(-min(stopSpillReserve, left/4)))
+
+	return hctx.Done(), cancel
 }
 
 // runWorker processes one shard until Stop, then writes what is left in its memory queue.

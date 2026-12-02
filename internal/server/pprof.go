@@ -118,7 +118,19 @@ func (p *pprofServer) shutdown(ctx context.Context) error {
 	if p.server == nil {
 		return nil
 	}
-	return p.server.Shutdown(ctx)
+
+	// A streaming /debug/pprof/profile must not use up the shared fx stop deadline (shutdown.go).
+	shutdownCtx, cancel := reserveShutdownBudget(ctx, time.Now(), shutdownReserve, shutdownFloor)
+	defer cancel()
+
+	err := p.server.Shutdown(shutdownCtx)
+	if err != nil && shutdownCtx.Err() != nil {
+		log.Warn(ctx, "pprof server shutdown budget exhausted, closing remaining connections", log.Cause(err))
+
+		return p.server.Close()
+	}
+
+	return err
 }
 
 func registerPprof(lc fx.Lifecycle, cfg Config) {

@@ -1,6 +1,7 @@
-// 职责: 验证 HTTP 服务停止时给后续 OnStop 钩子留出时间：卡住的请求不能耗尽 fx 共享的停止超时。
+// 职责: 验证 HTTP 与 pprof 服务停止时给后续 OnStop 钩子留出时间：卡住的请求不能耗尽 fx 共享的停止超时。
 // 关联文件:
 //   internal/server/shutdown.go
+//   internal/server/pprof.go
 //   internal/server/server.go
 //   internal/server/dependencies/fx_module.go
 
@@ -119,4 +120,40 @@ func TestShutdownLeavesBudgetForLaterHooks(t *testing.T) {
 
 	_ = app.Stop(ctx)
 	require.True(t, laterHookRan.Load(), "the hook after the HTTP server must run")
+}
+
+// A streaming CPU profile must not hold the pprof shutdown until the shared fx stop deadline.
+func TestPprofShutdownLeavesBudgetForLaterHooks(t *testing.T) {
+	oldReserve, oldFloor := shutdownReserve, shutdownFloor
+	shutdownReserve, shutdownFloor = time.Second, 200*time.Millisecond
+	t.Cleanup(func() { shutdownReserve, shutdownFloor = oldReserve, oldFloor })
+
+	p := &pprofServer{}
+	require.NoError(t, p.start(Pprof{Enabled: true, Addr: "127.0.0.1:0"}))
+
+	started := make(chan struct{})
+
+	go func() {
+		resp, err := http.Get("http://" + p.addr + "/debug/pprof/profile?seconds=30")
+		close(started)
+
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+	}()
+
+	// The profile handler holds the connection open; give the request time to reach it.
+	time.Sleep(200 * time.Millisecond)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	require.NoError(t, p.shutdown(ctx))
+	require.NoError(t, ctx.Err(), "pprof shutdown must return before the shared stop deadline")
+
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the streaming profile connection was not closed")
+	}
 }
