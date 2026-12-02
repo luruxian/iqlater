@@ -1,6 +1,6 @@
 # AxonHub Database Tables
 
-This document lists the columns and relationships of all 33 tables, grouped by data domain, as Mermaid ER diagrams. If you only need how entities relate, see the [Entity Relationship Diagram (ERD)](erd.md).
+This document lists the columns and relationships of all 34 tables, grouped by data domain, as Mermaid ER diagrams. If you only need how entities relate, see the [Entity Relationship Diagram (ERD)](erd.md).
 
 It is exported from the Ent target schema in `internal/ent/migrate` (`migrate.Tables`), which is the definition Atlas diffs against when generating versioned migrations. It is not updated automatically when the schema changes; `internal/ent/schema/` is the source of truth.
 
@@ -12,6 +12,7 @@ It is exported from the Ent target schema in `internal/ent/migrate` (`migrate.Ta
 - Types come from Ent: `time` is a timestamp, `json` is a JSON column, and `enum` is an enum stored as a string.
 - Most business tables have `created_at` and `updated_at`; soft-deleted tables also have `deleted_at` (0 means not deleted).
 - Each domain diagram shows only references from its own tables; referenced tables from other domains appear by name only, without columns.
+- `company_id` is nullable in the database and filled by a write hook from the current company. Tables without a direct `company_id` belong to a company through their project, user, or channel.
 
 ## Overview
 
@@ -19,6 +20,13 @@ Table-to-table relationships only, without columns.
 
 ```mermaid
 erDiagram
+    companies o|--o{ users : company_id
+    companies o|--o{ projects : company_id
+    companies o|--o{ roles : company_id
+    companies o|--o{ invitations : company_id
+    companies o|--o{ channels : company_id
+    companies o|--o{ models : company_id
+    companies o|--o{ prompt_protection_rules : company_id
     projects ||--o{ api_key_profile_templates : project_id
     projects ||--o{ api_keys : project_id
     users o|--o{ api_keys : user_id
@@ -26,7 +34,7 @@ erDiagram
     channels ||--o{ channel_model_prices : channel_id
     users o|--o{ channel_override_templates : user_id
     channels ||--o{ channel_probes : channel_id
-    projects ||--o{ invitations : project_id
+    projects o|--o{ invitations : project_id
     users ||--o{ oidc_identities : user_id
     projects ||--o{ prompts : project_id
     channels ||--o| provider_quota_status : channel_id
@@ -66,6 +74,24 @@ erDiagram
     plugins ||..o{ plugin_table_storages : plugin_id
 ```
 
+## Companies
+
+Tenants (companies). Exactly one company has `is_platform` set, the platform company; a `suspended` company cannot sign in or call APIs.
+
+```mermaid
+erDiagram
+    companies {
+        int id PK
+        time created_at "default: CURRENT_TIMESTAMP"
+        time updated_at "default: CURRENT_TIMESTAMP"
+        int deleted_at "default: 0"
+        string name
+        enum status "enum: active/suspended; default: active"
+        time suspended_at "nullable"
+        bool is_platform "default: false"
+    }
+```
+
 ## Identity and access
 
 Users, projects, memberships, roles, API keys, login identities, and invitations.
@@ -85,7 +111,9 @@ erDiagram
         string last_name "default: ''"
         string avatar "nullable"
         bool is_owner "default: false"
+        bool is_platform_admin "default: false"
         json scopes "nullable"
+        int company_id FK "nullable"
     }
     projects {
         int id PK
@@ -96,6 +124,7 @@ erDiagram
         string description "default: ''"
         enum status "enum: active/archived; default: active"
         json profiles "nullable"
+        int company_id FK "nullable"
     }
     user_projects {
         int id PK
@@ -103,6 +132,9 @@ erDiagram
         time updated_at "default: CURRENT_TIMESTAMP"
         bool is_owner "default: false"
         json scopes "nullable"
+        float64 monthly_budget "nullable"
+        enum member_status "enum: active/suspended; default: active"
+        time suspended_at "nullable"
         int user_id FK
         int project_id FK
     }
@@ -114,6 +146,7 @@ erDiagram
         string name
         enum level "enum: system/project; default: system"
         json scopes "nullable"
+        int company_id FK "nullable"
         int project_id FK "nullable; default: 0"
     }
     user_roles {
@@ -171,12 +204,18 @@ erDiagram
         time expires_at "nullable"
         int max_uses "default: 1"
         int used_count "default: 0"
-        int project_id FK
+        bool grants_company_owner "default: false"
+        int company_id FK "nullable"
+        int project_id FK "nullable"
     }
+    companies o|--o{ users : company_id
+    companies o|--o{ projects : company_id
+    companies o|--o{ roles : company_id
+    companies o|--o{ invitations : company_id
     projects ||--o{ api_key_profile_templates : project_id
     projects ||--o{ api_keys : project_id
     users o|--o{ api_keys : user_id
-    projects ||--o{ invitations : project_id
+    projects o|--o{ invitations : project_id
     users ||--o{ oidc_identities : user_id
     projects o|--o{ roles : project_id
     users ||--o{ user_projects : user_id
@@ -217,6 +256,7 @@ erDiagram
         time auto_disable_expires_at "nullable"
         string remark "nullable"
         json endpoints "nullable"
+        int company_id FK "nullable"
     }
     models {
         int id PK
@@ -233,6 +273,7 @@ erDiagram
         json settings
         enum status "enum: enabled/disabled/archived; default: disabled"
         string remark "nullable"
+        int company_id FK "nullable"
     }
     channel_model_prices {
         int id PK
@@ -293,6 +334,8 @@ erDiagram
         string account_key "nullable; default: ''"
         int channel_id FK,UK
     }
+    companies o|--o{ channels : company_id
+    companies o|--o{ models : company_id
     channel_model_prices ||--o{ channel_model_price_versions : channel_model_price_id
     channels ||--o{ channel_model_prices : channel_id
     users o|--o{ channel_override_templates : user_id
@@ -420,6 +463,7 @@ erDiagram
         string trace_id UK
         enum status "enum: active/archived/retained; default: active"
         time last_request_at "default: '1970-01-02 00:00:00'"
+        enum kind "enum: user/auxiliary; default: user"
         int project_id FK
         int thread_id FK "nullable"
     }
@@ -469,7 +513,7 @@ erDiagram
 
 ## Prompts
 
-Project prompts and global prompt protection rules.
+Project prompts and company-level prompt protection rules.
 
 ```mermaid
 erDiagram
@@ -497,7 +541,9 @@ erDiagram
         string pattern
         enum status "enum: enabled/disabled/archived; default: disabled"
         json settings
+        int company_id FK "nullable"
     }
+    companies o|--o{ prompt_protection_rules : company_id
     projects ||--o{ prompts : project_id
 ```
 
@@ -581,7 +627,7 @@ erDiagram
 
 ## System settings
 
-Global key-value system settings.
+Platform-level key-value system settings, accessible only to platform company users.
 
 ```mermaid
 erDiagram
@@ -618,17 +664,18 @@ These columns point to other tables, but the database has no foreign key. Busine
 
 | Table | Domain | Columns | References |
 |---|---|---|---|
-| `users` | Identity and access | 13 | - |
-| `projects` | Identity and access | 8 | - |
-| `user_projects` | Identity and access | 7 | `projects`, `users` |
-| `roles` | Identity and access | 8 | `projects` |
+| `companies` | Companies | 8 | - |
+| `users` | Identity and access | 15 | `companies` |
+| `projects` | Identity and access | 9 | `companies` |
+| `user_projects` | Identity and access | 10 | `projects`, `users` |
+| `roles` | Identity and access | 9 | `companies`, `projects` |
 | `user_roles` | Identity and access | 5 | `roles`, `users` |
 | `api_keys` | Identity and access | 13 | `projects`, `users` |
 | `api_key_profile_templates` | Identity and access | 9 | `projects` |
 | `oidc_identities` | Identity and access | 10 | `users` |
-| `invitations` | Identity and access | 10 | `projects`, `roles` |
-| `channels` | Channels and models | 24 | - |
-| `models` | Channels and models | 14 | - |
+| `invitations` | Identity and access | 12 | `companies`, `projects`, `roles` |
+| `channels` | Channels and models | 25 | `companies` |
+| `models` | Channels and models | 15 | `companies` |
 | `channel_model_prices` | Channels and models | 8 | `channels` |
 | `channel_model_price_versions` | Channels and models | 11 | `channel_model_prices`, `channels` |
 | `channel_override_templates` | Channels and models | 11 | `users` |
@@ -639,11 +686,11 @@ These columns point to other tables, but the database has no foreign key. Busine
 | `request_body_chunks` | Requests and usage | 5 | `projects` |
 | `request_body_chunk_refs` | Requests and usage | 5 | `request_body_chunks`, `request_executions`, `requests` |
 | `usage_logs` | Requests and usage | 26 | `api_keys`, `channels`, `projects`, `requests`, `users` |
-| `traces` | Requests and usage | 8 | `projects`, `threads` |
+| `traces` | Requests and usage | 9 | `projects`, `threads` |
 | `threads` | Requests and usage | 6 | `projects` |
 | `data_storages` | Requests and usage | 10 | - |
 | `prompts` | Prompts | 12 | `projects` |
-| `prompt_protection_rules` | Prompts | 9 | - |
+| `prompt_protection_rules` | Prompts | 10 | `companies` |
 | `plugins` | Plugins | 16 | - |
 | `plugin_schedules` | Plugins | 9 | `plugins` |
 | `plugin_schedule_runs` | Plugins | 6 | `plugin_schedules` |

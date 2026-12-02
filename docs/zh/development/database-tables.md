@@ -1,6 +1,6 @@
 # AxonHub 数据库表结构
 
-本文档按数据域列出全部 33 张表的字段与关系，用 Mermaid ER 图表示。只关心实体之间怎么关联、不需要字段时，看 [实体关系图（ERD）](erd.md)。
+本文档按数据域列出全部 34 张表的字段与关系，用 Mermaid ER 图表示。只关心实体之间怎么关联、不需要字段时，看 [实体关系图（ERD）](erd.md)。
 
 内容由 `internal/ent/migrate` 中 Ent 生成的目标 schema（`migrate.Tables`）导出，也就是 Atlas 生成版本化迁移时用来对比的那份定义。schema 变更后本文档不会自动更新，以 `internal/ent/schema/` 为准。
 
@@ -12,6 +12,7 @@
 - 字段类型取自 Ent：`time` 为时间，`json` 为 JSON 列，`enum` 为枚举（数据库中以字符串存储）。
 - 大多数业务表带有 `created_at`、`updated_at`，需要软删除的表带有 `deleted_at`（0 表示未删除）。
 - 每个数据域图只画本域表发出的关联；被引用的其他域表只显示表名，不展开字段。
+- `company_id` 在数据库中可为空，由写入钩子按当前公司填充；没有直接 `company_id` 的表通过所属项目、用户或渠道归属公司。
 
 ## 全局关系总览
 
@@ -19,6 +20,13 @@
 
 ```mermaid
 erDiagram
+    companies o|--o{ users : company_id
+    companies o|--o{ projects : company_id
+    companies o|--o{ roles : company_id
+    companies o|--o{ invitations : company_id
+    companies o|--o{ channels : company_id
+    companies o|--o{ models : company_id
+    companies o|--o{ prompt_protection_rules : company_id
     projects ||--o{ api_key_profile_templates : project_id
     projects ||--o{ api_keys : project_id
     users o|--o{ api_keys : user_id
@@ -26,7 +34,7 @@ erDiagram
     channels ||--o{ channel_model_prices : channel_id
     users o|--o{ channel_override_templates : user_id
     channels ||--o{ channel_probes : channel_id
-    projects ||--o{ invitations : project_id
+    projects o|--o{ invitations : project_id
     users ||--o{ oidc_identities : user_id
     projects ||--o{ prompts : project_id
     channels ||--o| provider_quota_status : channel_id
@@ -66,6 +74,24 @@ erDiagram
     plugins ||..o{ plugin_table_storages : plugin_id
 ```
 
+## 公司
+
+租户（公司）。恰好有一个公司的 `is_platform` 为 true，即平台公司；`suspended` 的公司不能登录或调用 API。
+
+```mermaid
+erDiagram
+    companies {
+        int id PK
+        time created_at "default: CURRENT_TIMESTAMP"
+        time updated_at "default: CURRENT_TIMESTAMP"
+        int deleted_at "default: 0"
+        string name
+        enum status "enum: active/suspended; default: active"
+        time suspended_at "nullable"
+        bool is_platform "default: false"
+    }
+```
+
 ## 身份与权限
 
 用户、项目、成员关系、角色、API Key 以及登录和邀请。
@@ -85,7 +111,9 @@ erDiagram
         string last_name "default: ''"
         string avatar "nullable"
         bool is_owner "default: false"
+        bool is_platform_admin "default: false"
         json scopes "nullable"
+        int company_id FK "nullable"
     }
     projects {
         int id PK
@@ -96,6 +124,7 @@ erDiagram
         string description "default: ''"
         enum status "enum: active/archived; default: active"
         json profiles "nullable"
+        int company_id FK "nullable"
     }
     user_projects {
         int id PK
@@ -103,6 +132,9 @@ erDiagram
         time updated_at "default: CURRENT_TIMESTAMP"
         bool is_owner "default: false"
         json scopes "nullable"
+        float64 monthly_budget "nullable"
+        enum member_status "enum: active/suspended; default: active"
+        time suspended_at "nullable"
         int user_id FK
         int project_id FK
     }
@@ -114,6 +146,7 @@ erDiagram
         string name
         enum level "enum: system/project; default: system"
         json scopes "nullable"
+        int company_id FK "nullable"
         int project_id FK "nullable; default: 0"
     }
     user_roles {
@@ -171,12 +204,18 @@ erDiagram
         time expires_at "nullable"
         int max_uses "default: 1"
         int used_count "default: 0"
-        int project_id FK
+        bool grants_company_owner "default: false"
+        int company_id FK "nullable"
+        int project_id FK "nullable"
     }
+    companies o|--o{ users : company_id
+    companies o|--o{ projects : company_id
+    companies o|--o{ roles : company_id
+    companies o|--o{ invitations : company_id
     projects ||--o{ api_key_profile_templates : project_id
     projects ||--o{ api_keys : project_id
     users o|--o{ api_keys : user_id
-    projects ||--o{ invitations : project_id
+    projects o|--o{ invitations : project_id
     users ||--o{ oidc_identities : user_id
     projects o|--o{ roles : project_id
     users ||--o{ user_projects : user_id
@@ -217,6 +256,7 @@ erDiagram
         time auto_disable_expires_at "nullable"
         string remark "nullable"
         json endpoints "nullable"
+        int company_id FK "nullable"
     }
     models {
         int id PK
@@ -233,6 +273,7 @@ erDiagram
         json settings
         enum status "enum: enabled/disabled/archived; default: disabled"
         string remark "nullable"
+        int company_id FK "nullable"
     }
     channel_model_prices {
         int id PK
@@ -293,6 +334,8 @@ erDiagram
         string account_key "nullable; default: ''"
         int channel_id FK,UK
     }
+    companies o|--o{ channels : company_id
+    companies o|--o{ models : company_id
     channel_model_prices ||--o{ channel_model_price_versions : channel_model_price_id
     channels ||--o{ channel_model_prices : channel_id
     users o|--o{ channel_override_templates : user_id
@@ -420,6 +463,7 @@ erDiagram
         string trace_id UK
         enum status "enum: active/archived/retained; default: active"
         time last_request_at "default: '1970-01-02 00:00:00'"
+        enum kind "enum: user/auxiliary; default: user"
         int project_id FK
         int thread_id FK "nullable"
     }
@@ -469,7 +513,7 @@ erDiagram
 
 ## Prompt
 
-项目级 Prompt 以及全局的 Prompt 防护规则。
+项目级 Prompt 以及公司级的 Prompt 防护规则。
 
 ```mermaid
 erDiagram
@@ -497,7 +541,9 @@ erDiagram
         string pattern
         enum status "enum: enabled/disabled/archived; default: disabled"
         json settings
+        int company_id FK "nullable"
     }
+    companies o|--o{ prompt_protection_rules : company_id
     projects ||--o{ prompts : project_id
 ```
 
@@ -581,7 +627,7 @@ erDiagram
 
 ## 系统配置
 
-全局键值形式的系统设置。
+平台级键值形式的系统设置，只有平台公司的用户可以访问。
 
 ```mermaid
 erDiagram
@@ -618,17 +664,18 @@ erDiagram
 
 | 表 | 数据域 | 字段数 | 关联到 |
 |---|---|---|---|
-| `users` | 身份与权限 | 13 | - |
-| `projects` | 身份与权限 | 8 | - |
-| `user_projects` | 身份与权限 | 7 | `projects`, `users` |
-| `roles` | 身份与权限 | 8 | `projects` |
+| `companies` | 公司 | 8 | - |
+| `users` | 身份与权限 | 15 | `companies` |
+| `projects` | 身份与权限 | 9 | `companies` |
+| `user_projects` | 身份与权限 | 10 | `projects`, `users` |
+| `roles` | 身份与权限 | 9 | `companies`, `projects` |
 | `user_roles` | 身份与权限 | 5 | `roles`, `users` |
 | `api_keys` | 身份与权限 | 13 | `projects`, `users` |
 | `api_key_profile_templates` | 身份与权限 | 9 | `projects` |
 | `oidc_identities` | 身份与权限 | 10 | `users` |
-| `invitations` | 身份与权限 | 10 | `projects`, `roles` |
-| `channels` | 渠道与模型 | 24 | - |
-| `models` | 渠道与模型 | 14 | - |
+| `invitations` | 身份与权限 | 12 | `companies`, `projects`, `roles` |
+| `channels` | 渠道与模型 | 25 | `companies` |
+| `models` | 渠道与模型 | 15 | `companies` |
 | `channel_model_prices` | 渠道与模型 | 8 | `channels` |
 | `channel_model_price_versions` | 渠道与模型 | 11 | `channel_model_prices`, `channels` |
 | `channel_override_templates` | 渠道与模型 | 11 | `users` |
@@ -639,11 +686,11 @@ erDiagram
 | `request_body_chunks` | 请求与用量 | 5 | `projects` |
 | `request_body_chunk_refs` | 请求与用量 | 5 | `request_body_chunks`, `request_executions`, `requests` |
 | `usage_logs` | 请求与用量 | 26 | `api_keys`, `channels`, `projects`, `requests`, `users` |
-| `traces` | 请求与用量 | 8 | `projects`, `threads` |
+| `traces` | 请求与用量 | 9 | `projects`, `threads` |
 | `threads` | 请求与用量 | 6 | `projects` |
 | `data_storages` | 请求与用量 | 10 | - |
 | `prompts` | Prompt | 12 | `projects` |
-| `prompt_protection_rules` | Prompt | 9 | - |
+| `prompt_protection_rules` | Prompt | 10 | `companies` |
 | `plugins` | 插件 | 16 | - |
 | `plugin_schedules` | 插件 | 9 | `plugins` |
 | `plugin_schedule_runs` | 插件 | 6 | `plugin_schedules` |
