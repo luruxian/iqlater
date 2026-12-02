@@ -55,6 +55,12 @@ type AttachmentStage interface {
 	AfterCommit(ctx context.Context, pendingIDs []uuid.UUID)
 }
 
+// clientBinder is implemented by stages that need the writer's client for work outside the batch transaction
+// (AfterCommit, SweepPending); NewWriter binds it.
+type clientBinder interface {
+	bindClient(client *ent.Client)
+}
+
 type noopAttachments struct{}
 
 func (noopAttachments) InTx(context.Context, *ent.Tx, *Event, []*MessageRow) error { return nil }
@@ -78,6 +84,10 @@ type Writer struct {
 func NewWriter(client *ent.Client, att AttachmentStage, spill *Spill, archive Archiver, m *Metrics, currency func(context.Context) string) *Writer {
 	if att == nil {
 		att = noopAttachments{}
+	}
+
+	if b, ok := att.(clientBinder); ok {
+		b.bindClient(client)
 	}
 
 	if archive == nil {
@@ -319,6 +329,10 @@ func (w *Writer) afterCommit(ctx context.Context, evs []*Event, res *batchResult
 
 		if o.requestNonAnswer > 0 {
 			w.m.StoredMessageRatio.Record(ctx, float64(o.storedNonAnswer)/float64(o.requestNonAnswer), attr)
+		}
+
+		if o.attachmentFailures > 0 {
+			w.m.AttachmentFailures.Add(ctx, int64(o.attachmentFailures))
 		}
 
 		pending = append(pending, o.pendingIDs...)

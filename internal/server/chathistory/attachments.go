@@ -1,23 +1,41 @@
-// 职责: 从统一消息中提取附件，并生成附件在对象存储中的路径。
+// 职责: 从统一消息中提取附件、生成对象路径，并在写入事务里存储新增消息的附件（内嵌上传、URL 写 pending）。
 // 关联文件:
-//
-//	internal/server/chathistory/normalize.go
-//	internal/server/chathistory/objectstore.go
-//
+//   internal/server/chathistory/writer_apply.go
+//   internal/server/chathistory/attachments_pending.go
+//   internal/server/chathistory/normalize.go
+//   internal/server/chathistory/objectstore.go
+//   internal/ent/schema/chat_attachment.go
 // 注意事项:
-//
-//	对象路径的日期取 createdAt 的 UTC 日期；扩展名只查固定表 mimeExtensions，不依赖系统 MIME 表，未知类型省略。
-//	data: URL 的解码复用 normalize.go 的 decodeDataURL，保证与 content_hash 使用同一份载荷。
+//   对象路径的日期取 createdAt 的 UTC 日期；扩展名只查固定表 mimeExtensions，不依赖系统 MIME 表，未知类型省略。
+//   data: URL 的解码复用 normalize.go 的 decodeDataURL，保证与 content_hash 使用同一份载荷。
+//   InTx 只返回数据库错误：上传失败（含熔断）记 failed，不能让 MinIO 故障把事件送进死信。
+//   MessageRow.Msg 的片段切片与事件共用底层数组，替换成引用前必须先复制，否则归档和整批重试看到的是改过的消息。
+//   InTx 里不计指标：事务可能回滚重试，failed 数由 writer 在提交后计入 attachment_failures_total。
+
 package chathistory
 
 import (
+	"bytes"
+	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
+	"image"
+	_ "image/gif"  // register for image.DecodeConfig
+	_ "image/jpeg" // register for image.DecodeConfig
+	_ "image/png"  // register for image.DecodeConfig
+	"math"
+	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/migrate"
+	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -193,4 +211,173 @@ func normalizeMIME(m string) string {
 	base, _, _ := strings.Cut(m, ";")
 
 	return strings.ToLower(strings.TrimSpace(base))
+}
+
+// Attachment row statuses (chat_attachments.status).
+const (
+	attachmentPending = "pending"
+	attachmentStored  = "stored"
+	attachmentSkipped = "skipped"
+	attachmentFailed  = "failed"
+
+	// maxErrorBytes bounds the error column; reasons are short, this only guards against huge upstream messages.
+	maxErrorBytes = 1024
+)
+
+// attachments is the AttachmentStage that stores attachments in the object store.
+type attachments struct {
+	store   ObjectStore
+	fetcher *Fetcher
+	bucket  string
+	m       *Metrics
+	client  *ent.Client // bound by NewWriter; used outside the batch transaction
+	now     func() time.Time
+}
+
+// newAttachments returns the attachment stage. fetcher downloads URL attachments after commit; production callers
+// must build it with allowPrivate=false.
+func newAttachments(store ObjectStore, fetcher *Fetcher, cfg Config, m *Metrics) *attachments {
+	if m == nil {
+		m, _ = NewMetrics(nil)
+	}
+
+	return &attachments{store: store, fetcher: fetcher, bucket: cfg.ObjectStore.Bucket, m: m, now: time.Now}
+}
+
+func (a *attachments) bindClient(client *ent.Client) { a.client = client }
+
+// InTx stores the attachments of the inserted messages: embedded data is uploaded now (stored or failed), URL
+// attachments become pending rows for AfterCommit, unusable parts become failed rows. Each attachment part is
+// replaced by its attachment_id reference. Only database errors are returned.
+func (a *attachments) InTx(ctx context.Context, tx *ent.Tx, ev *Event, inserted []*MessageRow) error {
+	for _, row := range inserted {
+		refs := extractAttachments(row.Msg, attachmentDirection(row))
+		if len(refs) == 0 {
+			continue
+		}
+
+		parts := slices.Clone(row.Msg.Content.MultipleContent)
+		creates := make([]*ent.ChatAttachmentCreate, 0, len(refs))
+
+		for _, ref := range refs {
+			id, err := uuid.NewV7()
+			if err != nil {
+				return fmt.Errorf("new attachment id: %w", err)
+			}
+
+			creates = append(creates, a.inTxRow(ctx, tx, ev, row, ref, id))
+			parts[ref.PartIndex] = attachmentRefPart(ref.Kind, id)
+		}
+
+		if err := tx.ChatAttachment.CreateBulk(creates...).Exec(ctx); err != nil {
+			return fmt.Errorf("insert attachments: %w", err)
+		}
+
+		row.Msg.Content.MultipleContent = parts
+	}
+
+	return nil
+}
+
+// inTxRow builds the record of one attachment, uploading embedded data.
+func (a *attachments) inTxRow(ctx context.Context, tx *ent.Tx, ev *Event, row *MessageRow, ref attachmentRef, id uuid.UUID) *ent.ChatAttachmentCreate {
+	t := migrate.ChatAttachmentsTable
+	c := tx.ChatAttachment.Create().
+		SetID(id).
+		SetProjectID(ev.ProjectID).
+		SetMessageID(row.ID).
+		SetPartIndex(int32(ref.PartIndex)).
+		SetKind(ref.Kind).
+		SetDirection(ref.Direction)
+
+	if ref.Name != "" {
+		c.SetOriginalName(cleanText(ref.Name))
+	}
+
+	switch {
+	case ref.Status == refStatusFailed:
+		setOpt(c.SetMimeType, fitColumn(t, "mime_type", normalizeMIME(ref.MIME)))
+		return c.SetStatus(attachmentFailed).SetError(errorText(ref.Error))
+	case ref.URL != "":
+		setOpt(c.SetMimeType, fitColumn(t, "mime_type", normalizeMIME(ref.MIME)))
+		return c.SetStatus(attachmentPending).SetSourceURL(cleanText(ref.URL))
+	}
+
+	mimeType := contentMIME(ref.MIME, "", ref.Data)
+	setOpt(c.SetMimeType, fitColumn(t, "mime_type", mimeType))
+
+	created := row.CreatedAt
+	if created.IsZero() {
+		created = orNow(ev.FinishedAt)
+	}
+
+	key := ObjectKey(ev.CompanyID, ev.ProjectID, ev.UserID, created, row.ConversationID, row.ID, ref.PartIndex, mimeType)
+	if err := a.store.Put(ctx, key, ref.Data, mimeType); err != nil {
+		log.Warn(ctx, "failed to upload chat history attachment",
+			log.String("attachment_id", id.String()), log.Int("project_id", ev.ProjectID), log.Cause(err))
+
+		return c.SetStatus(attachmentFailed).SetError(errorText(err.Error()))
+	}
+
+	setStoredFields(c.Mutation(), a.bucket, key, ref.Kind, ref.Data)
+
+	return c.SetStatus(attachmentStored)
+}
+
+// storedObjectSetter is the part of a create or update mutation that records an uploaded object.
+type storedObjectSetter interface {
+	SetSizeBytes(int64)
+	SetSha256(string)
+	SetBucket(string)
+	SetObjectKey(string)
+	SetWidth(int32)
+	SetHeight(int32)
+}
+
+func setStoredFields(m storedObjectSetter, bucket, key, kind string, data []byte) {
+	t := migrate.ChatAttachmentsTable
+	sum := sha256.Sum256(data)
+
+	m.SetSizeBytes(int64(len(data)))
+	m.SetSha256(hex.EncodeToString(sum[:]))
+	m.SetObjectKey(fitColumn(t, "object_key", key))
+
+	if bucket != "" {
+		m.SetBucket(fitColumn(t, "bucket", bucket))
+	}
+
+	if w, h, ok := imageSize(kind, data); ok {
+		m.SetWidth(w)
+		m.SetHeight(h)
+	}
+}
+
+// imageSize reads the dimensions from a PNG, JPEG or GIF header; other formats report false.
+func imageSize(kind string, data []byte) (int32, int32, bool) {
+	if kind != "image" {
+		return 0, 0, false
+	}
+
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > math.MaxInt32 || cfg.Height > math.MaxInt32 {
+		return 0, 0, false
+	}
+
+	return int32(cfg.Width), int32(cfg.Height), true
+}
+
+// contentMIME picks the declared MIME, then the server's Content-Type, then a sniffed type.
+func contentMIME(declared, served string, data []byte) string {
+	for _, m := range []string{declared, served} {
+		if m = normalizeMIME(m); m != "" && m != "application/octet-stream" {
+			return m
+		}
+	}
+
+	return normalizeMIME(http.DetectContentType(data))
+}
+
+// errorText cleans and bounds a reason for the error column.
+func errorText(s string) string {
+	return truncateUTF8(cleanText(s), maxErrorBytes)
 }

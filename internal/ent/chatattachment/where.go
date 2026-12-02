@@ -1241,6 +1241,16 @@ func ErrorContainsFold(v string) predicate.ChatAttachment {
 	return predicate.ChatAttachment(sql.FieldContainsFold(FieldError, v))
 }
 
+// MetadataIsNil applies the IsNil predicate on the "metadata" field.
+func MetadataIsNil() predicate.ChatAttachment {
+	return predicate.ChatAttachment(sql.FieldIsNull(FieldMetadata))
+}
+
+// MetadataNotNil applies the NotNil predicate on the "metadata" field.
+func MetadataNotNil() predicate.ChatAttachment {
+	return predicate.ChatAttachment(sql.FieldNotNull(FieldMetadata))
+}
+
 // HasMessage applies the HasEdge predicate on the "message" edge.
 func HasMessage() predicate.ChatAttachment {
 	return predicate.ChatAttachment(func(s *sql.Selector) {

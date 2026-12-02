@@ -253,6 +253,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			chatattachment.FieldHeight:       {Type: field.TypeInt32, Column: chatattachment.FieldHeight},
 			chatattachment.FieldStatus:       {Type: field.TypeString, Column: chatattachment.FieldStatus},
 			chatattachment.FieldError:        {Type: field.TypeString, Column: chatattachment.FieldError},
+			chatattachment.FieldMetadata:     {Type: field.TypeJSON, Column: chatattachment.FieldMetadata},
 		},
 	}
 	graph.Nodes[8] = &sqlgraph.Node{
@@ -3495,6 +3496,11 @@ func (f *ChatAttachmentFilter) WhereStatus(p entql.StringP) {
 // WhereError applies the entql string predicate on the error field.
 func (f *ChatAttachmentFilter) WhereError(p entql.StringP) {
 	f.Where(p.Field(chatattachment.FieldError))
+}
+
+// WhereMetadata applies the entql json.RawMessage predicate on the metadata field.
+func (f *ChatAttachmentFilter) WhereMetadata(p entql.BytesP) {
+	f.Where(p.Field(chatattachment.FieldMetadata))
 }
 
 // WhereHasMessage applies a predicate to check if query has an edge message.

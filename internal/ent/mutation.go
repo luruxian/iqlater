@@ -8352,6 +8352,8 @@ type ChatAttachmentMutation struct {
 	addheight      *int32
 	status         *string
 	error          *string
+	metadata       *jsontext.Value
+	appendmetadata jsontext.Value
 	clearedFields  map[string]struct{}
 	message        *uuid.UUID
 	clearedmessage bool
@@ -9401,6 +9403,71 @@ func (m *ChatAttachmentMutation) ResetError() {
 	delete(m.clearedFields, chatattachment.FieldError)
 }
 
+// SetMetadata sets the "metadata" field.
+func (m *ChatAttachmentMutation) SetMetadata(j jsontext.Value) {
+	m.metadata = &j
+	m.appendmetadata = nil
+}
+
+// Metadata returns the value of the "metadata" field in the mutation.
+func (m *ChatAttachmentMutation) Metadata() (r jsontext.Value, exists bool) {
+	v := m.metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadata returns the old "metadata" field's value of the ChatAttachment entity.
+// If the ChatAttachment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChatAttachmentMutation) OldMetadata(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadata: %w", err)
+	}
+	return oldValue.Metadata, nil
+}
+
+// AppendMetadata adds j to the "metadata" field.
+func (m *ChatAttachmentMutation) AppendMetadata(j jsontext.Value) {
+	m.appendmetadata = append(m.appendmetadata, j...)
+}
+
+// AppendedMetadata returns the list of values that were appended to the "metadata" field in this mutation.
+func (m *ChatAttachmentMutation) AppendedMetadata() (jsontext.Value, bool) {
+	if len(m.appendmetadata) == 0 {
+		return nil, false
+	}
+	return m.appendmetadata, true
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (m *ChatAttachmentMutation) ClearMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	m.clearedFields[chatattachment.FieldMetadata] = struct{}{}
+}
+
+// MetadataCleared returns if the "metadata" field was cleared in this mutation.
+func (m *ChatAttachmentMutation) MetadataCleared() bool {
+	_, ok := m.clearedFields[chatattachment.FieldMetadata]
+	return ok
+}
+
+// ResetMetadata resets all changes to the "metadata" field.
+func (m *ChatAttachmentMutation) ResetMetadata() {
+	m.metadata = nil
+	m.appendmetadata = nil
+	delete(m.clearedFields, chatattachment.FieldMetadata)
+}
+
 // ClearMessage clears the "message" edge to the ChatMessage entity.
 func (m *ChatAttachmentMutation) ClearMessage() {
 	m.clearedmessage = true
@@ -9462,7 +9529,7 @@ func (m *ChatAttachmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ChatAttachmentMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, chatattachment.FieldCreatedAt)
 	}
@@ -9520,6 +9587,9 @@ func (m *ChatAttachmentMutation) Fields() []string {
 	if m.error != nil {
 		fields = append(fields, chatattachment.FieldError)
 	}
+	if m.metadata != nil {
+		fields = append(fields, chatattachment.FieldMetadata)
+	}
 	return fields
 }
 
@@ -9566,6 +9636,8 @@ func (m *ChatAttachmentMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case chatattachment.FieldError:
 		return m.Error()
+	case chatattachment.FieldMetadata:
+		return m.Metadata()
 	}
 	return nil, false
 }
@@ -9613,6 +9685,8 @@ func (m *ChatAttachmentMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldStatus(ctx)
 	case chatattachment.FieldError:
 		return m.OldError(ctx)
+	case chatattachment.FieldMetadata:
+		return m.OldMetadata(ctx)
 	}
 	return nil, fmt.Errorf("unknown ChatAttachment field %s", name)
 }
@@ -9755,6 +9829,13 @@ func (m *ChatAttachmentMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetError(v)
 		return nil
+	case chatattachment.FieldMetadata:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadata(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ChatAttachment field %s", name)
 }
@@ -9890,6 +9971,9 @@ func (m *ChatAttachmentMutation) ClearedFields() []string {
 	if m.FieldCleared(chatattachment.FieldError) {
 		fields = append(fields, chatattachment.FieldError)
 	}
+	if m.FieldCleared(chatattachment.FieldMetadata) {
+		fields = append(fields, chatattachment.FieldMetadata)
+	}
 	return fields
 }
 
@@ -9933,6 +10017,9 @@ func (m *ChatAttachmentMutation) ClearField(name string) error {
 		return nil
 	case chatattachment.FieldError:
 		m.ClearError()
+		return nil
+	case chatattachment.FieldMetadata:
+		m.ClearMetadata()
 		return nil
 	}
 	return fmt.Errorf("unknown ChatAttachment nullable field %s", name)
@@ -9998,6 +10085,9 @@ func (m *ChatAttachmentMutation) ResetField(name string) error {
 		return nil
 	case chatattachment.FieldError:
 		m.ResetError()
+		return nil
+	case chatattachment.FieldMetadata:
+		m.ResetMetadata()
 		return nil
 	}
 	return fmt.Errorf("unknown ChatAttachment field %s", name)

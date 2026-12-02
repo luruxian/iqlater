@@ -17,6 +17,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -42,6 +43,8 @@ type MessageRow struct {
 	Status         string
 	// ClientHistory marks an answer that came from the request instead of our own output (metadata source=client_history).
 	ClientHistory bool
+	// CreatedAt is the created_at the writer assigns to the row; set before AttachmentStage.InTx runs, zero before.
+	CreatedAt time.Time
 }
 
 // Resolution is the outcome of conversation resolution for one event.

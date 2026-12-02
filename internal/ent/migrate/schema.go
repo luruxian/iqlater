@@ -291,6 +291,7 @@ var (
 		{Name: "height", Type: field.TypeInt32, Nullable: true},
 		{Name: "status", Type: field.TypeString, Size: 32, Default: "pending"},
 		{Name: "error", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "metadata", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
 		{Name: "message_id", Type: field.TypeUUID},
 	}
 	// ChatAttachmentsTable holds the schema information for the "chat_attachments" table.
@@ -301,7 +302,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "chat_attachments_chat_messages_attachments",
-				Columns:    []*schema.Column{ChatAttachmentsColumns[19]},
+				Columns:    []*schema.Column{ChatAttachmentsColumns[20]},
 				RefColumns: []*schema.Column{ChatMessagesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -310,7 +311,7 @@ var (
 			{
 				Name:    "chat_attachments_by_message_part_index",
 				Unique:  false,
-				Columns: []*schema.Column{ChatAttachmentsColumns[19], ChatAttachmentsColumns[5]},
+				Columns: []*schema.Column{ChatAttachmentsColumns[20], ChatAttachmentsColumns[5]},
 			},
 			{
 				Name:    "chat_attachments_by_project_sha256",

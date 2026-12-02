@@ -54,6 +54,8 @@ const (
 	FieldStatus = "status"
 	// FieldError holds the string denoting the error field in the database.
 	FieldError = "error"
+	// FieldMetadata holds the string denoting the metadata field in the database.
+	FieldMetadata = "metadata"
 	// EdgeMessage holds the string denoting the message edge name in mutations.
 	EdgeMessage = "message"
 	// Table holds the table name of the chatattachment in the database.
@@ -89,6 +91,7 @@ var Columns = []string{
 	FieldHeight,
 	FieldStatus,
 	FieldError,
+	FieldMetadata,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).

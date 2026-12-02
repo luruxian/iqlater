@@ -4,12 +4,14 @@ package ent
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/looplj/axonhub/internal/ent/chatattachment"
 	"github.com/looplj/axonhub/internal/ent/predicate"
@@ -319,6 +321,24 @@ func (_u *ChatAttachmentUpdate) ClearError() *ChatAttachmentUpdate {
 	return _u
 }
 
+// SetMetadata sets the "metadata" field.
+func (_u *ChatAttachmentUpdate) SetMetadata(v jsontext.Value) *ChatAttachmentUpdate {
+	_u.mutation.SetMetadata(v)
+	return _u
+}
+
+// AppendMetadata appends value to the "metadata" field.
+func (_u *ChatAttachmentUpdate) AppendMetadata(v jsontext.Value) *ChatAttachmentUpdate {
+	_u.mutation.AppendMetadata(v)
+	return _u
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (_u *ChatAttachmentUpdate) ClearMetadata() *ChatAttachmentUpdate {
+	_u.mutation.ClearMetadata()
+	return _u
+}
+
 // Mutation returns the ChatAttachmentMutation object of the builder.
 func (_u *ChatAttachmentUpdate) Mutation() *ChatAttachmentMutation {
 	return _u.mutation
@@ -513,6 +533,17 @@ func (_u *ChatAttachmentUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.ErrorCleared() {
 		_spec.ClearField(chatattachment.FieldError, field.TypeString)
+	}
+	if value, ok := _u.mutation.Metadata(); ok {
+		_spec.SetField(chatattachment.FieldMetadata, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedMetadata(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, chatattachment.FieldMetadata, value)
+		})
+	}
+	if _u.mutation.MetadataCleared() {
+		_spec.ClearField(chatattachment.FieldMetadata, field.TypeJSON)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -826,6 +857,24 @@ func (_u *ChatAttachmentUpdateOne) ClearError() *ChatAttachmentUpdateOne {
 	return _u
 }
 
+// SetMetadata sets the "metadata" field.
+func (_u *ChatAttachmentUpdateOne) SetMetadata(v jsontext.Value) *ChatAttachmentUpdateOne {
+	_u.mutation.SetMetadata(v)
+	return _u
+}
+
+// AppendMetadata appends value to the "metadata" field.
+func (_u *ChatAttachmentUpdateOne) AppendMetadata(v jsontext.Value) *ChatAttachmentUpdateOne {
+	_u.mutation.AppendMetadata(v)
+	return _u
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (_u *ChatAttachmentUpdateOne) ClearMetadata() *ChatAttachmentUpdateOne {
+	_u.mutation.ClearMetadata()
+	return _u
+}
+
 // Mutation returns the ChatAttachmentMutation object of the builder.
 func (_u *ChatAttachmentUpdateOne) Mutation() *ChatAttachmentMutation {
 	return _u.mutation
@@ -1050,6 +1099,17 @@ func (_u *ChatAttachmentUpdateOne) sqlSave(ctx context.Context) (_node *ChatAtta
 	}
 	if _u.mutation.ErrorCleared() {
 		_spec.ClearField(chatattachment.FieldError, field.TypeString)
+	}
+	if value, ok := _u.mutation.Metadata(); ok {
+		_spec.SetField(chatattachment.FieldMetadata, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedMetadata(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, chatattachment.FieldMetadata, value)
+		})
+	}
+	if _u.mutation.MetadataCleared() {
+		_spec.ClearField(chatattachment.FieldMetadata, field.TypeJSON)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &ChatAttachment{config: _u.config}

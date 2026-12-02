@@ -3,6 +3,8 @@
 package ent
 
 import (
+	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"strings"
 	"time"
@@ -58,6 +60,8 @@ type ChatAttachment struct {
 	Status string `json:"status,omitempty"`
 	// Reason when the status is skipped or failed
 	Error *string `json:"error,omitempty"`
+	// Extension data, such as the download attempts of a URL attachment
+	Metadata jsontext.Value `json:"metadata,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ChatAttachmentQuery when eager-loading is set.
 	Edges        ChatAttachmentEdges `json:"edges"`
@@ -89,6 +93,8 @@ func (*ChatAttachment) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case chatattachment.FieldMetadata:
+			values[i] = new([]byte)
 		case chatattachment.FieldDeletedAt, chatattachment.FieldProjectID, chatattachment.FieldPartIndex, chatattachment.FieldSizeBytes, chatattachment.FieldWidth, chatattachment.FieldHeight:
 			values[i] = new(sql.NullInt64)
 		case chatattachment.FieldKind, chatattachment.FieldDirection, chatattachment.FieldMimeType, chatattachment.FieldSha256, chatattachment.FieldBucket, chatattachment.FieldObjectKey, chatattachment.FieldOriginalName, chatattachment.FieldSourceURL, chatattachment.FieldStatus, chatattachment.FieldError:
@@ -242,6 +248,14 @@ func (_m *ChatAttachment) assignValues(columns []string, values []any) error {
 				_m.Error = new(string)
 				*_m.Error = value.String
 			}
+		case chatattachment.FieldMetadata:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Metadata); err != nil {
+					return fmt.Errorf("unmarshal field metadata: %w", err)
+				}
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -359,6 +373,9 @@ func (_m *ChatAttachment) String() string {
 		builder.WriteString("error=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("metadata=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Metadata))
 	builder.WriteByte(')')
 	return builder.String()
 }

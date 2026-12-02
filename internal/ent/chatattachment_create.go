@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
@@ -248,6 +249,12 @@ func (_c *ChatAttachmentCreate) SetNillableError(v *string) *ChatAttachmentCreat
 	if v != nil {
 		_c.SetError(*v)
 	}
+	return _c
+}
+
+// SetMetadata sets the "metadata" field.
+func (_c *ChatAttachmentCreate) SetMetadata(v jsontext.Value) *ChatAttachmentCreate {
+	_c.mutation.SetMetadata(v)
 	return _c
 }
 
@@ -507,6 +514,10 @@ func (_c *ChatAttachmentCreate) createSpec() (*ChatAttachment, *sqlgraph.CreateS
 	if value, ok := _c.mutation.Error(); ok {
 		_spec.SetField(chatattachment.FieldError, field.TypeString, value)
 		_node.Error = &value
+	}
+	if value, ok := _c.mutation.Metadata(); ok {
+		_spec.SetField(chatattachment.FieldMetadata, field.TypeJSON, value)
+		_node.Metadata = value
 	}
 	if nodes := _c.mutation.MessageIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -838,6 +849,24 @@ func (u *ChatAttachmentUpsert) UpdateError() *ChatAttachmentUpsert {
 // ClearError clears the value of the "error" field.
 func (u *ChatAttachmentUpsert) ClearError() *ChatAttachmentUpsert {
 	u.SetNull(chatattachment.FieldError)
+	return u
+}
+
+// SetMetadata sets the "metadata" field.
+func (u *ChatAttachmentUpsert) SetMetadata(v jsontext.Value) *ChatAttachmentUpsert {
+	u.Set(chatattachment.FieldMetadata, v)
+	return u
+}
+
+// UpdateMetadata sets the "metadata" field to the value that was provided on create.
+func (u *ChatAttachmentUpsert) UpdateMetadata() *ChatAttachmentUpsert {
+	u.SetExcluded(chatattachment.FieldMetadata)
+	return u
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (u *ChatAttachmentUpsert) ClearMetadata() *ChatAttachmentUpsert {
+	u.SetNull(chatattachment.FieldMetadata)
 	return u
 }
 
@@ -1206,6 +1235,27 @@ func (u *ChatAttachmentUpsertOne) UpdateError() *ChatAttachmentUpsertOne {
 func (u *ChatAttachmentUpsertOne) ClearError() *ChatAttachmentUpsertOne {
 	return u.Update(func(s *ChatAttachmentUpsert) {
 		s.ClearError()
+	})
+}
+
+// SetMetadata sets the "metadata" field.
+func (u *ChatAttachmentUpsertOne) SetMetadata(v jsontext.Value) *ChatAttachmentUpsertOne {
+	return u.Update(func(s *ChatAttachmentUpsert) {
+		s.SetMetadata(v)
+	})
+}
+
+// UpdateMetadata sets the "metadata" field to the value that was provided on create.
+func (u *ChatAttachmentUpsertOne) UpdateMetadata() *ChatAttachmentUpsertOne {
+	return u.Update(func(s *ChatAttachmentUpsert) {
+		s.UpdateMetadata()
+	})
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (u *ChatAttachmentUpsertOne) ClearMetadata() *ChatAttachmentUpsertOne {
+	return u.Update(func(s *ChatAttachmentUpsert) {
+		s.ClearMetadata()
 	})
 }
 
@@ -1741,6 +1791,27 @@ func (u *ChatAttachmentUpsertBulk) UpdateError() *ChatAttachmentUpsertBulk {
 func (u *ChatAttachmentUpsertBulk) ClearError() *ChatAttachmentUpsertBulk {
 	return u.Update(func(s *ChatAttachmentUpsert) {
 		s.ClearError()
+	})
+}
+
+// SetMetadata sets the "metadata" field.
+func (u *ChatAttachmentUpsertBulk) SetMetadata(v jsontext.Value) *ChatAttachmentUpsertBulk {
+	return u.Update(func(s *ChatAttachmentUpsert) {
+		s.SetMetadata(v)
+	})
+}
+
+// UpdateMetadata sets the "metadata" field to the value that was provided on create.
+func (u *ChatAttachmentUpsertBulk) UpdateMetadata() *ChatAttachmentUpsertBulk {
+	return u.Update(func(s *ChatAttachmentUpsert) {
+		s.UpdateMetadata()
+	})
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (u *ChatAttachmentUpsertBulk) ClearMetadata() *ChatAttachmentUpsertBulk {
+	return u.Update(func(s *ChatAttachmentUpsert) {
+		s.ClearMetadata()
 	})
 }
 

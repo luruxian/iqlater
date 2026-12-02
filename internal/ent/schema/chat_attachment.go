@@ -11,6 +11,8 @@
 package schema
 
 import (
+	"encoding/json"
+
 	"entgo.io/contrib/entgql"
 	"entgo.io/ent"
 	"entgo.io/ent/schema"
@@ -101,6 +103,10 @@ func (ChatAttachment) Fields() []ent.Field {
 			Optional().
 			Nillable().
 			Comment("Reason when the status is skipped or failed"),
+		field.JSON("metadata", json.RawMessage{}).
+			Optional().
+			SchemaType(chatJSONB).
+			Comment("Extension data, such as the download attempts of a URL attachment"),
 	}
 }
 

@@ -46,6 +46,8 @@ type eventOutcome struct {
 	storedNonAnswer  int
 	requestNonAnswer int
 	pendingIDs       []uuid.UUID
+	// attachmentFailures counts the attachment rows InTx recorded as failed; metered only after commit.
+	attachmentFailures int
 }
 
 // validateEvent rejects events that can never be written.
@@ -189,10 +191,21 @@ func (a *applier) run(currency string) (*eventOutcome, error) {
 			ids = append(ids, r.ID)
 		}
 
-		if out.pendingIDs, err = a.tx.ChatAttachment.Query().
-			Where(chatattachment.MessageIDIn(ids...), chatattachment.Status("pending")).
-			IDs(a.ctx); err != nil {
+		rows, err := a.tx.ChatAttachment.Query().
+			Where(chatattachment.MessageIDIn(ids...),
+				chatattachment.StatusIn(attachmentPending, attachmentFailed)).
+			Select(chatattachment.FieldID, chatattachment.FieldStatus).
+			All(a.ctx)
+		if err != nil {
 			return nil, fmt.Errorf("list pending attachments: %w", err)
+		}
+
+		for _, r := range rows {
+			if r.Status == attachmentPending {
+				out.pendingIDs = append(out.pendingIDs, r.ID)
+			} else {
+				out.attachmentFailures++
+			}
 		}
 	}
 
@@ -336,7 +349,9 @@ func (a *applier) insertNonAnswers() ([]*plannedRow, int, error) {
 				want = a.ev.FinishedAt
 			}
 
-			fresh = append(fresh, &plannedRow{row: row, seq: a.nextSeq, at: a.at(want), output: a.isOutput(i)})
+			p := &plannedRow{row: row, seq: a.nextSeq, at: a.at(want), output: a.isOutput(i)}
+			row.CreatedAt = p.at
+			fresh = append(fresh, p)
 			a.nextSeq++
 
 			continue
@@ -361,6 +376,7 @@ func (a *applier) insertNonAnswers() ([]*plannedRow, int, error) {
 func (a *applier) insertNonAnswer(row *MessageRow) (*plannedRow, error) {
 	prevTime := a.lastTime
 	p := &plannedRow{row: row, seq: a.nextSeq, at: a.at(a.ev.StartedAt)}
+	row.CreatedAt = p.at
 
 	c, content, err := messageCreate(a.tx, a.ev, row, p.seq, p.at, false)
 	if err != nil {
