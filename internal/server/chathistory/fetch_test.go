@@ -59,6 +59,8 @@ func TestFetchRedirectLimitAndScheme(t *testing.T) {
 		switch r.URL.Path {
 		case "/file":
 			http.Redirect(w, r, "file:///etc/passwd", http.StatusFound)
+		case "/userinfo":
+			http.Redirect(w, r, "http://user:pass@127.0.0.1:1/", http.StatusFound)
 		case "/loop":
 			http.Redirect(w, r, "/loop", http.StatusFound)
 		case "/three":
@@ -78,6 +80,10 @@ func TestFetchRedirectLimitAndScheme(t *testing.T) {
 
 	_, _, err := f.Fetch(context.Background(), srv.URL+"/file")
 	require.ErrorIs(t, err, ErrBadScheme)
+
+	_, _, err = f.Fetch(context.Background(), srv.URL+"/userinfo")
+	require.ErrorIs(t, err, ErrBadScheme)
+	require.NotContains(t, err.Error(), "pass")
 
 	hits.Store(0)
 	_, _, err = f.Fetch(context.Background(), srv.URL+"/loop")
@@ -105,6 +111,10 @@ func TestFetchBlocksPrivateRanges(t *testing.T) {
 		// 内嵌 IPv4 的 IPv6 前缀：NAT64、6to4、IPv4-compatible，连公网 IPv4 也一并拒绝。
 		"64:ff9b::7f00:1", "64:ff9b::808:808", "64:ff9b:1::a00:1", "2002:7f00:1::1", "2002:808:808::1",
 		"::127.0.0.1", "::10.0.0.1", "::8.8.8.8",
+		// 带 zone 的地址一律拒绝，否则 Prefix.Contains 会漏判。
+		"64:ff9b::a9fe:a9fe%1", "2002:a00:1::1%1", "::127.0.0.1%1", "2606:4700:4700::1111%1",
+		// IPv4-translated（SIIT）、Teredo、已废弃的 site-local。
+		"::ffff:0:a00:1", "::ffff:0:808:808", "2001::1", "2001:0:4136:e378:8000:63bf:3fff:fdd2", "fec0::1", "feff::1",
 	}
 	for _, s := range blocked {
 		require.Falsef(t, defaultAllowAddr(netip.MustParseAddr(s)), "%s should be blocked", s)
@@ -132,6 +142,10 @@ func TestFetchBlocksPrivateRanges(t *testing.T) {
 		"http://localhost/",
 		"http://[64:ff9b::a9fe:a9fe]/",
 		"http://[2002:a00:1::1]/",
+		"http://[64:ff9b::a9fe:a9fe%251]/",
+		"http://[::ffff:0:a00:1]/",
+		"http://[2001::1]/",
+		"http://[fec0::1]/",
 	} {
 		_, _, err := f.Fetch(context.Background(), u)
 		require.ErrorIsf(t, err, ErrBlockedAddress, "%s: %v", u, err)
@@ -140,7 +154,7 @@ func TestFetchBlocksPrivateRanges(t *testing.T) {
 
 func TestFetchRejectsScheme(t *testing.T) {
 	f := NewFetcher(2*time.Second, 1024, false)
-	for _, u := range []string{"file:///etc/passwd", "gopher://example.com/", "ftp://example.com/x", "//example.com/x", "not a url"} {
+	for _, u := range []string{"file:///etc/passwd", "gopher://example.com/", "ftp://example.com/x", "//example.com/x", "not a url", "http://user:pass@example.com/", "https://user@example.com/"} {
 		_, _, err := f.Fetch(context.Background(), u)
 		require.ErrorIsf(t, err, ErrBadScheme, "%s", u)
 	}
@@ -195,4 +209,26 @@ func TestFetchNon2xxAndTimeout(t *testing.T) {
 	require.Error(t, err)
 	require.True(t, errors.Is(err, context.DeadlineExceeded), "%v", err)
 	require.Less(t, time.Since(start), 3*time.Second)
+}
+
+func TestFetchRejectsLargeContentLengthEarly(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "1000000")
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		// 声明了大 Content-Length 后不发送响应体：只有提前拒绝才能很快返回。
+		select {
+		case <-r.Context().Done():
+		case <-release:
+		}
+	}))
+	defer srv.Close()
+	defer close(release)
+
+	f := newFetcherWithAllow(5*time.Second, 10, onlyLoopbackV4)
+	start := time.Now()
+	_, _, err := f.Fetch(context.Background(), srv.URL)
+	require.ErrorIs(t, err, ErrTooLarge)
+	require.Less(t, time.Since(start), time.Second)
 }

@@ -30,7 +30,7 @@ var (
 	ErrTooLarge = errors.New("attachment too large")
 	// ErrBlockedAddress 表示目标解析到了不允许访问的地址。
 	ErrBlockedAddress = errors.New("blocked address")
-	// ErrBadScheme 表示 URL（含重定向目标）不是 http/https。
+	// ErrBadScheme 表示 URL（含重定向目标）不是 http/https、缺少主机或带了 userinfo。
 	ErrBadScheme = errors.New("unsupported url scheme")
 )
 
@@ -43,10 +43,13 @@ var (
 
 	// 内嵌 IPv4 的 IPv6 前缀，可能被转成内网 IPv4 访问，整段拒绝。
 	embeddedV4Prefixes = []netip.Prefix{
-		netip.MustParsePrefix("64:ff9b::/96"),   // NAT64 well-known
-		netip.MustParsePrefix("64:ff9b:1::/48"), // NAT64 local-use
-		netip.MustParsePrefix("2002::/16"),      // 6to4
-		netip.MustParsePrefix("::/96"),          // 已废弃的 IPv4-compatible
+		netip.MustParsePrefix("64:ff9b::/96"),    // NAT64 well-known
+		netip.MustParsePrefix("64:ff9b:1::/48"),  // NAT64 local-use
+		netip.MustParsePrefix("2002::/16"),       // 6to4
+		netip.MustParsePrefix("::/96"),           // 已废弃的 IPv4-compatible
+		netip.MustParsePrefix("::ffff:0:0:0/96"), // IPv4-translated（SIIT）
+		netip.MustParsePrefix("2001::/32"),       // Teredo
+		netip.MustParsePrefix("fec0::/10"),       // 已废弃的 site-local
 	}
 )
 
@@ -54,7 +57,8 @@ var (
 // IPv4-mapped IPv6 地址按其 IPv4 形式判断。
 func defaultAllowAddr(addr netip.Addr) bool {
 	addr = addr.Unmap()
-	if !addr.IsValid() {
+	// 带 zone 的地址 Prefix.Contains 一律返回 false，会绕过下面的前缀判断；附件地址不需要 zone，直接拒绝。
+	if !addr.IsValid() || addr.Zone() != "" {
 		return false
 	}
 
@@ -149,6 +153,10 @@ func checkScheme(u *url.URL) error {
 
 	if u.Host == "" {
 		return fmt.Errorf("%w: missing host", ErrBadScheme)
+	}
+
+	if u.User != nil {
+		return fmt.Errorf("%w: userinfo not allowed", ErrBadScheme)
 	}
 
 	return nil
