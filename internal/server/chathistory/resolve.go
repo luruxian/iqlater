@@ -15,7 +15,6 @@ package chathistory
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -67,7 +66,7 @@ type Resolution struct {
 // identity in ctx; reads see rows written earlier in the same transaction.
 func Resolve(ctx context.Context, tx *ent.Tx, ev *Event) (*Resolution, error) {
 	if _, ok := contexts.GetCompanyID(ctx); !ok {
-		return nil, errors.New("resolve conversation: context carries no company")
+		return nil, fmt.Errorf("%w: resolve conversation: context carries no company", errInvalidEvent)
 	}
 
 	r := &resolver{
