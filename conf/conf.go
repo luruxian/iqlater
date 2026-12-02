@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -163,6 +164,9 @@ func unmarshal(v *viper.Viper) (Config, error) {
 	}); err != nil {
 		return Config{}, fmt.Errorf("failed to unmarshal config: %w", err)
 	}
+
+	_, envEnabled := os.LookupEnv("AXONHUB_CHAT_HISTORY_ENABLED")
+	config.ChatHistory.EnabledExplicit = envEnabled || v.InConfig("chat_history.enabled")
 
 	if config.APIServer.LLMRequestTimeout < 0 {
 		return Config{}, fmt.Errorf("server.llm_request_timeout must not be negative")

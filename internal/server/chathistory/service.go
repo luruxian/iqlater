@@ -9,6 +9,7 @@
 //   .agents/rules/logging.md
 // 注意事项:
 //   只支持 PostgreSQL；未启用、非 PostgreSQL 或未配置对象存储时返回停用的 Service：Enqueue 空操作、Sink 为 nil。
+//   未配置对象存储记 error；非 PostgreSQL 只在显式启用（EnabledExplicit）时记 error，否则 warn。
 //   每个分片只有一个 worker goroutine，SpillBacklog、DrainToSpill 和同分片的 Replay 因此不会并发（queue.go 的约定）。
 //   worker 有两个 context：soft 在 Stop 开始时取消，只打断等待和 Replay；hard 在 Stop 的 ctx 到期时才取消，
 //   保证在途批次在停止超时内尽量写完，写不完的整批回到溢出文件队头。
@@ -101,18 +102,18 @@ var _ Sink = (*Service)(nil)
 // NewService builds the chat history service. When chat history is switched off, the database is not
 // PostgreSQL or the object store is not configured, it logs a warning and returns a disabled Service.
 func NewService(cfg Config, client *ent.Client, dbDialect string, system *biz.SystemService, opts ...Option) (*Service, error) {
-	ctx := context.Background()
+	if msg, isErr, disabled := disableReason(cfg, dbDialect); disabled {
+		ctx := context.Background()
 
-	switch {
-	case !cfg.Enabled:
-		log.Info(ctx, "chat history is disabled by configuration")
-		return &Service{}, nil
-	case !isPostgresDialect(dbDialect):
-		log.Warn(ctx, "chat history requires PostgreSQL, disabling it", log.String("dialect", dbDialect))
-		return &Service{}, nil
-	case cfg.ObjectStore.Endpoint == "" || cfg.ObjectStore.Bucket == "":
-		log.Warn(ctx, "chat history object store is not configured, disabling chat history",
-			log.String("hint", "set chat_history.object_store.endpoint and chat_history.object_store.bucket"))
+		switch {
+		case isErr:
+			log.Error(ctx, msg, log.String("dialect", dbDialect))
+		case cfg.Enabled:
+			log.Warn(ctx, msg, log.String("dialect", dbDialect))
+		default:
+			log.Info(ctx, msg)
+		}
+
 		return &Service{}, nil
 	}
 
@@ -173,6 +174,23 @@ func NewService(cfg Config, client *ent.Client, dbDialect string, system *biz.Sy
 	}
 
 	return s, nil
+}
+
+// disableReason reports whether the service must be disabled, the log message and whether it is an error.
+// A missing object store is always an error (a misconfigured production deployment must be visible); a
+// non-PostgreSQL database is an error only when chat history was enabled explicitly, not by the default.
+func disableReason(cfg Config, dbDialect string) (msg string, isErr, disabled bool) {
+	switch {
+	case !cfg.Enabled:
+		return "chat history is disabled by configuration", false, true
+	case !isPostgresDialect(dbDialect):
+		return "chat history disabled: it requires PostgreSQL", cfg.EnabledExplicit, true
+	case cfg.ObjectStore.Endpoint == "" || cfg.ObjectStore.Bucket == "":
+		return "chat history disabled: chat_history.object_store not configured " +
+			"(set chat_history.object_store.endpoint and chat_history.object_store.bucket)", true, true
+	default:
+		return "", false, false
+	}
 }
 
 // systemCurrency returns the currency code of the event's company (ctx carries it), "" when unknown.

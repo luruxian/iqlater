@@ -41,6 +41,7 @@ chat_history:
 
 	require.Equal(t, chathistory.Config{
 		Enabled:                 false,
+		EnabledExplicit:         true,
 		QueueSize:               500,
 		QueueMaxBytes:           1 << 20,
 		Workers:                 4,
@@ -90,5 +91,24 @@ func TestChatHistoryConfigFromEnvironment(t *testing.T) {
 func TestChatHistoryConfigExampleMatchesDefaults(t *testing.T) {
 	cfg, _, err := loadConfig("../config.example.yml")
 	require.NoError(t, err)
-	require.Equal(t, chathistory.DefaultConfig(), cfg.ChatHistory)
+
+	want := chathistory.DefaultConfig()
+	want.EnabledExplicit = true // the example sets enabled: true
+
+	require.Equal(t, want, cfg.ChatHistory)
+}
+
+func TestChatHistoryEnabledExplicit(t *testing.T) {
+	cfg, _, err := loadConfig(writeTestConfig(t, ""))
+	require.NoError(t, err)
+	require.False(t, cfg.ChatHistory.EnabledExplicit, "default enabled is not explicit")
+
+	cfg, _, err = loadConfig(writeTestConfig(t, "chat_history:\n  enabled: true\n"))
+	require.NoError(t, err)
+	require.True(t, cfg.ChatHistory.EnabledExplicit)
+
+	t.Setenv("AXONHUB_CHAT_HISTORY_ENABLED", "true")
+	cfg, _, err = loadConfig(writeTestConfig(t, ""))
+	require.NoError(t, err)
+	require.True(t, cfg.ChatHistory.EnabledExplicit)
 }

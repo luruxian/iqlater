@@ -23,12 +23,15 @@ type ObjectStoreConfig struct {
 
 // Config 是 chat_history 配置段。
 type Config struct {
-	Enabled       bool          `conf:"enabled" yaml:"enabled" json:"enabled"`
-	QueueSize     int           `conf:"queue_size" yaml:"queue_size" json:"queue_size"`
-	QueueMaxBytes int64         `conf:"queue_max_bytes" yaml:"queue_max_bytes" json:"queue_max_bytes"`
-	Workers       int           `conf:"workers" yaml:"workers" json:"workers"`
-	BatchSize     int           `conf:"batch_size" yaml:"batch_size" json:"batch_size"`
-	FlushInterval time.Duration `conf:"flush_interval" yaml:"flush_interval" json:"flush_interval"`
+	Enabled bool `conf:"enabled" yaml:"enabled" json:"enabled"`
+	// EnabledExplicit is set by conf when chat_history.enabled comes from the config file or the environment
+	// rather than the default; disabling an explicitly enabled service is logged as an error.
+	EnabledExplicit bool          `conf:"-" yaml:"-" json:"-"`
+	QueueSize       int           `conf:"queue_size" yaml:"queue_size" json:"queue_size"`
+	QueueMaxBytes   int64         `conf:"queue_max_bytes" yaml:"queue_max_bytes" json:"queue_max_bytes"`
+	Workers         int           `conf:"workers" yaml:"workers" json:"workers"`
+	BatchSize       int           `conf:"batch_size" yaml:"batch_size" json:"batch_size"`
+	FlushInterval   time.Duration `conf:"flush_interval" yaml:"flush_interval" json:"flush_interval"`
 
 	SpillDir      string `conf:"spill_dir" yaml:"spill_dir" json:"spill_dir"`
 	SpillMaxBytes int64  `conf:"spill_max_bytes" yaml:"spill_max_bytes" json:"spill_max_bytes"`

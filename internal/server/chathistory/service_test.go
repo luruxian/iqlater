@@ -75,3 +75,32 @@ func TestIsPostgresDialect(t *testing.T) {
 		require.False(t, isPostgresDialect(d), d)
 	}
 }
+
+func TestDisableReasonLogLevel(t *testing.T) {
+	store := ObjectStoreConfig{Endpoint: "minio:9000", Bucket: "b"}
+
+	cases := []struct {
+		name      string
+		cfg       Config
+		dialect   string
+		disabled  bool
+		errLevel  bool
+		msgSubstr string
+	}{
+		{"enabled postgres", Config{Enabled: true, ObjectStore: store}, "postgres", false, false, ""},
+		{"switched off", Config{Enabled: false, ObjectStore: store}, "postgres", true, false, "disabled by configuration"},
+		{"sqlite with default enabled", Config{Enabled: true, ObjectStore: store}, "sqlite3", true, false, "requires PostgreSQL"},
+		{"sqlite with explicit enabled", Config{Enabled: true, EnabledExplicit: true, ObjectStore: store}, "sqlite3", true, true, "requires PostgreSQL"},
+		{"no object store", Config{Enabled: true}, "postgres", true, true, "chat history disabled: chat_history.object_store not configured"},
+		{"no bucket", Config{Enabled: true, ObjectStore: ObjectStoreConfig{Endpoint: "minio:9000"}}, "postgres", true, true, "chat_history.object_store not configured"},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			msg, isErr, disabled := disableReason(c.cfg, c.dialect)
+			require.Equal(t, c.disabled, disabled)
+			require.Equal(t, c.errLevel, isErr)
+			require.Contains(t, msg, c.msgSubstr)
+		})
+	}
+}
