@@ -75,6 +75,7 @@ func Resolve(ctx context.Context, tx *ent.Tx, ev *Event) (*Resolution, error) {
 		ev:      fitConversationFields(ev),
 		content: make([]string, len(ev.Messages)),
 		prefix:  PrefixHashes(ev.Messages),
+		used:    map[uuid.UUID]bool{},
 		res:     &Resolution{HistoryIncomplete: ev.HistoryIncomplete},
 	}
 
@@ -112,9 +113,10 @@ type resolver struct {
 	ctx       context.Context
 	tx        *ent.Tx
 	ev        *Event
-	content   []string // content_hash per request message
-	prefix    []string // request prefix_hash chain per message
-	nonAnswer []int    // positions of non-answer messages
+	content   []string           // content_hash per request message
+	prefix    []string           // request prefix_hash chain per message
+	nonAnswer []int              // positions of non-answer messages
+	used      map[uuid.UUID]bool // stored rows already listed as context; each maps at most once
 	res       *Resolution
 }
 
@@ -136,9 +138,9 @@ func (r *resolver) run() error {
 
 		r.res.ConversationID = conv.ID
 
-		// Earlier turns could not be restored: append the new input after the latest stored message
-		// instead of matching (or rewriting from the root).
-		if ev.HistoryIncomplete {
+		// Earlier turns could not be restored, or the request has no non-answer message to match: append after
+		// the latest stored message instead of matching (or rewriting from the root).
+		if ev.HistoryIncomplete || len(r.nonAnswer) == 0 {
 			last, err := latestMessage(r.ctx, r.tx, conv.ID)
 			if err != nil {
 				return err
@@ -146,6 +148,11 @@ func (r *resolver) run() error {
 
 			if last != nil {
 				r.appendNew(0, &last.ID, last.PrefixHash)
+				return nil
+			}
+
+			if len(r.nonAnswer) == 0 {
+				r.appendNew(0, nil, "")
 				return nil
 			}
 		}
@@ -170,14 +177,14 @@ func (r *resolver) run() error {
 	matchPos, matchRow := strictMatch(r.prefix, r.nonAnswer, hits)
 
 	// Step 2a: per-message anchoring, adopted only when it lands later in the request than step 2.
-	anchorPos, anchorRow, byContent, err := r.anchor(conv, matchPos, matchRow)
+	anchorPos, aligned, err := r.anchor(conv, matchPos, matchRow)
 	if err != nil {
 		return err
 	}
 
 	point, pointRow := matchPos, matchRow
 	if anchorPos > matchPos {
-		point, pointRow = anchorPos, anchorRow
+		point, pointRow = anchorPos, aligned[anchorPos]
 		r.res.Anchored = true
 	}
 
@@ -195,7 +202,12 @@ func (r *resolver) run() error {
 
 	r.res.ConversationID = pointRow.ConversationID
 
-	// Stored rows for the request's non-answer messages up to the match point.
+	// Stored rows for the request's non-answer messages up to the match point: the order-preserving alignment
+	// when anchored, otherwise the strict prefix hits.
+	if r.res.Anchored {
+		return r.extend(point, aligned)
+	}
+
 	strictRows := make([]*ent.ChatMessage, 0, len(hits))
 	for _, h := range hits {
 		if h.ConversationID == pointRow.ConversationID {
@@ -207,16 +219,12 @@ func (r *resolver) run() error {
 	known := map[int]*ent.ChatMessage{}
 
 	for _, p := range r.nonAnswer {
-		switch {
-		case p > point:
-		case p <= matchPos:
-			if row, ok := byPrefix[r.prefix[p]]; ok {
-				known[p] = row
-			}
-		case r.res.Anchored:
-			if row, ok := byContent[r.content[p]]; ok {
-				known[p] = row
-			}
+		if p > point {
+			break
+		}
+
+		if row, ok := byPrefix[r.prefix[p]]; ok {
+			known[p] = row
 		}
 	}
 
@@ -225,21 +233,11 @@ func (r *resolver) run() error {
 	return r.extend(point, known)
 }
 
-// anchor runs step 2a and returns the anchor's request position (-1 when none), its stored row and the
-// candidate conversation's rows by content_hash.
-func (r *resolver) anchor(conv *ent.ChatConversation, matchPos int, matchRow *ent.ChatMessage) (int, *ent.ChatMessage, map[string]*ent.ChatMessage, error) {
+// anchor runs step 2a. It returns the anchor's request position (-1 when none) and the alignment of the request's
+// non-answer positions onto the candidate conversation's current branch.
+func (r *resolver) anchor(conv *ent.ChatConversation, matchPos int, matchRow *ent.ChatMessage) (int, map[int]*ent.ChatMessage, error) {
 	if len(r.nonAnswer) == 0 || matchPos == r.nonAnswer[len(r.nonAnswer)-1] {
-		return -1, nil, nil, nil
-	}
-
-	seen := map[string]bool{}
-	contentHashes := make([]string, 0, len(r.nonAnswer))
-
-	for _, p := range r.nonAnswer {
-		if !seen[r.content[p]] {
-			seen[r.content[p]] = true
-			contentHashes = append(contentHashes, r.content[p])
-		}
+		return -1, nil, nil
 	}
 
 	var candidate uuid.UUID
@@ -250,26 +248,52 @@ func (r *resolver) anchor(conv *ent.ChatConversation, matchPos int, matchRow *en
 	case matchRow != nil:
 		candidate = matchRow.ConversationID
 	default:
-		id, ok, err := anchorCandidate(r.ctx, r.tx, r.ev, contentHashes)
+		id, ok, err := anchorCandidate(r.ctx, r.tx, r.ev, distinct(r.content, r.nonAnswer))
 		if err != nil || !ok {
-			return -1, nil, nil, err
+			return -1, nil, err
 		}
 
 		candidate = id
 	}
 
-	byContent, err := anchorRows(r.ctx, r.tx, r.ev, candidate, contentHashes)
-	if err != nil {
-		return -1, nil, nil, err
-	}
+	// The anchor can only beat step 2 if a later request message exists in the conversation; checking that first
+	// keeps the branch load off ordinary turns whose new input is unique.
+	var later []int
 
-	for k := len(r.nonAnswer) - 1; k >= 0 && r.nonAnswer[k] > matchPos; k-- {
-		if row, ok := byContent[r.content[r.nonAnswer[k]]]; ok {
-			return r.nonAnswer[k], row, byContent, nil
+	for _, p := range r.nonAnswer {
+		if p > matchPos {
+			later = append(later, p)
 		}
 	}
 
-	return -1, nil, byContent, nil
+	ok, err := anyContentHash(r.ctx, r.tx, r.ev, candidate, distinct(r.content, later))
+	if err != nil || !ok {
+		return -1, nil, err
+	}
+
+	branch, err := currentBranch(r.ctx, r.tx, candidate)
+	if err != nil {
+		return -1, nil, err
+	}
+
+	pos, aligned := alignToBranch(branch, r.content, r.nonAnswer)
+
+	return pos, aligned, nil
+}
+
+// distinct returns the distinct values of hashes at positions, in first-seen order.
+func distinct(hashes []string, positions []int) []string {
+	seen := make(map[string]bool, len(positions))
+	out := make([]string, 0, len(positions))
+
+	for _, p := range positions {
+		if !seen[hashes[p]] {
+			seen[hashes[p]] = true
+			out = append(out, hashes[p])
+		}
+	}
+
+	return out
 }
 
 // extend maps the history up to the match point onto stored rows, applies step 4 to the answers right after
@@ -381,11 +405,12 @@ func (r *resolver) mapHistoryAnswers(x *answerIndex, i, j int, p, q *ent.ChatMes
 
 // addContext records a stored message as context, or counts it as unmatched when nil.
 func (r *resolver) addContext(row *ent.ChatMessage) {
-	if row == nil {
+	if row == nil || r.used[row.ID] {
 		r.res.UnmatchedContextCount++
 		return
 	}
 
+	r.used[row.ID] = true
 	r.res.ContextMessageIDs = append(r.res.ContextMessageIDs, row.ID)
 	r.res.InputMessageID = row.ID
 }

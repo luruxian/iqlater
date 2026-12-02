@@ -81,8 +81,20 @@ func (e *resolveEnv) resolve(ev *Event) *Resolution {
 
 	res, err := Resolve(e.ctx, e.tx, ev)
 	require.NoError(e.t, err)
+	requireUniqueContext(e.t, res)
 
 	return res
+}
+
+// requireUniqueContext asserts that no stored message is listed twice as context.
+func requireUniqueContext(t *testing.T, res *Resolution) {
+	t.Helper()
+
+	seen := map[uuid.UUID]bool{}
+	for _, id := range res.ContextMessageIDs {
+		require.False(t, seen[id], "context message %s listed twice", id)
+		seen[id] = true
+	}
 }
 
 // turn resolves ev and writes the result, like one processed event.
@@ -713,4 +725,109 @@ func TestTruncateUTF8(t *testing.T) {
 	require.Equal(t, "会", truncateUTF8("会会", 5))
 	require.Equal(t, "", truncateUTF8("会", 2))
 	require.Equal(t, "会会", truncateUTF8("会会", 0), "0 means unbounded")
+}
+
+func TestResolveRepeatedUserInputIsNew(t *testing.T) {
+	e := newResolveEnv(t)
+
+	r1 := e.turn(e.event(e.ts.A, []llm.Message{sysMsg("s"), userMsg("hi")}, "a1"))
+	r2 := e.turn(e.event(e.ts.A, []llm.Message{sysMsg("s"), userMsg("hi"), asstMsg("a1"), userMsg("继续")}, "a2"))
+
+	req3 := []llm.Message{sysMsg("s"), userMsg("hi"), asstMsg("a1"), userMsg("继续"), asstMsg("a2"), userMsg("继续")}
+	r3 := e.turn(e.event(e.ts.A, req3, "a3"))
+	require.Equal(t, r1.ConversationID, r3.ConversationID)
+	require.False(t, r3.Anchored)
+	require.Zero(t, r3.UnmatchedContextCount)
+	require.Equal(t, []string{"user:继续", "assistant:a3"}, texts(r3))
+	require.Equal(t, r2.NewMessages[1].ID, *r3.NewMessages[0].ParentID)
+	require.Equal(t, PrefixHashes(req3)[5], r3.NewMessages[0].PrefixHash)
+	require.Equal(t, []uuid.UUID{
+		r1.NewMessages[0].ID, r1.NewMessages[1].ID, r1.NewMessages[2].ID,
+		r2.NewMessages[0].ID, r2.NewMessages[1].ID, r3.NewMessages[0].ID,
+	}, r3.ContextMessageIDs)
+}
+
+func TestResolveRepeatedToolResultInAgentLoop(t *testing.T) {
+	e := newResolveEnv(t)
+	call1 := toolCallMsg("c1", "bash", `{"cmd":"a"}`)
+	call2 := toolCallMsg("c2", "bash", `{"cmd":"b"}`)
+
+	ev1 := e.event(e.ts.A, []llm.Message{sysMsg("s"), userMsg("do it")}, "")
+	ev1.Output = &call1
+	e.turn(ev1)
+
+	m2 := []llm.Message{sysMsg("s"), userMsg("do it"), call1, toolResultMsg("c1", "(no output)")}
+	ev2 := e.event(e.ts.A, m2, "")
+	ev2.Output = &call2
+	r2 := e.turn(ev2)
+	require.Equal(t, []string{"tool:(no output)", "assistant:call:bash"}, texts(r2))
+
+	m3 := append(append([]llm.Message{}, m2...), call2, toolResultMsg("c2", "(no output)"))
+	r3 := e.turn(e.event(e.ts.A, m3, "done"))
+	require.Equal(t, r2.ConversationID, r3.ConversationID)
+	require.False(t, r3.Anchored)
+	require.Equal(t, []string{"tool:(no output)", "assistant:done"}, texts(r3))
+	require.Equal(t, ev2.OutputMessageID, *r3.NewMessages[0].ParentID)
+	require.NotEqual(t, r2.NewMessages[0].ID, r3.NewMessages[0].ID)
+}
+
+func TestResolveAnchorWithRewrittenPromptAndRepeatedInput(t *testing.T) {
+	e := newResolveEnv(t)
+
+	r1 := e.turn(e.event(e.ts.A, []llm.Message{sysMsg("s@1"), userMsg("hi")}, "a1"))
+	r2 := e.turn(e.event(e.ts.A, []llm.Message{sysMsg("s@2"), userMsg("hi"), asstMsg("a1"), userMsg("继续")}, "a2"))
+	require.True(t, r2.Anchored)
+	require.Equal(t, []string{"user:继续", "assistant:a2"}, texts(r2))
+
+	req3 := []llm.Message{sysMsg("s@3"), userMsg("hi"), asstMsg("a1"), userMsg("继续"), asstMsg("a2"), userMsg("继续")}
+	r3 := e.turn(e.event(e.ts.A, req3, "a3"))
+	require.Equal(t, r1.ConversationID, r3.ConversationID)
+	require.True(t, r3.Anchored)
+	require.Equal(t, 1, r3.UnmatchedContextCount)
+	require.Equal(t, []string{"user:继续", "assistant:a3"}, texts(r3))
+
+	newCont := r3.NewMessages[0]
+	require.Equal(t, r2.NewMessages[1].ID, *newCont.ParentID)
+	require.Equal(t, NextPrefixHash(r2.NewMessages[0].PrefixHash, ContentHash(userMsg("继续"))), newCont.PrefixHash)
+	require.Equal(t, []uuid.UUID{
+		r1.NewMessages[1].ID, r1.NewMessages[2].ID, r2.NewMessages[0].ID, r2.NewMessages[1].ID, newCont.ID,
+	}, r3.ContextMessageIDs)
+}
+
+func TestResolveNoNonAnswerMessages(t *testing.T) {
+	e := newResolveEnv(t)
+
+	ev1 := e.event(e.ts.A, []llm.Message{sysMsg("s"), userMsg("hi")}, "a1")
+	ev1.ExternalID = "thread-prefill"
+	r1 := e.turn(ev1)
+
+	// Existing conversation: append after its latest message, no history rewrite.
+	ev2 := e.event(e.ts.A, []llm.Message{asstMsg("prefill")}, "rest")
+	ev2.ExternalID = "thread-prefill"
+	r2 := e.turn(ev2)
+	require.Nil(t, r2.NewConversation)
+	require.Equal(t, r1.ConversationID, r2.ConversationID)
+	require.False(t, r2.HistoryRewritten)
+	require.Equal(t, []string{"assistant:prefill", "assistant:rest"}, texts(r2))
+	require.Equal(t, ev1.OutputMessageID, *r2.NewMessages[0].ParentID)
+	require.Equal(t, r1.NewMessages[1].PrefixHash, r2.NewMessages[0].PrefixHash)
+
+	ev3 := e.event(e.ts.A, nil, "empty request")
+	ev3.ExternalID = "thread-prefill"
+	r3 := e.turn(ev3)
+	require.Equal(t, r1.ConversationID, r3.ConversationID)
+	require.False(t, r3.HistoryRewritten)
+	require.Equal(t, ev2.OutputMessageID, *r3.NewMessages[0].ParentID)
+
+	// No conversation: a new one.
+	r4 := e.resolve(e.event(e.ts.A, nil, "x"))
+	require.NotNil(t, r4.NewConversation)
+	require.Equal(t, []string{"assistant:x"}, texts(r4))
+	require.Nil(t, r4.NewMessages[0].ParentID)
+
+	ev5 := e.event(e.ts.A, []llm.Message{asstMsg("only answer")}, "y")
+	ev5.ExternalID = "thread-unknown"
+	r5 := e.resolve(ev5)
+	require.NotNil(t, r5.NewConversation)
+	require.False(t, r5.HistoryRewritten)
 }

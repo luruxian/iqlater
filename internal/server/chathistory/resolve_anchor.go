@@ -1,4 +1,4 @@
-// 职责: 会话识别的查询部分：按会话 ID 找会话、最长前缀匹配（第 2 步）、逐条锚定的候选会话和锚点（第 2a 步）。
+// 职责: 会话识别的查询部分：按会话 ID 找会话、最长前缀匹配（第 2 步）、逐条锚定的候选会话和按顺序对齐（第 2a 步）。
 // 关联文件:
 //   internal/server/chathistory/resolve.go
 //   internal/server/chathistory/normalize.go
@@ -7,6 +7,8 @@
 // 注意事项:
 //   只读不写；查询都经 ent 拦截器，按 ctx 里的公司和软删除过滤。
 //   "非回答消息"条件写成字面量 role <> 'assistant'，与两个部分索引的 WHERE 一致，参数化后规划器不一定能用上部分索引。
+//   会话内的"最近写入"一律按 sequence 判断；回答的 ID 在请求时就生成，早于同轮输入的 ID，按 ID 或 created_at 会排反。
+//   锚定只沿当前分支（sequence 最大的消息及其祖先）按顺序对齐，每条已存消息最多对应一次，重复内容不会被误当成锚点。
 //   HasConversationWith 和 Join 的子查询不经拦截器，所以显式加 deleted_at = 0；公司过滤由 chat_messages 一侧保证。
 
 package chathistory
@@ -15,6 +17,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -33,7 +36,8 @@ const anchorWindow = 7 * 24 * time.Hour
 // storedFields are the columns the resolver reads; message content is never loaded.
 var storedFields = []string{
 	chatmessage.FieldID, chatmessage.FieldConversationID, chatmessage.FieldParentMessageID,
-	chatmessage.FieldRole, chatmessage.FieldContentHash, chatmessage.FieldPrefixHash, chatmessage.FieldCreatedAt,
+	chatmessage.FieldRole, chatmessage.FieldContentHash, chatmessage.FieldPrefixHash, chatmessage.FieldSequence,
+	chatmessage.FieldCreatedAt,
 }
 
 // nonAnswer matches system, user and tool rows; the literal mirrors the partial index predicate.
@@ -43,8 +47,14 @@ func nonAnswer() predicate.ChatMessage {
 	}
 }
 
-// newerThan orders rows by created_at, then by the UUIDv7 ID for rows written in the same instant.
+// newerThan orders rows of one conversation by sequence, the write order. IDs and created_at are not used there:
+// an answer's ID is generated at request time, before the IDs of the input written with it. Rows of different
+// conversations (step 2 hits) fall back to created_at, then ID.
 func newerThan(a, b *ent.ChatMessage) bool {
+	if a.ConversationID == b.ConversationID {
+		return a.Sequence > b.Sequence
+	}
+
 	if !a.CreatedAt.Equal(b.CreatedAt) {
 		return a.CreatedAt.After(b.CreatedAt)
 	}
@@ -197,24 +207,90 @@ func anchorCandidate(ctx context.Context, tx *ent.Tx, ev *Event, contentHashes [
 	return rows[0].ConversationID, true, nil
 }
 
-// anchorRows loads the candidate conversation's non-answer rows whose content_hash appears in the request,
-// keyed by content_hash with the latest written row kept.
-func anchorRows(ctx context.Context, tx *ent.Tx, ev *Event, convID uuid.UUID, contentHashes []string) (map[string]*ent.ChatMessage, error) {
-	rows, err := tx.ChatMessage.Query().Where(
-		chatmessage.ProjectID(ev.ProjectID), chatmessage.ConversationID(convID), nonAnswer(),
-		chatmessage.ContentHashIn(contentHashes...),
-	).Select(storedFields...).All(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("query anchor rows: %w", err)
+// anyContentHash reports whether the conversation has a non-answer row whose content_hash is in contentHashes.
+func anyContentHash(ctx context.Context, tx *ent.Tx, ev *Event, convID uuid.UUID, contentHashes []string) (bool, error) {
+	if len(contentHashes) == 0 {
+		return false, nil
 	}
 
-	return latestBy(rows, func(m *ent.ChatMessage) string { return m.ContentHash }), nil
+	ok, err := tx.ChatMessage.Query().Where(
+		chatmessage.ProjectID(ev.ProjectID), chatmessage.ConversationID(convID), nonAnswer(),
+		chatmessage.ContentHashIn(contentHashes...),
+	).Exist(ctx)
+	if err != nil {
+		return false, fmt.Errorf("query anchor content hashes: %w", err)
+	}
+
+	return ok, nil
 }
 
-// latestMessage returns the most recently written message of the conversation, or nil when it has none.
+// currentBranch returns the non-answer rows of the conversation's current branch, i.e. the latest message by
+// sequence and all its ancestors, ordered by sequence. One query loads the conversation's row skeletons
+// (no content); the parent walk happens in memory.
+func currentBranch(ctx context.Context, tx *ent.Tx, convID uuid.UUID) ([]*ent.ChatMessage, error) {
+	rows, err := tx.ChatMessage.Query().Where(chatmessage.ConversationID(convID)).
+		Select(storedFields...).All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("query conversation branch: %w", err)
+	}
+
+	byID := make(map[uuid.UUID]*ent.ChatMessage, len(rows))
+
+	var last *ent.ChatMessage
+
+	for _, row := range rows {
+		byID[row.ID] = row
+		if last == nil || row.Sequence > last.Sequence {
+			last = row
+		}
+	}
+
+	var branch []*ent.ChatMessage
+
+	// steps bounds the walk in case of a corrupt parent cycle.
+	for cur, steps := last, 0; cur != nil && steps < len(rows); steps++ {
+		if cur.Role != "assistant" {
+			branch = append(branch, cur)
+		}
+
+		if cur.ParentMessageID == nil {
+			break
+		}
+
+		cur = byID[*cur.ParentMessageID]
+	}
+
+	slices.Reverse(branch)
+
+	return branch, nil
+}
+
+// alignToBranch aligns the request's non-answer messages, in order, onto branch: each one maps to the first row
+// after the cursor with the same content_hash (moving the cursor past it) or stays unmapped. Every row maps at
+// most once and the order is preserved, so a repeated message ("继续", an identical tool result) maps only to
+// its own copy. It returns the last mapped request position (-1 when none) and the mapping.
+func alignToBranch(branch []*ent.ChatMessage, content []string, nonAnswerPos []int) (int, map[int]*ent.ChatMessage) {
+	aligned := map[int]*ent.ChatMessage{}
+	anchor, cursor := -1, 0
+
+	for _, p := range nonAnswerPos {
+		for k := cursor; k < len(branch); k++ {
+			if branch[k].ContentHash == content[p] {
+				aligned[p] = branch[k]
+				anchor, cursor = p, k+1
+
+				break
+			}
+		}
+	}
+
+	return anchor, aligned
+}
+
+// latestMessage returns the most recently written message (largest sequence) of the conversation, or nil when it has none.
 func latestMessage(ctx context.Context, tx *ent.Tx, convID uuid.UUID) (*ent.ChatMessage, error) {
 	row, err := tx.ChatMessage.Query().Where(chatmessage.ConversationID(convID)).
-		Order(ent.Desc(chatmessage.FieldCreatedAt), ent.Desc(chatmessage.FieldID)).
+		Order(ent.Desc(chatmessage.FieldSequence)).
 		Select(storedFields...).First(ctx)
 	if ent.IsNotFound(err) {
 		return nil, nil
