@@ -2,7 +2,6 @@
 // 关联文件:
 //
 //	llm/model.go
-//	internal/server/chathistory/normalize_test.go
 //
 // 注意事项:
 //
@@ -135,8 +134,8 @@ func canonicalArgs(args string) json.RawMessage {
 	if err := dec.Decode(&v); err == nil && !dec.More() {
 		var buf bytes.Buffer
 
+		// 外层 json.Marshal 会对 RawMessage 做 HTML 转义，这是冻结格式的一部分。
 		enc := json.NewEncoder(&buf)
-		enc.SetEscapeHTML(false)
 
 		if enc.Encode(v) == nil {
 			return bytes.TrimSpace(buf.Bytes())

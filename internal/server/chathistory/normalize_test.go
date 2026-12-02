@@ -160,3 +160,28 @@ func TestPrefixHashesSkipAnswers(t *testing.T) {
 	require.True(t, IsAnswer(a1))
 	require.False(t, IsAnswer(u1))
 }
+
+func goldenMessages() []llm.Message {
+	b64 := base64.StdEncoding.EncodeToString([]byte("pixels"))
+	user := llm.Message{Role: "user", Content: llm.MessageContent{MultipleContent: []llm.MessageContentPart{
+		{Type: "text", Text: ptr("  look <here>\n  & now ")},
+		{Type: "image_url", ImageURL: &llm.ImageURL{URL: "data:image/png;base64," + b64}},
+	}}}
+	asst := llm.Message{Role: "assistant", ToolCalls: []llm.ToolCall{{ID: "c1", Type: "function", Function: llm.FunctionCall{Name: "get", Arguments: `{"b":2,"a":"<x>"}`}}}}
+	tool := textMsg("tool", "ok  done")
+	tool.ToolCallID = ptr("c1")
+
+	return []llm.Message{textMsg("system", "Be brief."), user, asst, tool}
+}
+
+// 冻结格式的黄金向量：这些值变化意味着已存储数据无法再匹配。
+func TestGoldenVectors(t *testing.T) {
+	msgs := goldenMessages()
+	want := []string{"7d7118a1f4d21a83279ba342a3368ec52482079a0f01f382456a14dbb68fb06d", "6589b845021976c7abd0e1ad2998595f0f5f05b73e67b6d5fada6483c6af92a2", "79b8f258161a8476613278d27d4b452c22832b885b7db389193956fc4fcf8caa", "d40ecfa858a742bae2095ab68098984b7a98baa7ab485167ba898635a71e0f3e"}
+	for i, m := range msgs {
+		require.Equal(t, want[i], ContentHash(m), "content hash %d", i)
+	}
+
+	wantPrefix := []string{"516bb29cc5c65bd792798f6103ea95b5b719f27424bd9ef486139691011d04a6", "5569719a54f768b3d87eac03d7264a0c00b390898e66dde69a7ac3f527af98a6", "5569719a54f768b3d87eac03d7264a0c00b390898e66dde69a7ac3f527af98a6", "0dea38882e51470c115f3e29c6b9b637e099ca5f4e61c7fac365d3c4a0f43a8c"}
+	require.Equal(t, wantPrefix, PrefixHashes(msgs))
+}
