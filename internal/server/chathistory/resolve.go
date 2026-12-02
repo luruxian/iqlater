@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -274,6 +275,12 @@ func (r *resolver) anchor(conv *ent.ChatConversation, matchPos int, matchRow *en
 	branch, err := currentBranch(r.ctx, r.tx, candidate)
 	if err != nil {
 		return -1, nil, err
+	}
+
+	// A strict match off the current branch means the client continues an older branch; aligning that request
+	// onto the current branch would attach it to the wrong branch, so the strict result stands.
+	if matchRow != nil && !slices.ContainsFunc(branch, func(m *ent.ChatMessage) bool { return m.ID == matchRow.ID }) {
+		return -1, nil, nil
 	}
 
 	pos, aligned := alignToBranch(branch, r.content, r.nonAnswer)

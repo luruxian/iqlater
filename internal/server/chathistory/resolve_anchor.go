@@ -9,6 +9,7 @@
 //   "非回答消息"条件写成字面量 role <> 'assistant'，与两个部分索引的 WHERE 一致，参数化后规划器不一定能用上部分索引。
 //   会话内的"最近写入"一律按 sequence 判断；回答的 ID 在请求时就生成，早于同轮输入的 ID，按 ID 或 created_at 会排反。
 //   锚定只沿当前分支（sequence 最大的消息及其祖先）按顺序对齐，每条已存消息最多对应一次，重复内容不会被误当成锚点。
+//   第 2 步匹配点不在当前分支上时（客户端接着较早的分支继续）不做锚定，沿用严格匹配结果。
 //   HasConversationWith 和 Join 的子查询不经拦截器，所以显式加 deleted_at = 0；公司过滤由 chat_messages 一侧保证。
 
 package chathistory

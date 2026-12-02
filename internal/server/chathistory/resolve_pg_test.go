@@ -831,3 +831,30 @@ func TestResolveNoNonAnswerMessages(t *testing.T) {
 	require.NotNil(t, r5.NewConversation)
 	require.False(t, r5.HistoryRewritten)
 }
+
+func TestResolveContinuingOlderBranchIsNotAnchored(t *testing.T) {
+	e := newResolveEnv(t)
+
+	e.turn(e.event(e.ts.A, []llm.Message{sysMsg("s"), userMsg("u1")}, "a1"))
+	ev2 := e.event(e.ts.A, []llm.Message{sysMsg("s"), userMsg("u1"), asstMsg("a1"), userMsg("u2")}, "a2")
+	r2 := e.turn(ev2)
+
+	// Branch B: u2 edited to u2b, then "继续" on B, which becomes the current branch.
+	e.turn(e.event(e.ts.A, []llm.Message{sysMsg("s"), userMsg("u1"), asstMsg("a1"), userMsg("u2b")}, "a2b"))
+	r5 := e.turn(e.event(e.ts.A, []llm.Message{
+		sysMsg("s"), userMsg("u1"), asstMsg("a1"), userMsg("u2b"), asstMsg("a2b"), userMsg("继续"),
+	}, "a3b"))
+	require.Equal(t, []string{"user:继续", "assistant:a3b"}, texts(r5))
+
+	// Back on branch A: the strict match u2 is off the current branch, so step 2a is skipped.
+	req := []llm.Message{sysMsg("s"), userMsg("u1"), asstMsg("a1"), userMsg("u2"), asstMsg("a2"), userMsg("继续")}
+	r6 := e.turn(e.event(e.ts.A, req, "a3"))
+	require.Equal(t, r2.ConversationID, r6.ConversationID)
+	require.False(t, r6.Anchored)
+	require.Zero(t, r6.UnmatchedContextCount)
+	require.Equal(t, []string{"user:继续", "assistant:a3"}, texts(r6))
+	require.Equal(t, ev2.OutputMessageID, *r6.NewMessages[0].ParentID)
+	require.NotEqual(t, r5.NewMessages[0].ID, r6.InputMessageID)
+	require.Equal(t, r6.NewMessages[0].ID, r6.InputMessageID)
+	require.Equal(t, PrefixHashes(req)[5], r6.NewMessages[0].PrefixHash)
+}
