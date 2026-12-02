@@ -46,10 +46,12 @@ type Config struct {
 // DefaultConfig 返回 spec 第 12 节的默认配置。
 func DefaultConfig() Config {
 	return Config{
-		Enabled:                 true,
-		QueueSize:               10000,
-		QueueMaxBytes:           512 << 20,
-		Workers:                 2,
+		Enabled:       true,
+		QueueSize:     10000,
+		QueueMaxBytes: 512 << 20,
+		Workers:       2,
+		// Each event runs in its own savepoint; a batch with more than 64 writing events overflows PostgreSQL's
+		// per-transaction subtransaction cache. Lower batch_size if pg_subtrans (SubtransSLRU) contention shows up.
 		BatchSize:               200,
 		FlushInterval:           time.Second,
 		SpillDir:                "data/chat_history_spill",

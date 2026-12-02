@@ -1,3 +1,9 @@
+// 职责: 验证请求内采集器：只结束一次、失败阶段与错误码、流取消保留部分回答、并发与 panic 隔离、事件大小和分片键。
+// 关联文件:
+//   internal/server/chathistory/collector.go
+//   internal/server/chathistory/event.go
+//   internal/server/chathistory/accumulate.go
+
 package chathistory
 
 import (

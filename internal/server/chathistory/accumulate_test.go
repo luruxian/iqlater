@@ -1,3 +1,7 @@
+// 职责: 验证流式分片拼接：文本、推理、tool_call 与自定义工具输入合并，空流不产生消息。
+// 关联文件:
+//   internal/server/chathistory/accumulate.go
+
 package chathistory
 
 import (

@@ -58,6 +58,7 @@ services:
       magpie:
         condition: service_healthy
       # 非必需：MinIO 不可用时网关照常启动，履历附件记失败、归档落本地后台重传
+      # required 字段需要 Docker Compose v2.20+
       minio-init:
         condition: service_completed_successfully
         required: false

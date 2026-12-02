@@ -5,6 +5,7 @@
 //   internal/ent/schema/project.go
 //   internal/ent/schema/user.go
 //   internal/scopes/rule_user_project_scope_requests.go
+//   internal/scopes/rule_apikey_chat_history.go
 // 遵循的 Rules:
 //   .agents/rules/database-schema.md
 //   .agents/rules/database-indexes.md
@@ -16,7 +17,8 @@
 //   external_id 唯一索引是部分索引（external_id IS NOT NULL），deleted_at 放在末尾以便软删除后复用。
 //   API Key 只能读创建者本人的行（比 requests 更严），规则在 scopes.APIKeyCreatorChatHistoryReadRule。
 //   chatHistoryPolicy 供七张 chat_* 表共用：Mutation 对所有主体拒绝，只有 worker 的 authz.WithSystemBypass 能写；
-//   新增 chat_* 表必须在 UserProjectScopeReadRequestsRule 里加成员过滤，否则成员读不到（不会退化成全部门可见）。
+//   新增 chat_* 表必须在 scopes.restrictChatToUser 里加 case（成员和 API Key 两条读规则共用），否则两者都读不到
+//   （不会退化成全部门可见）。
 
 package schema
 

@@ -222,6 +222,8 @@ chat_history:
   queue_max_bytes: 536870912     # In-memory queue byte budget (512MB), split across workers (env: AXONHUB_CHAT_HISTORY_QUEUE_MAX_BYTES)
   workers: 2                     # Writer workers; events are sharded by (project_id, user_id) (env: AXONHUB_CHAT_HISTORY_WORKERS)
   batch_size: 200                # Events per database batch (env: AXONHUB_CHAT_HISTORY_BATCH_SIZE)
+                                 # Each event uses a savepoint; over 64 writing events per batch exceed PostgreSQL's
+                                 # per-transaction subtransaction cache. Lower it if pg_subtrans contention shows up.
   flush_interval: "1s"           # Longest wait before writing a partial batch (env: AXONHUB_CHAT_HISTORY_FLUSH_INTERVAL)
   spill_dir: "data/chat_history_spill" # Spill, dead-letter and archive fallback files; mount it on a persistent volume
                                  # (env: AXONHUB_CHAT_HISTORY_SPILL_DIR)
