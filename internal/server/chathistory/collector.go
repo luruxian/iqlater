@@ -43,6 +43,8 @@ type Collector struct {
 	dFin   string
 	usage  *llm.Usage
 
+	finished bool // assemble 之后事件已交给 sink，所有写入都要忽略
+
 	once sync.Once
 }
 
@@ -110,6 +112,10 @@ func (c *Collector) SetRequestID(id int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if c.finished {
+		return
+	}
+
 	c.ev.RequestID = &id
 }
 
@@ -122,6 +128,10 @@ func (c *Collector) SetRoute(channelID int, channelType, model string) {
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
+
+	if c.finished {
+		return
+	}
 
 	c.ev.ChannelID = &channelID
 	c.ev.ChannelType = channelType
@@ -138,6 +148,10 @@ func (c *Collector) ObserveResponse(resp *llm.Response) {
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
+
+	if c.finished {
+		return
+	}
 
 	if resp.Usage != nil {
 		c.usage = resp.Usage
@@ -171,6 +185,10 @@ func (c *Collector) ObserveStreamChunk(resp *llm.Response) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if c.finished {
+		return
+	}
+
 	if resp.Usage != nil {
 		c.usage = resp.Usage
 	}
@@ -193,6 +211,10 @@ func (c *Collector) SetUsageLog(ul *ent.UsageLog) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if c.finished {
+		return
+	}
+
 	c.ev.ProviderCost = ul.TotalCost
 	c.ev.PricingVersion = ul.CostPriceReferenceID
 }
@@ -206,6 +228,10 @@ func (c *Collector) RecordAttempt(a Attempt) {
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
+
+	if c.finished {
+		return
+	}
 
 	c.ev.Attempts = append(c.ev.Attempts, a)
 }
@@ -229,6 +255,8 @@ func (c *Collector) Finish(status string, httpStatus int, err error) {
 func (c *Collector) assemble(status string, httpStatus int, err error) *Event {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+
+	c.finished = true
 
 	ev := c.ev
 	ev.Status = status
@@ -274,13 +302,15 @@ func (c *Collector) assemble(status string, httpStatus int, err error) *Event {
 
 		var re *llm.ResponseError
 		if errors.As(err, &re) && re != nil {
-			if re.StatusCode != 0 {
-				ee.Code = strconv.Itoa(re.StatusCode)
-				if ev.HTTPStatus == 0 {
-					ev.HTTPStatus = re.StatusCode
-				}
-			} else {
+			if re.StatusCode != 0 && ev.HTTPStatus == 0 {
+				ev.HTTPStatus = re.StatusCode
+			}
+
+			switch {
+			case re.Detail.Code != "":
 				ee.Code = re.Detail.Code
+			case re.StatusCode != 0:
+				ee.Code = strconv.Itoa(re.StatusCode)
 			}
 
 			ee.Type = re.Detail.Type

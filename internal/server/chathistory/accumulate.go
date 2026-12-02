@@ -30,8 +30,9 @@ type answerAccumulator struct {
 }
 
 type toolCallAcc struct {
-	call llm.ToolCall
-	args strings.Builder
+	call  llm.ToolCall
+	args  strings.Builder
+	input strings.Builder
 }
 
 // Add 合并一个分片（Delta）；非流式的 Message 也按同样方式处理。
@@ -122,6 +123,22 @@ func (a *answerAccumulator) addMessage(d *llm.Message) {
 		}
 
 		acc.args.WriteString(tc.Function.Arguments)
+
+		if c := tc.ResponseCustomToolCall; c != nil {
+			if acc.call.ResponseCustomToolCall == nil {
+				acc.call.ResponseCustomToolCall = &llm.ResponseCustomToolCall{}
+			}
+
+			if c.CallID != "" {
+				acc.call.ResponseCustomToolCall.CallID = c.CallID
+			}
+
+			if c.Name != "" {
+				acc.call.ResponseCustomToolCall.Name = c.Name
+			}
+
+			acc.input.WriteString(c.Input)
+		}
 		a.has = true
 	}
 }
@@ -180,6 +197,10 @@ func (a *answerAccumulator) Message() (*llm.Message, string) {
 		for _, k := range idx {
 			acc := a.toolCalls[k]
 			acc.call.Function.Arguments = acc.args.String()
+			if acc.call.ResponseCustomToolCall != nil {
+				acc.call.ResponseCustomToolCall.Input = acc.input.String()
+			}
+
 			m.ToolCalls = append(m.ToolCalls, acc.call)
 		}
 	}

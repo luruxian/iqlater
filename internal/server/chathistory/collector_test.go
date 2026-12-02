@@ -58,9 +58,11 @@ func TestCollectorPreUpstreamFailure(t *testing.T) {
 	require.Equal(t, 403, ev.HTTPStatus)
 	require.Nil(t, ev.Output)
 	require.Nil(t, ev.RequestID)
+	require.Equal(t, uuid.Nil, ev.OutputMessageID)
+	require.Empty(t, ev.Attempts)
 	require.NotNil(t, ev.Error)
 	require.Equal(t, "pre_upstream", ev.Error.Stage)
-	require.Equal(t, "403", ev.Error.Code)
+	require.Equal(t, "403", ev.Error.Code) // Detail.Code 为空，回落到状态码
 	require.Equal(t, "permission_error", ev.Error.Type)
 	require.Equal(t, "no access", ev.Error.Message)
 }
@@ -182,4 +184,59 @@ func TestEventShardKeyStable(t *testing.T) {
 	b := &Event{ProjectID: 1, UserID: 2}
 	require.Equal(t, a.ShardKey(), b.ShardKey())
 	require.NotEqual(t, a.ShardKey(), (&Event{ProjectID: 2, UserID: 1}).ShardKey())
+}
+
+func TestCollectorErrorCodePrefersDetailCode(t *testing.T) {
+	s := &memSink{}
+	c := newTestCollector(s)
+	c.Finish("failed", 0, &llm.ResponseError{StatusCode: 429, Detail: llm.ErrorDetail{Code: "quota_exceeded", Type: "t"}})
+	require.Equal(t, "quota_exceeded", s.evs[0].Error.Code)
+	require.Equal(t, 429, s.evs[0].HTTPStatus)
+}
+
+func TestCollectorSetRequestID(t *testing.T) {
+	s := &memSink{}
+	c := newTestCollector(s)
+	c.SetRequestID(9)
+	c.Finish("failed", 500, errors.New("x"))
+	require.Equal(t, 9, *s.evs[0].RequestID)
+}
+
+// readingSink 在另一个 goroutine 里读取事件，同时调用方继续调用 mutator；-race 下回归会报数据竞争。
+type readingSink struct{ done chan struct{} }
+
+func (s *readingSink) Enqueue(ev *Event) {
+	go func() {
+		defer close(s.done)
+
+		for i := 0; i < 2000; i++ {
+			_ = len(ev.Attempts)
+			_ = ev.RequestID
+			_ = ev.ChannelID
+			_ = ev.ProviderCost
+			_ = ev.SelectedModel
+			_ = ev.Output
+			_ = ev.FirstTokenMs
+		}
+	}()
+}
+
+func TestCollectorIgnoresMutationsAfterFinish(t *testing.T) {
+	s := &readingSink{done: make(chan struct{})}
+	c := newTestCollector(s)
+	c.Finish("completed", 200, nil)
+
+	cost := 1.0
+	for i := 0; i < 2000; i++ {
+		c.RecordAttempt(Attempt{Number: i})
+		c.SetRequestID(i)
+		c.SetRoute(i, "t", "m")
+		c.SetUsageLog(&ent.UsageLog{TotalCost: &cost})
+		c.ObserveStreamChunk(textChunk("x"))
+		c.ObserveResponse(&llm.Response{})
+	}
+
+	<-s.done
+	require.Empty(t, c.ev.Attempts)
+	require.Nil(t, c.ev.RequestID)
 }
