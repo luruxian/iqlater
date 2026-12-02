@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useOnboardingInfo } from '@/features/system/data/system';
+import { isPlatformCompanyUser } from '@/lib/company-access';
 import { useAuthStore } from '@/stores/authStore';
 import { AutoDisableChannelOnboardingFlow } from './auto-disable-channel-onboarding-flow';
 import { OnboardingFlow } from './onboarding-flow';
@@ -18,7 +19,8 @@ export function OnboardingProvider({ children, showOnboarding = true, onComplete
   const { data: onboardingInfo, isLoading } = useOnboardingInfo();
   const [mode, setMode] = useState<OnboardingMode>('none');
   const user = useAuthStore((state) => state.auth.user);
-  const isOwner = user?.isOwner ?? false;
+  // Onboarding state is a platform-level setting; other companies' owners cannot write it.
+  const isOwner = (user?.isOwner ?? false) && isPlatformCompanyUser(user);
 
   useEffect(() => {
     if (!isLoading && showOnboarding && isOwner) {

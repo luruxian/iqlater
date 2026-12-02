@@ -10,6 +10,8 @@ import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGuard } from '@/components/permission-guard';
 import { useOnboardingInfo } from '@/features/system/data/system';
+import { isPlatformCompanyUser } from '@/lib/company-access';
+import { useAuthStore } from '@/stores/authStore';
 import { createColumns } from './components/models-columns';
 import { ModelsDialogs } from './components/models-dialogs';
 import { ModelsOnboardingFlow } from './components/models-onboarding-flow';
@@ -164,7 +166,9 @@ export default function ModelsManagement() {
   const { data: onboardingInfo } = useOnboardingInfo();
   const [showOnboarding, setShowOnboarding] = useState(false);
 
-  const shouldShowOnboarding = onboardingInfo && !onboardingInfo.systemModelSetting?.onboarded;
+  const user = useAuthStore((state) => state.auth.user);
+  // Onboarding state is a platform-level setting; other companies' users cannot write it.
+  const shouldShowOnboarding = isPlatformCompanyUser(user) && onboardingInfo && !onboardingInfo.systemModelSetting?.onboarded;
 
   useEffect(() => {
     if (shouldShowOnboarding) {

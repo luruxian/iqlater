@@ -200,7 +200,10 @@ export function useCreateProject() {
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Refresh `me` first: myProjects may auto-select the new project, and AuthGuard
+      // blocks the app until the selection appears in me.projects.
+      await queryClient.invalidateQueries({ queryKey: ['me'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['myProjects'] });
       toast.success(i18n.t('common.success.projectCreated'));
