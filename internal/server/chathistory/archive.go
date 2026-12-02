@@ -17,6 +17,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -50,7 +51,15 @@ type archiver struct {
 	seq      atomic.Uint64
 }
 
-func newArchiver(store ObjectStore, localDir string, worker int, m *Metrics, now func() time.Time) *archiver {
+func newArchiver(store ObjectStore, localDir string, worker int, m *Metrics, now func() time.Time) (*archiver, error) {
+	if store == nil {
+		return nil, errors.New("chathistory: archiver requires an object store")
+	}
+
+	if localDir == "" {
+		return nil, errors.New("chathistory: archiver requires a local dir")
+	}
+
 	if now == nil {
 		now = time.Now
 	}
@@ -58,7 +67,7 @@ func newArchiver(store ObjectStore, localDir string, worker int, m *Metrics, now
 	a := &archiver{store: store, localDir: localDir, worker: worker, m: m, now: now}
 	a.seq.Store(uint64(now().UnixNano()))
 
-	return a
+	return a, nil
 }
 
 func (a *archiver) nextSeq() uint64 { return a.seq.Add(1) }
@@ -94,12 +103,22 @@ func (a *archiver) Archive(ctx context.Context, evs []*Event) {
 }
 
 func (a *archiver) archiveCompany(ctx context.Context, companyID int, evs []*Event) {
-	body, err := encodeJSONLGzip(evs)
+	body, skipped, err := encodeJSONLGzip(evs)
+	for _, ev := range skipped {
+		a.countFailure(ctx)
+		log.Error(ctx, "failed to encode chat history event for archive, skipped",
+			zap.String("llm_request_id", ev.LLMRequestID.String()), zap.Int("company_id", companyID))
+	}
+
 	if err != nil {
 		a.countFailure(ctx)
-		log.Error(ctx, "failed to encode chat history archive",
+		log.Error(ctx, "failed to compress chat history archive",
 			zap.Int("company_id", companyID), zap.Int("events", len(evs)), zap.Error(err))
 
+		return
+	}
+
+	if len(skipped) == len(evs) {
 		return
 	}
 
@@ -112,6 +131,7 @@ func (a *archiver) archiveCompany(ctx context.Context, companyID int, evs []*Eve
 
 	a.countFailure(ctx)
 
+	// 上传和本地写入都失败时这批归档确实丢失：按设计只计数并记日志，不再重试。
 	if err := a.writeLocal(key, body); err != nil {
 		log.Error(ctx, "failed to upload chat history archive and failed to save it locally",
 			zap.String("key", key), zap.Int("company_id", companyID), zap.NamedError("upload_error", putErr), zap.Error(err))
@@ -129,7 +149,10 @@ func (a *archiver) countFailure(ctx context.Context) {
 	}
 }
 
-func encodeJSONLGzip(evs []*Event) ([]byte, error) {
+// encodeJSONLGzip 逐个事件编码；单个事件编码失败只跳过该事件（Encoder 先序列化再写，失败时不会写入半行）。
+func encodeJSONLGzip(evs []*Event) ([]byte, []*Event, error) {
+	var skipped []*Event
+
 	var buf bytes.Buffer
 
 	zw := gzip.NewWriter(&buf)
@@ -137,25 +160,25 @@ func encodeJSONLGzip(evs []*Event) ([]byte, error) {
 
 	for _, ev := range evs {
 		if err := enc.Encode(ev); err != nil {
-			return nil, err
+			skipped = append(skipped, ev)
 		}
 	}
 
 	if err := zw.Close(); err != nil {
-		return nil, err
+		return nil, skipped, err
 	}
 
-	return buf.Bytes(), nil
+	return buf.Bytes(), skipped, nil
 }
 
 func (a *archiver) writeLocal(key string, body []byte) error {
 	path := filepath.Join(a.localDir, filepath.FromSlash(key))
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
 
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, body, 0o644); err != nil {
+	if err := os.WriteFile(tmp, body, 0o600); err != nil {
 		return err
 	}
 
@@ -175,7 +198,8 @@ func (a *archiver) RetryLocal(ctx context.Context) (int, error) {
 		firstErr error
 	)
 
-	walkErr := filepath.WalkDir(a.localDir, func(path string, d fs.DirEntry, err error) error {
+	// localDir 是 spill_dir，里面还有写库溢出文件和死信，只处理 archive 子目录。
+	walkErr := filepath.WalkDir(filepath.Join(a.localDir, "archive"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if os.IsNotExist(err) {
 				return nil
@@ -188,7 +212,7 @@ func (a *archiver) RetryLocal(ctx context.Context) (int, error) {
 			return ctx.Err()
 		}
 
-		if d.IsDir() || strings.HasSuffix(path, ".tmp") {
+		if !d.Type().IsRegular() || !strings.HasSuffix(path, ".jsonl.gz") {
 			return nil
 		}
 
