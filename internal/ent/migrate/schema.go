@@ -726,6 +726,14 @@ var (
 				},
 			},
 			{
+				Name:    "chat_messages_by_project_id_content_hash",
+				Unique:  false,
+				Columns: []*schema.Column{ChatMessagesColumns[5], ChatMessagesColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "role <> 'assistant'",
+				},
+			},
+			{
 				Name:    "chat_messages_by_parent_message_id",
 				Unique:  false,
 				Columns: []*schema.Column{ChatMessagesColumns[21]},

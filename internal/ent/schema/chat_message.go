@@ -140,6 +140,10 @@ func (ChatMessage) Indexes() []ent.Index {
 		index.Fields("project_id", "prefix_hash").
 			StorageKey("chat_messages_by_project_prefix_hash").
 			Annotations(entsql.IndexWhere("role <> 'assistant'")),
+		// Per-message anchoring (spec section 7 step 2a) looks up non-answer messages by content_hash.
+		index.Fields("project_id", "content_hash").
+			StorageKey("chat_messages_by_project_id_content_hash").
+			Annotations(entsql.IndexWhere("role <> 'assistant'")),
 		index.Fields("parent_message_id").
 			StorageKey("chat_messages_by_parent_message_id"),
 		index.Fields("conversation_id", "sequence").
