@@ -142,6 +142,15 @@ func (b *breakerStore) Put(ctx context.Context, key string, body []byte, content
 		return nil
 	}
 
+	if ctx.Err() != nil {
+		// 调用方自己取消或超时，不代表对象存储故障；半开试探被取消时重新允许下一次试探。
+		if !b.openUntil.IsZero() {
+			b.openUntil = b.now()
+		}
+
+		return err
+	}
+
 	b.consec++
 	if b.consec >= b.failures {
 		b.openUntil = b.now().Add(b.open)

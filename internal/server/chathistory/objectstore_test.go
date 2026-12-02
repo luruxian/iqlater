@@ -7,6 +7,7 @@ package chathistory
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -103,9 +104,7 @@ func TestS3PutPathStyleRequest(t *testing.T) {
 	var body []byte
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method, path, ctype = r.Method, r.URL.Path, r.Header.Get("Content-Type")
-		buf := make([]byte, 64)
-		n, _ := r.Body.Read(buf)
-		body = buf[:n]
+		body, _ = io.ReadAll(r.Body)
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer srv.Close()
@@ -120,4 +119,16 @@ func TestS3PutPathStyleRequest(t *testing.T) {
 	require.Equal(t, "/bkt/attachments/1/x.png", path)
 	require.Equal(t, "image/png", ctype)
 	require.NotEmpty(t, body)
+}
+
+func TestBreakerIgnoresCallerContextErrors(t *testing.T) {
+	inner := &fakeStore{err: context.Canceled}
+	s := withBreaker(inner, 2, time.Minute, time.Now)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	for range 5 {
+		require.Error(t, s.Put(ctx, "k", nil, ""))
+	}
+	require.Equal(t, 5, inner.calls)
+	require.NotErrorIs(t, s.Put(ctx, "k", nil, ""), ErrObjectStoreUnavailable)
 }

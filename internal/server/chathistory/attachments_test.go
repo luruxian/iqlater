@@ -6,6 +6,7 @@ package chathistory
 
 import (
 	"encoding/base64"
+	"strings"
 	"testing"
 	"time"
 
@@ -68,4 +69,38 @@ func TestExtractAttachments(t *testing.T) {
 	require.Equal(t, attachmentRef{PartIndex: 5, Kind: "video", Direction: "input", MIME: "video/mp4", URL: "https://example.com/v.mp4"}, got[4])
 
 	require.Empty(t, extractAttachments(llm.Message{Role: "user", Content: llm.MessageContent{Content: &text}}, "output"))
+}
+
+func TestObjectKeyFixedExtensions(t *testing.T) {
+	conv, msg := uuid.New(), uuid.New()
+	at := time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+	for mt, ext := range map[string]string{
+		"image/jpeg": ".jpg", "audio/mpeg": ".mp3", "audio/x-wav": ".wav", "image/PNG; charset=x": ".png", "application/x-unknown": "",
+	} {
+		require.True(t, strings.HasSuffix(ObjectKey(1, 2, 3, at, conv, msg, 4, mt), msg.String()+"-4"+ext), mt)
+	}
+}
+
+func TestExtractAttachmentsFailures(t *testing.T) {
+	m := llm.Message{Role: "user", Content: llm.MessageContent{MultipleContent: []llm.MessageContentPart{
+		{Type: "input_audio", InputAudio: &llm.InputAudio{Format: "mp3", Data: "!!not base64!!"}},
+		{Type: "document", Document: &llm.DocumentURL{FileID: "file-1", Filename: "x.pdf"}},
+		{Type: "input_audio", InputAudio: &llm.InputAudio{Format: "wav"}},
+		{Type: "image_url", ImageURL: &llm.ImageURL{URL: "data:image/png;base64,@@@"}},
+		{Type: "image_url", ImageURL: &llm.ImageURL{URL: "ftp://example.com/a.png"}},
+	}}}
+	got := extractAttachments(m, "output")
+	require.Len(t, got, 5)
+	for i, r := range got {
+		require.Equal(t, "failed", r.Status, i)
+		require.NotEmpty(t, r.Error, i)
+		require.Empty(t, r.URL, i)
+		require.Empty(t, r.Data, i)
+		require.Equal(t, i, r.PartIndex)
+		require.Equal(t, "output", r.Direction)
+	}
+	require.Equal(t, "audio", got[0].Kind)
+	require.Equal(t, "file", got[1].Kind)
+	require.Equal(t, "x.pdf", got[1].Name)
+	require.Equal(t, "image", got[3].Kind)
 }
