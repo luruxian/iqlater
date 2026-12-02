@@ -9,7 +9,8 @@
 //   .agents/rules/logging.md
 // 注意事项:
 //   只支持 PostgreSQL；未启用、非 PostgreSQL 或未配置对象存储时返回停用的 Service：Enqueue 空操作、Sink 为 nil。
-//   未配置对象存储记 error；非 PostgreSQL 只在显式启用（EnabledExplicit）时记 error，否则 warn。
+//   停用只在运维明确想启用时记 error（显式配置了 enabled，或对象存储只配了 endpoint、bucket 之一），否则 warn，
+//   避免没打算用履历的默认安装每次启动都报 error。
 //   每个分片只有一个 worker goroutine，SpillBacklog、DrainToSpill 和同分片的 Replay 因此不会并发（queue.go 的约定）。
 //   worker 有两个 context：soft 在 Stop 开始时取消，只打断等待和 Replay；hard 在 Stop 的 ctx 到期时才取消，
 //   保证在途批次在停止超时内尽量写完，写不完的整批回到溢出文件队头。
@@ -177,17 +178,19 @@ func NewService(cfg Config, client *ent.Client, dbDialect string, system *biz.Sy
 }
 
 // disableReason reports whether the service must be disabled, the log message and whether it is an error.
-// A missing object store is always an error (a misconfigured production deployment must be visible); a
-// non-PostgreSQL database is an error only when chat history was enabled explicitly, not by the default.
+// Disabling is an error only when the operator opted in: chat_history.enabled set explicitly, or the object store
+// half configured. A default install that never configured chat history only gets a warning.
 func disableReason(cfg Config, dbDialect string) (msg string, isErr, disabled bool) {
+	optedIn := cfg.EnabledExplicit || (cfg.ObjectStore.Endpoint == "") != (cfg.ObjectStore.Bucket == "")
+
 	switch {
 	case !cfg.Enabled:
 		return "chat history is disabled by configuration", false, true
 	case !isPostgresDialect(dbDialect):
-		return "chat history disabled: it requires PostgreSQL", cfg.EnabledExplicit, true
+		return "chat history disabled: it requires PostgreSQL", optedIn, true
 	case cfg.ObjectStore.Endpoint == "" || cfg.ObjectStore.Bucket == "":
 		return "chat history disabled: chat_history.object_store not configured " +
-			"(set chat_history.object_store.endpoint and chat_history.object_store.bucket)", true, true
+			"(set chat_history.object_store.endpoint and chat_history.object_store.bucket)", optedIn, true
 	default:
 		return "", false, false
 	}

@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/fx"
@@ -116,7 +117,19 @@ func (srv *Server) Shutdown(ctx context.Context) error {
 	if srv.server == nil {
 		return nil
 	}
-	return srv.server.Shutdown(ctx)
+
+	// fx shares one stop deadline across all hooks; keep part of it for the hooks after this one (shutdown.go).
+	shutdownCtx, cancel := reserveShutdownBudget(ctx, time.Now(), shutdownReserve, shutdownFloor)
+	defer cancel()
+
+	err := srv.server.Shutdown(shutdownCtx)
+	if err != nil && shutdownCtx.Err() != nil {
+		log.Warn(ctx, "http server shutdown budget exhausted, closing remaining connections", log.Cause(err))
+
+		return srv.server.Close()
+	}
+
+	return err
 }
 
 func Run(opts ...fx.Option) {

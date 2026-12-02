@@ -91,8 +91,11 @@ func TestDisableReasonLogLevel(t *testing.T) {
 		{"switched off", Config{Enabled: false, ObjectStore: store}, "postgres", true, false, "disabled by configuration"},
 		{"sqlite with default enabled", Config{Enabled: true, ObjectStore: store}, "sqlite3", true, false, "requires PostgreSQL"},
 		{"sqlite with explicit enabled", Config{Enabled: true, EnabledExplicit: true, ObjectStore: store}, "sqlite3", true, true, "requires PostgreSQL"},
-		{"no object store", Config{Enabled: true}, "postgres", true, true, "chat history disabled: chat_history.object_store not configured"},
-		{"no bucket", Config{Enabled: true, ObjectStore: ObjectStoreConfig{Endpoint: "minio:9000"}}, "postgres", true, true, "chat_history.object_store not configured"},
+		{"default install without object store", Config{Enabled: true}, "postgres", true, false, "chat history disabled: chat_history.object_store not configured"},
+		{"explicit enabled without object store", Config{Enabled: true, EnabledExplicit: true}, "postgres", true, true, "chat_history.object_store not configured"},
+		{"endpoint without bucket", Config{Enabled: true, ObjectStore: ObjectStoreConfig{Endpoint: "minio:9000"}}, "postgres", true, true, "chat_history.object_store not configured"},
+		{"bucket without endpoint", Config{Enabled: true, ObjectStore: ObjectStoreConfig{Bucket: "b"}}, "postgres", true, true, "chat_history.object_store not configured"},
+		{"sqlite with partial object store", Config{Enabled: true, ObjectStore: ObjectStoreConfig{Bucket: "b"}}, "sqlite3", true, true, "requires PostgreSQL"},
 	}
 
 	for _, c := range cases {

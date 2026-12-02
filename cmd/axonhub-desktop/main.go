@@ -210,17 +210,11 @@ func startServer() (desktopServer, *serverStop, error) {
 						return nil
 					},
 					OnStop: func(ctx context.Context) error {
-						if provider != nil {
-							if err := provider.Shutdown(ctx); err != nil {
-								log.Error(context.Background(), "metrics shutdown error", log.Cause(err))
-							}
-						}
 						if err := srv.Shutdown(ctx); err != nil {
 							log.Error(context.Background(), "server shutdown error", log.Cause(err))
 						}
-						if err := client.Close(); err != nil {
-							log.Error(context.Background(), "ent close error", log.Cause(err))
-						}
+						// dependencies.Module shuts down the meter provider and closes the ent client
+						// after the chat history service has stopped.
 						return nil
 					},
 				})

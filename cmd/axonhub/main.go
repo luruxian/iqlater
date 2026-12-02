@@ -106,13 +106,7 @@ func startServer() {
 
 					return nil
 				},
-				OnStop: func(ctx context.Context) error {
-					if provider != nil {
-						return provider.Shutdown(ctx)
-					}
-
-					return nil
-				},
+				// dependencies.Module shuts the provider down after the chat history service has stopped.
 			})
 			lc.Append(fx.Hook{
 				OnStart: func(ctx context.Context) error {

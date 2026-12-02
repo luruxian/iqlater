@@ -280,22 +280,33 @@ func TestServiceTransientFailureSpillsAndRecovers(t *testing.T) {
 	stopWithin(t, svc, 10*time.Second)
 }
 
-// Producers that keep enqueueing while Stop runs lose nothing uncounted: every event is written, spilled or
-// counted in chat_history_dropped_total.
+// Producers that keep enqueueing from before Stop until after it returns lose nothing uncounted: every event is
+// written, spilled or counted in chat_history_dropped_total.
 func TestServiceStopWithConcurrentProducers(t *testing.T) {
 	e := newServiceEnv(t)
 	svc := e.newService(e.client)
 	e.start(svc)
 
-	const producers, perProducer = 4, 60
+	const producers = 4
 
 	var (
-		mu   sync.Mutex
-		sent []uuid.UUID
-		wg   sync.WaitGroup
+		mu           sync.Mutex
+		sent         []uuid.UUID
+		duringStop   atomic.Int64
+		afterStop    atomic.Int64
+		wg           sync.WaitGroup
+		stopStarted  = make(chan struct{})
+		stopReturned = make(chan struct{})
 	)
 
-	stopped := make(chan struct{})
+	closed := func(ch chan struct{}) bool {
+		select {
+		case <-ch:
+			return true
+		default:
+			return false
+		}
+	}
 
 	for p := range producers {
 		wg.Add(1)
@@ -308,40 +319,48 @@ func TestServiceStopWithConcurrentProducers(t *testing.T) {
 				tn = e.ts.B
 			}
 
-			for i := range perProducer {
+			for {
+				// Checked before the event is built: the last iteration runs entirely after Stop returned.
+				last := closed(stopReturned)
+				during := !last && closed(stopStarted)
+
 				ev := (&writerEnv{}).event(tn, "", []llm.Message{userMsg(uuid.NewString())}, "ok")
 				mu.Lock()
 				sent = append(sent, ev.LLMRequestID)
 				mu.Unlock()
 				svc.Enqueue(ev)
 
-				if i%10 == 0 {
-					time.Sleep(2 * time.Millisecond)
+				switch {
+				case last:
+					afterStop.Add(1)
+					return
+				case during:
+					duringStop.Add(1)
 				}
+
+				time.Sleep(time.Millisecond)
 			}
 		}()
 	}
 
-	time.Sleep(30 * time.Millisecond)
-	go func() {
-		defer close(stopped)
-		stopWithin(t, svc, 10*time.Second)
-	}()
+	time.Sleep(50 * time.Millisecond) // producers are running and the workers are writing
+
+	close(stopStarted)
+	stopWithin(t, svc, 10*time.Second)
+	close(stopReturned)
 
 	wg.Wait()
-	<-stopped
 
-	// Events enqueued after Stop returned are dropped and counted.
-	late := (&writerEnv{}).event(e.ts.A, "", []llm.Message{userMsg("late")}, "ok")
-	sent = append(sent, late.LLMRequestID)
-	svc.Enqueue(late)
+	t.Logf("sent %d, %d during Stop", len(sent), duringStop.Load())
+	require.Positive(t, duringStop.Load(), "producers overlapped Stop")
+	require.EqualValues(t, producers, afterStop.Load())
 
 	kept := e.requestIDs(e.ts.A, e.ts.B)
 	for _, id := range spillIDs(t, e.dir) {
 		kept[id] = true
 	}
 
-	var missing int
+	var missing int64
 
 	for _, id := range sent {
 		if !kept[id] {
@@ -349,6 +368,7 @@ func TestServiceStopWithConcurrentProducers(t *testing.T) {
 		}
 	}
 
-	require.Positive(t, missing, "the late event is not kept")
-	require.EqualValues(t, missing, e.sum("chat_history_dropped_total", ""))
+	// written ∪ spilled ∪ dropped == sent: what is neither written nor spilled is exactly what was counted dropped.
+	require.GreaterOrEqual(t, missing, int64(producers), "events after Stop returned are not kept")
+	require.Equal(t, missing, e.sum("chat_history_dropped_total", ""))
 }

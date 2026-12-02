@@ -57,8 +57,10 @@ services:
         condition: service_completed_successfully
       magpie:
         condition: service_healthy
+      # 非必需：MinIO 不可用时网关照常启动，履历附件记失败、归档落本地后台重传
       minio-init:
         condition: service_completed_successfully
+        required: false
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8090/health"]
       interval: 30s
@@ -151,7 +153,7 @@ services:
     stop_grace_period: 30s
     networks: [backend]
 
-  # 建 bucket 和 axonhub 专用账号（只能读写该 bucket）；可重复执行
+  # 建 bucket 和 axonhub 专用账号（只能读写该 bucket）；可重复执行。除“策略已绑定”外，任何错误都失败退出
   minio-init:
     image: minio/mc:RELEASE.2025-04-16T18-13-26Z
     restart: "no"
@@ -168,7 +170,12 @@ services:
         printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:PutObject","s3:GetObject","s3:ListBucket","s3:GetBucketLocation"],"Resource":["arn:aws:s3:::%s","arn:aws:s3:::%s/*"]}]}' "$$BUCKET" "$$BUCKET" > /tmp/chat-history-policy.json
         mc admin policy create local chat-history /tmp/chat-history-policy.json
         mc admin user add local axonhub "$$AXONHUB_SECRET"
-        mc admin policy attach local chat-history --user axonhub || true
+        if ! out=$$(mc admin policy attach local chat-history --user axonhub 2>&1); then
+          case "$$out" in
+            *already*) echo "policy chat-history is already attached to axonhub" ;;
+            *) echo "$$out" >&2; exit 1 ;;
+          esac
+        fi
     depends_on:
       minio:
         condition: service_healthy
