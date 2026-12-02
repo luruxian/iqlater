@@ -1,5 +1,6 @@
 // 职责: 验证 chat_* 七张表的公司隔离和公司内读取范围：成员只读自己的、部门 owner 读本部门、
-//       公司管理员读本公司、API Key 读 Key 所属部门、平台管理员进入别家公司只读，写入只给系统身份。
+//       公司管理员读本公司、API Key 读 Key 所属部门、平台管理员进入别家公司只读，写入只给系统身份；
+//       同公司另一个部门的履历对本部门成员、owner 和 Key 不可见（反目标 2）。
 // 关联文件:
 //   internal/server/chathistory/pg_helper_test.go
 //   internal/ent/schema/chat_conversation.go
@@ -26,6 +27,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/privacy"
+	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/ent/user"
 )
@@ -336,4 +338,79 @@ func TestChatHistoryAPIKeyWithoutScopeDenied(t *testing.T) {
 	_, err := client.ChatConversation.Query().IDs(apiKeyCtx(t, client, noScope))
 	require.Error(t, err)
 	require.True(t, errors.Is(err, privacy.Deny), "got %v", err)
+}
+
+// visibleOrDenied is visibleRows, except a query denied outright counts as nothing visible.
+func visibleOrDenied(t *testing.T, client *ent.Client, ctx context.Context) map[string][]uuid.UUID {
+	t.Helper()
+
+	out := map[string][]uuid.UUID{}
+
+	queries := map[string]func() ([]uuid.UUID, error){
+		"conversation":   func() ([]uuid.UUID, error) { return client.ChatConversation.Query().IDs(ctx) },
+		"message":        func() ([]uuid.UUID, error) { return client.ChatMessage.Query().IDs(ctx) },
+		"attachment":     func() ([]uuid.UUID, error) { return client.ChatAttachment.Query().IDs(ctx) },
+		"llm_request":    func() ([]uuid.UUID, error) { return client.ChatLLMRequest.Query().IDs(ctx) },
+		"llm_attempt":    func() ([]uuid.UUID, error) { return client.ChatLLMAttempt.Query().IDs(ctx) },
+		"classification": func() ([]uuid.UUID, error) { return client.ChatClassification.Query().IDs(ctx) },
+		"feedback":       func() ([]uuid.UUID, error) { return client.ChatFeedback.Query().IDs(ctx) },
+	}
+
+	for table, q := range queries {
+		ids, err := q()
+		if err != nil {
+			require.True(t, errors.Is(err, privacy.Deny), "%s: unexpected error %v", table, err)
+			continue
+		}
+
+		out[table] = ids
+	}
+
+	return out
+}
+
+// Anti-goal 2: a department's members, owner and keys never see another department's history in the same
+// company, even when the request names that department; only the company admin sees both.
+func TestChatHistoryDepartmentIsolation(t *testing.T) {
+	client := newPGClient(t)
+	a := seedTenants(t, client).A
+
+	dept2 := client.Project.Create().SetName("a-dept2").SetStatus(project.StatusActive).SaveX(a.Ctx)
+	member2 := client.User.Create().SetEmail("a-dept2-member@example.invalid").SetFirstName("a-dept2-member").
+		SetPassword("x").SetStatus(user.StatusActivated).SaveX(a.Ctx)
+	client.UserProject.Create().SetUserID(member2.ID).SetProjectID(dept2.ID).
+		SetScopes([]string{"write_requests", "read_requests"}).SaveX(a.Ctx)
+
+	rows1 := writeHistory(t, client, a.Company, a.Project, a.Member)
+	rows2 := writeHistory(t, client, a.Company, dept2, member2)
+
+	scope := contexts.CompanyScope{CompanyID: a.Company.ID}
+
+	outsiders := map[string]context.Context{
+		"member in own dept":           userCtx(t, client, a.Member, a.Company, scope, a.Project.ID),
+		"member naming dept 2":         userCtx(t, client, a.Member, a.Company, scope, dept2.ID),
+		"dept owner in own dept":       userCtx(t, client, a.DeptOwner, a.Company, scope, a.Project.ID),
+		"dept owner naming dept 2":     userCtx(t, client, a.DeptOwner, a.Company, scope, dept2.ID),
+		"dept owner without a project": userCtx(t, client, a.DeptOwner, a.Company, scope, 0),
+		"api key of dept 1":            apiKeyCtx(t, client, a),
+	}
+
+	for who, ctx := range outsiders {
+		t.Run(who, func(t *testing.T) {
+			got := visibleOrDenied(t, client, ctx)
+			for table, id := range rows2.byTable() {
+				require.NotContains(t, got[table], id, "%s sees department 2 %s", who, table)
+			}
+		})
+	}
+
+	// Positive controls: the first department's rows are readable in its own context, and dept 2's member
+	// reads its own, so the empty results above are isolation rather than missing data.
+	requireVisible(t, visibleRows(t, client, userCtx(t, client, a.DeptOwner, a.Company, scope, a.Project.ID)),
+		"dept owner in own dept", rows1)
+	requireVisible(t, visibleRows(t, client, userCtx(t, client, member2, a.Company, scope, dept2.ID)),
+		"dept 2 member", rows2)
+
+	adminCtx := userCtx(t, client, a.Admin, a.Company, scope, 0)
+	requireVisible(t, visibleRows(t, client, adminCtx), "company admin", rows1, rows2)
 }

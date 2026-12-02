@@ -362,6 +362,31 @@ func TestWriteBatchIdempotentReplay(t *testing.T) {
 	require.True(t, e.client.ChatLLMRequest.GetX(e.ctx, ev2.LLMRequestID).FallbackUsed)
 }
 
+// Replaying an event that appends after the latest message (history incomplete, or no non-answer message) must
+// not append its input again: after the first write the latest message is its own answer.
+func TestWriteBatchIdempotentReplayAppendBranch(t *testing.T) {
+	e := newWriterEnv(t)
+
+	ev1 := e.event(e.ts.A, "thread-i", []llm.Message{userMsg("u1")}, "a1")
+	ev2 := e.event(e.ts.A, "thread-i", []llm.Message{userMsg("other")}, "a2")
+	ev2.HistoryIncomplete = true
+	ev3 := e.event(e.ts.A, "thread-i", []llm.Message{asstMsg("a2")}, "a3")
+
+	e.write(ev1)
+	e.write(ev2)
+	e.write(ev3)
+
+	c1, m1, r1, a1 := e.counts()
+	require.Equal(t, []int{1, 6, 3}, []int{c1, m1, r1}) // ev3 appends its request answer and a3
+
+	e.write(ev2)
+	e.write(ev3)
+
+	c2, m2, r2, a2 := e.counts()
+	require.Equal(t, []int{c1, m1, r1, a1}, []int{c2, m2, r2, a2})
+	require.EqualValues(t, m1, e.client.ChatConversation.Query().OnlyX(e.ctx).MessageCount)
+}
+
 func TestWriteBatchConversationConflictRemaps(t *testing.T) {
 	e := newWriterEnv(t)
 

@@ -10,6 +10,7 @@
 //   新消息的 prefix_hash 从库里匹配点（或锚点）的 prefix_hash 接着累积，不按请求重新算，锚定后下一轮才接得上。
 //   sequence 不在这里分配，由写入方取会话当前最大值 + 1。
 //   会话的字符串字段先按列长截断（truncate.go），external_id 截断后再查找，查找和写入用同一个值。
+//   "接在最新消息后"的分支不做匹配，重放时靠 chat_llm_requests 已有该 ID 判定，不追加任何消息，否则输入会重复写入。
 
 package chathistory
 
@@ -24,6 +25,7 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/chatconversation"
+	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
 	"github.com/looplj/axonhub/internal/ent/migrate"
 	"github.com/looplj/axonhub/internal/pkg/xtime"
 	"github.com/looplj/axonhub/llm"
@@ -144,6 +146,16 @@ func (r *resolver) run() error {
 		// Earlier turns could not be restored, or the request has no non-answer message to match: append after
 		// the latest stored message instead of matching (or rewriting from the root).
 		if ev.HistoryIncomplete || len(r.nonAnswer) == 0 {
+			// A replay of a written event would append its messages again with new IDs: nothing matches them.
+			replayed, err := r.tx.ChatLLMRequest.Query().Where(chatllmrequest.ID(ev.LLMRequestID)).Exist(r.ctx)
+			if err != nil {
+				return fmt.Errorf("query llm request: %w", err)
+			}
+
+			if replayed {
+				return nil
+			}
+
 			last, err := latestMessage(r.ctx, r.tx, conv.ID)
 			if err != nil {
 				return err

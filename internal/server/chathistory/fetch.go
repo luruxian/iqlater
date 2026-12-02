@@ -41,6 +41,13 @@ var (
 	thisNetPrefix   = netip.MustParsePrefix("0.0.0.0/8")
 	broadcastV4Addr = netip.MustParseAddr("255.255.255.255")
 
+	// 其余不该出现在公网附件地址里的 IPv4 特殊段。
+	reservedV4Prefixes = []netip.Prefix{
+		netip.MustParsePrefix("240.0.0.0/4"),   // 保留（含广播地址）
+		netip.MustParsePrefix("192.0.0.0/24"),  // IETF 协议分配
+		netip.MustParsePrefix("198.18.0.0/15"), // 基准测试
+	}
+
 	// 内嵌 IPv4 的 IPv6 前缀，可能被转成内网 IPv4 访问，整段拒绝。
 	embeddedV4Prefixes = []netip.Prefix{
 		netip.MustParsePrefix("64:ff9b::/96"),    // NAT64 well-known
@@ -53,7 +60,7 @@ var (
 	}
 )
 
-// defaultAllowAddr 是默认地址规则：拒绝回环、私有、链路本地、CGNAT、未指定、组播和广播地址，
+// defaultAllowAddr 是默认地址规则：拒绝回环、私有、链路本地、CGNAT、未指定、组播、广播和保留地址，
 // IPv4-mapped IPv6 地址按其 IPv4 形式判断。
 func defaultAllowAddr(addr netip.Addr) bool {
 	addr = addr.Unmap()
@@ -74,6 +81,12 @@ func defaultAllowAddr(addr netip.Addr) bool {
 		thisNetPrefix.Contains(addr),
 		addr == broadcastV4Addr:
 		return false
+	}
+
+	for _, p := range reservedV4Prefixes {
+		if p.Contains(addr) {
+			return false
+		}
 	}
 
 	for _, p := range embeddedV4Prefixes {
