@@ -33,6 +33,7 @@ import (
 
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/chatattachment"
+	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -157,7 +158,7 @@ func (e *writerEnv) storedParts(id uuid.UUID) (string, []map[string]any) {
 func TestAttachmentsInTxEmbeddedStoredURLPending(t *testing.T) {
 	e := newWriterEnv(t)
 	store := &recordingStore{}
-	stage := &inTxOnly{attachments: newAttachments(store, loopbackFetcher(1<<20), attConfig(), e.m)}
+	stage := &inTxOnly{attachments: newAttachments(e.client, store, loopbackFetcher(1<<20), attConfig(), e.m)}
 	e.useStage(stage)
 
 	img := testPNG(t, 3, 2)
@@ -213,7 +214,7 @@ func TestAttachmentsInTxEmbeddedStoredURLPending(t *testing.T) {
 func TestAttachmentsOnlyForInsertedMessages(t *testing.T) {
 	e := newWriterEnv(t)
 	store := &recordingStore{}
-	e.useStage(newAttachments(store, loopbackFetcher(1<<20), attConfig(), e.m))
+	e.useStage(newAttachments(e.client, store, loopbackFetcher(1<<20), attConfig(), e.m))
 
 	img := dataURL("image/png", testPNG(t, 1, 1))
 	first := partsMsg("user", text("look"), imagePart(img))
@@ -231,7 +232,7 @@ func TestAttachmentsOnlyForInsertedMessages(t *testing.T) {
 func TestAttachmentsUploadFailureDoesNotFailEvent(t *testing.T) {
 	e := newWriterEnv(t)
 	store := &recordingStore{err: errors.New("minio down")}
-	e.useStage(newAttachments(store, loopbackFetcher(1<<20), attConfig(), e.m))
+	e.useStage(newAttachments(e.client, store, loopbackFetcher(1<<20), attConfig(), e.m))
 
 	e.write(e.event(e.ts.A, "att-3", []llm.Message{partsMsg("user", imagePart(dataURL("image/png", testPNG(t, 1, 1))))}, "ok"))
 
@@ -252,7 +253,7 @@ func TestAttachmentsUploadFailureDoesNotFailEvent(t *testing.T) {
 func TestAttachmentsContentHoldsOnlyRefs(t *testing.T) {
 	e := newWriterEnv(t)
 	store := &recordingStore{}
-	e.useStage(newAttachments(store, loopbackFetcher(1<<20), attConfig(), e.m))
+	e.useStage(newAttachments(e.client, store, loopbackFetcher(1<<20), attConfig(), e.m))
 
 	img := testPNG(t, 4, 4)
 	payload := base64.StdEncoding.EncodeToString(img)
@@ -288,7 +289,7 @@ func TestAttachmentsContentHoldsOnlyRefs(t *testing.T) {
 func TestAttachmentsOutputImageStored(t *testing.T) {
 	e := newWriterEnv(t)
 	store := &recordingStore{}
-	e.useStage(newAttachments(store, loopbackFetcher(1<<20), attConfig(), e.m))
+	e.useStage(newAttachments(e.client, store, loopbackFetcher(1<<20), attConfig(), e.m))
 
 	img := testPNG(t, 5, 7)
 	ev := e.event(e.ts.A, "att-5", []llm.Message{userMsg("draw a dot")}, "")
@@ -317,7 +318,7 @@ func TestAttachmentsOutputImageStored(t *testing.T) {
 func TestAttachmentsFailedRefRecorded(t *testing.T) {
 	e := newWriterEnv(t)
 	store := &recordingStore{}
-	e.useStage(newAttachments(store, loopbackFetcher(1<<20), attConfig(), e.m))
+	e.useStage(newAttachments(e.client, store, loopbackFetcher(1<<20), attConfig(), e.m))
 
 	doc := llm.MessageContentPart{Type: "document", Document: &llm.DocumentURL{FileID: "file-abc", Filename: "report.pdf", MIMEType: "application/pdf"}}
 	e.write(e.event(e.ts.A, "att-6", []llm.Message{partsMsg("user", text("summarize"), doc)}, "ok"))
@@ -351,4 +352,102 @@ func serveBytes(t *testing.T, status int, contentType string, body []byte) *http
 	t.Cleanup(srv.Close)
 
 	return srv
+}
+
+// conflictStage runs the real InTx, then inject (which simulates another instance writing first).
+type conflictStage struct {
+	inTxOnly
+
+	inject func(ctx context.Context, tx *ent.Tx, ev *Event, inserted []*MessageRow)
+}
+
+func (s *conflictStage) InTx(ctx context.Context, tx *ent.Tx, ev *Event, inserted []*MessageRow) error {
+	if err := s.attachments.InTx(ctx, tx, ev, inserted); err != nil {
+		return err
+	}
+
+	s.inject(ctx, tx, ev, inserted)
+
+	return nil
+}
+
+func TestAttachmentsAnswerConflictDropsOwnRows(t *testing.T) {
+	e := newWriterEnv(t)
+	store := &recordingStore{}
+
+	var theirs uuid.UUID
+
+	stage := &conflictStage{inTxOnly: inTxOnly{attachments: newAttachments(e.client, store, loopbackFetcher(1<<20), attConfig(), e.m)}}
+	stage.inject = func(ctx context.Context, tx *ent.Tx, ev *Event, inserted []*MessageRow) {
+		var ans *MessageRow
+		for _, r := range inserted {
+			if r.ID == ev.OutputMessageID {
+				ans = r
+			}
+		}
+
+		require.NotNil(t, ans)
+
+		tx.ChatMessage.Create().SetID(ans.ID).SetConversationID(ans.ConversationID).SetProjectID(ev.ProjectID).
+			SetSequence(99).SetRole("assistant").SetContent(json.RawMessage(`[]`)).
+			SetContentHash(ans.ContentHash).SetPrefixHash(ans.PrefixHash).SaveX(ctx)
+
+		theirs = tx.ChatAttachment.Create().SetID(uuid.Must(uuid.NewV7())).SetProjectID(ev.ProjectID).
+			SetMessageID(ans.ID).SetPartIndex(1).SetKind("image").SetDirection("output").SetStatus("stored").
+			SaveX(ctx).ID
+	}
+	e.useStage(stage)
+
+	ev := e.event(e.ts.A, "att-conflict", []llm.Message{userMsg("draw")}, "")
+	out := partsMsg("assistant", text("here"), imagePart(dataURL("image/png", testPNG(t, 1, 1))), imagePart("http://127.0.0.1:1/b.png"))
+	ev.Output = &out
+	ev.OutputMessageID = uuid.Must(uuid.NewV7())
+	ev.OutputStatus = OutputCompleted
+	e.write(ev)
+
+	require.Empty(t, e.deadLines())
+	require.Empty(t, stage.pending, "the dropped pending row must not reach AfterCommit")
+
+	atts := e.attachments()
+	require.Len(t, atts, 1)
+	require.Equal(t, theirs, atts[0].ID)
+	require.Zero(t, e.client.ChatAttachment.Query().Where(chatattachment.MessageID(ev.OutputMessageID)).
+		CountX(schematype.SkipSoftDelete(e.ctx))-1, "dropped rows are deleted, not soft-deleted")
+}
+
+func TestAttachmentsExactReplay(t *testing.T) {
+	e := newWriterEnv(t)
+	img := testPNG(t, 2, 2)
+	srv := serveBytes(t, http.StatusOK, "image/png", img)
+	store := &recordingStore{}
+	e.useStage(newAttachments(e.client, store, loopbackFetcher(1<<20), attConfig(), e.m))
+
+	ev := e.event(e.ts.A, "att-replay", []llm.Message{
+		partsMsg("user", text("compare"), imagePart(dataURL("image/png", img)), imagePart(srv.URL+"/b.png")),
+	}, "")
+	out := partsMsg("assistant", text("drawn"), imagePart(dataURL("image/png", img)))
+	ev.Output = &out
+	ev.OutputMessageID = uuid.Must(uuid.NewV7())
+	ev.OutputStatus = OutputCompleted
+
+	e.write(ev)
+	e.write(ev)
+
+	atts := e.attachments()
+	require.Len(t, atts, 3)
+
+	for _, a := range atts {
+		require.Equal(t, "stored", a.Status)
+	}
+
+	puts := map[string]int{}
+	for _, p := range store.calls() {
+		puts[p.key]++
+	}
+
+	require.Len(t, puts, 3)
+
+	for k, n := range puts {
+		require.Equal(t, 1, n, k)
+	}
 }

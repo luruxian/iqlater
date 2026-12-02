@@ -13,6 +13,7 @@
 //   created_at 在会话内严格递增（不早于会话最新一条消息），和 sequence 同序。
 //   调用行已存在说明是重放，跳过尝试行；尝试没有稳定 ID，靠这一点保证重放不重复。
 //   部门、用户的归属由 ProjectOwnedCompanyMixin 校验，但它的原始 SQL 不看 deleted_at，所以这里先查一次存在性。
+//   回答插入撞上 ON CONFLICT 时，物理删除本事务 InTx 为它建的附件行（只按 content 里的 attachment_id 删，不碰对方的行）。
 
 package chathistory
 
@@ -35,6 +36,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/chatmessage"
 	"github.com/looplj/axonhub/internal/ent/migrate"
 	"github.com/looplj/axonhub/internal/ent/project"
+	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/ent/user"
 )
 
@@ -135,6 +137,7 @@ type plannedRow struct {
 	at      time.Time
 	output  bool
 	content []byte // content as first inserted, for non-answers
+	dropped bool   // an answer another writer inserted first; this event wrote nothing for it
 }
 
 func (a *applier) run(currency string) (*eventOutcome, error) {
@@ -151,14 +154,9 @@ func (a *applier) run(currency string) (*eventOutcome, error) {
 		return nil, err
 	}
 
-	hasAttachments := false
-
 	inserted := make([]*MessageRow, 0, len(fresh))
 	for _, p := range fresh {
 		inserted = append(inserted, p.row)
-		if len(extractAttachments(p.row.Msg, attachmentDirection(p.row))) > 0 {
-			hasAttachments = true
-		}
 	}
 
 	if err := a.w.att.InTx(a.ctx, a.tx, a.ev, inserted); err != nil {
@@ -185,14 +183,17 @@ func (a *applier) run(currency string) (*eventOutcome, error) {
 		}
 	}
 
-	if hasAttachments {
-		ids := make([]uuid.UUID, 0, len(inserted))
-		for _, r := range inserted {
-			ids = append(ids, r.ID)
+	// Only the attachment rows this event created; an answer another writer stored first has its own.
+	var attIDs []uuid.UUID
+	for _, p := range fresh {
+		if !p.dropped {
+			attIDs = append(attIDs, attachmentIDs(p.row.Msg)...)
 		}
+	}
 
+	if len(attIDs) > 0 {
 		rows, err := a.tx.ChatAttachment.Query().
-			Where(chatattachment.MessageIDIn(ids...),
+			Where(chatattachment.IDIn(attIDs...),
 				chatattachment.StatusIn(attachmentPending, attachmentFailed)).
 			Select(chatattachment.FieldID, chatattachment.FieldStatus).
 			All(a.ctx)
@@ -452,6 +453,16 @@ func (a *applier) insertRest(fresh []*plannedRow) (int, error) {
 			written++
 		case !errors.Is(err, stdsql.ErrNoRows):
 			return 0, fmt.Errorf("insert answer: %w", err)
+		default:
+			// Another writer stored this answer first, with its own attachment rows: drop the ones InTx made.
+			p.dropped = true
+
+			if ids := attachmentIDs(p.row.Msg); len(ids) > 0 {
+				if _, err := a.tx.ChatAttachment.Delete().Where(chatattachment.IDIn(ids...)).
+					Exec(schematype.SkipSoftDelete(a.ctx)); err != nil {
+					return 0, fmt.Errorf("delete attachments of conflicting answer: %w", err)
+				}
+			}
 		}
 	}
 

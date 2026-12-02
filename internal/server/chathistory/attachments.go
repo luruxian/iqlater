@@ -230,21 +230,19 @@ type attachments struct {
 	fetcher *Fetcher
 	bucket  string
 	m       *Metrics
-	client  *ent.Client // bound by NewWriter; used outside the batch transaction
+	client  *ent.Client // used outside the batch transaction (AfterCommit, SweepPending)
 	now     func() time.Time
 }
 
-// newAttachments returns the attachment stage. fetcher downloads URL attachments after commit; production callers
-// must build it with allowPrivate=false.
-func newAttachments(store ObjectStore, fetcher *Fetcher, cfg Config, m *Metrics) *attachments {
+// newAttachments returns the attachment stage. client serves AfterCommit and SweepPending; fetcher downloads URL
+// attachments after commit, and production callers must build it with allowPrivate=false.
+func newAttachments(client *ent.Client, store ObjectStore, fetcher *Fetcher, cfg Config, m *Metrics) *attachments {
 	if m == nil {
 		m, _ = NewMetrics(nil)
 	}
 
-	return &attachments{store: store, fetcher: fetcher, bucket: cfg.ObjectStore.Bucket, m: m, now: time.Now}
+	return &attachments{client: client, store: store, fetcher: fetcher, bucket: cfg.ObjectStore.Bucket, m: m, now: time.Now}
 }
-
-func (a *attachments) bindClient(client *ent.Client) { a.client = client }
 
 // InTx stores the attachments of the inserted messages: embedded data is uploaded now (stored or failed), URL
 // attachments become pending rows for AfterCommit, unusable parts become failed rows. Each attachment part is
@@ -380,4 +378,19 @@ func contentMIME(declared, served string, data []byte) string {
 // errorText cleans and bounds a reason for the error column.
 func errorText(s string) string {
 	return truncateUTF8(cleanText(s), maxErrorBytes)
+}
+
+// attachmentIDs returns the attachment row IDs that InTx put into m's content parts.
+func attachmentIDs(m llm.Message) []uuid.UUID {
+	var ids []uuid.UUID
+
+	for _, p := range m.Content.MultipleContent {
+		if s, ok := p.TransformerMetadata[attachmentIDKey].(string); ok {
+			if id, err := uuid.Parse(s); err == nil {
+				ids = append(ids, id)
+			}
+		}
+	}
+
+	return ids
 }
