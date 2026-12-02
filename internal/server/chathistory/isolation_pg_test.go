@@ -24,6 +24,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/apikey"
+	"github.com/looplj/axonhub/internal/ent/privacy"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/ent/user"
 )
@@ -276,4 +278,62 @@ func TestChatHistoryCrossCompanyWriteRejected(t *testing.T) {
 		Save(systemCtx(client, ts.A.Company))
 	require.Error(t, err)
 	require.True(t, errors.Is(err, schematype.ErrCrossCompanyWrite), "got %v", err)
+}
+
+// addMemberWithKey adds another department member with an API key of their own.
+func addMemberWithKey(t *testing.T, client *ent.Client, tn tenant, name string, scopes []string) (*ent.User, tenant) {
+	t.Helper()
+
+	u := client.User.Create().SetEmail(name + "@example.invalid").SetFirstName(name).
+		SetPassword("x").SetStatus(user.StatusActivated).SaveX(tn.Ctx)
+	client.UserProject.Create().SetUserID(u.ID).SetProjectID(tn.Project.ID).
+		SetScopes([]string{"write_requests", "read_requests"}).SaveX(tn.Ctx)
+
+	key := client.APIKey.Create().SetName(name + "-key").SetKey("ah-" + name + "-chat-key").
+		SetUserID(u.ID).SetProjectID(tn.Project.ID).SetType(apikey.TypeUser).SetScopes(scopes).SaveX(tn.Ctx)
+
+	withKey := tn
+	withKey.APIKey = key
+
+	return u, withKey
+}
+
+func TestChatHistoryAPIKeyReadsOnlyCreatorRows(t *testing.T) {
+	client := newPGClient(t)
+	a := seedTenants(t, client).A
+
+	other, otherTn := addMemberWithKey(t, client, a, "a-member2", []string{"write_requests"})
+
+	mine := writeHistory(t, client, a.Company, a.Project, a.Member)
+	theirs := writeHistory(t, client, a.Company, a.Project, other)
+
+	requireVisible(t, visibleRows(t, client, apiKeyCtx(t, client, a)), "key of member 1", mine)
+	requireVisible(t, visibleRows(t, client, apiKeyCtx(t, client, otherTn)), "key of member 2", theirs)
+}
+
+func TestChatHistoryAPIKeyCannotReadNullUserFeedback(t *testing.T) {
+	client := newPGClient(t)
+	a := seedTenants(t, client).A
+
+	mine := writeHistory(t, client, a.Company, a.Project, a.Member)
+	orphan := client.ChatFeedback.Create().SetID(uuid.Must(uuid.NewV7())).SetProjectID(a.Project.ID).
+		SetMessageID(mine.Message).SetLlmRequestID(mine.LLMRequest).SetSource("model_eval").
+		SaveX(systemCtx(client, a.Company))
+
+	ids, err := client.ChatFeedback.Query().IDs(apiKeyCtx(t, client, a))
+	require.NoError(t, err)
+	require.ElementsMatch(t, []uuid.UUID{mine.Feedback}, ids)
+	require.NotContains(t, ids, orphan.ID)
+}
+
+func TestChatHistoryAPIKeyWithoutScopeDenied(t *testing.T) {
+	client := newPGClient(t)
+	a := seedTenants(t, client).A
+
+	_, noScope := addMemberWithKey(t, client, a, "a-noscope", []string{"read_requests"})
+	writeHistory(t, client, a.Company, a.Project, a.Member)
+
+	_, err := client.ChatConversation.Query().IDs(apiKeyCtx(t, client, noScope))
+	require.Error(t, err)
+	require.True(t, errors.Is(err, privacy.Deny), "got %v", err)
 }

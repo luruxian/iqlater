@@ -14,6 +14,7 @@
 //   反馈按这个 ID 关联，溢出文件补写也靠它幂等。worker 总是显式传 ID，Default 只是兜底。
 //   枚举存 varchar（field.String + Comment 列取值），不用 field.Enum。
 //   external_id 唯一索引是部分索引（external_id IS NOT NULL），deleted_at 放在末尾以便软删除后复用。
+//   API Key 只能读创建者本人的行（比 requests 更严），规则在 scopes.APIKeyCreatorChatHistoryReadRule。
 //   chatHistoryPolicy 供七张 chat_* 表共用：Mutation 对所有主体拒绝，只有 worker 的 authz.WithSystemBypass 能写；
 //   新增 chat_* 表必须在 UserProjectScopeReadRequestsRule 里加成员过滤，否则成员读不到（不会退化成全部门可见）。
 
@@ -57,13 +58,13 @@ func chatSchemaVersionField() ent.Field {
 	return field.Int16("schema_version").Default(1).Comment("Record schema version, currently 1")
 }
 
-// chatHistoryPolicy is shared by every chat history table. Reads follow the requests rules: API keys
-// read the key's department, members read their own rows, department owners their department, company
+// chatHistoryPolicy is shared by every chat history table. Reads follow the requests rules except API keys,
+// which read only the key creator's rows in the key's department; members read their own rows, department owners their department, company
 // admins and system-scoped users the whole company. Only the system (worker bypass) writes.
 func chatHistoryPolicy() ent.Policy {
 	return scopes.Policy{
 		Query: scopes.QueryPolicy{
-			scopes.APIKeyProjectScopeReadRule(scopes.ScopeWriteRequests),
+			scopes.APIKeyCreatorChatHistoryReadRule(scopes.ScopeWriteRequests),
 			scopes.UserProjectScopeReadRequestsRule(scopes.ScopeReadRequests),
 			scopes.OwnerRule(),
 			scopes.UserReadScopeRule(scopes.ScopeReadRequests),

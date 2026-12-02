@@ -9,9 +9,6 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
-	"github.com/looplj/axonhub/internal/ent/chatconversation"
-	"github.com/looplj/axonhub/internal/ent/chatllmrequest"
-	"github.com/looplj/axonhub/internal/ent/chatmessage"
 	"github.com/looplj/axonhub/internal/ent/privacy"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/trace"
@@ -71,22 +68,10 @@ func UserProjectScopeReadRequestsRule(requiredScope ScopeSlug) privacy.QueryRule
 			q.WhereHasRequestsWith(ownRequest)
 		case *ent.ThreadFilter:
 			q.WhereHasTracesWith(trace.HasRequestsWith(ownRequest))
-		case *ent.ChatConversationFilter:
-			q.WhereUserID(entql.IntEQ(currentUser.ID))
-		case *ent.ChatLLMRequestFilter:
-			q.WhereUserID(entql.IntEQ(currentUser.ID))
-		case *ent.ChatFeedbackFilter:
-			q.WhereUserID(entql.IntEQ(currentUser.ID))
-		case *ent.ChatMessageFilter:
-			q.WhereHasConversationWith(chatconversation.UserID(currentUser.ID))
-		case *ent.ChatAttachmentFilter:
-			q.WhereHasMessageWith(chatmessage.HasConversationWith(chatconversation.UserID(currentUser.ID)))
-		case *ent.ChatLLMAttemptFilter:
-			q.WhereHasLlmRequestWith(chatllmrequest.UserID(currentUser.ID))
-		case *ent.ChatClassificationFilter:
-			q.WhereHasLlmRequestWith(chatllmrequest.UserID(currentUser.ID))
 		default:
-			return privacy.Skipf("No member filter for %T", q)
+			if !restrictChatToUser(q, currentUser.ID) {
+				return privacy.Skipf("No member filter for %T", q)
+			}
 		}
 
 		return privacy.Allowf("User %d can query own requests in project %d", currentUser.ID, projectID)
