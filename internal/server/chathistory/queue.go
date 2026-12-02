@@ -8,13 +8,18 @@
 //
 // 注意事项:
 //
-//	同一分片的入队判断和放置在 shardQueue.mu 下完成，锁内只有非阻塞操作。
-//	分片有待补写的溢出数据时，新事件一律进溢出文件，所以任一时刻内存里的事件都早于溢出文件里的事件；
-//	消费方必须先取完内存队列再 Replay，才能保持同一用户的入队顺序。
+//	同一分片的入队判断和放置在 shardQueue.mu 下完成，锁内只有非阻塞操作，日志在锁外记。
+//	不变式：分片有待补写的溢出数据时新事件一律进溢出文件，所以内存里的事件总是早于溢出数据。
+//	worker 循环（每个分片一个，SpillBacklog 和 Replay 不能并发）：
+//	  1. 用 Batch 从内存取批次写库；写库最终失败（临时错误重试后）时调用 SpillBacklog(shard, batch)，
+//	     批次和剩余内存按序放到溢出数据队头，之后的新事件排在后面。
+//	  2. 内存取空且 Spill.Pending 为真时 Replay；Replay 中失败的事件留在文件里，不调 SpillBacklog。
+//	停止：worker 退出（它自己的在途批次按第 1 步处理）后，对每个分片调 DrainToSpill，再 Spill.Close。
 package chathistory
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -90,6 +95,13 @@ func (q *Queue) Enqueue(ev *Event) {
 	}()
 
 	shard := int(ev.ShardKey() % uint64(len(q.shards)))
+	if !q.place(shard, ev) {
+		q.dropAll(shard, []*Event{ev})
+	}
+}
+
+// place 在分片锁内决定事件进内存还是进溢出文件；两处都放不下时返回 false，由调用方在锁外记丢弃。
+func (q *Queue) place(shard int, ev *Event) bool {
 	sq := q.shards[shard]
 	size := ev.ApproxBytes()
 
@@ -103,23 +115,64 @@ func (q *Queue) Enqueue(ev *Event) {
 		case sq.ch <- queueItem{ev: ev, size: size}:
 			q.m.Enqueued.Add(context.Background(), 1)
 
-			return
+			return true
 		default:
 			sq.bytes.Add(-size)
 		}
 	}
 
-	if q.spill.Append(shard, []*Event{ev}) {
-		return
+	return q.spill.Append(shard, []*Event{ev})
+}
+
+// SpillBacklog 把 head（worker 从本分片 Batch 取出、写库失败的批次）和内存队列里剩下的事件，
+// 按 head、内存的顺序放到本分片溢出数据的队头。整个操作在分片锁内完成，期间新到的事件只能排在后面。
+// 溢出写入器拒收时把这些事件计入丢弃并返回 false。
+func (q *Queue) SpillBacklog(shard int, head []*Event) bool {
+	if q == nil || shard < 0 || shard >= len(q.shards) {
+		return false
 	}
 
-	q.dropped.Add(1)
-	q.m.Dropped.Add(context.Background(), 1)
-	log.Error(context.Background(), "dropped chat history event because queue and spill are full",
-		log.String("llm_request_id", ev.LLMRequestID.String()),
-		log.Int("company_id", ev.CompanyID),
-		log.Int("project_id", ev.ProjectID),
-		log.Int("shard", shard))
+	sq := q.shards[shard]
+
+	sq.mu.Lock()
+
+	evs := slices.Clone(head)
+
+	for drained := false; !drained; {
+		select {
+		case it := <-sq.ch:
+			sq.bytes.Add(-it.size)
+			evs = append(evs, it.ev)
+		default:
+			drained = true
+		}
+	}
+
+	ok := len(evs) == 0 || q.spill.Prepend(shard, evs)
+
+	sq.mu.Unlock()
+
+	if !ok {
+		q.dropAll(shard, evs)
+	}
+
+	return ok
+}
+
+// DrainToSpill 在停止时把分片内存队列里剩下的事件放到溢出数据的队头，重启后先补写它们。
+func (q *Queue) DrainToSpill(shard int) bool { return q.SpillBacklog(shard, nil) }
+
+func (q *Queue) dropAll(shard int, evs []*Event) {
+	q.dropped.Add(int64(len(evs)))
+	q.m.Dropped.Add(context.Background(), int64(len(evs)))
+
+	for _, ev := range evs {
+		log.Error(context.Background(), "dropped chat history event because queue and spill are full",
+			log.String("llm_request_id", ev.LLMRequestID.String()),
+			log.Int("company_id", ev.CompanyID),
+			log.Int("project_id", ev.ProjectID),
+			log.Int("shard", shard))
+	}
 }
 
 // Batch 从分片取事件，攒满 max 个、等满 wait 或 ctx 结束时返回。wait <= 0 时只取已有的事件。

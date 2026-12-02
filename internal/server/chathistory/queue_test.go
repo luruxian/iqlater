@@ -205,3 +205,95 @@ func TestQueueBatchWaitsForMaxOrTimeout(t *testing.T) {
 	cancel()
 	require.Empty(t, q.Batch(ctx, 0, 10, time.Hour))
 }
+
+func TestQueueSpillBacklogKeepsOrderWithConcurrentEnqueue(t *testing.T) {
+	q, sp, _ := newTestQueue(t, Config{QueueSize: 10000, QueueMaxBytes: 1 << 30, Workers: 1}, 1<<30)
+
+	var all []*Event
+
+	for i := 0; i < 3; i++ {
+		ev := smallEvent(1, 1)
+		all = append(all, ev)
+		q.Enqueue(ev)
+	}
+
+	b := q.Batch(context.Background(), 0, 3, 0)
+	require.Len(t, b, 3)
+
+	for i := 0; i < 5; i++ {
+		ev := smallEvent(1, 1)
+		all = append(all, ev)
+		q.Enqueue(ev)
+	}
+
+	ns := make([]*Event, 500)
+	for i := range ns {
+		ns[i] = smallEvent(1, 1)
+	}
+
+	all = append(all, ns...)
+
+	started := make(chan struct{})
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		for i, ev := range ns {
+			q.Enqueue(ev)
+
+			if i == 0 {
+				close(started)
+			}
+		}
+	}()
+
+	<-started
+	require.True(t, q.SpillBacklog(0, b)) // 写库失败的批次 B
+	<-done
+
+	require.Empty(t, q.Batch(context.Background(), 0, 1000, 0))
+	require.Equal(t, ids(all), ids(replayAll(t, sp, 0)))
+}
+
+func TestQueueSpillBacklogGoesBeforeExistingSpill(t *testing.T) {
+	q, sp, _ := newTestQueue(t, Config{QueueSize: 2, QueueMaxBytes: 1 << 30, Workers: 1}, 1<<30)
+
+	m1, m2, m3, s1 := smallEvent(1, 1), smallEvent(1, 1), smallEvent(1, 1), smallEvent(1, 1)
+	q.Enqueue(m1)
+	q.Enqueue(m2)
+	q.Enqueue(s1) // 条数超限 → 溢出，分片进入待补写
+
+	b := q.Batch(context.Background(), 0, 1, 0)
+	require.Equal(t, []uuid.UUID{m1.LLMRequestID}, ids(b))
+
+	q.Enqueue(m3) // 待补写期间 → 溢出队尾
+
+	require.True(t, q.SpillBacklog(0, b))
+	require.Equal(t, ids([]*Event{m1, m2, s1, m3}), ids(replayAll(t, sp, 0)))
+}
+
+func TestQueueDrainToSpillOnStopReplaysMemoryFirst(t *testing.T) {
+	dir := t.TempDir()
+
+	m, err := NewMetrics(nil)
+	require.NoError(t, err)
+
+	sp, err := OpenSpill(dir, 1, 1<<30, m)
+	require.NoError(t, err)
+
+	q := NewQueue(Config{QueueSize: 2, QueueMaxBytes: 1 << 30, Workers: 1}, sp, m)
+
+	evs := []*Event{smallEvent(1, 1), smallEvent(1, 1), smallEvent(1, 1), smallEvent(1, 1)}
+	for _, ev := range evs {
+		q.Enqueue(ev) // 前两个进内存，后两个溢出
+	}
+
+	require.True(t, sp.Pending(0))
+	require.True(t, q.DrainToSpill(0))
+	require.Empty(t, q.Batch(context.Background(), 0, 10, 0))
+	require.NoError(t, sp.Close())
+
+	sp2 := openTestSpill(t, dir, 1, 1<<30)
+	require.Equal(t, ids(evs), ids(replayAll(t, sp2, 0)))
+}

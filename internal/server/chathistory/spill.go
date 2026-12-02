@@ -11,6 +11,8 @@
 //	Pending 从事件被缓冲区接收起为真，直到它被补写且所在文件删除；写入器先登记文件再扣减缓冲计数，中间没有空档。
 //	Replay 先让写入器把缓冲区刷到磁盘并封住当前段，再按段顺序读；新追加的事件只会进新段，排在已有数据之后。
 //	溢出文件名是 {unix_nano}.jsonl，同一分片内单调递增；重启时扫描已有文件续补。
+//	Prepend 的段取本分片第一个已有段的 nano-1 作文件名，重启后仍排在最前（旧 worker 目录除外）。
+//	写盘出错时封住当前段，只把没有完整写入的事件计入丢弃；半行在补写时按损坏行进死信。
 //	worker 数量减少后，w{k}（k >= 分片数）目录分给分片 k % 分片数，先于该分片自己的文件补写，补完后删除目录。
 //	减少 worker 会改变用户到分片的映射，重分片前后同一用户的溢出事件不保证跨分片顺序。
 package chathistory
@@ -47,6 +49,8 @@ const (
 type spillItem struct {
 	evs      []*Event
 	reserved int64
+	// head 为真时写成排在本分片已有段之前的新段（Prepend）。
+	head bool
 	// done 非 nil 时是 Replay 的刷盘标记：写入器处理到这里说明之前的事件都已落盘。
 	done chan struct{}
 }
@@ -96,6 +100,10 @@ type Spill struct {
 
 	deadMu    sync.Mutex
 	closeOnce sync.Once
+
+	// dropped 和 beforeWrite 只给测试用。
+	dropped     atomic.Int64
+	beforeWrite func()
 }
 
 // OpenSpill 创建或打开溢出目录，扫描已有的溢出文件以便重启后续补。
@@ -298,6 +306,18 @@ func (s *Spill) shard(n int) *spillShard {
 // Append 把事件交给分片写入器，不做磁盘 IO。缓冲区满、超过 maxBytes 或已关闭时返回 false。
 // 缓冲区为空时允许一次放入超过 1000 个事件的批次，避免大批次永远放不进去。
 func (s *Spill) Append(shard int, evs []*Event) bool {
+	return s.enqueueItem(shard, evs, false)
+}
+
+// Prepend 把事件交给写入器，写成排在本分片所有已有溢出段之前的新段（旧 worker 目录仍然最先补写）。
+// 用于把比溢出数据更早的事件（内存队列里的积压、写库失败的批次）放回队头。不做磁盘 IO；
+// 不受缓冲区 1000 个事件的限制（这些事件本来就在内存里），只在超过 maxBytes 或已关闭时返回 false。
+// 不能和同一分片的 Replay 并发调用，否则正在进行的 Replay 会把新的队头段排到它已经快照的文件之后。
+func (s *Spill) Prepend(shard int, evs []*Event) bool {
+	return s.enqueueItem(shard, evs, true)
+}
+
+func (s *Spill) enqueueItem(shard int, evs []*Event, head bool) bool {
 	sh := s.shard(shard)
 	if sh == nil {
 		return false
@@ -319,7 +339,7 @@ func (s *Spill) Append(shard int, evs []*Event) bool {
 		return false
 	}
 
-	if n := sh.buffered.Load(); n > 0 && n+int64(len(evs)) > spillBufferEvents {
+	if n := sh.buffered.Load(); !head && n > 0 && n+int64(len(evs)) > spillBufferEvents {
 		return false
 	}
 
@@ -331,7 +351,7 @@ func (s *Spill) Append(shard int, evs []*Event) bool {
 	s.reservedBytes.Add(reserve)
 
 	select {
-	case sh.ch <- spillItem{evs: evs, reserved: reserve}:
+	case sh.ch <- spillItem{evs: evs, reserved: reserve, head: head}:
 	default:
 		sh.buffered.Add(-int64(len(evs)))
 		s.reservedBytes.Add(-reserve)
@@ -377,17 +397,13 @@ func (s *Spill) handleItem(sh *spillShard, item spillItem) {
 	sh.pauseMu.Lock()
 	defer sh.pauseMu.Unlock()
 
-	defer func() {
-		if r := recover(); r != nil {
-			log.Error(context.Background(), "chat history spill writer panicked",
-				log.Int("shard", sh.n), log.Any("panic", r), log.Stack("stack"))
-		}
-	}()
-
 	if item.done != nil {
 		close(item.done)
 		return
 	}
+
+	// settled[i] 为真表示第 i 个事件已经落盘或已经计入丢弃；panic 时其余的计入丢弃。
+	settled := make([]bool, len(item.evs))
 
 	// 先登记并写盘，最后才扣减缓冲计数，保证 Pending 没有空档。
 	defer func() {
@@ -395,32 +411,85 @@ func (s *Spill) handleItem(sh *spillShard, item spillItem) {
 		s.reservedBytes.Add(-item.reserved)
 	}()
 
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error(context.Background(), "chat history spill writer panicked",
+				log.Int("shard", sh.n), log.Any("panic", r), log.Stack("stack"))
+
+			for i, ev := range item.evs {
+				if !settled[i] {
+					s.drop(ev, sh.n, "dropped spilled chat history event after writer panic", nil)
+				}
+			}
+		}
+	}()
+
 	var buf bytes.Buffer
 
-	written := 0
+	// ends[i] 是第 i 个事件那一行在 buf 里的结束偏移；-1 表示没有写进 buf。
+	ends := make([]int, len(item.evs))
 
-	for _, ev := range item.evs {
+	for i, ev := range item.evs {
 		b, err := json.Marshal(ev)
 		if err != nil {
 			s.drop(ev, sh.n, "failed to marshal spilled chat history event", err)
+			settled[i] = true
+			ends[i] = -1
+
 			continue
 		}
 
 		buf.Write(b)
 		buf.WriteByte('\n')
 
-		written++
+		ends[i] = buf.Len()
 	}
 
-	if written == 0 {
+	if buf.Len() == 0 {
 		return
+	}
+
+	dropRest := func(written int, msg string, err error) {
+		for i, ev := range item.evs {
+			if settled[i] {
+				continue
+			}
+
+			if ends[i] > written {
+				s.drop(ev, sh.n, msg, err)
+			}
+
+			settled[i] = true
+		}
+	}
+
+	settleAll := func() {
+		for i := range settled {
+			settled[i] = true
+		}
 	}
 
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
 
+	if s.beforeWrite != nil {
+		s.beforeWrite()
+	}
+
+	if item.head {
+		n, err := s.writeHeadSegment(sh, buf.Bytes())
+		if err != nil {
+			dropRest(n, "failed to write chat history spill head segment", err)
+			return
+		}
+
+		settleAll()
+
+		return
+	}
+
 	if err := s.ensureSegment(sh); err != nil {
-		s.dropMany(item.evs, sh.n, "failed to create chat history spill file", err)
+		dropRest(0, "failed to create chat history spill file", err)
 		return
 	}
 
@@ -430,9 +499,60 @@ func (s *Spill) handleItem(sh *spillShard, item spillItem) {
 	s.diskBytes.Add(int64(n))
 
 	if err != nil {
-		// 部分写入会留下半行，补写时按损坏行处理。
-		s.dropMany(item.evs, sh.n, "failed to write chat history spill file", err)
+		// 半行留在文件末尾，补写时按损坏行处理；封住这一段，下一批不会接在半行后面。
+		s.closeCurrent(sh)
+		dropRest(n, "failed to write chat history spill file", err)
+
+		return
 	}
+
+	settleAll()
+}
+
+// writeHeadSegment 写一个文件名排在本分片自己已有段之前的新段，并登记在旧 worker 目录的文件之后；
+// 调用方持有 sh.mu。返回实际写入的字节数。
+func (s *Spill) writeHeadSegment(sh *spillShard, data []byte) (int, error) {
+	pos := len(sh.files)
+	firstOwn := int64(0)
+
+	for i, p := range sh.files {
+		if filepath.Dir(p) != sh.dir {
+			continue
+		}
+
+		pos = i
+		firstOwn, _ = strconv.ParseInt(strings.TrimSuffix(filepath.Base(p), ".jsonl"), 10, 64)
+
+		break
+	}
+
+	var nano int64
+	if pos < len(sh.files) {
+		nano = firstOwn - 1
+	} else {
+		nano = max(time.Now().UnixNano(), sh.lastNano+1)
+		sh.lastNano = nano
+	}
+
+	path := filepath.Join(sh.dir, strconv.FormatInt(nano, 10)+".jsonl")
+
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		return 0, err
+	}
+
+	sh.files = slices.Insert(sh.files, pos, path)
+	sh.nfiles.Store(int64(len(sh.files)))
+
+	n, werr := f.Write(data)
+	sh.fileSizes[path] = int64(n)
+	s.diskBytes.Add(int64(n))
+
+	if cerr := f.Close(); werr == nil && cerr != nil {
+		werr = cerr
+	}
+
+	return n, werr
 }
 
 // ensureSegment 在没有当前段或当前段写满时开新段；调用方持有 sh.mu。
@@ -479,6 +599,7 @@ func (s *Spill) closeCurrent(sh *spillShard) {
 }
 
 func (s *Spill) drop(ev *Event, shard int, msg string, err error) {
+	s.dropped.Add(1)
 	s.m.Dropped.Add(context.Background(), 1)
 	log.Error(context.Background(), msg,
 		log.Int("shard", shard),
@@ -486,12 +607,6 @@ func (s *Spill) drop(ev *Event, shard int, msg string, err error) {
 		log.Int("company_id", ev.CompanyID),
 		log.Int("project_id", ev.ProjectID),
 		log.Cause(err))
-}
-
-func (s *Spill) dropMany(evs []*Event, shard int, msg string, err error) {
-	for _, ev := range evs {
-		s.drop(ev, shard, msg, err)
-	}
 }
 
 // flush 等写入器把此前接收的事件都写到磁盘。

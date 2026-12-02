@@ -291,3 +291,74 @@ func TestSpillRemovesEmptyOrphanDirOnOpen(t *testing.T) {
 	require.NoDirExists(t, filepath.Join(dir, "w5"))
 	require.False(t, sp.Pending(1))
 }
+
+func flushShard(t *testing.T, sp *Spill, shard int) {
+	t.Helper()
+	require.NoError(t, sp.flush(context.Background(), sp.shards[shard]))
+}
+
+func TestSpillWriteErrorSealsSegmentAndDropsUnwritten(t *testing.T) {
+	dir := t.TempDir()
+	sp := openTestSpill(t, dir, 1, 1<<30)
+
+	e1, e2, e3 := smallEvent(1, 1), smallEvent(1, 1), smallEvent(1, 1)
+	require.True(t, sp.Append(0, []*Event{e1}))
+	flushShard(t, sp, 0)
+
+	// 模拟磁盘写失败：当前段的文件句柄已经不可写。
+	sh := sp.shards[0]
+	sh.mu.Lock()
+	require.NoError(t, sh.cur.Close())
+	sh.mu.Unlock()
+
+	require.True(t, sp.Append(0, []*Event{e2}))
+	flushShard(t, sp, 0)
+	require.Equal(t, int64(1), sp.dropped.Load())
+
+	sh.mu.Lock()
+	require.Nil(t, sh.cur, "segment must be sealed after a write error")
+	sh.mu.Unlock()
+
+	require.True(t, sp.Append(0, []*Event{e3}))
+	flushShard(t, sp, 0)
+	require.Len(t, spillFiles(t, dir, 0), 2)
+
+	require.Equal(t, ids([]*Event{e1, e3}), ids(replayAll(t, sp, 0)))
+	require.Equal(t, int64(1), sp.dropped.Load())
+}
+
+func TestSpillWriterPanicDropsUnwrittenEvents(t *testing.T) {
+	sp := openTestSpill(t, t.TempDir(), 1, 1<<30)
+
+	sp.beforeWrite = func() { panic("boom") }
+
+	require.True(t, sp.Append(0, []*Event{smallEvent(1, 1), smallEvent(1, 1)}))
+	flushShard(t, sp, 0)
+	require.Equal(t, int64(2), sp.dropped.Load())
+	require.False(t, sp.Pending(0))
+
+	// 写入器在 panic 后继续工作。
+	sp.beforeWrite = nil
+	ev := smallEvent(1, 1)
+	require.True(t, sp.Append(0, []*Event{ev}))
+	require.Equal(t, []uuid.UUID{ev.LLMRequestID}, ids(replayAll(t, sp, 0)))
+}
+
+func TestSpillPrependSortsBeforeExistingSegments(t *testing.T) {
+	dir := t.TempDir()
+	sp := openTestSpill(t, dir, 1, 1<<30)
+
+	s1, s2 := smallEvent(1, 1), smallEvent(1, 1)
+	require.True(t, sp.Append(0, []*Event{s1}))
+	require.Error(t, sp.Replay(context.Background(), 0, 10, func([]*Event) error { return errors.New("keep") }))
+	require.True(t, sp.Append(0, []*Event{s2}))
+
+	h1, h2 := smallEvent(1, 1), smallEvent(1, 1)
+	require.True(t, sp.Prepend(0, []*Event{h1, h2}))
+	flushShard(t, sp, 0)
+
+	require.NoError(t, sp.Close())
+
+	sp2 := openTestSpill(t, dir, 1, 1<<30)
+	require.Equal(t, ids([]*Event{h1, h2, s1, s2}), ids(replayAll(t, sp2, 0)))
+}
