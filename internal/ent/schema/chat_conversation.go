@@ -4,6 +4,7 @@
 //   internal/ent/schema/chat_llm_request.go
 //   internal/ent/schema/project.go
 //   internal/ent/schema/user.go
+//   internal/scopes/rule_user_project_scope_requests.go
 // 遵循的 Rules:
 //   .agents/rules/database-schema.md
 //   .agents/rules/database-indexes.md
@@ -13,6 +14,8 @@
 //   反馈按这个 ID 关联，溢出文件补写也靠它幂等。worker 总是显式传 ID，Default 只是兜底。
 //   枚举存 varchar（field.String + Comment 列取值），不用 field.Enum。
 //   external_id 唯一索引是部分索引（external_id IS NOT NULL），deleted_at 放在末尾以便软删除后复用。
+//   chatHistoryPolicy 供七张 chat_* 表共用：Mutation 对所有主体拒绝，只有 worker 的 authz.WithSystemBypass 能写；
+//   新增 chat_* 表必须在 UserProjectScopeReadRequestsRule 里加成员过滤，否则成员读不到（不会退化成全部门可见）。
 
 package schema
 
@@ -32,6 +35,7 @@ import (
 
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/pkg/xtime"
+	"github.com/looplj/axonhub/internal/scopes"
 )
 
 // chatJSONB stores JSON columns of the chat history tables as jsonb on PostgreSQL.
@@ -53,11 +57,18 @@ func chatSchemaVersionField() ent.Field {
 	return field.Int16("schema_version").Default(1).Comment("Record schema version, currently 1")
 }
 
-// chatDenyAllPolicy denies every access until the chat history read and write rules are defined.
-func chatDenyAllPolicy() ent.Policy {
-	return privacy.Policy{
-		Query:    privacy.QueryPolicy{privacy.AlwaysDenyRule()},
-		Mutation: privacy.MutationPolicy{privacy.AlwaysDenyRule()},
+// chatHistoryPolicy is shared by every chat history table. Reads follow the requests rules: API keys
+// read the key's department, members read their own rows, department owners their department, company
+// admins and system-scoped users the whole company. Only the system (worker bypass) writes.
+func chatHistoryPolicy() ent.Policy {
+	return scopes.Policy{
+		Query: scopes.QueryPolicy{
+			scopes.APIKeyProjectScopeReadRule(scopes.ScopeWriteRequests),
+			scopes.UserProjectScopeReadRequestsRule(scopes.ScopeReadRequests),
+			scopes.OwnerRule(),
+			scopes.UserReadScopeRule(scopes.ScopeReadRequests),
+		},
+		Mutation: scopes.MutationPolicy{privacy.AlwaysDenyRule()},
 	}
 }
 
@@ -203,7 +214,7 @@ func (ChatConversation) Annotations() []schema.Annotation {
 	return []schema.Annotation{entgql.Skip(entgql.SkipAll)}
 }
 
-// Policy denies all access for now; the chat history access rules replace it.
+// Policy applies the shared chat history read scopes; writes are reserved for the system.
 func (ChatConversation) Policy() ent.Policy {
-	return chatDenyAllPolicy()
+	return chatHistoryPolicy()
 }

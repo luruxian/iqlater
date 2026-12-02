@@ -137,7 +137,7 @@ func (ChatLLMAttempt) Annotations() []schema.Annotation {
 	return []schema.Annotation{entgql.Skip(entgql.SkipAll)}
 }
 
-// Policy denies all access for now; the chat history access rules replace it.
+// Policy applies the shared chat history read scopes; writes are reserved for the system.
 func (ChatLLMAttempt) Policy() ent.Policy {
-	return chatDenyAllPolicy()
+	return chatHistoryPolicy()
 }
