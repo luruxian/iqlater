@@ -237,3 +237,57 @@ func readDeadLines(t *testing.T, dir string) []string {
 
 	return lines
 }
+
+func TestSpillReassignsOrphanShardDirsWhenWorkersShrink(t *testing.T) {
+	dir := t.TempDir()
+
+	m, err := NewMetrics(nil)
+	require.NoError(t, err)
+
+	sp3, err := OpenSpill(dir, 3, 1<<30, m)
+	require.NoError(t, err)
+
+	var all []*Event
+
+	for shard := 0; shard < 3; shard++ {
+		for i := 0; i < 2; i++ {
+			// 每个分片写两段，确认孤儿目录里多个文件按顺序补写。
+			ev := smallEvent(shard, i)
+			require.True(t, sp3.Append(shard, []*Event{ev}))
+			require.Error(t, sp3.Replay(context.Background(), shard, 10, func([]*Event) error { return errors.New("keep") }))
+
+			all = append(all, ev)
+		}
+	}
+
+	require.NoError(t, sp3.Close())
+
+	sp2 := openTestSpill(t, dir, 2, 1<<30)
+	require.True(t, sp2.Pending(0))
+	require.True(t, sp2.Pending(1))
+
+	// w2 分给分片 0：孤儿文件先于分片 0 自己的文件和新追加的事件。
+	later := smallEvent(9, 9)
+	require.True(t, sp2.Append(0, []*Event{later}))
+
+	got0 := replayAll(t, sp2, 0)
+	require.Equal(t, ids([]*Event{all[4], all[5], all[0], all[1], later}), ids(got0))
+
+	got1 := replayAll(t, sp2, 1)
+	require.Equal(t, ids(all[2:4]), ids(got1))
+
+	require.NoDirExists(t, filepath.Join(dir, "w2"))
+	require.DirExists(t, filepath.Join(dir, "w0"))
+	require.False(t, sp2.Pending(0))
+	require.False(t, sp2.Pending(1))
+	require.Equal(t, int64(0), sp2.Bytes())
+}
+
+func TestSpillRemovesEmptyOrphanDirOnOpen(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "w5"), 0o755))
+
+	sp := openTestSpill(t, dir, 2, 1<<30)
+	require.NoDirExists(t, filepath.Join(dir, "w5"))
+	require.False(t, sp.Pending(1))
+}

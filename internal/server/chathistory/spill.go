@@ -11,7 +11,8 @@
 //	Pending 从事件被缓冲区接收起为真，直到它被补写且所在文件删除；写入器先登记文件再扣减缓冲计数，中间没有空档。
 //	Replay 先让写入器把缓冲区刷到磁盘并封住当前段，再按段顺序读；新追加的事件只会进新段，排在已有数据之后。
 //	溢出文件名是 {unix_nano}.jsonl，同一分片内单调递增；重启时扫描已有文件续补。
-//	worker 数量变化后，超出新分片数的 w{n} 目录不会被补写，只记 warn。
+//	worker 数量减少后，w{k}（k >= 分片数）目录分给分片 k % 分片数，先于该分片自己的文件补写，补完后删除目录。
+//	减少 worker 会改变用户到分片的映射，重分片前后同一用户的溢出事件不保证跨分片顺序。
 package chathistory
 
 import (
@@ -74,7 +75,9 @@ type spillShard struct {
 	curSize   int64
 	lastNano  int64
 	nfiles    atomic.Int64
-	writerEnd chan struct{}
+	// orphanDirs 是分给本分片的旧 worker 目录（w{k}，k >= 分片数），补完后删除。
+	orphanDirs map[string]bool
+	writerEnd  chan struct{}
 
 	// pauseMu 只给测试用来暂停写入器。
 	pauseMu sync.Mutex
@@ -114,26 +117,39 @@ func OpenSpill(dir string, shards int, maxBytes int64, m *Metrics) (*Spill, erro
 
 	s := &Spill{dir: dir, maxBytes: maxBytes, segmentBytes: spillSegmentBytes, m: m}
 
+	orphans, err := orphanShardDirs(dir, shards)
+	if err != nil {
+		return nil, err
+	}
+
 	for n := 0; n < shards; n++ {
 		sh := &spillShard{
-			n:         n,
-			dir:       filepath.Join(dir, "w"+strconv.Itoa(n)),
-			ch:        make(chan spillItem, spillChanCap),
-			fileSizes: map[string]int64{},
-			writerEnd: make(chan struct{}),
+			n:          n,
+			dir:        filepath.Join(dir, "w"+strconv.Itoa(n)),
+			ch:         make(chan spillItem, spillChanCap),
+			fileSizes:  map[string]int64{},
+			orphanDirs: map[string]bool{},
+			writerEnd:  make(chan struct{}),
 		}
 		if err := os.MkdirAll(sh.dir, 0o755); err != nil {
 			return nil, fmt.Errorf("failed to create spill dir: %w", err)
 		}
 
-		if err := s.scanShard(sh); err != nil {
+		// 旧 worker 留下的目录排在本分片自己的文件之前补写。
+		for _, od := range orphans[n] {
+			if err := s.scanDir(sh, od, true); err != nil {
+				return nil, err
+			}
+		}
+
+		if err := s.scanDir(sh, sh.dir, false); err != nil {
 			return nil, err
 		}
 
+		sh.nfiles.Store(int64(len(sh.files)))
 		s.shards = append(s.shards, sh)
 	}
 
-	s.warnOrphanShards(shards)
 	m.SetSpillBytesFn(s.Bytes)
 
 	for _, sh := range s.shards {
@@ -148,8 +164,46 @@ type segmentName struct {
 	nano int64
 }
 
-func (s *Spill) scanShard(sh *spillShard) error {
-	entries, err := os.ReadDir(sh.dir)
+// orphanShardDirs 找出 w{k}（k >= shards）目录，按 k 升序分给分片 k % shards。
+func orphanShardDirs(dir string, shards int) (map[int][]string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read spill dir: %w", err)
+	}
+
+	type orphan struct {
+		k    int
+		path string
+	}
+
+	var list []orphan
+
+	for _, e := range entries {
+		if !e.IsDir() || !strings.HasPrefix(e.Name(), "w") {
+			continue
+		}
+
+		k, err := strconv.Atoi(strings.TrimPrefix(e.Name(), "w"))
+		if err != nil || k < shards {
+			continue
+		}
+
+		list = append(list, orphan{k: k, path: filepath.Join(dir, e.Name())})
+	}
+
+	slices.SortFunc(list, func(a, b orphan) int { return a.k - b.k })
+
+	out := map[int][]string{}
+	for _, o := range list {
+		out[o.k%shards] = append(out[o.k%shards], o.path)
+	}
+
+	return out, nil
+}
+
+// scanDir 把目录里的溢出文件按文件名（unix_nano）顺序登记到分片。orphan 目录在文件补完后删除。
+func (s *Spill) scanDir(sh *spillShard, dir string, orphan bool) error {
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return fmt.Errorf("failed to read spill dir: %w", err)
 	}
@@ -170,7 +224,7 @@ func (s *Spill) scanShard(sh *spillShard) error {
 			continue
 		}
 
-		segs = append(segs, segmentName{path: filepath.Join(sh.dir, name), nano: nano})
+		segs = append(segs, segmentName{path: filepath.Join(dir, name), nano: nano})
 	}
 
 	slices.SortFunc(segs, func(a, b segmentName) int { return int(sign(a.nano - b.nano)) })
@@ -183,13 +237,40 @@ func (s *Spill) scanShard(sh *spillShard) error {
 
 		sh.files = append(sh.files, seg.path)
 		sh.fileSizes[seg.path] = info.Size()
-		sh.lastNano = seg.nano
 		s.diskBytes.Add(info.Size())
+
+		if !orphan {
+			sh.lastNano = seg.nano
+		}
 	}
 
-	sh.nfiles.Store(int64(len(sh.files)))
+	if orphan {
+		sh.orphanDirs[dir] = true
+
+		if len(segs) > 0 {
+			log.Warn(context.Background(), "reassigned spill files left by a removed worker",
+				log.Int("shard", sh.n), log.String("dir", filepath.Base(dir)), log.Int("count", len(segs)))
+		}
+
+		// 已经没有可补写的文件时直接删除；目录里还有别的东西时 Remove 失败，保留。
+		if len(segs) == 0 {
+			s.removeOrphanDir(sh, dir)
+		}
+	}
 
 	return nil
+}
+
+// removeOrphanDir 在目录为空时删除它；调用方持有 sh.mu 或处于初始化阶段。
+func (s *Spill) removeOrphanDir(sh *spillShard, dir string) {
+	if err := os.Remove(dir); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Warn(context.Background(), "failed to remove empty orphan spill dir",
+			log.Int("shard", sh.n), log.String("dir", filepath.Base(dir)), log.Cause(err))
+
+		return
+	}
+
+	delete(sh.orphanDirs, dir)
 }
 
 func sign(v int64) int64 {
@@ -200,29 +281,6 @@ func sign(v int64) int64 {
 		return 1
 	default:
 		return 0
-	}
-}
-
-func (s *Spill) warnOrphanShards(shards int) {
-	entries, err := os.ReadDir(s.dir)
-	if err != nil {
-		return
-	}
-
-	for _, e := range entries {
-		if !e.IsDir() || !strings.HasPrefix(e.Name(), "w") {
-			continue
-		}
-
-		n, err := strconv.Atoi(strings.TrimPrefix(e.Name(), "w"))
-		if err != nil || n < shards {
-			continue
-		}
-
-		if files, _ := filepath.Glob(filepath.Join(s.dir, e.Name(), "*.jsonl")); len(files) > 0 {
-			log.Warn(context.Background(), "spill files left by a removed worker will not be replayed",
-				log.Int("shard", n), log.Int("count", len(files)))
-		}
 	}
 }
 
@@ -590,6 +648,12 @@ func (s *Spill) removeFile(sh *spillShard, path string) error {
 	s.diskBytes.Add(-sh.fileSizes[path])
 	delete(sh.fileSizes, path)
 	sh.nfiles.Store(int64(len(sh.files)))
+
+	if dir := filepath.Dir(path); sh.orphanDirs[dir] && !slices.ContainsFunc(sh.files, func(p string) bool {
+		return filepath.Dir(p) == dir
+	}) {
+		s.removeOrphanDir(sh, dir)
+	}
 
 	return nil
 }
