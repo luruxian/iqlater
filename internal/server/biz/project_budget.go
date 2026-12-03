@@ -37,7 +37,7 @@ import (
 )
 
 // ErrProjectSpendSuspended is returned when a project suspended from spending is used.
-var ErrProjectSpendSuspended = errors.New("project is suspended from making calls")
+var ErrProjectSpendSuspended = errors.New("project is suspended from making calls; contact your company admin")
 
 // DefaultBudgetWarnPercent is the warning threshold used when a project does not set one.
 const DefaultBudgetWarnPercent = 80
@@ -137,13 +137,13 @@ func (s *ProjectService) listProjectBudgetsAt(ctx context.Context, now time.Time
 
 	// RunAsHost strips the company scope, so capture it here.
 	companyID, hasCompany := contexts.GetCompanyID(ctx)
+	if !hasCompany {
+		return nil, xerrors.ForbiddenError("permission denied")
+	}
 	client := s.entFromContext(ctx)
 
 	projects, err := authz.RunAsHost(ctx, client, "project-budget-list", func(hostCtx context.Context) ([]*ent.Project, error) {
-		q := client.Project.Query().Where(project.StatusEQ(project.StatusActive))
-		if hasCompany {
-			q = q.Where(project.CompanyID(companyID))
-		}
+		q := client.Project.Query().Where(project.StatusEQ(project.StatusActive), project.CompanyID(companyID))
 
 		return q.Order(ent.Asc(project.FieldID)).All(hostCtx)
 	})

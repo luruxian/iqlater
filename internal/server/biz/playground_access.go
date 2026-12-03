@@ -111,7 +111,7 @@ func (svc *ChannelService) AuthorizePlayground(ctx context.Context, channelID in
 	}
 
 	if ProjectSpendSuspended(selected) {
-		return nil, xerrors.ForbiddenError("permission denied: this project is suspended from making calls")
+		return nil, xerrors.ForbiddenError("permission denied: this project is suspended from making calls; contact your company admin")
 	}
 
 	if canReadChannels {

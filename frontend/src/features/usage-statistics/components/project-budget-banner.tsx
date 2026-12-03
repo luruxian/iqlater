@@ -57,6 +57,9 @@ export function ProjectBudgetBanner() {
     >
       <AlertDescription className={kind === 'warning' ? 'text-yellow-900 dark:text-yellow-200' : undefined}>
         {t(`projects.budget.banner.${kind}`, params)}
+        {kind !== 'suspended' && budget.monthUnpricedCount > 0
+          ? ` · ${t('projects.budget.unpriced', { count: budget.monthUnpricedCount })}`
+          : ''}
       </AlertDescription>
     </Alert>
   );

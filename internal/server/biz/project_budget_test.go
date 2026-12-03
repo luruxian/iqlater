@@ -236,6 +236,17 @@ func TestListProjectBudgets_MonthSpend(t *testing.T) {
 	requireCode(t, err, xerrors.ErrCodeForbidden)
 }
 
+func TestListProjectBudgets_NoCompanyScopeForbidden(t *testing.T) {
+	f := setupProjectBudgetFixture(t)
+
+	loaded := f.client.User.Query().Where(user.IDEQ(f.admin.ID)).WithRoles().WithProjectUsers().OnlyX(f.seed)
+	ctx := authz.NewUserContext(ent.NewContext(context.Background(), f.client), f.admin.ID)
+	ctx = contexts.WithUser(ctx, loaded)
+
+	_, err := f.svc.ListProjectBudgets(ctx, time.UTC)
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+}
+
 func TestListProjectBudgets_ForeignCompanyViewReadOnly(t *testing.T) {
 	f := setupProjectBudgetFixture(t)
 

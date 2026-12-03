@@ -234,7 +234,7 @@ func (s *APIKeyService) requireProjectNotSpendSuspended(ctx context.Context, pro
 	}
 
 	if ProjectSpendSuspended(proj) {
-		return xerrors.ForbiddenError("permission denied: this project is suspended from making calls")
+		return xerrors.ForbiddenError("permission denied: this project is suspended from making calls; contact your company admin")
 	}
 
 	return nil

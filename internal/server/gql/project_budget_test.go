@@ -27,11 +27,10 @@ func TestProjectBudgets_AdminOnly(t *testing.T) {
 	org := newCustomerOrg(t, fx, "alpha")
 	query := `{ projectBudgets { projectID projectName monthlyBudget warnPercent monthSpent monthUnpricedCount suspended suspendedAt level } }`
 
-	// The fixture owner is a company admin (users.is_owner).
+	// This engine has no company middleware, so even the fixture owner has no company scope:
+	// the list fails closed instead of spanning every company. The positive path is covered in biz.
 	payload, raw := postAs(t, fx, fx.ownerToken, org.project.ID, query)
-	require.NotContains(t, payload, "errors", raw)
-	require.Contains(t, raw, `"warnPercent":80`, raw)
-	require.Contains(t, raw, `"level":"none"`, raw)
+	require.Equal(t, "FORBIDDEN", graphqlErrorCode(t, payload), raw)
 
 	// A department owner is not a company admin.
 	payload, raw = postAs(t, fx, org.ownerJWT, org.project.ID, query)
