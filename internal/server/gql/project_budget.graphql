@@ -1,0 +1,34 @@
+# Company admins manage department (project) monthly budgets and manual spend suspension.
+
+enum ProjectBudgetLevel {
+  none
+  normal
+  warning
+  exceeded
+}
+
+type ProjectBudget {
+  projectID: ID!
+  projectName: String!
+  monthlyBudget: Float
+  warnPercent: Int!
+  monthSpent: Float!
+  monthUnpricedCount: Int!
+  suspended: Boolean!
+  suspendedAt: Time
+  level: ProjectBudgetLevel!
+}
+
+extend type Query {
+  """Budget and this month's spend of every active department in the company. Company admins only."""
+  projectBudgets: [ProjectBudget!]!
+  """Budget and this month's spend of the current department (X-Project-ID). Department owners and company admins."""
+  currentProjectBudget: ProjectBudget!
+}
+
+extend type Mutation {
+  """Set or clear (null) a department's monthly budget and warning percent. Company admins only."""
+  updateProjectBudget(projectID: ID!, monthlyBudget: Float, warnPercent: Int): Boolean!
+  """Suspend or restore a department's model calls, playground and key creation. Company admins only."""
+  setProjectSpendSuspended(projectID: ID!, suspended: Boolean!): Boolean!
+}
