@@ -7,6 +7,7 @@
 //
 //	哈希决定客户端回传的历史能否匹配库里的消息，序列化结构和规范化规则一变，旧数据就匹配不上，不要随意修改。
 //	reasoning、signature、各类 id、cache_control 不参与哈希；附件不下载，内嵌数据按解码后字节的 sha256。
+//	system 里 Claude Code 的 x-anthropic-billing-header 片段不参与哈希，否则每轮第一条 system 都对不上，严格匹配永远失败。
 package chathistory
 
 import (
@@ -20,6 +21,9 @@ import (
 
 	"github.com/looplj/axonhub/llm"
 )
+
+// anthropicBillingHeaderPrefix 开头的 system 文本片段由 Claude Code 每次请求重新生成（cch 每次都变），不参与哈希。
+const anthropicBillingHeaderPrefix = "x-anthropic-billing-header:"
 
 // hashPart 是参与哈希的固定结构片段，字段顺序即序列化顺序。
 type hashPart struct {
@@ -52,7 +56,7 @@ func ContentHash(m llm.Message) string {
 
 	textPart := func(s string) {
 		s = normalizeText(s)
-		if s == "" {
+		if s == "" || (role == "system" && strings.HasPrefix(s, anthropicBillingHeaderPrefix)) {
 			return
 		}
 

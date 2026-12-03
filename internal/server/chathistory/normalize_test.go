@@ -93,6 +93,25 @@ func TestContentHashIgnoresCacheControl(t *testing.T) {
 	require.Equal(t, ContentHash(pa), ContentHash(pb))
 }
 
+func billingHeader(cch string) string {
+	return "x-anthropic-billing-header: cc_version=2.1.170.725; cc_entrypoint=claude-vscode; cch=" + cch + ";"
+}
+
+func TestContentHashIgnoresAnthropicBillingHeader(t *testing.T) {
+	require.Equal(t, ContentHash(textMsg("system", billingHeader("2b0e6"))), ContentHash(textMsg("system", billingHeader("01e0c"))))
+
+	parts := func(cch string) llm.Message {
+		return llm.Message{Role: "system", Content: llm.MessageContent{MultipleContent: []llm.MessageContentPart{
+			{Type: "text", Text: ptr(billingHeader(cch))}, {Type: "text", Text: ptr("You are Claude Code.")},
+		}}}
+	}
+	require.Equal(t, ContentHash(parts("2b0e6")), ContentHash(parts("01e0c")))
+	require.Equal(t, ContentHash(textMsg("system", "You are Claude Code.")), ContentHash(parts("2b0e6")))
+
+	// 只认 system 里的 billing header，用户贴进来的同样文本照常参与哈希。
+	require.NotEqual(t, ContentHash(textMsg("user", billingHeader("2b0e6"))), ContentHash(textMsg("user", billingHeader("01e0c"))))
+}
+
 func imgMsg(url string) llm.Message {
 	return llm.Message{Role: "user", Content: llm.MessageContent{MultipleContent: []llm.MessageContentPart{{Type: "image_url", ImageURL: &llm.ImageURL{URL: url}}}}}
 }

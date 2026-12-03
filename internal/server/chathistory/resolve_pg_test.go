@@ -522,6 +522,23 @@ func TestResolveAnchorsWhenSystemPromptChangesEveryTurn(t *testing.T) {
 	require.Equal(t, []uuid.UUID{u1.ID, a1.ID, u2.ID, r2.NewMessages[1].ID, u3.ID}, r3.ContextMessageIDs)
 }
 
+func TestResolveClaudeCodeBillingHeaderMatchesStrictly(t *testing.T) {
+	e := newResolveEnv(t)
+	head := func(cch string) []llm.Message {
+		return []llm.Message{sysMsg(billingHeader(cch)), sysMsg("You are a Claude agent."), userMsg("u1")}
+	}
+
+	r1 := e.turn(e.event(e.ts.A, head("2b0e6"), "a1"))
+
+	req2 := append(head("01e0c"), asstMsg("a1"), userMsg("u2"))
+	r2 := e.turn(e.event(e.ts.A, req2, "a2"))
+	require.Equal(t, r1.ConversationID, r2.ConversationID)
+	require.False(t, r2.Anchored || r2.HistoryRewritten || r2.ParentInferred)
+	require.Zero(t, r2.UnmatchedContextCount)
+	require.Equal(t, []string{"user:u2", "assistant:a2"}, texts(r2))
+	require.Equal(t, PrefixHashes(req2)[4], r2.NewMessages[0].PrefixHash)
+}
+
 func TestResolveAnchorsWhenOldToolResultCleared(t *testing.T) {
 	e := newResolveEnv(t)
 	withThread := func(msgs []llm.Message, out string) *Event {
