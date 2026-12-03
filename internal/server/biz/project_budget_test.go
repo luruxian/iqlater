@@ -1,6 +1,9 @@
-// 职责: 验证部门预算的暂停判定、预警阈值、授权、月花费汇总与暂停后的缓存失效。
+// 职责: 验证部门预算的暂停判定、预警阈值、授权、月花费汇总、暂停后的缓存失效，以及暂停对建 Key 与 Playground 的拦截。
 // 关联文件:
 //   internal/server/biz/project_budget.go
+//   internal/server/biz/api_key.go
+//   internal/server/biz/api_key_issue.go
+//   internal/server/biz/playground_access.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
 
@@ -17,10 +20,12 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
+	"github.com/looplj/axonhub/internal/scopes"
 )
 
 func TestProjectSpendSuspended(t *testing.T) {
@@ -274,4 +279,104 @@ func TestProjectBudgetWrites_ForeignCompanyViewForbidden(t *testing.T) {
 
 	err = f.svc.SetProjectSpendSuspended(ctx, f.projA.ID, true)
 	requireCode(t, err, xerrors.ErrCodeForbidden)
+}
+
+func (f *projectBudgetFixture) keyService(t *testing.T) *APIKeyService {
+	t.Helper()
+
+	keys := NewAPIKeyService(APIKeyServiceParams{
+		CacheConfig: xcache.Config{Mode: xcache.ModeMemory}, Ent: f.client, ProjectService: f.svc, KeyPrefix: "ah",
+	})
+	t.Cleanup(keys.Stop)
+
+	return keys
+}
+
+func (f *projectBudgetFixture) serviceAccountKey(t *testing.T, owner *ent.User, p *ent.Project) *ent.APIKey {
+	t.Helper()
+
+	value, err := GenerateAPIKey("ah")
+	require.NoError(t, err)
+
+	return f.client.APIKey.Create().SetName("sa-" + value[len(value)-6:]).SetKey(value).
+		SetUserID(owner.ID).SetProjectID(p.ID).SetType(apikey.TypeServiceAccount).
+		SetScopes([]string{string(scopes.ScopeWriteAPIKeys)}).SaveX(f.seed)
+}
+
+func TestCreateKeys_RejectedWhenProjectSuspended(t *testing.T) {
+	f := setupProjectBudgetFixture(t)
+	keys := f.keyService(t)
+	f.client.UserProject.Create().SetUserID(f.member.ID).SetProjectID(f.projA2.ID).SaveX(f.seed)
+
+	require.NoError(t, f.svc.SetProjectSpendSuspended(f.callerCtx(t, f.admin), f.projA.ID, true))
+
+	personal := apikey.TypePersonal
+	serviceAccount := apikey.TypeServiceAccount
+
+	cases := []struct {
+		name string
+		typ  *apikey.Type
+	}{
+		{"personal", &personal},
+		{"service account", &serviceAccount},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := keys.CreateAPIKey(contexts.WithProjectID(f.callerCtx(t, f.owner), f.projA.ID),
+				ent.CreateAPIKeyInput{Name: "k-" + c.name, ProjectID: f.projA.ID, Type: c.typ})
+			requireCode(t, err, xerrors.ErrCodeForbidden)
+
+			_, err = keys.CreateAPIKey(contexts.WithProjectID(f.callerCtx(t, f.ownerB), f.projA2.ID),
+				ent.CreateAPIKeyInput{Name: "k-" + c.name, ProjectID: f.projA2.ID, Type: c.typ})
+			require.NoError(t, err)
+		})
+	}
+
+	_, err := keys.CreatePersonalAPIKeyForUser(f.callerCtx(t, f.owner), f.projA.ID, f.member.ID, "laptop")
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+
+	_, err = keys.CreatePersonalAPIKeyForUser(f.callerCtx(t, f.ownerB), f.projA2.ID, f.member.ID, "laptop")
+	require.NoError(t, err)
+
+	saA := f.serviceAccountKey(t, f.owner, f.projA)
+	ctxA := contexts.WithAPIKey(ent.NewContext(context.Background(), f.client), saA)
+	_, err = keys.CreateLLMAPIKey(ctxA, saA, "llm")
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+
+	saA2 := f.serviceAccountKey(t, f.ownerB, f.projA2)
+	ctxA2 := contexts.WithAPIKey(ent.NewContext(context.Background(), f.client), saA2)
+	_, err = keys.CreateLLMAPIKey(ctxA2, saA2, "llm")
+	require.NoError(t, err)
+}
+
+func TestSuspendKeepsKeyStatus(t *testing.T) {
+	f := setupProjectBudgetFixture(t)
+	admin := f.callerCtx(t, f.admin)
+
+	enabled := f.serviceAccountKey(t, f.owner, f.projA)
+	disabled := f.serviceAccountKey(t, f.owner, f.projA)
+	f.client.APIKey.UpdateOneID(disabled.ID).SetStatus(apikey.StatusDisabled).ExecX(f.seed)
+
+	require.NoError(t, f.svc.SetProjectSpendSuspended(admin, f.projA.ID, true))
+	require.NoError(t, f.svc.SetProjectSpendSuspended(admin, f.projA.ID, false))
+
+	require.Equal(t, apikey.StatusEnabled, f.client.APIKey.GetX(f.seed, enabled.ID).Status)
+	require.Equal(t, apikey.StatusDisabled, f.client.APIKey.GetX(f.seed, disabled.ID).Status)
+}
+
+func TestAuthorizePlayground_RejectedWhenProjectSuspended(t *testing.T) {
+	f := setupPlaygroundFixture(t)
+	f.client.Project.UpdateOneID(f.projectA.ID).SetSpendSuspendedAt(time.Now()).ExecX(f.ctx)
+
+	_, err := f.svc.AuthorizePlayground(f.callerCtx(t, f.memberA, f.projectA.ID), f.allowed.ID)
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+
+	// System channel readers are also blocked once a suspended project is selected.
+	_, err = f.svc.AuthorizePlayground(f.callerCtx(t, f.sysAdmin, f.projectA.ID), 0)
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+
+	f.client.Project.UpdateOneID(f.projectA.ID).ClearSpendSuspendedAt().ExecX(f.ctx)
+
+	_, err = f.svc.AuthorizePlayground(f.callerCtx(t, f.memberA, f.projectA.ID), f.allowed.ID)
+	require.NoError(t, err)
 }

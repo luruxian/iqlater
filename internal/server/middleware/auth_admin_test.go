@@ -29,6 +29,9 @@ type adminGraphqlAuthFixture struct {
 	jwt     string
 	saKey   string
 	userKey string
+
+	projectSvc *biz.ProjectService
+	projectID  int
 }
 
 func setupAdminGraphqlAuth(t *testing.T) adminGraphqlAuthFixture {
@@ -106,6 +109,9 @@ func setupAdminGraphqlAuth(t *testing.T) adminGraphqlAuthFixture {
 		jwt:     jwt,
 		saKey:   mustKey("service-account", apikey.TypeServiceAccount),
 		userKey: mustKey("user-key", apikey.TypeUser),
+
+		projectSvc: projectSvc,
+		projectID:  proj.ID,
 	}
 }
 

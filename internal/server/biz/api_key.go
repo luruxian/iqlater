@@ -223,11 +223,32 @@ func (s *APIKeyService) lockProjectForAPIKeyName(ctx context.Context, projectID 
 	return nil
 }
 
+// requireProjectNotSpendSuspended rejects key creation in a project suspended from spending.
+// The caller has been authorized for projectID already; the host read only loads the flag.
+func (s *APIKeyService) requireProjectNotSpendSuspended(ctx context.Context, projectID int) error {
+	proj, err := authz.RunAsHost(ctx, s.entFromContext(ctx), "api key project spend suspension", func(hostCtx context.Context) (*ent.Project, error) {
+		return s.ProjectService.GetProjectByID(hostCtx, projectID)
+	})
+	if err != nil {
+		return err
+	}
+
+	if ProjectSpendSuspended(proj) {
+		return xerrors.ForbiddenError("permission denied: this project is suspended from making calls")
+	}
+
+	return nil
+}
+
 // CreateLLMAPIKey creates a new API key for LLM calls using a service account API key.
 func (s *APIKeyService) CreateLLMAPIKey(ctx context.Context, owner *ent.APIKey, name string) (*ent.APIKey, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return nil, ErrAPIKeyNameRequired
+	}
+
+	if err := s.requireProjectNotSpendSuspended(ctx, owner.ProjectID); err != nil {
+		return nil, err
 	}
 
 	generatedKey, err := GenerateAPIKey(s.keyPrefix)
@@ -340,6 +361,10 @@ func (s *APIKeyService) CreateAPIKey(ctx context.Context, input ent.CreateAPIKey
 		if err := s.requireServiceAccountScopeGrant(ctx, user.ID, input.ProjectID, input.Scopes); err != nil {
 			return nil, err
 		}
+	}
+
+	if err := s.requireProjectNotSpendSuspended(ctx, input.ProjectID); err != nil {
+		return nil, err
 	}
 
 	// Generate API key with configured prefix

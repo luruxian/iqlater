@@ -10,6 +10,7 @@
 //   Playground 在系统 bypass 下执行编排，项目与渠道的授权只能在进入编排前完成。
 //   可见性规则须与 AllChannelSummarys 保持一致：系统级 read_channels 可用任意渠道，
 //   其他人须是项目成员且有 write_requests 或 write_api_keys，只能用已启用且符合项目 profile 的渠道。
+//   部门暂停花费时，选中该部门的所有调用者（含系统级 read_channels）都被拒绝。
 
 package biz
 
@@ -99,6 +100,20 @@ func (svc *ChannelService) AuthorizePlayground(ctx context.Context, channelID in
 		return nil, xerrors.ForbiddenError("permission denied: you are suspended in this project")
 	}
 
+	client := svc.entFromContext(ctx)
+
+	// Checked before the system channel shortcut: a suspended project blocks every caller.
+	selected, err := authz.RunAsHost(ctx, client, "playground-project-spend-suspension", func(ctx context.Context) (*ent.Project, error) {
+		return client.Project.Get(ctx, projectID)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to get project: %w", err)
+	}
+
+	if ProjectSpendSuspended(selected) {
+		return nil, xerrors.ForbiddenError("permission denied: this project is suspended from making calls")
+	}
+
 	if canReadChannels {
 		return &PlaygroundAccess{}, nil
 	}
@@ -106,8 +121,6 @@ func (svc *ChannelService) AuthorizePlayground(ctx context.Context, channelID in
 	if !authz.HasScope(ctx, scopes.ScopeWriteRequests) && !authz.HasScope(ctx, scopes.ScopeWriteAPIKeys) {
 		return nil, xerrors.ForbiddenError("permission denied: no playground access in this project")
 	}
-
-	client := svc.entFromContext(ctx)
 
 	// The caller was authorized above; these host reads only load the routing boundary.
 	project, err := authz.RunAsHostInCompany(ctx, client, "playground-project-profile", func(ctx context.Context) (*ent.Project, error) {

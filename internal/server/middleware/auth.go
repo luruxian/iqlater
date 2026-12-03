@@ -72,6 +72,11 @@ func withAPIKeyConfig(auth *biz.AuthService, config *APIKeyConfig, allowNoAuth b
 			return
 		}
 
+		// The noauth fallback key is checked too; its project may be suspended as well.
+		if abortIfProjectSpendSuspended(c, apiKey) {
+			return
+		}
+
 		if len(apiKey.AllowedIps) > 0 {
 			clientIPs := clientIPCandidates(c)
 			if !isAnyAllowedIP(clientIPs, apiKey.AllowedIps) {
@@ -338,6 +343,10 @@ func WithGeminiKeyAuth(auth *biz.AuthService) gin.HandlerFunc {
 				AbortWithError(c, http.StatusInternalServerError, errors.New("Failed to validate API key"))
 			}
 
+			return
+		}
+
+		if abortIfProjectSpendSuspended(c, apiKey) {
 			return
 		}
 

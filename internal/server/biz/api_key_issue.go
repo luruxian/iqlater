@@ -87,6 +87,10 @@ func (s *APIKeyService) CreatePersonalAPIKeyForUser(ctx context.Context, project
 		return nil, xerrors.ForbiddenError("permission denied: only project owners can issue keys for members")
 	}
 
+	if err := s.requireProjectNotSpendSuspended(ctx, projectID); err != nil {
+		return nil, err
+	}
+
 	generatedKey, err := GenerateAPIKey(s.keyPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate API key: %w", err)
