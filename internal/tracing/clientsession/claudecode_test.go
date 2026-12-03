@@ -97,3 +97,23 @@ func TestClaudeCode_ReminderOnlyMessageDoesNotChangeTurn(t *testing.T) {
 	require.NotEmpty(t, base.TraceID)
 	require.Equal(t, base.TraceID, with.TraceID)
 }
+
+func TestClaudeCode_SubagentIsAuxiliary(t *testing.T) {
+	req := ccReq(t, 1, `[{"role":"user","content":"列出登录相关文件"}]`)
+	req.Header.Set("X-Claude-Code-Agent-Id", "a6fcd0d2809a015f2")
+
+	res, ok := Recognize(req)
+	require.True(t, ok)
+	require.Equal(t, KindAuxiliary, res.Kind)
+	require.Equal(t, ccSession, res.ThreadID)
+	require.Equal(t, ccSession, res.VendorSessionID)
+}
+
+func TestClaudeCode_BlankAgentIDIsUser(t *testing.T) {
+	req := ccReq(t, 1, `[{"role":"user","content":"改登录页"}]`)
+	req.Header.Set("X-Claude-Code-Agent-Id", "  ")
+
+	res, ok := Recognize(req)
+	require.True(t, ok)
+	require.Equal(t, KindUser, res.Kind)
+}
