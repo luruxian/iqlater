@@ -380,3 +380,29 @@ func TestAuthorizePlayground_RejectedWhenProjectSuspended(t *testing.T) {
 	_, err = f.svc.AuthorizePlayground(f.callerCtx(t, f.memberA, f.projectA.ID), f.allowed.ID)
 	require.NoError(t, err)
 }
+
+func TestProjectBudget_DelegatedPluginRejected(t *testing.T) {
+	f := setupProjectBudgetFixture(t)
+	admin := f.callerCtx(t, f.admin)
+
+	require.NoError(t, f.svc.UpdateProjectBudget(admin, f.projA.ID, lo.ToPtr(100.0), lo.ToPtr(70)))
+
+	plugin, err := authz.DelegatePlugin(admin, 1, []string{"read_projects", "write_projects"})
+	require.NoError(t, err)
+	require.Error(t, authz.RequireDirectUser(plugin))
+
+	_, err = f.svc.ListProjectBudgets(plugin, time.UTC)
+	require.Error(t, err)
+
+	_, err = f.svc.GetProjectBudget(plugin, f.projA.ID, time.UTC)
+	require.Error(t, err)
+
+	require.Error(t, f.svc.UpdateProjectBudget(plugin, f.projA.ID, lo.ToPtr(1.0), lo.ToPtr(10)))
+	require.Error(t, f.svc.SetProjectSpendSuspended(plugin, f.projA.ID, true))
+
+	got, err := f.svc.GetProjectBudget(admin, f.projA.ID, time.UTC)
+	require.NoError(t, err)
+	require.Equal(t, 100.0, *got.MonthlyBudget)
+	require.Equal(t, 70, got.WarnPercent)
+	require.False(t, got.Suspended)
+}
