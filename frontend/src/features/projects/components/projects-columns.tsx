@@ -78,12 +78,12 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
           <div className='flex flex-wrap items-center gap-1'>
             <Badge variant={status === 'active' ? 'default' : 'secondary'}>{t(`projects.status.${status}`)}</Badge>
             {budget?.suspended && <Badge variant='destructive'>{t('projects.budget.suspended')}</Badge>}
-            {budget && !budget.suspended && budget.level === 'warning' && (
+            {budget && budget.level === 'warning' && (
               <Badge variant='outline' className='border-yellow-500 text-yellow-600'>
                 {t('projects.budget.level.warning')}
               </Badge>
             )}
-            {budget && !budget.suspended && budget.level === 'exceeded' && (
+            {budget && budget.level === 'exceeded' && (
               <Badge variant='destructive'>{t('projects.budget.level.exceeded')}</Badge>
             )}
           </div>
