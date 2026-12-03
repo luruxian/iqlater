@@ -9,7 +9,8 @@
 // 注意事项:
 //   SpendSuspendedAt 为空表示未暂停；预算只做提示，暂停才会拦截调用。
 //   写操作与全公司列表仅公司管理员（users.is_owner）；单部门读取允许部门负责人。
-//   平台管理员只读进入别家公司时允许读全公司列表；写入由只读中间件与数据库钩子拦截。
+//   平台管理员只读进入别家公司时允许读全公司列表；写入在 biz 层显式拒绝，
+//   因为 RunAsHost 的写入不会被数据库只读钩子拦截。
 //   所有读写走 RunAsHost，会剥离公司上下文，所以公司过滤必须显式写在查询里。
 //   已用金额只汇总已定价记录（total_cost 非空），未定价记录单独计数。
 
@@ -98,6 +99,11 @@ func (s *ProjectService) requireCompanyAdminCaller(ctx context.Context) (*ent.Us
 	// otherwise restore the real owner rights for them.
 	if err := authz.RequireDirectUser(ctx); err != nil {
 		return nil, xerrors.ForbiddenError("permission denied: a signed-in user is required")
+	}
+
+	// A platform admin viewing another company is read-only; their own is_owner flag does not apply there.
+	if contexts.IsForeignCompanyView(ctx) {
+		return nil, xerrors.ForbiddenError("permission denied: foreign company view is read-only")
 	}
 
 	caller, err := loadCallerWithMemberships(ctx, s.entFromContext(ctx))

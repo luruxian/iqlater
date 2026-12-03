@@ -262,3 +262,16 @@ func TestGetProjectBudget_OwnerAndAdmin(t *testing.T) {
 	_, err = f.svc.GetProjectBudget(f.callerCtx(t, f.admin), f.projX.ID, time.UTC)
 	requireCode(t, err, xerrors.ErrCodeForbidden)
 }
+
+func TestProjectBudgetWrites_ForeignCompanyViewForbidden(t *testing.T) {
+	f := setupProjectBudgetFixture(t)
+
+	// The admin's own is_owner flag must not grant writes in a foreign view.
+	ctx := contexts.WithCompany(f.callerCtx(t, f.admin), contexts.CompanyScope{CompanyID: f.coA.ID, Foreign: true})
+
+	err := f.svc.UpdateProjectBudget(ctx, f.projA.ID, lo.ToPtr(1.0), nil)
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+
+	err = f.svc.SetProjectSpendSuspended(ctx, f.projA.ID, true)
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+}
