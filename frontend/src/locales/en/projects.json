@@ -75,5 +75,8 @@
   "projects.budget.banner.danger": "This department's budget this month: {{budget}} · Spent {{spent}} ({{percent}}) · Over budget",
   "projects.budget.banner.suspended": "This department has been suspended by the company admin. All API keys are temporarily unusable.",
   "projects.budget.saved": "Budget saved",
-  "projects.budget.statusUpdated": "Status updated"
+  "projects.budget.statusUpdated": "Status updated",
+  "projects.budget.suspendTitle": "Suspend calls for {{name}}?",
+  "projects.budget.amountPlaceholder": "Empty means no budget",
+  "projects.budget.warnPlaceholder": "Empty means 80"
 }

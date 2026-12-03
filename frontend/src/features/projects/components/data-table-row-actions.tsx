@@ -13,7 +13,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useProjectsContext } from '../context/projects-context';
-import { Project } from '../data/schema';
+import { useSetProjectSpendSuspended } from '../data/project-budgets';
+import { ProjectRow as Project } from '../data/schema';
+import { ProjectSuspendDialog } from './project-suspend-dialog';
+import { IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
 
 interface DataTableRowActionsProps {
   row: Row<Project>;
@@ -25,6 +28,11 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const { setEditingProject, setArchivingProject, setActivatingProject, setDeletingProject, setProfilesProject } = useProjectsContext();
   const { projectPermissions } = usePermissions();
   const [open, setOpen] = React.useState(false);
+  const [suspendOpen, setSuspendOpen] = React.useState(false);
+  const setSuspended = useSetProjectSpendSuspended();
+  // budget 仅在公司管理员视图下由列表合并进来；归档部门不提供暂停/恢复。
+  const budget = project.budget;
+  const canSuspend = !!budget && project.status === 'active';
 
   // Don't show menu if user has no permissions
   if (!projectPermissions.canWrite && !projectPermissions.canDelete) {
@@ -57,6 +65,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   };
 
   return (
+    <>
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant='ghost' className='data-[state=open]:bg-muted flex h-8 w-8 p-0'>
@@ -101,6 +110,24 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           </DropdownMenuItem>
         )}
 
+        {canSuspend && !budget.suspended && (
+          <DropdownMenuItem
+            onClick={() => {
+              setOpen(false);
+              setTimeout(() => setSuspendOpen(true), 0);
+            }}
+          >
+            <IconPlayerPause className='mr-2 h-4 w-4' />
+            {t('projects.budget.suspend')}
+          </DropdownMenuItem>
+        )}
+        {canSuspend && budget.suspended && (
+          <DropdownMenuItem onClick={() => setSuspended.mutate({ projectID: budget.projectID, suspended: false })}>
+            <IconPlayerPlay className='mr-2 h-4 w-4' />
+            {t('projects.budget.resume')}
+          </DropdownMenuItem>
+        )}
+
         {/* Delete - requires owner permission */}
         {projectPermissions.canDelete && (
           <DropdownMenuItem onClick={handleDelete} className='text-destructive focus:text-destructive'>
@@ -110,5 +137,14 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+    {canSuspend && (
+      <ProjectSuspendDialog
+        open={suspendOpen}
+        onOpenChange={setSuspendOpen}
+        projectID={budget.projectID}
+        projectName={project.name}
+      />
+    )}
+    </>
   );
 }

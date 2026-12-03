@@ -12,10 +12,15 @@ import { createColumns } from './components/projects-columns';
 import { ProjectsPrimaryButtons } from './components/projects-primary-buttons';
 import { ProjectsTable } from './components/projects-table';
 import ProjectsProvider from './context/projects-context';
+import { useAuthStore } from '@/stores/authStore';
+import { useGeneralSettings } from '@/features/system/data/system';
+import { useProjectBudgets } from './data/project-budgets';
 import { useProjects } from './data/projects';
 
 function ProjectsContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isOwner = useAuthStore((state) => !!state.auth.user?.isOwner);
+  const { data: generalSettings } = useGeneralSettings();
   const { projectPermissions } = usePermissions();
   const { pageSize, setCursors, setPageSize, resetCursor, paginationArgs } = usePaginationSearch({
     defaultPageSize: 20,
@@ -28,7 +33,31 @@ function ProjectsContent() {
   const debouncedSearchFilter = useDebounce(searchFilter, 300);
 
   // Memoize columns to prevent infinite re-renders
-  const columns = useMemo(() => createColumns(t, projectPermissions.canWrite), [t, projectPermissions.canWrite]);
+  const currencyCode = generalSettings?.currencyCode || 'USD';
+  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  const budgetOptions = useMemo(
+    () =>
+      isOwner
+        ? {
+            formatCurrency: (val: number) =>
+              t('currencies.format', {
+                val,
+                currency: currencyCode,
+                locale,
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }),
+            formatPercent: (ratio: number) =>
+              new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(ratio),
+          }
+        : undefined,
+    [isOwner, t, currencyCode, locale]
+  );
+  const columns = useMemo(
+    () => createColumns(t, projectPermissions.canWrite, budgetOptions),
+    [t, projectPermissions.canWrite, budgetOptions]
+  );
+  const { data: budgets } = useProjectBudgets({ enabled: isOwner });
 
   // Build where clause for API filtering with OR logic
   const whereClause = (() => {
@@ -50,6 +79,13 @@ function ProjectsContent() {
     ...paginationArgs,
     where: whereClause,
   });
+
+  const rows = useMemo(() => {
+    const nodes = data?.edges?.map((edge) => edge.node) || [];
+    if (!isOwner || !budgets) return nodes;
+    const byId = new Map(budgets.map((b) => [b.projectID, b]));
+    return nodes.map((node) => ({ ...node, budget: byId.get(node.id) }));
+  }, [data, budgets, isOwner]);
 
   // Reset cursor when filters change
   React.useEffect(() => {
@@ -77,7 +113,7 @@ function ProjectsContent() {
     <div className='flex flex-1 flex-col overflow-hidden'>
       <ProjectsTable
         columns={columns}
-        data={data?.edges?.map((edge) => edge.node) || []}
+        data={rows}
         loading={isLoading}
         pageInfo={data?.pageInfo}
         pageSize={pageSize}

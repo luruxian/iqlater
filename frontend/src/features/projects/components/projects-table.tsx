@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
-import { Project, ProjectConnection } from '../data/schema';
+import { ProjectConnection, ProjectRow } from '../data/schema';
 import { DataTableToolbar } from './data-table-toolbar';
 
 declare module '@tanstack/react-table' {
@@ -26,9 +26,9 @@ declare module '@tanstack/react-table' {
 }
 
 interface DataTableProps {
-  columns: ColumnDef<Project>[];
+  columns: ColumnDef<ProjectRow>[];
   loading?: boolean;
-  data: Project[];
+  data: ProjectRow[];
   pageInfo?: ProjectConnection['pageInfo'];
   pageSize: number;
   totalCount?: number;

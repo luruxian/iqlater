@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pageInfoSchema } from '@/gql/pagination';
+import type { ProjectBudget } from './project-budgets';
 
 export const channelTagsMatchModeSchema = z.enum(['any', 'all', 'none']);
 export type ChannelTagsMatchMode = z.infer<typeof channelTagsMatchModeSchema>;
@@ -31,6 +32,9 @@ export const projectSchema = z.object({
   profiles: projectProfilesSchema.optional().nullable(),
 });
 export type Project = z.infer<typeof projectSchema>;
+
+// 公司管理员视图下，列表行附带按 projectID 合并的预算数据。
+export type ProjectRow = Project & { budget?: ProjectBudget };
 
 // Project Connection schema for GraphQL pagination
 export const projectEdgeSchema = z.object({

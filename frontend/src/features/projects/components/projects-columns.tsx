@@ -5,10 +5,13 @@ import { ColumnDef, Row, Table } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Project } from '../data/schema';
+import { budgetRatio } from '../data/project-budget-display';
+import { ProjectRow as Project } from '../data/schema';
+import { ProjectBudgetCell } from './project-budget-cell';
 import { DataTableRowActions } from './data-table-row-actions';
 
-export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrite: boolean = false): ColumnDef<Project>[] => {
+export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrite: boolean = false,
+  budgetOptions?: { formatCurrency: (val: number) => string; formatPercent: (ratio: number) => string }): ColumnDef<Project>[] => {
   const columns: ColumnDef<Project>[] = [
     {
       id: 'search',
@@ -70,9 +73,24 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
       header: t('common.columns.status'),
       cell: ({ row }) => {
         const status = row.getValue('status') as string;
-        return <Badge variant={status === 'active' ? 'default' : 'secondary'}>{t(`projects.status.${status}`)}</Badge>;
+        const budget = row.original.budget;
+        return (
+          <div className='flex flex-wrap items-center gap-1'>
+            <Badge variant={status === 'active' ? 'default' : 'secondary'}>{t(`projects.status.${status}`)}</Badge>
+            {budget?.suspended && <Badge variant='destructive'>{t('projects.budget.suspended')}</Badge>}
+            {budget && !budget.suspended && budget.level === 'warning' && (
+              <Badge variant='outline' className='border-yellow-500 text-yellow-600'>
+                {t('projects.budget.level.warning')}
+              </Badge>
+            )}
+            {budget && !budget.suspended && budget.level === 'exceeded' && (
+              <Badge variant='destructive'>{t('projects.budget.level.exceeded')}</Badge>
+            )}
+          </div>
+        );
       },
     },
+    ...(budgetOptions ? createBudgetColumns(t, budgetOptions) : []),
     {
           accessorKey: 'createdAt',
           header: t('common.columns.createdAt'),
@@ -98,3 +116,47 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
 
   return columns;
 };
+
+function createBudgetColumns(
+  t: ReturnType<typeof useTranslation>['t'],
+  { formatCurrency, formatPercent }: { formatCurrency: (val: number) => string; formatPercent: (ratio: number) => string }
+): ColumnDef<Project>[] {
+  return [
+    {
+      id: 'budget',
+      header: t('projects.budget.budget'),
+      cell: ({ row }) => {
+        const budget = row.original.budget;
+        return budget ? <ProjectBudgetCell budget={budget} formatCurrency={formatCurrency} /> : null;
+      },
+    },
+    {
+      id: 'monthSpent',
+      header: t('projects.budget.monthSpent'),
+      cell: ({ row }) => {
+        const budget = row.original.budget;
+        if (!budget) return null;
+        return (
+          <div>
+            <div>{formatCurrency(budget.monthSpent)}</div>
+            {budget.monthUnpricedCount > 0 && (
+              <div className='text-muted-foreground text-xs'>
+                {t('projects.budget.unpriced', { count: budget.monthUnpricedCount })}
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      id: 'budgetRatio',
+      header: t('projects.budget.ratio'),
+      cell: ({ row }) => {
+        const budget = row.original.budget;
+        if (!budget) return null;
+        const ratio = budgetRatio(budget.monthSpent, budget.monthlyBudget);
+        return <div>{ratio === null ? '—' : formatPercent(ratio)}</div>;
+      },
+    },
+  ];
+}

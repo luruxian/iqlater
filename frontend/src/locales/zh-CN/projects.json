@@ -75,5 +75,8 @@
   "projects.budget.banner.danger": "本部门本月预算 {{budget}} · 已用 {{spent}}（{{percent}}） · 已超预算",
   "projects.budget.banner.suspended": "本部门已被公司管理员暂停调用，所有 API Key 暂时无法使用。",
   "projects.budget.saved": "预算已保存",
-  "projects.budget.statusUpdated": "状态已更新"
+  "projects.budget.statusUpdated": "状态已更新",
+  "projects.budget.suspendTitle": "暂停「{{name}}」的调用？",
+  "projects.budget.amountPlaceholder": "留空表示不设预算",
+  "projects.budget.warnPlaceholder": "留空表示 80"
 }

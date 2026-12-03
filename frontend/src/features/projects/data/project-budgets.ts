@@ -86,9 +86,10 @@ function invalidateBudgets(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ['currentProjectBudget'] });
 }
 
-export function useProjectBudgets() {
+export function useProjectBudgets(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['projectBudgets'],
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       const data = await graphqlRequest<{ projectBudgets: ProjectBudget[] }>(PROJECT_BUDGETS_QUERY);
       return data.projectBudgets.map((item) => projectBudgetSchema.parse(item));
@@ -124,7 +125,7 @@ export function useUpdateProjectBudget() {
   const { t } = useTranslation();
 
   return useMutation({
-    mutationFn: async (vars: { projectID: string; monthlyBudget: number | null; warnPercent?: number }) => {
+    mutationFn: async (vars: { projectID: string; monthlyBudget: number | null; warnPercent: number | null }) => {
       const data = await graphqlRequest<{ updateProjectBudget: boolean }>(UPDATE_PROJECT_BUDGET_MUTATION, vars);
       return data.updateProjectBudget;
     },
