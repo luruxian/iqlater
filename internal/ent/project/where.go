@@ -85,6 +85,21 @@ func Description(v string) predicate.Project {
 	return predicate.Project(sql.FieldEQ(FieldDescription, v))
 }
 
+// MonthlyBudget applies equality check predicate on the "monthly_budget" field. It's identical to MonthlyBudgetEQ.
+func MonthlyBudget(v float64) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldMonthlyBudget, v))
+}
+
+// BudgetWarnPercent applies equality check predicate on the "budget_warn_percent" field. It's identical to BudgetWarnPercentEQ.
+func BudgetWarnPercent(v int) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldBudgetWarnPercent, v))
+}
+
+// SpendSuspendedAt applies equality check predicate on the "spend_suspended_at" field. It's identical to SpendSuspendedAtEQ.
+func SpendSuspendedAt(v time.Time) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldSpendSuspendedAt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Project {
 	return predicate.Project(sql.FieldEQ(FieldCreatedAt, v))
@@ -393,6 +408,156 @@ func ProfilesIsNil() predicate.Project {
 // ProfilesNotNil applies the NotNil predicate on the "profiles" field.
 func ProfilesNotNil() predicate.Project {
 	return predicate.Project(sql.FieldNotNull(FieldProfiles))
+}
+
+// MonthlyBudgetEQ applies the EQ predicate on the "monthly_budget" field.
+func MonthlyBudgetEQ(v float64) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetNEQ applies the NEQ predicate on the "monthly_budget" field.
+func MonthlyBudgetNEQ(v float64) predicate.Project {
+	return predicate.Project(sql.FieldNEQ(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetIn applies the In predicate on the "monthly_budget" field.
+func MonthlyBudgetIn(vs ...float64) predicate.Project {
+	return predicate.Project(sql.FieldIn(FieldMonthlyBudget, vs...))
+}
+
+// MonthlyBudgetNotIn applies the NotIn predicate on the "monthly_budget" field.
+func MonthlyBudgetNotIn(vs ...float64) predicate.Project {
+	return predicate.Project(sql.FieldNotIn(FieldMonthlyBudget, vs...))
+}
+
+// MonthlyBudgetGT applies the GT predicate on the "monthly_budget" field.
+func MonthlyBudgetGT(v float64) predicate.Project {
+	return predicate.Project(sql.FieldGT(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetGTE applies the GTE predicate on the "monthly_budget" field.
+func MonthlyBudgetGTE(v float64) predicate.Project {
+	return predicate.Project(sql.FieldGTE(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetLT applies the LT predicate on the "monthly_budget" field.
+func MonthlyBudgetLT(v float64) predicate.Project {
+	return predicate.Project(sql.FieldLT(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetLTE applies the LTE predicate on the "monthly_budget" field.
+func MonthlyBudgetLTE(v float64) predicate.Project {
+	return predicate.Project(sql.FieldLTE(FieldMonthlyBudget, v))
+}
+
+// MonthlyBudgetIsNil applies the IsNil predicate on the "monthly_budget" field.
+func MonthlyBudgetIsNil() predicate.Project {
+	return predicate.Project(sql.FieldIsNull(FieldMonthlyBudget))
+}
+
+// MonthlyBudgetNotNil applies the NotNil predicate on the "monthly_budget" field.
+func MonthlyBudgetNotNil() predicate.Project {
+	return predicate.Project(sql.FieldNotNull(FieldMonthlyBudget))
+}
+
+// BudgetWarnPercentEQ applies the EQ predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentEQ(v int) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldBudgetWarnPercent, v))
+}
+
+// BudgetWarnPercentNEQ applies the NEQ predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentNEQ(v int) predicate.Project {
+	return predicate.Project(sql.FieldNEQ(FieldBudgetWarnPercent, v))
+}
+
+// BudgetWarnPercentIn applies the In predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentIn(vs ...int) predicate.Project {
+	return predicate.Project(sql.FieldIn(FieldBudgetWarnPercent, vs...))
+}
+
+// BudgetWarnPercentNotIn applies the NotIn predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentNotIn(vs ...int) predicate.Project {
+	return predicate.Project(sql.FieldNotIn(FieldBudgetWarnPercent, vs...))
+}
+
+// BudgetWarnPercentGT applies the GT predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentGT(v int) predicate.Project {
+	return predicate.Project(sql.FieldGT(FieldBudgetWarnPercent, v))
+}
+
+// BudgetWarnPercentGTE applies the GTE predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentGTE(v int) predicate.Project {
+	return predicate.Project(sql.FieldGTE(FieldBudgetWarnPercent, v))
+}
+
+// BudgetWarnPercentLT applies the LT predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentLT(v int) predicate.Project {
+	return predicate.Project(sql.FieldLT(FieldBudgetWarnPercent, v))
+}
+
+// BudgetWarnPercentLTE applies the LTE predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentLTE(v int) predicate.Project {
+	return predicate.Project(sql.FieldLTE(FieldBudgetWarnPercent, v))
+}
+
+// BudgetWarnPercentIsNil applies the IsNil predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentIsNil() predicate.Project {
+	return predicate.Project(sql.FieldIsNull(FieldBudgetWarnPercent))
+}
+
+// BudgetWarnPercentNotNil applies the NotNil predicate on the "budget_warn_percent" field.
+func BudgetWarnPercentNotNil() predicate.Project {
+	return predicate.Project(sql.FieldNotNull(FieldBudgetWarnPercent))
+}
+
+// SpendSuspendedAtEQ applies the EQ predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtEQ(v time.Time) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldSpendSuspendedAt, v))
+}
+
+// SpendSuspendedAtNEQ applies the NEQ predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtNEQ(v time.Time) predicate.Project {
+	return predicate.Project(sql.FieldNEQ(FieldSpendSuspendedAt, v))
+}
+
+// SpendSuspendedAtIn applies the In predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtIn(vs ...time.Time) predicate.Project {
+	return predicate.Project(sql.FieldIn(FieldSpendSuspendedAt, vs...))
+}
+
+// SpendSuspendedAtNotIn applies the NotIn predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtNotIn(vs ...time.Time) predicate.Project {
+	return predicate.Project(sql.FieldNotIn(FieldSpendSuspendedAt, vs...))
+}
+
+// SpendSuspendedAtGT applies the GT predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtGT(v time.Time) predicate.Project {
+	return predicate.Project(sql.FieldGT(FieldSpendSuspendedAt, v))
+}
+
+// SpendSuspendedAtGTE applies the GTE predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtGTE(v time.Time) predicate.Project {
+	return predicate.Project(sql.FieldGTE(FieldSpendSuspendedAt, v))
+}
+
+// SpendSuspendedAtLT applies the LT predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtLT(v time.Time) predicate.Project {
+	return predicate.Project(sql.FieldLT(FieldSpendSuspendedAt, v))
+}
+
+// SpendSuspendedAtLTE applies the LTE predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtLTE(v time.Time) predicate.Project {
+	return predicate.Project(sql.FieldLTE(FieldSpendSuspendedAt, v))
+}
+
+// SpendSuspendedAtIsNil applies the IsNil predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtIsNil() predicate.Project {
+	return predicate.Project(sql.FieldIsNull(FieldSpendSuspendedAt))
+}
+
+// SpendSuspendedAtNotNil applies the NotNil predicate on the "spend_suspended_at" field.
+func SpendSuspendedAtNotNil() predicate.Project {
+	return predicate.Project(sql.FieldNotNull(FieldSpendSuspendedAt))
 }
 
 // HasCompany applies the HasEdge predicate on the "company" edge.

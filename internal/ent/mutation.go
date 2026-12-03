@@ -37835,6 +37835,11 @@ type ProjectMutation struct {
 	description                      *string
 	status                           *project.Status
 	profiles                         **objects.ProjectProfiles
+	monthly_budget                   *float64
+	addmonthly_budget                *float64
+	budget_warn_percent              *int
+	addbudget_warn_percent           *int
+	spend_suspended_at               *time.Time
 	clearedFields                    map[string]struct{}
 	company                          *int
 	clearedcompany                   bool
@@ -38312,6 +38317,195 @@ func (m *ProjectMutation) ProfilesCleared() bool {
 func (m *ProjectMutation) ResetProfiles() {
 	m.profiles = nil
 	delete(m.clearedFields, project.FieldProfiles)
+}
+
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (m *ProjectMutation) SetMonthlyBudget(f float64) {
+	m.monthly_budget = &f
+	m.addmonthly_budget = nil
+}
+
+// MonthlyBudget returns the value of the "monthly_budget" field in the mutation.
+func (m *ProjectMutation) MonthlyBudget() (r float64, exists bool) {
+	v := m.monthly_budget
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMonthlyBudget returns the old "monthly_budget" field's value of the Project entity.
+// If the Project object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProjectMutation) OldMonthlyBudget(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMonthlyBudget is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMonthlyBudget requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMonthlyBudget: %w", err)
+	}
+	return oldValue.MonthlyBudget, nil
+}
+
+// AddMonthlyBudget adds f to the "monthly_budget" field.
+func (m *ProjectMutation) AddMonthlyBudget(f float64) {
+	if m.addmonthly_budget != nil {
+		*m.addmonthly_budget += f
+	} else {
+		m.addmonthly_budget = &f
+	}
+}
+
+// AddedMonthlyBudget returns the value that was added to the "monthly_budget" field in this mutation.
+func (m *ProjectMutation) AddedMonthlyBudget() (r float64, exists bool) {
+	v := m.addmonthly_budget
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (m *ProjectMutation) ClearMonthlyBudget() {
+	m.monthly_budget = nil
+	m.addmonthly_budget = nil
+	m.clearedFields[project.FieldMonthlyBudget] = struct{}{}
+}
+
+// MonthlyBudgetCleared returns if the "monthly_budget" field was cleared in this mutation.
+func (m *ProjectMutation) MonthlyBudgetCleared() bool {
+	_, ok := m.clearedFields[project.FieldMonthlyBudget]
+	return ok
+}
+
+// ResetMonthlyBudget resets all changes to the "monthly_budget" field.
+func (m *ProjectMutation) ResetMonthlyBudget() {
+	m.monthly_budget = nil
+	m.addmonthly_budget = nil
+	delete(m.clearedFields, project.FieldMonthlyBudget)
+}
+
+// SetBudgetWarnPercent sets the "budget_warn_percent" field.
+func (m *ProjectMutation) SetBudgetWarnPercent(i int) {
+	m.budget_warn_percent = &i
+	m.addbudget_warn_percent = nil
+}
+
+// BudgetWarnPercent returns the value of the "budget_warn_percent" field in the mutation.
+func (m *ProjectMutation) BudgetWarnPercent() (r int, exists bool) {
+	v := m.budget_warn_percent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBudgetWarnPercent returns the old "budget_warn_percent" field's value of the Project entity.
+// If the Project object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProjectMutation) OldBudgetWarnPercent(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBudgetWarnPercent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBudgetWarnPercent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBudgetWarnPercent: %w", err)
+	}
+	return oldValue.BudgetWarnPercent, nil
+}
+
+// AddBudgetWarnPercent adds i to the "budget_warn_percent" field.
+func (m *ProjectMutation) AddBudgetWarnPercent(i int) {
+	if m.addbudget_warn_percent != nil {
+		*m.addbudget_warn_percent += i
+	} else {
+		m.addbudget_warn_percent = &i
+	}
+}
+
+// AddedBudgetWarnPercent returns the value that was added to the "budget_warn_percent" field in this mutation.
+func (m *ProjectMutation) AddedBudgetWarnPercent() (r int, exists bool) {
+	v := m.addbudget_warn_percent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearBudgetWarnPercent clears the value of the "budget_warn_percent" field.
+func (m *ProjectMutation) ClearBudgetWarnPercent() {
+	m.budget_warn_percent = nil
+	m.addbudget_warn_percent = nil
+	m.clearedFields[project.FieldBudgetWarnPercent] = struct{}{}
+}
+
+// BudgetWarnPercentCleared returns if the "budget_warn_percent" field was cleared in this mutation.
+func (m *ProjectMutation) BudgetWarnPercentCleared() bool {
+	_, ok := m.clearedFields[project.FieldBudgetWarnPercent]
+	return ok
+}
+
+// ResetBudgetWarnPercent resets all changes to the "budget_warn_percent" field.
+func (m *ProjectMutation) ResetBudgetWarnPercent() {
+	m.budget_warn_percent = nil
+	m.addbudget_warn_percent = nil
+	delete(m.clearedFields, project.FieldBudgetWarnPercent)
+}
+
+// SetSpendSuspendedAt sets the "spend_suspended_at" field.
+func (m *ProjectMutation) SetSpendSuspendedAt(t time.Time) {
+	m.spend_suspended_at = &t
+}
+
+// SpendSuspendedAt returns the value of the "spend_suspended_at" field in the mutation.
+func (m *ProjectMutation) SpendSuspendedAt() (r time.Time, exists bool) {
+	v := m.spend_suspended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSpendSuspendedAt returns the old "spend_suspended_at" field's value of the Project entity.
+// If the Project object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProjectMutation) OldSpendSuspendedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSpendSuspendedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSpendSuspendedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSpendSuspendedAt: %w", err)
+	}
+	return oldValue.SpendSuspendedAt, nil
+}
+
+// ClearSpendSuspendedAt clears the value of the "spend_suspended_at" field.
+func (m *ProjectMutation) ClearSpendSuspendedAt() {
+	m.spend_suspended_at = nil
+	m.clearedFields[project.FieldSpendSuspendedAt] = struct{}{}
+}
+
+// SpendSuspendedAtCleared returns if the "spend_suspended_at" field was cleared in this mutation.
+func (m *ProjectMutation) SpendSuspendedAtCleared() bool {
+	_, ok := m.clearedFields[project.FieldSpendSuspendedAt]
+	return ok
+}
+
+// ResetSpendSuspendedAt resets all changes to the "spend_suspended_at" field.
+func (m *ProjectMutation) ResetSpendSuspendedAt() {
+	m.spend_suspended_at = nil
+	delete(m.clearedFields, project.FieldSpendSuspendedAt)
 }
 
 // ClearCompany clears the "company" edge to the Company entity.
@@ -39077,7 +39271,7 @@ func (m *ProjectMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ProjectMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, project.FieldCreatedAt)
 	}
@@ -39101,6 +39295,15 @@ func (m *ProjectMutation) Fields() []string {
 	}
 	if m.profiles != nil {
 		fields = append(fields, project.FieldProfiles)
+	}
+	if m.monthly_budget != nil {
+		fields = append(fields, project.FieldMonthlyBudget)
+	}
+	if m.budget_warn_percent != nil {
+		fields = append(fields, project.FieldBudgetWarnPercent)
+	}
+	if m.spend_suspended_at != nil {
+		fields = append(fields, project.FieldSpendSuspendedAt)
 	}
 	return fields
 }
@@ -39126,6 +39329,12 @@ func (m *ProjectMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case project.FieldProfiles:
 		return m.Profiles()
+	case project.FieldMonthlyBudget:
+		return m.MonthlyBudget()
+	case project.FieldBudgetWarnPercent:
+		return m.BudgetWarnPercent()
+	case project.FieldSpendSuspendedAt:
+		return m.SpendSuspendedAt()
 	}
 	return nil, false
 }
@@ -39151,6 +39360,12 @@ func (m *ProjectMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldStatus(ctx)
 	case project.FieldProfiles:
 		return m.OldProfiles(ctx)
+	case project.FieldMonthlyBudget:
+		return m.OldMonthlyBudget(ctx)
+	case project.FieldBudgetWarnPercent:
+		return m.OldBudgetWarnPercent(ctx)
+	case project.FieldSpendSuspendedAt:
+		return m.OldSpendSuspendedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown Project field %s", name)
 }
@@ -39216,6 +39431,27 @@ func (m *ProjectMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetProfiles(v)
 		return nil
+	case project.FieldMonthlyBudget:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMonthlyBudget(v)
+		return nil
+	case project.FieldBudgetWarnPercent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBudgetWarnPercent(v)
+		return nil
+	case project.FieldSpendSuspendedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSpendSuspendedAt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Project field %s", name)
 }
@@ -39227,6 +39463,12 @@ func (m *ProjectMutation) AddedFields() []string {
 	if m.adddeleted_at != nil {
 		fields = append(fields, project.FieldDeletedAt)
 	}
+	if m.addmonthly_budget != nil {
+		fields = append(fields, project.FieldMonthlyBudget)
+	}
+	if m.addbudget_warn_percent != nil {
+		fields = append(fields, project.FieldBudgetWarnPercent)
+	}
 	return fields
 }
 
@@ -39237,6 +39479,10 @@ func (m *ProjectMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case project.FieldDeletedAt:
 		return m.AddedDeletedAt()
+	case project.FieldMonthlyBudget:
+		return m.AddedMonthlyBudget()
+	case project.FieldBudgetWarnPercent:
+		return m.AddedBudgetWarnPercent()
 	}
 	return nil, false
 }
@@ -39253,6 +39499,20 @@ func (m *ProjectMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddDeletedAt(v)
 		return nil
+	case project.FieldMonthlyBudget:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMonthlyBudget(v)
+		return nil
+	case project.FieldBudgetWarnPercent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddBudgetWarnPercent(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Project numeric field %s", name)
 }
@@ -39266,6 +39526,15 @@ func (m *ProjectMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(project.FieldProfiles) {
 		fields = append(fields, project.FieldProfiles)
+	}
+	if m.FieldCleared(project.FieldMonthlyBudget) {
+		fields = append(fields, project.FieldMonthlyBudget)
+	}
+	if m.FieldCleared(project.FieldBudgetWarnPercent) {
+		fields = append(fields, project.FieldBudgetWarnPercent)
+	}
+	if m.FieldCleared(project.FieldSpendSuspendedAt) {
+		fields = append(fields, project.FieldSpendSuspendedAt)
 	}
 	return fields
 }
@@ -39286,6 +39555,15 @@ func (m *ProjectMutation) ClearField(name string) error {
 		return nil
 	case project.FieldProfiles:
 		m.ClearProfiles()
+		return nil
+	case project.FieldMonthlyBudget:
+		m.ClearMonthlyBudget()
+		return nil
+	case project.FieldBudgetWarnPercent:
+		m.ClearBudgetWarnPercent()
+		return nil
+	case project.FieldSpendSuspendedAt:
+		m.ClearSpendSuspendedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Project nullable field %s", name)
@@ -39318,6 +39596,15 @@ func (m *ProjectMutation) ResetField(name string) error {
 		return nil
 	case project.FieldProfiles:
 		m.ResetProfiles()
+		return nil
+	case project.FieldMonthlyBudget:
+		m.ResetMonthlyBudget()
+		return nil
+	case project.FieldBudgetWarnPercent:
+		m.ResetBudgetWarnPercent()
+		return nil
+	case project.FieldSpendSuspendedAt:
+		m.ResetSpendSuspendedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Project field %s", name)

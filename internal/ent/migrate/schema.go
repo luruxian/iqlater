@@ -1088,6 +1088,9 @@ var (
 		{Name: "description", Type: field.TypeString, Default: ""},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "archived"}, Default: "active"},
 		{Name: "profiles", Type: field.TypeJSON, Nullable: true},
+		{Name: "monthly_budget", Type: field.TypeFloat64, Nullable: true},
+		{Name: "budget_warn_percent", Type: field.TypeInt, Nullable: true},
+		{Name: "spend_suspended_at", Type: field.TypeTime, Nullable: true},
 		{Name: "company_id", Type: field.TypeInt, Nullable: true},
 	}
 	// ProjectsTable holds the schema information for the "projects" table.
@@ -1098,7 +1101,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "projects_companies_projects",
-				Columns:    []*schema.Column{ProjectsColumns[8]},
+				Columns:    []*schema.Column{ProjectsColumns[11]},
 				RefColumns: []*schema.Column{CompaniesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1107,7 +1110,7 @@ var (
 			{
 				Name:    "projects_by_company_name",
 				Unique:  true,
-				Columns: []*schema.Column{ProjectsColumns[8], ProjectsColumns[4], ProjectsColumns[3]},
+				Columns: []*schema.Column{ProjectsColumns[11], ProjectsColumns[4], ProjectsColumns[3]},
 			},
 		},
 	}

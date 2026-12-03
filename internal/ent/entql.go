@@ -765,14 +765,17 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "Project",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			project.FieldCreatedAt:   {Type: field.TypeTime, Column: project.FieldCreatedAt},
-			project.FieldUpdatedAt:   {Type: field.TypeTime, Column: project.FieldUpdatedAt},
-			project.FieldDeletedAt:   {Type: field.TypeInt, Column: project.FieldDeletedAt},
-			project.FieldName:        {Type: field.TypeString, Column: project.FieldName},
-			project.FieldCompanyID:   {Type: field.TypeInt, Column: project.FieldCompanyID},
-			project.FieldDescription: {Type: field.TypeString, Column: project.FieldDescription},
-			project.FieldStatus:      {Type: field.TypeEnum, Column: project.FieldStatus},
-			project.FieldProfiles:    {Type: field.TypeJSON, Column: project.FieldProfiles},
+			project.FieldCreatedAt:         {Type: field.TypeTime, Column: project.FieldCreatedAt},
+			project.FieldUpdatedAt:         {Type: field.TypeTime, Column: project.FieldUpdatedAt},
+			project.FieldDeletedAt:         {Type: field.TypeInt, Column: project.FieldDeletedAt},
+			project.FieldName:              {Type: field.TypeString, Column: project.FieldName},
+			project.FieldCompanyID:         {Type: field.TypeInt, Column: project.FieldCompanyID},
+			project.FieldDescription:       {Type: field.TypeString, Column: project.FieldDescription},
+			project.FieldStatus:            {Type: field.TypeEnum, Column: project.FieldStatus},
+			project.FieldProfiles:          {Type: field.TypeJSON, Column: project.FieldProfiles},
+			project.FieldMonthlyBudget:     {Type: field.TypeFloat64, Column: project.FieldMonthlyBudget},
+			project.FieldBudgetWarnPercent: {Type: field.TypeInt, Column: project.FieldBudgetWarnPercent},
+			project.FieldSpendSuspendedAt:  {Type: field.TypeTime, Column: project.FieldSpendSuspendedAt},
 		},
 	}
 	graph.Nodes[26] = &sqlgraph.Node{
@@ -6136,6 +6139,21 @@ func (f *ProjectFilter) WhereStatus(p entql.StringP) {
 // WhereProfiles applies the entql json.RawMessage predicate on the profiles field.
 func (f *ProjectFilter) WhereProfiles(p entql.BytesP) {
 	f.Where(p.Field(project.FieldProfiles))
+}
+
+// WhereMonthlyBudget applies the entql float64 predicate on the monthly_budget field.
+func (f *ProjectFilter) WhereMonthlyBudget(p entql.Float64P) {
+	f.Where(p.Field(project.FieldMonthlyBudget))
+}
+
+// WhereBudgetWarnPercent applies the entql int predicate on the budget_warn_percent field.
+func (f *ProjectFilter) WhereBudgetWarnPercent(p entql.IntP) {
+	f.Where(p.Field(project.FieldBudgetWarnPercent))
+}
+
+// WhereSpendSuspendedAt applies the entql time.Time predicate on the spend_suspended_at field.
+func (f *ProjectFilter) WhereSpendSuspendedAt(p entql.TimeP) {
+	f.Where(p.Field(project.FieldSpendSuspendedAt))
 }
 
 // WhereHasCompany applies a predicate to check if query has an edge company.

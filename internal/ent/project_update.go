@@ -146,6 +146,80 @@ func (_u *ProjectUpdate) ClearProfiles() *ProjectUpdate {
 	return _u
 }
 
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (_u *ProjectUpdate) SetMonthlyBudget(v float64) *ProjectUpdate {
+	_u.mutation.ResetMonthlyBudget()
+	_u.mutation.SetMonthlyBudget(v)
+	return _u
+}
+
+// SetNillableMonthlyBudget sets the "monthly_budget" field if the given value is not nil.
+func (_u *ProjectUpdate) SetNillableMonthlyBudget(v *float64) *ProjectUpdate {
+	if v != nil {
+		_u.SetMonthlyBudget(*v)
+	}
+	return _u
+}
+
+// AddMonthlyBudget adds value to the "monthly_budget" field.
+func (_u *ProjectUpdate) AddMonthlyBudget(v float64) *ProjectUpdate {
+	_u.mutation.AddMonthlyBudget(v)
+	return _u
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (_u *ProjectUpdate) ClearMonthlyBudget() *ProjectUpdate {
+	_u.mutation.ClearMonthlyBudget()
+	return _u
+}
+
+// SetBudgetWarnPercent sets the "budget_warn_percent" field.
+func (_u *ProjectUpdate) SetBudgetWarnPercent(v int) *ProjectUpdate {
+	_u.mutation.ResetBudgetWarnPercent()
+	_u.mutation.SetBudgetWarnPercent(v)
+	return _u
+}
+
+// SetNillableBudgetWarnPercent sets the "budget_warn_percent" field if the given value is not nil.
+func (_u *ProjectUpdate) SetNillableBudgetWarnPercent(v *int) *ProjectUpdate {
+	if v != nil {
+		_u.SetBudgetWarnPercent(*v)
+	}
+	return _u
+}
+
+// AddBudgetWarnPercent adds value to the "budget_warn_percent" field.
+func (_u *ProjectUpdate) AddBudgetWarnPercent(v int) *ProjectUpdate {
+	_u.mutation.AddBudgetWarnPercent(v)
+	return _u
+}
+
+// ClearBudgetWarnPercent clears the value of the "budget_warn_percent" field.
+func (_u *ProjectUpdate) ClearBudgetWarnPercent() *ProjectUpdate {
+	_u.mutation.ClearBudgetWarnPercent()
+	return _u
+}
+
+// SetSpendSuspendedAt sets the "spend_suspended_at" field.
+func (_u *ProjectUpdate) SetSpendSuspendedAt(v time.Time) *ProjectUpdate {
+	_u.mutation.SetSpendSuspendedAt(v)
+	return _u
+}
+
+// SetNillableSpendSuspendedAt sets the "spend_suspended_at" field if the given value is not nil.
+func (_u *ProjectUpdate) SetNillableSpendSuspendedAt(v *time.Time) *ProjectUpdate {
+	if v != nil {
+		_u.SetSpendSuspendedAt(*v)
+	}
+	return _u
+}
+
+// ClearSpendSuspendedAt clears the value of the "spend_suspended_at" field.
+func (_u *ProjectUpdate) ClearSpendSuspendedAt() *ProjectUpdate {
+	_u.mutation.ClearSpendSuspendedAt()
+	return _u
+}
+
 // SetCompany sets the "company" edge to the Company entity.
 func (_u *ProjectUpdate) SetCompany(v *Company) *ProjectUpdate {
 	return _u.SetCompanyID(v.ID)
@@ -723,6 +797,30 @@ func (_u *ProjectUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ProfilesCleared() {
 		_spec.ClearField(project.FieldProfiles, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.MonthlyBudget(); ok {
+		_spec.SetField(project.FieldMonthlyBudget, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedMonthlyBudget(); ok {
+		_spec.AddField(project.FieldMonthlyBudget, field.TypeFloat64, value)
+	}
+	if _u.mutation.MonthlyBudgetCleared() {
+		_spec.ClearField(project.FieldMonthlyBudget, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.BudgetWarnPercent(); ok {
+		_spec.SetField(project.FieldBudgetWarnPercent, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedBudgetWarnPercent(); ok {
+		_spec.AddField(project.FieldBudgetWarnPercent, field.TypeInt, value)
+	}
+	if _u.mutation.BudgetWarnPercentCleared() {
+		_spec.ClearField(project.FieldBudgetWarnPercent, field.TypeInt)
+	}
+	if value, ok := _u.mutation.SpendSuspendedAt(); ok {
+		_spec.SetField(project.FieldSpendSuspendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.SpendSuspendedAtCleared() {
+		_spec.ClearField(project.FieldSpendSuspendedAt, field.TypeTime)
 	}
 	if _u.mutation.CompanyCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1473,6 +1571,80 @@ func (_u *ProjectUpdateOne) ClearProfiles() *ProjectUpdateOne {
 	return _u
 }
 
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (_u *ProjectUpdateOne) SetMonthlyBudget(v float64) *ProjectUpdateOne {
+	_u.mutation.ResetMonthlyBudget()
+	_u.mutation.SetMonthlyBudget(v)
+	return _u
+}
+
+// SetNillableMonthlyBudget sets the "monthly_budget" field if the given value is not nil.
+func (_u *ProjectUpdateOne) SetNillableMonthlyBudget(v *float64) *ProjectUpdateOne {
+	if v != nil {
+		_u.SetMonthlyBudget(*v)
+	}
+	return _u
+}
+
+// AddMonthlyBudget adds value to the "monthly_budget" field.
+func (_u *ProjectUpdateOne) AddMonthlyBudget(v float64) *ProjectUpdateOne {
+	_u.mutation.AddMonthlyBudget(v)
+	return _u
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (_u *ProjectUpdateOne) ClearMonthlyBudget() *ProjectUpdateOne {
+	_u.mutation.ClearMonthlyBudget()
+	return _u
+}
+
+// SetBudgetWarnPercent sets the "budget_warn_percent" field.
+func (_u *ProjectUpdateOne) SetBudgetWarnPercent(v int) *ProjectUpdateOne {
+	_u.mutation.ResetBudgetWarnPercent()
+	_u.mutation.SetBudgetWarnPercent(v)
+	return _u
+}
+
+// SetNillableBudgetWarnPercent sets the "budget_warn_percent" field if the given value is not nil.
+func (_u *ProjectUpdateOne) SetNillableBudgetWarnPercent(v *int) *ProjectUpdateOne {
+	if v != nil {
+		_u.SetBudgetWarnPercent(*v)
+	}
+	return _u
+}
+
+// AddBudgetWarnPercent adds value to the "budget_warn_percent" field.
+func (_u *ProjectUpdateOne) AddBudgetWarnPercent(v int) *ProjectUpdateOne {
+	_u.mutation.AddBudgetWarnPercent(v)
+	return _u
+}
+
+// ClearBudgetWarnPercent clears the value of the "budget_warn_percent" field.
+func (_u *ProjectUpdateOne) ClearBudgetWarnPercent() *ProjectUpdateOne {
+	_u.mutation.ClearBudgetWarnPercent()
+	return _u
+}
+
+// SetSpendSuspendedAt sets the "spend_suspended_at" field.
+func (_u *ProjectUpdateOne) SetSpendSuspendedAt(v time.Time) *ProjectUpdateOne {
+	_u.mutation.SetSpendSuspendedAt(v)
+	return _u
+}
+
+// SetNillableSpendSuspendedAt sets the "spend_suspended_at" field if the given value is not nil.
+func (_u *ProjectUpdateOne) SetNillableSpendSuspendedAt(v *time.Time) *ProjectUpdateOne {
+	if v != nil {
+		_u.SetSpendSuspendedAt(*v)
+	}
+	return _u
+}
+
+// ClearSpendSuspendedAt clears the value of the "spend_suspended_at" field.
+func (_u *ProjectUpdateOne) ClearSpendSuspendedAt() *ProjectUpdateOne {
+	_u.mutation.ClearSpendSuspendedAt()
+	return _u
+}
+
 // SetCompany sets the "company" edge to the Company entity.
 func (_u *ProjectUpdateOne) SetCompany(v *Company) *ProjectUpdateOne {
 	return _u.SetCompanyID(v.ID)
@@ -2080,6 +2252,30 @@ func (_u *ProjectUpdateOne) sqlSave(ctx context.Context) (_node *Project, err er
 	}
 	if _u.mutation.ProfilesCleared() {
 		_spec.ClearField(project.FieldProfiles, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.MonthlyBudget(); ok {
+		_spec.SetField(project.FieldMonthlyBudget, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedMonthlyBudget(); ok {
+		_spec.AddField(project.FieldMonthlyBudget, field.TypeFloat64, value)
+	}
+	if _u.mutation.MonthlyBudgetCleared() {
+		_spec.ClearField(project.FieldMonthlyBudget, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.BudgetWarnPercent(); ok {
+		_spec.SetField(project.FieldBudgetWarnPercent, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedBudgetWarnPercent(); ok {
+		_spec.AddField(project.FieldBudgetWarnPercent, field.TypeInt, value)
+	}
+	if _u.mutation.BudgetWarnPercentCleared() {
+		_spec.ClearField(project.FieldBudgetWarnPercent, field.TypeInt)
+	}
+	if value, ok := _u.mutation.SpendSuspendedAt(); ok {
+		_spec.SetField(project.FieldSpendSuspendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.SpendSuspendedAtCleared() {
+		_spec.ClearField(project.FieldSpendSuspendedAt, field.TypeTime)
 	}
 	if _u.mutation.CompanyCleared() {
 		edge := &sqlgraph.EdgeSpec{

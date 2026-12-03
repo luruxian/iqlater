@@ -58,6 +58,15 @@ func (Project) Fields() []ent.Field {
 			Annotations(
 				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
 			),
+		field.Float("monthly_budget").Optional().Nillable().
+			Comment("Monthly spend budget for this department, in the system currency; null means not set. Soft limit, only displayed.").
+			Annotations(entgql.Skip(entgql.SkipAll)),
+		field.Int("budget_warn_percent").Optional().Nillable().
+			Comment("Percentage of monthly_budget at which a warning is shown; null means the default.").
+			Annotations(entgql.Skip(entgql.SkipAll)),
+		field.Time("spend_suspended_at").Optional().Nillable().
+			Comment("When the department was manually suspended from making calls; null means not suspended.").
+			Annotations(entgql.Skip(entgql.SkipAll)),
 	}
 }
 

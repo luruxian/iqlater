@@ -36,6 +36,12 @@ type Project struct {
 	Status project.Status `json:"status,omitempty"`
 	// Profiles holds the value of the "profiles" field.
 	Profiles *objects.ProjectProfiles `json:"profiles,omitempty"`
+	// Monthly spend budget for this department, in the system currency; null means not set. Soft limit, only displayed.
+	MonthlyBudget *float64 `json:"monthly_budget,omitempty"`
+	// Percentage of monthly_budget at which a warning is shown; null means the default.
+	BudgetWarnPercent *int `json:"budget_warn_percent,omitempty"`
+	// When the department was manually suspended from making calls; null means not suspended.
+	SpendSuspendedAt *time.Time `json:"spend_suspended_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ProjectQuery when eager-loading is set.
 	Edges        ProjectEdges `json:"edges"`
@@ -228,11 +234,13 @@ func (*Project) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case project.FieldProfiles:
 			values[i] = new([]byte)
-		case project.FieldID, project.FieldDeletedAt, project.FieldCompanyID:
+		case project.FieldMonthlyBudget:
+			values[i] = new(sql.NullFloat64)
+		case project.FieldID, project.FieldDeletedAt, project.FieldCompanyID, project.FieldBudgetWarnPercent:
 			values[i] = new(sql.NullInt64)
 		case project.FieldName, project.FieldDescription, project.FieldStatus:
 			values[i] = new(sql.NullString)
-		case project.FieldCreatedAt, project.FieldUpdatedAt:
+		case project.FieldCreatedAt, project.FieldUpdatedAt, project.FieldSpendSuspendedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -304,6 +312,27 @@ func (_m *Project) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.Profiles); err != nil {
 					return fmt.Errorf("unmarshal field profiles: %w", err)
 				}
+			}
+		case project.FieldMonthlyBudget:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field monthly_budget", values[i])
+			} else if value.Valid {
+				_m.MonthlyBudget = new(float64)
+				*_m.MonthlyBudget = value.Float64
+			}
+		case project.FieldBudgetWarnPercent:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field budget_warn_percent", values[i])
+			} else if value.Valid {
+				_m.BudgetWarnPercent = new(int)
+				*_m.BudgetWarnPercent = int(value.Int64)
+			}
+		case project.FieldSpendSuspendedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field spend_suspended_at", values[i])
+			} else if value.Valid {
+				_m.SpendSuspendedAt = new(time.Time)
+				*_m.SpendSuspendedAt = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -434,6 +463,21 @@ func (_m *Project) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("profiles=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Profiles))
+	builder.WriteString(", ")
+	if v := _m.MonthlyBudget; v != nil {
+		builder.WriteString("monthly_budget=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.BudgetWarnPercent; v != nil {
+		builder.WriteString("budget_warn_percent=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.SpendSuspendedAt; v != nil {
+		builder.WriteString("spend_suspended_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -35,6 +35,12 @@ const (
 	FieldStatus = "status"
 	// FieldProfiles holds the string denoting the profiles field in the database.
 	FieldProfiles = "profiles"
+	// FieldMonthlyBudget holds the string denoting the monthly_budget field in the database.
+	FieldMonthlyBudget = "monthly_budget"
+	// FieldBudgetWarnPercent holds the string denoting the budget_warn_percent field in the database.
+	FieldBudgetWarnPercent = "budget_warn_percent"
+	// FieldSpendSuspendedAt holds the string denoting the spend_suspended_at field in the database.
+	FieldSpendSuspendedAt = "spend_suspended_at"
 	// EdgeCompany holds the string denoting the company edge name in mutations.
 	EdgeCompany = "company"
 	// EdgeUsers holds the string denoting the users edge name in mutations.
@@ -174,6 +180,9 @@ var Columns = []string{
 	FieldDescription,
 	FieldStatus,
 	FieldProfiles,
+	FieldMonthlyBudget,
+	FieldBudgetWarnPercent,
+	FieldSpendSuspendedAt,
 }
 
 var (
@@ -282,6 +291,21 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByMonthlyBudget orders the results by the monthly_budget field.
+func ByMonthlyBudget(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMonthlyBudget, opts...).ToFunc()
+}
+
+// ByBudgetWarnPercent orders the results by the budget_warn_percent field.
+func ByBudgetWarnPercent(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBudgetWarnPercent, opts...).ToFunc()
+}
+
+// BySpendSuspendedAt orders the results by the spend_suspended_at field.
+func BySpendSuspendedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSpendSuspendedAt, opts...).ToFunc()
 }
 
 // ByCompanyField orders the results by company field.

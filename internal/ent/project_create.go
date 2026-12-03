@@ -134,6 +134,48 @@ func (_c *ProjectCreate) SetProfiles(v *objects.ProjectProfiles) *ProjectCreate 
 	return _c
 }
 
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (_c *ProjectCreate) SetMonthlyBudget(v float64) *ProjectCreate {
+	_c.mutation.SetMonthlyBudget(v)
+	return _c
+}
+
+// SetNillableMonthlyBudget sets the "monthly_budget" field if the given value is not nil.
+func (_c *ProjectCreate) SetNillableMonthlyBudget(v *float64) *ProjectCreate {
+	if v != nil {
+		_c.SetMonthlyBudget(*v)
+	}
+	return _c
+}
+
+// SetBudgetWarnPercent sets the "budget_warn_percent" field.
+func (_c *ProjectCreate) SetBudgetWarnPercent(v int) *ProjectCreate {
+	_c.mutation.SetBudgetWarnPercent(v)
+	return _c
+}
+
+// SetNillableBudgetWarnPercent sets the "budget_warn_percent" field if the given value is not nil.
+func (_c *ProjectCreate) SetNillableBudgetWarnPercent(v *int) *ProjectCreate {
+	if v != nil {
+		_c.SetBudgetWarnPercent(*v)
+	}
+	return _c
+}
+
+// SetSpendSuspendedAt sets the "spend_suspended_at" field.
+func (_c *ProjectCreate) SetSpendSuspendedAt(v time.Time) *ProjectCreate {
+	_c.mutation.SetSpendSuspendedAt(v)
+	return _c
+}
+
+// SetNillableSpendSuspendedAt sets the "spend_suspended_at" field if the given value is not nil.
+func (_c *ProjectCreate) SetNillableSpendSuspendedAt(v *time.Time) *ProjectCreate {
+	if v != nil {
+		_c.SetSpendSuspendedAt(*v)
+	}
+	return _c
+}
+
 // SetCompany sets the "company" edge to the Company entity.
 func (_c *ProjectCreate) SetCompany(v *Company) *ProjectCreate {
 	return _c.SetCompanyID(v.ID)
@@ -477,6 +519,18 @@ func (_c *ProjectCreate) createSpec() (*Project, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Profiles(); ok {
 		_spec.SetField(project.FieldProfiles, field.TypeJSON, value)
 		_node.Profiles = value
+	}
+	if value, ok := _c.mutation.MonthlyBudget(); ok {
+		_spec.SetField(project.FieldMonthlyBudget, field.TypeFloat64, value)
+		_node.MonthlyBudget = &value
+	}
+	if value, ok := _c.mutation.BudgetWarnPercent(); ok {
+		_spec.SetField(project.FieldBudgetWarnPercent, field.TypeInt, value)
+		_node.BudgetWarnPercent = &value
+	}
+	if value, ok := _c.mutation.SpendSuspendedAt(); ok {
+		_spec.SetField(project.FieldSpendSuspendedAt, field.TypeTime, value)
+		_node.SpendSuspendedAt = &value
 	}
 	if nodes := _c.mutation.CompanyIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -861,6 +915,72 @@ func (u *ProjectUpsert) ClearProfiles() *ProjectUpsert {
 	return u
 }
 
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (u *ProjectUpsert) SetMonthlyBudget(v float64) *ProjectUpsert {
+	u.Set(project.FieldMonthlyBudget, v)
+	return u
+}
+
+// UpdateMonthlyBudget sets the "monthly_budget" field to the value that was provided on create.
+func (u *ProjectUpsert) UpdateMonthlyBudget() *ProjectUpsert {
+	u.SetExcluded(project.FieldMonthlyBudget)
+	return u
+}
+
+// AddMonthlyBudget adds v to the "monthly_budget" field.
+func (u *ProjectUpsert) AddMonthlyBudget(v float64) *ProjectUpsert {
+	u.Add(project.FieldMonthlyBudget, v)
+	return u
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (u *ProjectUpsert) ClearMonthlyBudget() *ProjectUpsert {
+	u.SetNull(project.FieldMonthlyBudget)
+	return u
+}
+
+// SetBudgetWarnPercent sets the "budget_warn_percent" field.
+func (u *ProjectUpsert) SetBudgetWarnPercent(v int) *ProjectUpsert {
+	u.Set(project.FieldBudgetWarnPercent, v)
+	return u
+}
+
+// UpdateBudgetWarnPercent sets the "budget_warn_percent" field to the value that was provided on create.
+func (u *ProjectUpsert) UpdateBudgetWarnPercent() *ProjectUpsert {
+	u.SetExcluded(project.FieldBudgetWarnPercent)
+	return u
+}
+
+// AddBudgetWarnPercent adds v to the "budget_warn_percent" field.
+func (u *ProjectUpsert) AddBudgetWarnPercent(v int) *ProjectUpsert {
+	u.Add(project.FieldBudgetWarnPercent, v)
+	return u
+}
+
+// ClearBudgetWarnPercent clears the value of the "budget_warn_percent" field.
+func (u *ProjectUpsert) ClearBudgetWarnPercent() *ProjectUpsert {
+	u.SetNull(project.FieldBudgetWarnPercent)
+	return u
+}
+
+// SetSpendSuspendedAt sets the "spend_suspended_at" field.
+func (u *ProjectUpsert) SetSpendSuspendedAt(v time.Time) *ProjectUpsert {
+	u.Set(project.FieldSpendSuspendedAt, v)
+	return u
+}
+
+// UpdateSpendSuspendedAt sets the "spend_suspended_at" field to the value that was provided on create.
+func (u *ProjectUpsert) UpdateSpendSuspendedAt() *ProjectUpsert {
+	u.SetExcluded(project.FieldSpendSuspendedAt)
+	return u
+}
+
+// ClearSpendSuspendedAt clears the value of the "spend_suspended_at" field.
+func (u *ProjectUpsert) ClearSpendSuspendedAt() *ProjectUpsert {
+	u.SetNull(project.FieldSpendSuspendedAt)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
 //
@@ -1022,6 +1142,83 @@ func (u *ProjectUpsertOne) UpdateProfiles() *ProjectUpsertOne {
 func (u *ProjectUpsertOne) ClearProfiles() *ProjectUpsertOne {
 	return u.Update(func(s *ProjectUpsert) {
 		s.ClearProfiles()
+	})
+}
+
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (u *ProjectUpsertOne) SetMonthlyBudget(v float64) *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.SetMonthlyBudget(v)
+	})
+}
+
+// AddMonthlyBudget adds v to the "monthly_budget" field.
+func (u *ProjectUpsertOne) AddMonthlyBudget(v float64) *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.AddMonthlyBudget(v)
+	})
+}
+
+// UpdateMonthlyBudget sets the "monthly_budget" field to the value that was provided on create.
+func (u *ProjectUpsertOne) UpdateMonthlyBudget() *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.UpdateMonthlyBudget()
+	})
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (u *ProjectUpsertOne) ClearMonthlyBudget() *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.ClearMonthlyBudget()
+	})
+}
+
+// SetBudgetWarnPercent sets the "budget_warn_percent" field.
+func (u *ProjectUpsertOne) SetBudgetWarnPercent(v int) *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.SetBudgetWarnPercent(v)
+	})
+}
+
+// AddBudgetWarnPercent adds v to the "budget_warn_percent" field.
+func (u *ProjectUpsertOne) AddBudgetWarnPercent(v int) *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.AddBudgetWarnPercent(v)
+	})
+}
+
+// UpdateBudgetWarnPercent sets the "budget_warn_percent" field to the value that was provided on create.
+func (u *ProjectUpsertOne) UpdateBudgetWarnPercent() *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.UpdateBudgetWarnPercent()
+	})
+}
+
+// ClearBudgetWarnPercent clears the value of the "budget_warn_percent" field.
+func (u *ProjectUpsertOne) ClearBudgetWarnPercent() *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.ClearBudgetWarnPercent()
+	})
+}
+
+// SetSpendSuspendedAt sets the "spend_suspended_at" field.
+func (u *ProjectUpsertOne) SetSpendSuspendedAt(v time.Time) *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.SetSpendSuspendedAt(v)
+	})
+}
+
+// UpdateSpendSuspendedAt sets the "spend_suspended_at" field to the value that was provided on create.
+func (u *ProjectUpsertOne) UpdateSpendSuspendedAt() *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.UpdateSpendSuspendedAt()
+	})
+}
+
+// ClearSpendSuspendedAt clears the value of the "spend_suspended_at" field.
+func (u *ProjectUpsertOne) ClearSpendSuspendedAt() *ProjectUpsertOne {
+	return u.Update(func(s *ProjectUpsert) {
+		s.ClearSpendSuspendedAt()
 	})
 }
 
@@ -1352,6 +1549,83 @@ func (u *ProjectUpsertBulk) UpdateProfiles() *ProjectUpsertBulk {
 func (u *ProjectUpsertBulk) ClearProfiles() *ProjectUpsertBulk {
 	return u.Update(func(s *ProjectUpsert) {
 		s.ClearProfiles()
+	})
+}
+
+// SetMonthlyBudget sets the "monthly_budget" field.
+func (u *ProjectUpsertBulk) SetMonthlyBudget(v float64) *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.SetMonthlyBudget(v)
+	})
+}
+
+// AddMonthlyBudget adds v to the "monthly_budget" field.
+func (u *ProjectUpsertBulk) AddMonthlyBudget(v float64) *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.AddMonthlyBudget(v)
+	})
+}
+
+// UpdateMonthlyBudget sets the "monthly_budget" field to the value that was provided on create.
+func (u *ProjectUpsertBulk) UpdateMonthlyBudget() *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.UpdateMonthlyBudget()
+	})
+}
+
+// ClearMonthlyBudget clears the value of the "monthly_budget" field.
+func (u *ProjectUpsertBulk) ClearMonthlyBudget() *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.ClearMonthlyBudget()
+	})
+}
+
+// SetBudgetWarnPercent sets the "budget_warn_percent" field.
+func (u *ProjectUpsertBulk) SetBudgetWarnPercent(v int) *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.SetBudgetWarnPercent(v)
+	})
+}
+
+// AddBudgetWarnPercent adds v to the "budget_warn_percent" field.
+func (u *ProjectUpsertBulk) AddBudgetWarnPercent(v int) *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.AddBudgetWarnPercent(v)
+	})
+}
+
+// UpdateBudgetWarnPercent sets the "budget_warn_percent" field to the value that was provided on create.
+func (u *ProjectUpsertBulk) UpdateBudgetWarnPercent() *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.UpdateBudgetWarnPercent()
+	})
+}
+
+// ClearBudgetWarnPercent clears the value of the "budget_warn_percent" field.
+func (u *ProjectUpsertBulk) ClearBudgetWarnPercent() *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.ClearBudgetWarnPercent()
+	})
+}
+
+// SetSpendSuspendedAt sets the "spend_suspended_at" field.
+func (u *ProjectUpsertBulk) SetSpendSuspendedAt(v time.Time) *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.SetSpendSuspendedAt(v)
+	})
+}
+
+// UpdateSpendSuspendedAt sets the "spend_suspended_at" field to the value that was provided on create.
+func (u *ProjectUpsertBulk) UpdateSpendSuspendedAt() *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.UpdateSpendSuspendedAt()
+	})
+}
+
+// ClearSpendSuspendedAt clears the value of the "spend_suspended_at" field.
+func (u *ProjectUpsertBulk) ClearSpendSuspendedAt() *ProjectUpsertBulk {
+	return u.Update(func(s *ProjectUpsert) {
+		s.ClearSpendSuspendedAt()
 	})
 }
 
