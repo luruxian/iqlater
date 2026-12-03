@@ -1,16 +1,16 @@
 # iqlater
 
-iqlater 基于 [AxonHub](https://github.com/looplj/axonhub) fork。axonhub 是唯一对外入口；[magpie](https://github.com/yetone/magpie) 作为上游渠道，负责登录各订阅账号和保管供应商密钥。设计见 [docs/superpowers/specs/2026-11-27-iqlater-axonhub-design.md](docs/superpowers/specs/2026-11-27-iqlater-axonhub-design.md)。
+iqlater 基于 [AxonHub](https://github.com/looplj/axonhub) fork。axonhub 是唯一对外入口；[magpie](https://github.com/yetone/magpie) 作为上游渠道，负责登录各订阅账号和保管供应商密钥。设计见 [docs/superpowers/specs/2026-11-27-iqlater-axonhub-design.md](docs/superpowers/specs/2026-11-27-iqlater-axonhub-design.md)，聊天履历见 [docs/superpowers/specs/2026-11-28-chat-history-design.md](docs/superpowers/specs/2026-11-28-chat-history-design.md)。
 
 ## 开发环境启动
 
-完整环境有四部分：PostgreSQL（本机）、magpie（Docker）、axonhub 后端（本机，端口 8090）、axonhub 前端（Vite，端口 5173）。已完成下面的[首次搭建](#本地开发首次搭建)后，每次按以下顺序启动，命令都在仓库根目录执行。
+完整环境有五部分：PostgreSQL（本机）、magpie 和 MinIO（Docker，常驻）、axonhub 后端（本机，端口 8090）、axonhub 前端（Vite，端口 5173）。MinIO 给聊天履历存附件和归档，连接方法见[开发环境连接 MinIO](#开发环境连接-minio聊天履历)。已完成下面的[首次搭建](#本地开发首次搭建)后，每次按以下顺序启动，命令都在仓库根目录执行。
 
-**1. 数据库和 magpie**（后台运行，执行一次即可）
+**1. 数据库、magpie 和 MinIO**（后台常驻，执行一次即可）
 
 ```bash
 brew services start postgresql@18                # Homebrew 安装的 PG 18；已在运行可跳过
-docker compose -f dev/docker-compose.yml up -d
+docker compose -f dev/docker-compose.yml up -d   # magpie、MinIO 常驻；minio-init 建完 bucket 就退出
 ```
 
 **2. axonhub 后端**（终端 A）
@@ -50,9 +50,55 @@ docker compose -f dev/docker-compose.yml ps      # magpie 为 healthy
 curl -s http://localhost:8090/health             # "status":"healthy"
 ```
 
-停止：在 axonhub、前端的终端按 Ctrl+C，然后 `docker compose -f dev/docker-compose.yml down`（magpie 的登录和配置保存在卷里，不会丢）。
+停止：在 axonhub、前端的终端按 Ctrl+C，magpie 和 MinIO 可以一直运行；确实要停时执行 `docker compose -f dev/docker-compose.yml down`（magpie 的登录和配置、MinIO 的数据都保存在卷里，不会丢）。
 
 生产环境的启动见[生产部署](#生产部署)。
+
+## 开发环境连接 MinIO（聊天履历）
+
+聊天履历需要 PostgreSQL 和 MinIO。`config.yml` 里没有配 `chat_history.object_store` 时，履历功能自动关闭（启动日志有一条 WARN），其他功能照常使用。
+
+1. MinIO 随上面的 `docker compose -f dev/docker-compose.yml up -d` 一起启动，`minio-init` 建好 bucket 就退出（可重复执行）。确认状态：
+
+   ```bash
+   docker compose -f dev/docker-compose.yml ps -a   # minio 为 healthy，minio-init 为 exited (0)
+   ```
+
+   S3 接口默认在 `127.0.0.1:9000`；控制台 <http://127.0.0.1:9001>，账号 `iqlater`，密码默认 `iqlater-dev-minio`（只监听本机，仅用于开发；要换密码在 `dev/.env` 设 `DEV_MINIO_ROOT_PASSWORD`）。本机 9000 / 9001 被占用时，在 `dev/.env` 设 `DEV_MINIO_PORT` / `DEV_MINIO_CONSOLE_PORT`，下一步的 `endpoint` 也要改成同一个端口。
+
+2. 在根目录 `config.yml` 里加上（`dev/config.example.yml` 里有同样的片段）：
+
+   ```yaml
+   chat_history:
+     spill_dir: "data/chat_history_spill"   # 相对仓库根目录，已被 .gitignore 忽略
+     object_store:
+       endpoint: "127.0.0.1:9000"            # 与 DEV_MINIO_PORT 一致
+       bucket: "iqlater-chat-history"
+       access_key: "iqlater"
+       secret_key: "iqlater-dev-minio"      # 与 DEV_MINIO_ROOT_PASSWORD 一致
+       use_tls: false
+   ```
+
+   其余配置项（队列大小、worker 数、附件上限等）的默认值和说明见根目录 [config.example.yml](config.example.yml) 的 `chat_history` 段。
+
+3. 保存后 air 会自动重启 axonhub；没用 air 时手动重启。启动日志出现 `chat history service started` 即为已启用；`chat_*` 表由开发环境默认的 `auto` 迁移模式在启动时自动建好。
+
+4. 验证：用后台创建的 API Key 发一个请求，看响应头和数据库。
+
+   ```bash
+   curl -si http://localhost:8090/v1/chat/completions \
+     -H "Authorization: Bearer <API Key>" -H "Content-Type: application/json" \
+     -d '{"model":"<模型名>","messages":[{"role":"user","content":"你好"}]}' | grep -i '^ah-chat'
+   # 应看到 AH-Chat-Request-Id 和 AH-Chat-Message-Id
+
+   psql -h localhost -U iqlater iqlater -c \
+     "select status, requested_model, input_tokens, output_tokens from chat_llm_requests order by started_at desc limit 5"
+   ```
+
+   带图片的请求，附件在 MinIO 控制台 `iqlater-chat-history` bucket 的 `attachments/` 下；每批写库后的原始事件归档在 `archive/` 下。
+
+- 写库失败的事件在 `data/chat_history_spill/w<N>/`，数据库恢复后自动补写；无法写入的在 `data/chat_history_spill/dead/`，每行带错误原因。
+- 检查编程工具回传的历史能否匹配上，用 `go run ./cmd/chathistory-probe -dsn "postgres://iqlater:<密码>@localhost:5432/iqlater?sslmode=disable" -thread <thread_id>`（只读）。
 
 ## 本地开发首次搭建
 
@@ -92,18 +138,21 @@ axonhub 与 PostgreSQL 跑在本机，只有 magpie 跑在 Docker 里。需要 G
 
 ## 生产部署
 
-单台服务器，Docker Compose 运行 4 个容器：Caddy（HTTPS 入口）、axonhub、magpie、PostgreSQL 18。只有 Caddy 对外开放 80/443。
+单台服务器，Docker Compose 运行 5 个常驻容器：Caddy（HTTPS 入口）、axonhub、magpie、PostgreSQL 18、MinIO（聊天履历的附件和归档）。另有两个一次性容器：`migrate` 执行数据库迁移，`minio-init` 建 bucket 和 axonhub 专用账号。只有 Caddy 对外开放 80/443。需要 Docker Compose v2.20+。
 
 ```bash
 cd deploy/iqlater
-cp .env.example .env   # 填 DOMAIN、IQLATER_VERSION、POSTGRES_PASSWORD、MAGPIE_WEB_KEY、BACKUP_PASSPHRASE
+cp .env.example .env   # 填 DOMAIN、IQLATER_VERSION、POSTGRES_PASSWORD、MAGPIE_WEB_KEY、
+                       # MINIO_ROOT_PASSWORD、CHAT_HISTORY_S3_SECRET_KEY、BACKUP_PASSPHRASE
 docker compose up -d
 ```
 
 - 镜像为 `ghcr.io/luruxian/iqlater:<IQLATER_VERSION>`，用仓库根目录的 `Dockerfile` 构建。
 - magpie Web UI 只监听服务器本机，经 SSH 隧道访问：`ssh -L 3430:127.0.0.1:3430 <服务器>`。
-- 备份：`./scripts/backup.sh` 加密备份数据库和 magpie 配置，恢复方法见脚本头部。
-- 本机验证部署编排：见 [docker-compose.local.yml](deploy/iqlater/docker-compose.local.yml) 头部说明。
+- MinIO 只在 Docker 内部网络里，axonhub 通过 `minio:9000` 访问，用的是只能读写履历 bucket 的专用账号 `axonhub`；root 账号只给 `minio-init` 用。MinIO 不可用时请求照常处理，附件记为失败，归档先落到本地溢出目录，之后自动重传。
+- 聊天履历的溢出文件在 `chat_history_spill` 卷，MinIO 数据在 `minio_data` 卷，都必须保留。
+- 备份：`./scripts/backup.sh` 加密备份数据库、magpie 配置、MinIO 数据和履历溢出文件，恢复方法见脚本头部。
+- 本机验证部署编排：见 [docker-compose.local.yml](deploy/iqlater/docker-compose.local.yml) 头部说明（会开放 MinIO 控制台 `http://127.0.0.1:9001`）。
 
 ---
 

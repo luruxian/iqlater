@@ -1,6 +1,9 @@
-# 本地开发：只有 magpie 跑在 Docker 里，axonhub 与 PostgreSQL 在宿主机上运行。
-# 启动：docker compose -f dev/docker-compose.yml up -d
+# 本地开发：magpie 和 MinIO（聊天履历的附件和归档）跑在 Docker 里，axonhub 与 PostgreSQL 在宿主机上运行。
+# 启动：docker compose -f dev/docker-compose.yml up -d（minio-init 建完 bucket 就退出，其余常驻）
 # Web UI 地址（含 key）：docker compose -f dev/docker-compose.yml logs magpie | grep -o 'http://127.0.0.1:3430/[^ ]*'
+# MinIO 的 S3 接口默认 127.0.0.1:9000（填进 config.yml 的 chat_history.object_store），控制台 http://127.0.0.1:9001。
+# 端口被占用时在 dev/.env 设 DEV_MINIO_PORT / DEV_MINIO_CONSOLE_PORT，并同步改 config.yml 的 endpoint。
+# 只监听本机，默认账号仅用于本地开发；要换密码在 dev/.env 设 DEV_MINIO_ROOT_PASSWORD（至少 8 位）。
 name: iqlater-dev
 
 services:
@@ -27,12 +30,54 @@ services:
       start_period: 30s
     networks: [magpie]
 
+  minio:
+    # MinIO 官方镜像已停止公开发布（Docker Hub 仓库已删除，quay.io 转为私有），改用 Chainguard 构建的 MinIO。
+    # 免费版只有 latest 标签，按 digest 锁定；该 digest 为 RELEASE.2026-11-23，含 amd64/arm64，镜像内带 mc 和 /bin/sh。以 UID 65532 运行。
+    image: chainguard/minio@sha256:482c1279e6609a7e874c2e95f9de0968b33573c26cd12cf966fd343be0b83589
+    restart: unless-stopped
+    command: [server, /data, --console-address, ":9001"]
+    ports:
+      - "127.0.0.1:${DEV_MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${DEV_MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: iqlater
+      MINIO_ROOT_PASSWORD: ${DEV_MINIO_ROOT_PASSWORD:-iqlater-dev-minio}
+      TZ: Asia/Shanghai
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [minio]
+
+  # 建 bucket（可重复执行）。开发环境 axonhub 直接用 root 账号，不另建专用账号
+  minio-init:
+    # 与 minio 同一镜像：自带 mc 和 /bin/sh
+    image: chainguard/minio@sha256:482c1279e6609a7e874c2e95f9de0968b33573c26cd12cf966fd343be0b83589
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_PASSWORD: ${DEV_MINIO_ROOT_PASSWORD:-iqlater-dev-minio}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        mc alias set local http://minio:9000 iqlater "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing local/iqlater-chat-history
+    networks: [minio]
+
 networks:
   magpie:
     ipam:
       config:
         - subnet: 172.29.0.0/24
           gateway: 172.29.0.1
+  minio:
 
 volumes:
   magpie_config:
+  minio_data:

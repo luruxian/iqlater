@@ -1,6 +1,7 @@
 # iqlater 设计文档（axonhub 版）
 
 日期：2026-11-27
+更新：2026-12-02，加入聊天履历使用的 MinIO（设计见 [2026-11-28-chat-history-design.md](2026-11-28-chat-history-design.md)）
 
 取代基于 new-api 的旧设计（旧仓库已删除，旧工作区留在 `/Users/a123/projects/iqlater-newapi`，
 其中 magpie 额度看板代码和 `deploy/` 可作参考）。
@@ -67,9 +68,10 @@ flowchart LR
 
   subgraph server["云服务器 · Docker Compose 项目 iqlater"]
     CADDY["Caddy<br/>80 / 443 自动 HTTPS"]
-    AX["iqlater（axonhub）:8090<br/>唯一统一入口<br/>API key · 路由 · 用量追踪"]
+    AX["iqlater（axonhub）:8090<br/>唯一统一入口<br/>API key · 路由 · 用量追踪 · 聊天履历<br/>chat_history_spill（溢出文件）"]
     PG[("PostgreSQL 18<br/>postgres_data")]
     MP["magpie<br/>网关 :3425 · Web UI :3430<br/>magpie_config"]
+    MINIO[("MinIO :9000<br/>聊天履历附件 · 原始事件归档<br/>minio_data")]
   end
 
   subgraph upstream["上游订阅"]
@@ -83,6 +85,7 @@ flowchart LR
   CC & CX & SDK -->|"HTTPS · axonhub API key"| CADDY
   CADDY --> AX
   AX -->|"backend 内部网络"| PG
+  AX -->|"backend 内部网络 · S3<br/>专用账号 axonhub · 异步写入"| MINIO
   AX -->|"anthropic 渠道 → /v1/messages"| MP
   AX -->|"openai_responses 渠道 → /v1/responses"| MP
   AX -->|"openai 渠道 → /v1/chat/completions"| MP
@@ -103,6 +106,7 @@ flowchart LR
     PG[("PostgreSQL 18.7<br/>Homebrew · localhost:5432<br/>库 iqlater")]
     subgraph docker["Docker Desktop"]
       MP["magpie<br/>dev/docker-compose.yml"]
+      MINIO[("MinIO（可选）<br/>--profile chat-history")]
     end
   end
 
@@ -111,7 +115,9 @@ flowchart LR
   FE -->|"代理 /api 等"| BE
   BE --> PG
   BE -->|"127.0.0.1:3425<br/>（经 Docker 网关进入，需配 MAGPIE_ALLOW_IPS）"| MP
+  BE -->|"127.0.0.1:9000<br/>config.yml 的 chat_history.object_store"| MINIO
   DEV -.->|"127.0.0.1:3430 Web UI"| MP
+  DEV -.->|"127.0.0.1:9001 控制台"| MINIO
   MP --> UP["Claude / ChatGPT / 其他订阅"]
 ```
 
@@ -121,9 +127,12 @@ flowchart LR
 | axonhub 前端 | 本机：`cd frontend && pnpm install && pnpm dev` | `http://localhost:5173`（转发到 8090） |
 | PostgreSQL 18.7 | 宿主机 Homebrew（`brew services`） | `localhost:5432`，库 `iqlater`、用户 `iqlater`（带密码） |
 | magpie | Docker：`dev/docker-compose.yml` | 网关 `127.0.0.1:3425`，Web UI `127.0.0.1:3430` |
+| MinIO（可选，聊天履历） | Docker：`dev/docker-compose.yml --profile chat-history`，`minio-init` 建 bucket `iqlater-chat-history` | S3 `127.0.0.1:9000`，控制台 `127.0.0.1:9001`，账号 `iqlater` / `iqlater-dev-minio` |
 
 - axonhub 用仓库根目录的 `config.yml`（不提交，提交 `dev/config.example.yml` 作模板）：
   `db.dialect: postgres`、`db.dsn: postgres://iqlater:<密码>@localhost:5432/iqlater?sslmode=disable`、`server.name: iqlater`。
+  要用聊天履历时再加 `chat_history.object_store`（endpoint `127.0.0.1:9000`、bucket `iqlater-chat-history`、账号 `iqlater`），
+  不配时履历功能自动关闭，其他功能不受影响。
 - 本机 axonhub 经 Docker Desktop 端口映射访问 magpie 时，magpie 看到的来源 IP 是该 Docker 网络的网关地址
   （实测默认网络为 `172.17.0.1`）。`dev/docker-compose.yml` 固定子网 `172.29.0.0/24`，`MAGPIE_ALLOW_IPS=172.29.0.1`；
   放行的地址仍需携带 gateway key。
@@ -137,14 +146,20 @@ flowchart LR
 | 服务 | 镜像 | 对外端口 | 数据卷 |
 | :-- | :-- | :-- | :-- |
 | caddy | `caddy:2` | 80、443 | `caddy_data`、`caddy_config` |
-| axonhub | `ghcr.io/luruxian/iqlater:${IQLATER_VERSION}` | 无（仅 Caddy 访问 8090） | 无（状态在 PG） |
+| axonhub | `ghcr.io/luruxian/iqlater:${IQLATER_VERSION}` | 无（仅 Caddy 访问 8090） | `chat_history_spill:/app/data/chat_history_spill`（履历溢出文件，其余状态在 PG） |
 | magpie | `ghcr.io/yetone/magpie:stable` | `127.0.0.1:3430`（Web UI，仅 SSH 隧道） | `magpie_config:/config` |
 | postgres | `postgres:18` | 无 | `postgres_data:/var/lib/postgresql` |
+| minio | `chainguard/minio`（按 digest 锁定） | 无 | `minio_data:/data` |
+| minio-init | 与 minio 同一镜像（自带 `mc`），执行一次即退出 | 无 | 无 |
 
+- MinIO 官方已停止公开发布镜像（Docker Hub 的 `minio/minio`、`minio/mc` 已删除，quay.io 上转为私有），改用 Chainguard 构建的 `chainguard/minio`。它的免费版只有 `latest` 标签，所以按 digest 锁定，升级时手动换 digest；镜像以 UID 65532 运行（2026-12-03）。
 - 不使用上游根目录的 `docker-compose.yml`：它把 PG 18 的数据卷挂在 `/var/lib/postgresql/data`（PG 18 起应挂在
   `/var/lib/postgresql`），且不含 magpie 与 Caddy。保留上游文件不动，避免合并冲突。
 - 沿用上游 compose 的加固项：axonhub 以 `65532:65532` 运行、只读根文件系统、`cap_drop: ALL`、`no-new-privileges`。
-- 网络：`backend`（`internal: true`，axonhub ↔ postgres）；`egress`（axonhub ↔ magpie、Caddy，magpie 可出网）。
+- 网络：`backend`（`internal: true`，axonhub ↔ postgres、minio）；`egress`（axonhub ↔ magpie、Caddy，magpie 可出网）。
+- MinIO：只在 `backend` 内部网络，不对外开放端口。`minio-init` 用 root 账号建 bucket 和只能读写该 bucket 的专用账号 `axonhub`，
+  axonhub 用专用账号访问 `minio:9000`。axonhub 不强依赖 `minio-init` 成功（`depends_on.required: false`，需 Compose v2.20+）；
+  MinIO 不可用时请求照常处理，附件记为失败，归档落到 `chat_history_spill` 后自动重传。
 - 健康检查与启动顺序：postgres（`pg_isready`）、magpie（`/magpie healthcheck`）健康后启动 axonhub（`/health`），再启动 Caddy。
 - 缓存使用 axonhub 默认的内存缓存，单节点不需要 Redis。
 - 优雅停止：magpie `MAGPIE_DRAIN=300`、`stop_grace_period: 310s`；axonhub 进程停止超时为 30 秒（`fx.StopTimeout`），
@@ -190,14 +205,18 @@ flowchart LR
 | `IQLATER_VERSION` | 镜像标签，如 `iqlater-v0.1.0` |
 | `POSTGRES_PASSWORD` | PG 密码 |
 | `MAGPIE_WEB_KEY` | magpie Web UI 访问 key |
+| `MINIO_ROOT_PASSWORD`（`MINIO_ROOT_USER` 可选） | MinIO root 账号，只给 `minio-init` 用 |
+| `CHAT_HISTORY_S3_SECRET_KEY` | axonhub 访问 MinIO 的专用账号密钥 |
+| `CHAT_HISTORY_BUCKET` | 可选，履历 bucket 名，默认 `iqlater-chat-history` |
 | `BACKUP_PASSPHRASE`、`BACKUP_RCLONE_REMOTE` | 备份加密口令、可选的远程存储 |
 
 axonhub 通过环境变量配置：`AXONHUB_DB_DIALECT=postgres`、`AXONHUB_DB_DSN`、`AXONHUB_SERVER_NAME=iqlater`、
-`AXONHUB_SERVER_TRUSTED_PROXIES`。管理员账号在首次访问时按 axonhub 的初始化流程创建。
+`AXONHUB_SERVER_TRUSTED_PROXIES`，聊天履历用 `AXONHUB_CHAT_HISTORY_SPILL_DIR` 和 `AXONHUB_CHAT_HISTORY_OBJECT_STORE_*`。管理员账号在首次访问时按 axonhub 的初始化流程创建。
 
 ## 5. 备份
 
-沿用旧方案的备份脚本，放在 `deploy/iqlater/scripts/backup.sh`：每日 `pg_dump` 与 magpie 配置卷（排除 `cache`）分别用 openssl 加密，
+沿用旧方案的备份脚本，放在 `deploy/iqlater/scripts/backup.sh`：每日 `pg_dump`、magpie 配置卷（排除 `cache`）、
+MinIO 数据卷 `minio_data` 和履历溢出卷 `chat_history_spill` 分别用 openssl 加密，
 本地保留 7 份，可选 rclone 上传。恢复说明写在脚本头部（恢复 magpie 后需重新执行 `magpie claude-code install`）。
 
 ## 6. 验证

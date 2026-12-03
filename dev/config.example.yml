@@ -10,3 +10,14 @@ db:
 
 log:
   level: "info"
+
+# 聊天履历。需要 PostgreSQL 和 MinIO（docker compose -f dev/docker-compose.yml up -d 会一起启动）。
+# 不配 object_store 时履历功能自动关闭（启动日志有一条 WARN），其他功能不受影响。
+chat_history:
+  spill_dir: "data/chat_history_spill"   # 相对仓库根目录，已被 .gitignore 忽略
+  object_store:
+    endpoint: "127.0.0.1:9000"            # 与 dev/.env 的 DEV_MINIO_PORT 一致
+    bucket: "iqlater-chat-history"
+    access_key: "iqlater"
+    secret_key: "iqlater-dev-minio"      # 与 dev/.env 的 DEV_MINIO_ROOT_PASSWORD 一致
+    use_tls: false

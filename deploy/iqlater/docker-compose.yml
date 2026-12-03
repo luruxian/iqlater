@@ -136,7 +136,9 @@ services:
     networks: [backend]
 
   minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    # MinIO 官方镜像已停止公开发布（Docker Hub 仓库已删除，quay.io 转为私有），改用 Chainguard 构建的 MinIO。
+    # 免费版只有 latest 标签，按 digest 锁定；该 digest 为 RELEASE.2026-11-23，含 amd64/arm64，镜像内带 mc 和 /bin/sh。以 UID 65532 运行。
+    image: chainguard/minio@sha256:482c1279e6609a7e874c2e95f9de0968b33573c26cd12cf966fd343be0b83589
     restart: unless-stopped
     command: [server, /data, --console-address, ":9001"]
     environment:
@@ -156,7 +158,8 @@ services:
 
   # 建 bucket 和 axonhub 专用账号（只能读写该 bucket）；可重复执行。除“策略已绑定”外，任何错误都失败退出
   minio-init:
-    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    # 与 minio 同一镜像：自带 mc 和 /bin/sh
+    image: chainguard/minio@sha256:482c1279e6609a7e874c2e95f9de0968b33573c26cd12cf966fd343be0b83589
     restart: "no"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-iqlater-admin}
