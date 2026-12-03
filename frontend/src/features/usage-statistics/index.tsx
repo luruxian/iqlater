@@ -3,8 +3,11 @@
 //   frontend/src/features/usage-statistics/data/member-budget-rows.ts
 //   frontend/src/features/usage-statistics/components/budget-cell.tsx
 //   frontend/src/features/usage-statistics/components/member-status-action.tsx
+//   frontend/src/features/usage-statistics/components/project-budget-banner.tsx
 //   frontend/src/locales/en/base.json
 //   frontend/src/locales/zh-CN/base.json
+//   frontend/src/locales/en/projects.json
+//   frontend/src/locales/zh-CN/projects.json
 // 遵循的 Rules:
 //   .agents/rules/frontend-general.md
 // 注意事项:
@@ -26,6 +29,7 @@ import { useProjectMemberBudgets } from './data/member-budgets';
 import { budgetStatus, mergeMemberUsageRows } from './data/member-budget-rows';
 import { BudgetCell } from './components/budget-cell';
 import { MemberStatusAction } from './components/member-status-action';
+import { ProjectBudgetBanner } from './components/project-budget-banner';
 import { useAuthStore } from '@/stores/authStore';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -127,6 +131,8 @@ export default function UsageStatisticsPage() {
       <PageHeader title={t('sidebar.items.usageStats')} description={t('usageStats.description')} />
 
       <Main fixed className='flex flex-col'>
+        <ProjectBudgetBanner />
+
         <div className='flex items-center justify-between gap-4 mb-4 flex-shrink-0'>
           <div className='flex items-center gap-2'>
             <div className='relative w-72'>
