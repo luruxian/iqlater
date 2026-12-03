@@ -84,7 +84,8 @@ func projectBudgetLevel(budget *float64, warnPercent int, spent float64) Project
 	switch {
 	case budget == nil:
 		return ProjectBudgetLevelNone
-	case spent > *budget:
+	// Reaching the budget counts as exceeded; a zero budget is exceeded only once something is spent.
+	case spent > *budget || (*budget > 0 && spent >= *budget):
 		return ProjectBudgetLevelExceeded
 	case *budget > 0 && spent >= *budget*float64(warnPercent)/100:
 		return ProjectBudgetLevelWarning
