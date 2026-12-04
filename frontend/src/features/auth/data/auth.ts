@@ -12,7 +12,8 @@ import { useCompanyStore } from '@/stores/companyStore';
 import { getHiddenNavItems } from '@/stores/sidebarPrefsStore';
 import { authApi } from '@/lib/api-client';
 import i18n from '@/lib/i18n';
-import { isProjectSelectionValid } from '@/lib/project-membership';
+import { resolveForeignCompanyId } from '@/lib/company-access';
+import { canSelectUnjoinedProjects, isProjectSelectionValid } from '@/lib/project-membership';
 import { consumeOIDCRedirect, getSafeRedirect, storeOIDCRedirect } from '@/lib/auth-redirect';
 
 export interface SignInInput {
@@ -46,19 +47,21 @@ export function useMe(enabled = true) {
     if (query.data) {
       const userLanguage = query.data.preferLanguage || 'en';
 
-      // The selected project is persisted per browser, but only valid for the
-      // user it belonged to. Drop any project the current user is not a member
-      // of so a stale selection from a previous account is never sent to the
-      // server as X-Project-ID.
-      const { selectedProjectId, clearSelectedProjectId } = useProjectStore.getState();
-      if (!isProjectSelectionValid(query.data, selectedProjectId)) {
-        clearSelectedProjectId();
-      }
-
       // Only platform admins may view another company; drop a selection left by another account.
       const { selectedCompanyId, setSelectedCompanyId } = useCompanyStore.getState();
       if (selectedCompanyId && (!query.data.isPlatformAdmin || selectedCompanyId === query.data.companyID)) {
         setSelectedCompanyId(null);
+      }
+
+      // The selected project is persisted per browser, but only valid for the
+      // user it belonged to. Drop any project the current user is not a member
+      // of so a stale selection from a previous account is never sent to the
+      // server as X-Project-ID. Users who may select unjoined projects are
+      // validated against myProjects by AuthGuard instead.
+      const foreignCompanyId = resolveForeignCompanyId(query.data, useCompanyStore.getState().selectedCompanyId);
+      const { selectedProjectId, clearSelectedProjectId } = useProjectStore.getState();
+      if (!canSelectUnjoinedProjects(query.data, foreignCompanyId) && !isProjectSelectionValid(query.data, selectedProjectId)) {
+        clearSelectedProjectId();
       }
 
       setUser(query.data);

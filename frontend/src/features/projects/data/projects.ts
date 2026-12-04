@@ -156,7 +156,7 @@ export function useProject(id: string) {
   });
 }
 
-export function useMyProjects() {
+export function useMyProjects(options: { enabled?: boolean } = {}) {
   const { handleError } = useErrorHandler();
   const { t } = useTranslation();
 
@@ -182,6 +182,7 @@ export function useMyProjects() {
         throw error;
       }
     },
+    enabled: options.enabled ?? true,
   });
 }
 

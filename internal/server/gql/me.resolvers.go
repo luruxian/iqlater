@@ -161,10 +161,17 @@ func (r *queryResolver) MyProjects(ctx context.Context) ([]*ent.Project, error) 
 	}
 	ctx = authz.WithSystemBypass(ctx, "read-my-projects")
 
-	return r.client.Project.Query().
-		Where(project.HasUsersWith(user.IDEQ(u.ID))).
-		Where(project.StatusEQ(project.StatusActive)).
-		All(ctx)
+	q := r.client.Project.Query().Where(project.StatusEQ(project.StatusActive))
+
+	// Company admins, and platform admins viewing another company read-only, get every
+	// project of the current company without membership. The company interceptor scopes
+	// the query, so this is only safe when the context carries a current company.
+	_, hasCompany := contexts.GetCompanyID(ctx)
+	if !(hasCompany && (u.IsOwner || (u.IsPlatformAdmin && contexts.IsForeignCompanyView(ctx)))) {
+		q = q.Where(project.HasUsersWith(user.IDEQ(u.ID)))
+	}
+
+	return q.All(ctx)
 }
 
 // OidcIdentities is the resolver for the oidcIdentities field.

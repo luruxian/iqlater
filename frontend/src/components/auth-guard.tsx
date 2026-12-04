@@ -2,10 +2,12 @@ import { useEffect } from 'react';
 import { useLocation, useRouter } from '@tanstack/react-router';
 import { isAuthError } from '@/gql/graphql';
 import { useAuthStore } from '@/stores/authStore';
-import { useSelectedProjectId } from '@/stores/projectStore';
-import { isProjectSelectionValid } from '@/lib/project-membership';
+import { useForeignCompanyId } from '@/stores/companyStore';
+import { useProjectStore, useSelectedProjectId } from '@/stores/projectStore';
+import { canSelectUnjoinedProjects, isProjectSelectionValid } from '@/lib/project-membership';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/auth/data/auth';
+import { useMyProjects } from '@/features/projects/data/projects';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -29,7 +31,23 @@ export function AuthGuard({ children }: AuthGuardProps) {
   // descendant queries never carry a X-Project-ID the user has no membership in.
   // `meData` must be present: an unvalidated selection is never a reason to
   // render protected content, even when the `me` query itself errored.
-  const projectReady = isProjectSelectionValid(meData, selectedProjectId);
+  // Company admins and platform admins viewing another company may select any
+  // project of the current company, which myProjects lists.
+  const foreignCompanyId = useForeignCompanyId();
+  const allowUnjoined = canSelectUnjoinedProjects(meData, foreignCompanyId);
+  const { data: myProjects, isError: isMyProjectsError } = useMyProjects({ enabled: allowUnjoined && !!accessToken });
+  const accessibleProjectIds = allowUnjoined ? myProjects?.map((p) => p.id) : undefined;
+  const projectReady = isProjectSelectionValid(meData, selectedProjectId, accessibleProjectIds);
+
+  // Drop a selection that is not accessible once the list is known, so the guard cannot wait forever.
+  useEffect(() => {
+    if (!allowUnjoined || !selectedProjectId || projectReady) {
+      return;
+    }
+    if (myProjects || isMyProjectsError) {
+      useProjectStore.getState().clearSelectedProjectId();
+    }
+  }, [allowUnjoined, selectedProjectId, projectReady, myProjects, isMyProjectsError]);
 
   useEffect(() => {
     if (!accessToken && !isAuthPage) {

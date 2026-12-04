@@ -18,7 +18,6 @@ import { NavModuleTabs } from './nav-module-tabs';
 import { ProjectSwitcher } from './project-switcher';
 import { type SidebarData } from './types';
 import { toast } from 'sonner';
-import { useForeignCompanyId } from '@/stores/companyStore';
 
 export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const { data: brandSettings } = useBrandSettings();
@@ -27,9 +26,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const queryClient = useQueryClient();
   const { isMobile } = useSidebar();
   const displayName = brandSettings?.brandName || 'IQLater';
-  const foreignCompanyId = useForeignCompanyId();
-  // Another company's departments are not the admin's memberships, so there is nothing to switch to.
-  const showProjectSwitcher = sidebarData.activeModuleId === 'project' && !foreignCompanyId;
+  const showProjectSwitcher = sidebarData.activeModuleId === 'project';
 
   const refreshMutation = useMutation({
     mutationFn: async () => {
