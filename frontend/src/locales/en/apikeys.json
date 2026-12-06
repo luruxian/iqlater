@@ -271,5 +271,6 @@
   "apikeys.dialogs.bulkDelete.title": "Delete API Keys",
   "apikeys.dialogs.bulkDelete.description": "Delete {{count}} selected API keys? They stop working immediately and cannot be restored.",
   "apikeys.messages.deleteSuccess": "API Key deleted",
-  "apikeys.messages.bulkDeleteSuccess": "Deleted {{count}} API keys"
+  "apikeys.messages.bulkDeleteSuccess": "Deleted {{count}} API keys",
+  "apikeys.myBudget.over": "You have spent {{spent}} in this department this month, over your personal budget of {{budget}}. Your personal API keys and the Playground are paused until next month, or until your department admin raises the budget."
 }

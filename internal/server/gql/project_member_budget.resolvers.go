@@ -48,6 +48,31 @@ func (r *projectMemberBudgetResolver) UserID(ctx context.Context, obj *biz.Proje
 	return &objects.GUID{Type: ent.TypeUser, ID: obj.UserID}, nil
 }
 
+// MyMemberBudget is the resolver for the myMemberBudget field.
+func (r *queryResolver) MyMemberBudget(ctx context.Context) (*MyMemberBudget, error) {
+	projectID, ok := contexts.GetProjectID(ctx)
+	if !ok {
+		return nil, xerrors.ValidationError("project is required")
+	}
+
+	u, ok := contexts.GetUser(ctx)
+	if !ok || u == nil {
+		return nil, xerrors.ForbiddenError("permission denied: a signed-in user is required")
+	}
+
+	// Only the caller's own membership is read, so no further authorization is needed.
+	res, err := r.quotaService.CheckMemberBudget(ctx, projectID, u.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !res.Capped {
+		return nil, nil
+	}
+
+	return &MyMemberBudget{MonthlyBudget: res.Budget, MonthSpent: res.Spent, OverBudget: !res.Allowed}, nil
+}
+
 // ProjectMemberBudgets is the resolver for the projectMemberBudgets field.
 func (r *queryResolver) ProjectMemberBudgets(ctx context.Context) ([]*biz.ProjectMemberBudget, error) {
 	projectID, ok := contexts.GetProjectID(ctx)

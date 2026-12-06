@@ -1,4 +1,4 @@
-// 职责: 项目用量统计页，按成员展示所选时间范围的用量，并内联本月预算、超额标记与部门内停用操作。
+// 职责: 项目用量统计页，按成员展示所选时间范围的用量，并内联本月预算、超额（成员超额即暂停调用）标记与部门内停用操作。
 // 关联文件:
 //   frontend/src/features/usage-statistics/data/member-budget-rows.ts
 //   frontend/src/features/usage-statistics/components/budget-cell.tsx
@@ -44,7 +44,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-function RatioCell({ status }: { status: ReturnType<typeof budgetStatus> }) {
+// 部门负责人不受个人预算拦截，所以超额时只有普通成员显示“已暂停调用”。
+function RatioCell({ status, isOwner }: { status: ReturnType<typeof budgetStatus>; isOwner: boolean }) {
   const { t } = useTranslation();
   if (status.kind === 'unset') {
     return <span className='text-muted-foreground'>{t('usageStats.budget.unset')}</span>;
@@ -61,7 +62,9 @@ function RatioCell({ status }: { status: ReturnType<typeof budgetStatus> }) {
         className={over ? 'bg-destructive/20 w-24 [&_[data-slot=progress-indicator]]:bg-destructive' : 'w-24'}
       />
       {percent && <span className={over ? 'text-destructive w-12 text-right' : 'w-12 text-right'}>{percent}</span>}
-      {over && <Badge variant='destructive'>{t('usageStats.budget.over')}</Badge>}
+      {over && (
+        <Badge variant='destructive'>{t(isOwner ? 'usageStats.budget.over' : 'usageStats.budget.overBlocked')}</Badge>
+      )}
     </div>
   );
 }
@@ -224,7 +227,7 @@ export default function UsageStatisticsPage() {
                       )}
                     </TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>
-                      {item.budget && <RatioCell status={budgetStatus(item.budget.monthSpent, item.budget.monthlyBudget)} />}
+                      {item.budget && <RatioCell status={budgetStatus(item.budget.monthSpent, item.budget.monthlyBudget)} isOwner={item.budget.isOwner} />}
                     </TableCell>
                     <TableCell className='text-right border-0 bg-inherit px-4 py-3'>
                       {item.budget && (

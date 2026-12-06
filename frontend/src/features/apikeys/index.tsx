@@ -12,6 +12,7 @@ import { createColumns } from './components/apikeys-columns';
 import { ApiKeysDialogs } from './components/apikeys-dialogs';
 import { ApiKeysPrimaryButtons } from './components/apikeys-primary-buttons';
 import { ApiKeysTable } from './components/apikeys-table';
+import { MyBudgetBanner } from './components/my-budget-banner';
 import ApiKeysProvider from './context/apikeys-context';
 import { useApiKeys } from './data/apikeys';
 import { ApiKeyType } from './data/schema';
@@ -210,6 +211,7 @@ function ApiKeysContent() {
 
   return (
     <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+      <MyBudgetBanner />
       {showTabs && (
         <Tabs value={activeTab} onValueChange={handleTabChange} className='w-full'>
           <TabsList className='shadow-soft border-border bg-background grid w-full grid-cols-5 rounded-2xl border'>

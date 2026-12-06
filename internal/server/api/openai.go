@@ -54,6 +54,7 @@ type OpenAIHandlersParams struct {
 	SSEKeepAliveConfig          SSEKeepAliveConfig
 	ChatHistory                 *chathistory.Service `optional:"true"`
 	ProjectService              *biz.ProjectService  `optional:"true"`
+	AuthService                 *biz.AuthService     `optional:"true"`
 }
 
 type OpenAIHandlers struct {
@@ -80,6 +81,7 @@ type OpenAIHandlers struct {
 	SpeechInboundTransformer   *openai.AudioInboundTransformer
 	EntClient                  *ent.Client
 	ProjectService             *biz.ProjectService
+	AuthService                *biz.AuthService
 }
 
 type speechRouteRequestBody struct {
@@ -300,6 +302,7 @@ func NewOpenAIHandlers(params OpenAIHandlersParams) *OpenAIHandlers {
 		VideoService:            params.VideoService,
 		EntClient:               params.Client,
 		ProjectService:          params.ProjectService,
+		AuthService:             params.AuthService,
 		ChannelService:          params.ChannelService,
 		ModelService:            params.ModelService,
 		SystemService:           params.SystemService,
@@ -394,8 +397,12 @@ func (handlers *OpenAIHandlers) CreateResponseWebSocket(streamTimeout time.Durat
 		serveResponsesWebSocket(
 			c,
 			streamTimeout,
-			guardProjectSpend(handlers.ProjectService, orch.Process),
+			guardAPIKeyActive(authenticatorOrNil(handlers.AuthService), guardProjectSpend(handlers.ProjectService, orch.Process)),
 			func(ctx context.Context, err error) *httpclient.Error {
+				if rejected := sessionAPIKeyWebSocketError(ctx, err); rejected != nil {
+					return rejected
+				}
+
 				if suspended := projectSpendSuspendedWebSocketError(ctx, err); suspended != nil {
 					return suspended
 				}

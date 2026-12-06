@@ -1,4 +1,4 @@
-// 职责: 项目成员月预算的 GraphQL 查询与变更 hooks（仅项目 owner 可用）。
+// 职责: 项目成员月预算的 GraphQL 查询与变更 hooks（成员列表与变更仅项目 owner 可用；myMemberBudget 查当前用户自己）。
 // 关联文件:
 //   frontend/src/features/usage-statistics/data/usage-stats.ts
 //   frontend/src/features/usage-statistics/data/member-budget-rows.ts
@@ -55,6 +55,24 @@ const SET_PROJECT_MEMBER_SUSPENDED_MUTATION = `
   }
 `;
 
+export const myMemberBudgetSchema = z.object({
+  monthlyBudget: z.number(),
+  monthSpent: z.number(),
+  overBudget: z.boolean(),
+});
+
+export type MyMemberBudget = z.infer<typeof myMemberBudgetSchema>;
+
+const MY_MEMBER_BUDGET_QUERY = `
+  query MyMemberBudget {
+    myMemberBudget {
+      monthlyBudget
+      monthSpent
+      overBudget
+    }
+  }
+`;
+
 function projectHeaders(projectId: string | null | undefined) {
   return projectId ? { 'X-Project-ID': projectId } : undefined;
 }
@@ -73,6 +91,25 @@ export function useProjectMemberBudgets() {
       return data.projectMemberBudgets.map((item) => projectMemberBudgetSchema.parse(item));
     },
     enabled: !!selectedProjectId,
+  });
+}
+
+// The signed-in user's own budget in the selected project; null when no personal budget applies.
+export function useMyMemberBudget() {
+  const selectedProjectId = useSelectedProjectId();
+
+  return useQuery({
+    queryKey: ['myMemberBudget', selectedProjectId],
+    queryFn: async (): Promise<MyMemberBudget | null> => {
+      const data = await graphqlRequest<{ myMemberBudget: MyMemberBudget | null }>(
+        MY_MEMBER_BUDGET_QUERY,
+        undefined,
+        projectHeaders(selectedProjectId)
+      );
+      return data.myMemberBudget ? myMemberBudgetSchema.parse(data.myMemberBudget) : null;
+    },
+    enabled: !!selectedProjectId,
+    retry: false,
   });
 }
 

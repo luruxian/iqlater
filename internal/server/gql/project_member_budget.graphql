@@ -10,7 +10,16 @@ type ProjectMemberBudget {
   suspended: Boolean!
 }
 
+"""The signed-in member's personal budget in the current project. Calls are blocked while overBudget."""
+type MyMemberBudget {
+  monthlyBudget: Float!
+  monthSpent: Float!
+  overBudget: Boolean!
+}
+
 extend type Query {
+  """The signed-in user's personal budget in the current project (X-Project-ID); null when no budget applies (no budget set, or project owner)."""
+  myMemberBudget: MyMemberBudget
   """Members of the current project (X-Project-ID) with budget and this month's spend. Project owners only."""
   projectMemberBudgets: [ProjectMemberBudget!]!
 }

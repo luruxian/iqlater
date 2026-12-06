@@ -29,6 +29,7 @@
   "usageStats.budget.actions": "操作",
   "usageStats.budget.unset": "未设置",
   "usageStats.budget.over": "超额",
+  "usageStats.budget.overBlocked": "超额，已暂停调用",
   "usageStats.budget.unpriced": "另有 {{count}} 次未定价",
   "usageStats.budget.suspended": "已停用",
   "usageStats.budget.suspend": "停用",

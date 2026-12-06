@@ -407,6 +407,13 @@ type ModelTokenUsageStats struct {
 	ReasoningTokens int    `json:"reasoningTokens"`
 }
 
+// The signed-in member's personal budget in the current project. Calls are blocked while overBudget.
+type MyMemberBudget struct {
+	MonthlyBudget float64 `json:"monthlyBudget"`
+	MonthSpent    float64 `json:"monthSpent"`
+	OverBudget    bool    `json:"overBudget"`
+}
+
 type OIDCIdentityInfo struct {
 	ID      objects.GUID `json:"id"`
 	IdpName string       `json:"idpName"`

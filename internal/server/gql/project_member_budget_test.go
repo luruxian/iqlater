@@ -1,4 +1,4 @@
-// 职责: 验证成员预算 GraphQL 接口仅项目所有者可用，且 UserProject 类型不暴露预算字段。
+// 职责: 验证成员预算 GraphQL 接口仅项目所有者可用、成员只能查自己的预算状态，且 UserProject 类型不暴露预算字段。
 // 关联文件:
 //   internal/server/gql/project_member_budget.graphql
 //   internal/server/gql/project_member_budget.resolvers.go
@@ -19,6 +19,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/looplj/axonhub/internal/ent/userproject"
 )
 
 func TestProjectMemberBudgets_OwnerSeesAllMembers(t *testing.T) {
@@ -141,4 +143,36 @@ func TestUserProjectType_DoesNotExposeBudgetFields(t *testing.T) {
 	for _, field := range []string{"monthlyBudget", "memberStatus", "suspendedAt"} {
 		require.NotContains(t, string(block), field)
 	}
+}
+
+func TestMyMemberBudget_ReportsOwnBudgetOnly(t *testing.T) {
+	fx := newPluginEndpointFixture(t, "my_member_budget")
+	org := newCustomerOrg(t, fx, "alpha")
+	ctx := fx.setupCtx
+	query := `{ myMemberBudget { monthlyBudget monthSpent overBudget } }`
+
+	// No budget set: nothing to show.
+	payload, raw := postAs(t, fx, org.employeeJWT, org.project.ID, query)
+	require.NotContains(t, payload, "errors", raw)
+	require.Contains(t, raw, `"myMemberBudget":null`, raw)
+
+	fx.db.UserProject.Update().
+		Where(userproject.UserIDEQ(org.employee.ID), userproject.ProjectIDEQ(org.project.ID)).
+		SetMonthlyBudget(1).ExecX(ctx)
+	fx.db.UsageLog.UpdateOne(org.usage).SetTotalCost(1.5).ExecX(ctx)
+
+	payload, raw = postAs(t, fx, org.employeeJWT, org.project.ID, query)
+	require.NotContains(t, payload, "errors", raw)
+	require.Contains(t, raw, `"monthlyBudget":1`, raw)
+	require.Contains(t, raw, `"monthSpent":1.5`, raw)
+	require.Contains(t, raw, `"overBudget":true`, raw)
+
+	// The owner has no personal cap, even with a budget recorded.
+	fx.db.UserProject.Update().
+		Where(userproject.UserIDEQ(org.owner.ID), userproject.ProjectIDEQ(org.project.ID)).
+		SetMonthlyBudget(0).ExecX(ctx)
+
+	payload, raw = postAs(t, fx, org.ownerJWT, org.project.ID, query)
+	require.NotContains(t, payload, "errors", raw)
+	require.Contains(t, raw, `"myMemberBudget":null`, raw)
 }

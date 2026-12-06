@@ -29,6 +29,7 @@
   "usageStats.budget.actions": "Actions",
   "usageStats.budget.unset": "Not set",
   "usageStats.budget.over": "Over budget",
+  "usageStats.budget.overBlocked": "Over budget, calls paused",
   "usageStats.budget.unpriced": "+{{count}} unpriced",
   "usageStats.budget.suspended": "Suspended",
   "usageStats.budget.suspend": "Suspend",
