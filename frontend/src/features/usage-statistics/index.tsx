@@ -46,7 +46,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-// 部门负责人不受个人预算拦截，所以超额时只有普通成员显示“已暂停调用”。
 function CountHead({ label, hint }: { label: string; hint: string }) {
   return (
     <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>
@@ -69,7 +68,7 @@ function CountCell({ value, tone }: { value: number; tone: 'destructive' | 'warn
   );
 }
 
-function RatioCell({ status, isOwner }: { status: ReturnType<typeof budgetStatus>; isOwner: boolean }) {
+function RatioCell({ status }: { status: ReturnType<typeof budgetStatus> }) {
   const { t } = useTranslation();
   if (status.kind === 'unset') {
     return <span className='text-muted-foreground'>{t('usageStats.budget.unset')}</span>;
@@ -78,7 +77,7 @@ function RatioCell({ status, isOwner }: { status: ReturnType<typeof budgetStatus
   return (
     <BudgetRatioBar ratio={status.ratio} over={over} fallbackLabel={t('usageStats.budget.over')}>
       {over && (
-        <Badge variant='destructive'>{t(isOwner ? 'usageStats.budget.over' : 'usageStats.budget.overBlocked')}</Badge>
+        <Badge variant='destructive'>{t('usageStats.budget.overBlocked')}</Badge>
       )}
     </BudgetRatioBar>
   );
@@ -246,7 +245,7 @@ export default function UsageStatisticsPage() {
                       )}
                     </TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>
-                      {item.budget && <RatioCell status={budgetStatus(item.budget.monthSpent, item.budget.monthlyBudget)} isOwner={item.budget.isOwner} />}
+                      {item.budget && <RatioCell status={budgetStatus(item.budget.monthSpent, item.budget.monthlyBudget)} />}
                     </TableCell>
                     <TableCell className='text-right border-0 bg-inherit px-4 py-3'>
                       {item.budget && (

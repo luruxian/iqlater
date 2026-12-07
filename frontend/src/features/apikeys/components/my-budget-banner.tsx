@@ -9,7 +9,7 @@
 //   .agents/rules/frontend-ui.md
 //   .agents/rules/frontend-i18n.md
 // 注意事项:
-//   未设预算或部门负责人时查询返回 null，不渲染；只有超额（等于预算不算）才显示。
+//   未设个人预算时查询返回 null，不渲染；部门负责人设了预算同样会被拦截；只有超额（等于预算不算）才显示。
 
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
