@@ -1,4 +1,4 @@
-// 职责: 验证个人预算拦截按谁计（个人 Key 按创建者，服务账号 Key 不拦，在线调试按登录用户与当前部门），
+// 职责: 验证个人预算拦截按谁计（个人 Key 与项目级 Key 按创建者，服务账号与 noauth Key 不拦，在线调试按登录用户与当前部门），
 //   以及超预算的调用在到达上游之前返回 403、调高预算后立即恢复。
 // 关联文件:
 //   internal/server/orchestrator/member_budget.go
@@ -40,7 +40,8 @@ func TestMemberBudgetSubject(t *testing.T) {
 	}{
 		{"personal key uses its creator", playgroundCtx, &ent.APIKey{Type: apikey.TypePersonal, ProjectID: 1, UserID: 2}, 1, 2, true},
 		{"service account key is not capped", playgroundCtx, &ent.APIKey{Type: apikey.TypeServiceAccount, ProjectID: 1, UserID: 2}, 0, 0, false},
-		{"user key is not capped", playgroundCtx, &ent.APIKey{Type: apikey.TypeUser, ProjectID: 1, UserID: 2}, 0, 0, false},
+		{"project-level key uses its creator", playgroundCtx, &ent.APIKey{Type: apikey.TypeUser, ProjectID: 1, UserID: 2}, 1, 2, true},
+		{"noauth key is not capped", playgroundCtx, &ent.APIKey{Type: apikey.TypeNoauth, ProjectID: 1, UserID: 2}, 0, 0, false},
 		{"playground uses the signed-in user and project", playgroundCtx, nil, 3, 9, true},
 		{"no project means no member budget", contexts.WithUser(context.Background(), &ent.User{ID: 9}), nil, 0, 0, false},
 		{"no principal", context.Background(), nil, 0, 0, false},

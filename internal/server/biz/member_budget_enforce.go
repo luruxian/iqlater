@@ -1,4 +1,4 @@
-// 职责: 调用前判断成员在部门内本月花费是否已超过个人月预算，超过则拦截个人 Key 与在线调试的调用。
+// 职责: 调用前判断成员在部门内本月花费是否已超过个人月预算，超过则拦截其个人 Key、项目级 Key 与在线调试的调用。
 // 关联文件:
 //   internal/server/biz/project_member_budget.go
 //   internal/server/biz/quota.go

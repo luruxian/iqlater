@@ -272,5 +272,5 @@
   "apikeys.dialogs.bulkDelete.description": "确定删除选中的 {{count}} 个 API Key？删除后立即失效且无法恢复。",
   "apikeys.messages.deleteSuccess": "API Key 已删除",
   "apikeys.messages.bulkDeleteSuccess": "已删除 {{count}} 个 API Key",
-  "apikeys.myBudget.over": "你本月在本部门已用 {{spent}}，超出个人预算 {{budget}}。你的个人 API Key 和在线调试已暂停调用，下月自动恢复，或请部门负责人调高预算。"
+  "apikeys.myBudget.over": "你本月在本部门已用 {{spent}}，超出个人预算 {{budget}}。你的个人 API Key、你创建的项目级 API Key 和在线调试已暂停调用，下月自动恢复，或请部门负责人调高预算。"
 }
