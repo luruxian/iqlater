@@ -23,8 +23,10 @@ import (
 const SystemKeyHighConsumptionSettings = "high_consumption_settings"
 
 const (
-	highConsumptionMaxTopPercent = 50
-	highConsumptionMaxWindowDays = 365
+	highConsumptionMaxTopPercent    = 50
+	highConsumptionMaxWindowDays    = 365
+	highConsumptionMaxMinTurns      = 1000
+	highConsumptionMaxMinSampleSize = 10000
 )
 
 // HighConsumptionSettings configures how high-consumption threads are marked.
@@ -59,12 +61,12 @@ func (h HighConsumptionSettings) Validate(retentionDays int) error {
 		return fmt.Errorf("window_days must be between 1 and %d", highConsumptionMaxWindowDays)
 	}
 
-	if h.MinTurns < 1 {
-		return fmt.Errorf("min_turns must be at least 1")
+	if h.MinTurns < 1 || h.MinTurns > highConsumptionMaxMinTurns {
+		return fmt.Errorf("min_turns must be between 1 and %d", highConsumptionMaxMinTurns)
 	}
 
-	if h.MinSampleSize < 1 {
-		return fmt.Errorf("min_sample_size must be at least 1")
+	if h.MinSampleSize < 1 || h.MinSampleSize > highConsumptionMaxMinSampleSize {
+		return fmt.Errorf("min_sample_size must be between 1 and %d", highConsumptionMaxMinSampleSize)
 	}
 
 	if h.MinCostPerTurn < 0 {
