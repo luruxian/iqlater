@@ -12,6 +12,7 @@
 //   等于阈值、等于最低线都算超标（>=）；Turns==0 的会话永远是 none。
 //   样本不足的部门阈值为 nil，此时只看最低线；有会话但无合格样本的部门也保留在缓存里。
 //   阈值缓存由 JudgeAll 整体替换；成功完成过一次 JudgeAll 后 ThresholdsReady 为 true。
+//   标记一律用原生 SQL 写入，不经 ent Update：ent 的 UpdateDefault 会刷新 updated_at，而列表可按 updated_at 排序。
 
 package biz
 
@@ -157,22 +158,15 @@ func (s *ThreadConsumptionService) JudgeAll(ctx context.Context, h HighConsumpti
 		for start := 0; start < len(ids); start += threadConsumptionRefreshBatchSize {
 			end := min(start+threadConsumptionRefreshBatchSize, len(ids))
 
-			if _, err := s.client.Thread.Update().
-				Where(thread.IDIn(ids[start:end]...)).
-				SetHighConsumption(mark).
-				Save(ctx); err != nil {
-				return fmt.Errorf("update thread high consumption: %w", err)
+			if err := s.setMarks(ctx, mark, `id IN (`+intList(ids[start:end])+`)`); err != nil {
+				return err
 			}
 		}
 	}
 
-	if err := s.client.Thread.Update().
-		Where(
-			thread.HighConsumptionNEQ(thread.HighConsumptionNone),
-			thread.Or(thread.LastUsageAtLT(windowStart), thread.LastUsageAtIsNil()),
-		).
-		SetHighConsumption(thread.HighConsumptionNone).
-		Exec(ctx); err != nil {
+	if err := s.client.Driver().Exec(ctx,
+		`UPDATE threads SET high_consumption = $1 WHERE high_consumption <> $1 AND (last_usage_at < $2 OR last_usage_at IS NULL)`,
+		[]any{string(thread.HighConsumptionNone), windowStart}, new(sql.Result)); err != nil {
 		return fmt.Errorf("clear out-of-window high consumption: %w", err)
 	}
 
@@ -226,7 +220,7 @@ WHERE last_usage_at >= $1`
 	return changed, nil
 }
 
-// setMarks sets every thread matching the raw where clause to the given mark.
+// setMarks sets every thread matching the raw where clause to the given mark, leaving updated_at untouched.
 func (s *ThreadConsumptionService) setMarks(ctx context.Context, mark thread.HighConsumption, where string) error {
 	err := s.client.Driver().Exec(ctx,
 		`UPDATE threads SET high_consumption = $1 WHERE `+where, []any{string(mark)}, new(sql.Result))

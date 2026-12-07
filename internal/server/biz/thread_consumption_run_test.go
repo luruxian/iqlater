@@ -4,7 +4,7 @@
 //   internal/server/biz/thread_consumption_refresh_test.go
 // 注意事项:
 //   只用 PostgreSQL 测试库；未设置 AXONHUB_TEST_PG_DSN 时跳过。
-//   通过注入 svc.now 驱动时间，不依赖真实时钟。
+//   通过注入 svc.now 驱动时间，不依赖真实时钟；通过替换 svc.spawn 让后台运行同步执行。
 
 package biz
 
@@ -14,6 +14,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/trace"
 )
@@ -126,4 +127,76 @@ func TestRun_ClippedWindow(t *testing.T) {
 	got := f.reload(th)
 	require.EqualValues(t, 100, got.TotalTokens)
 	require.InDelta(t, 1.0, got.TotalCost, 1e-9)
+}
+
+// collectSpawns makes background runs observable: they are queued instead of started.
+func (f *refreshFixture) collectSpawns() *[]func() {
+	var spawned []func()
+
+	f.svc.spawn = func(fn func()) { spawned = append(spawned, fn) }
+
+	return &spawned
+}
+
+func TestRun_TriggerFullRunAfterCommitSeesNewSettings(t *testing.T) {
+	f := newRefreshFixture(t)
+	th := f.thread("s1")
+	// 10 days ago is inside the default 30-day window but outside the new 5-day one.
+	f.usage(f.trace(th, trace.KindUser), request.StatusCompleted, f.now.AddDate(0, 0, -10), 1000, fp(1))
+	f.usage(f.trace(th, trace.KindUser), request.StatusCompleted, f.now.Add(-time.Hour), 500, fp(1))
+
+	// Fill the settings cache with the old (default) settings.
+	h, err := f.svc.system.HighConsumptionSettings(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 30, h.WindowDays)
+
+	spawned := f.collectSpawns()
+
+	tx, err := f.client.Tx(f.ctx)
+	require.NoError(t, err)
+
+	txCtx := ent.NewContext(ent.NewTxContext(f.ctx, tx), tx.Client())
+	h.WindowDays = 5
+	require.NoError(t, f.svc.system.SetHighConsumptionSettings(txCtx, h))
+	f.svc.TriggerFullRun(txCtx)
+
+	require.Empty(t, *spawned, "run must not start before commit")
+	require.NoError(t, tx.Commit())
+	require.Len(t, *spawned, 1)
+
+	(*spawned)[0]()
+
+	got := f.reload(th)
+	require.NotNil(t, got.UsageRefreshedAt)
+	require.EqualValues(t, 500, got.TotalTokens)
+	require.EqualValues(t, 1, got.UserTurnCount)
+}
+
+func TestRun_TriggerFullRunSkippedOnRollback(t *testing.T) {
+	f := newRefreshFixture(t)
+	spawned := f.collectSpawns()
+
+	tx, err := f.client.Tx(f.ctx)
+	require.NoError(t, err)
+
+	txCtx := ent.NewContext(ent.NewTxContext(f.ctx, tx), tx.Client())
+	f.svc.TriggerFullRun(txCtx)
+	require.NoError(t, tx.Rollback())
+
+	require.Empty(t, *spawned)
+}
+
+func TestRun_PanicReleasesLock(t *testing.T) {
+	f := newRefreshFixture(t)
+	f.svc.now = func() time.Time { panic("boom") }
+
+	require.Panics(t, func() { _ = f.svc.run(f.ctx, true) })
+	require.True(t, f.svc.mu.TryLock(), "mutex must be released after a panicking run")
+	f.svc.mu.Unlock()
+
+	// The background path recovers the panic and also leaves the lock free.
+	f.svc.spawn = func(fn func()) { fn() }
+	require.NotPanics(t, func() { f.svc.TriggerFullRun(f.ctx) })
+	require.True(t, f.svc.mu.TryLock())
+	f.svc.mu.Unlock()
 }

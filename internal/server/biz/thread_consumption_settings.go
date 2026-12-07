@@ -1,7 +1,7 @@
 // 职责: 定义高消耗会话设置的存取、校验，以及受用量记录保留天数限制的生效窗口。
 // 关联文件:
 //   internal/server/biz/system.go
-//   internal/server/biz/thread_consumption_settings_test.go
+//   internal/server/biz/thread_consumption.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
 //   .agents/rules/cache-compat.md

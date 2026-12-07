@@ -269,3 +269,30 @@ func TestJudge_DisabledClearsAll(t *testing.T) {
 	_, ok = f.svc.Threshold(p)
 	require.False(t, ok)
 }
+
+func TestJudge_MarksKeepUpdatedAt(t *testing.T) {
+	f := newJudgeFixture(t)
+	p := f.project("a")
+	past := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+
+	var ths []*ent.Thread
+
+	for _, c := range []float64{1, 2, 3, 4} {
+		ths = append(ths, f.client.Thread.Create().SetProjectID(p).SetThreadID(fmt.Sprintf("k%v", c)).
+			SetUserTurnCount(3).SetCostPerTurn(c).SetTokensPerTurn(c*1e6).
+			SetLastUsageAt(f.now.Add(-time.Hour)).SetUpdatedAt(past).SaveX(f.ctx))
+	}
+
+	old := f.client.Thread.Create().SetProjectID(p).SetThreadID("old").
+		SetHighConsumption(thread.HighConsumptionBoth).
+		SetLastUsageAt(f.windowStart().Add(-time.Hour)).SetUpdatedAt(past).SaveX(f.ctx)
+
+	require.NoError(t, f.svc.JudgeAll(f.ctx, judgeSettings(), f.windowStart()))
+
+	require.Equal(t, thread.HighConsumptionBoth, f.mark(ths[3]))
+	require.Equal(t, thread.HighConsumptionNone, f.mark(old))
+
+	for _, th := range append(ths, old) {
+		require.True(t, past.Equal(f.client.Thread.GetX(f.ctx, th.ID).UpdatedAt), "thread %s", th.ThreadID)
+	}
+}

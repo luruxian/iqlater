@@ -1,7 +1,8 @@
-// 职责: 按窗口从 usage_logs 重算会话的消耗汇总列（总量、轮次、单轮均值），并提供需要刷新的会话查找。
+// 职责: 按窗口从 usage_logs 重算会话的消耗汇总列，并编排定时 / 保存设置后触发的 刷新+判定 运行。
 // 关联文件:
 //   internal/server/biz/thread_consumption_settings.go
-//   internal/server/biz/thread_consumption_refresh_test.go
+//   internal/server/biz/thread_consumption_judge.go
+//   internal/server/biz/transaction_hook.go
 //   internal/ent/schema/thread.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
@@ -13,7 +14,9 @@
 //   一轮属于窗口按该 trace 的全部历史里最早一条用量判断；最早用量早于窗口起点的 trace 不计轮次，其窗口内用量仍计入总量。
 //   窗口内无用量的会话数值列清零，last_usage_at 保持原值；刷新本身不修改 high_consumption，由 JudgeAll 负责。
 //   run 用 mu 保证 刷新+判定 整体单飞；失败的运行不推进 lastRunAt 与全量日期，下次重试同一范围。
-//   TriggerFullRun 不能沿用调用方 ctx（GraphQL 请求返回后会被取消），所以用 Background 派生新上下文。
+//   TriggerFullRun 经 runAfterCommit 在外层事务提交后才启动，否则后台运行会读到保存前的设置。
+//   TriggerFullRun 用 context.Background() 而不是 WithoutCancel(请求 ctx)：请求 ctx 带公司 ID，
+//   公司作用域的 hook 会把 JudgeAll 的批量更新收窄到保存设置的管理员所在公司。
 
 package biz
 
@@ -55,11 +58,19 @@ type ThreadConsumptionService struct {
 	stateMu      sync.Mutex
 	lastRunAt    time.Time
 	lastFullDate string
+
+	// spawn starts a background run; tests replace it to run synchronously.
+	spawn func(func())
 }
 
 // NewThreadConsumptionService creates a ThreadConsumptionService.
 func NewThreadConsumptionService(client *ent.Client, system *SystemService) *ThreadConsumptionService {
-	return &ThreadConsumptionService{client: client, system: system, now: time.Now}
+	return &ThreadConsumptionService{
+		client: client,
+		system: system,
+		now:    time.Now,
+		spawn:  func(fn func()) { go fn() },
+	}
 }
 
 // RefreshThreads recomputes the consumption columns of the given threads over usage since windowStart.
@@ -252,12 +263,22 @@ func (s *ThreadConsumptionService) RunScheduled(ctx context.Context) {
 	_ = s.run(ctx, full)
 }
 
-// TriggerFullRun starts a full run in the background, detached from the caller's context.
-func (s *ThreadConsumptionService) TriggerFullRun(_ context.Context) {
+// TriggerFullRun starts a full run in the background once the caller's transaction (if any) commits.
+func (s *ThreadConsumptionService) TriggerFullRun(ctx context.Context) {
+	runAfterCommit(ctx, func(context.Context) {
+		s.startFullRun()
+	})
+}
+
+func (s *ThreadConsumptionService) startFullRun() {
 	bg := ent.NewContext(context.Background(), s.client)
 	bg = authz.WithSystemBypass(bg, "thread-consumption")
 
-	go func() {
+	// Earlier commit hooks (including the settings cache drop) run after this one, so drop the
+	// settings cache here to keep a concurrent reader's stale fill from reaching this run.
+	s.system.dropSystemValueCache(bg, SystemKeyHighConsumptionSettings)
+
+	s.spawn(func() {
 		defer func() {
 			if r := recover(); r != nil {
 				log.Error(bg, "thread consumption full run panicked", log.Any("panic", r), log.Stack("stack"))
@@ -265,10 +286,10 @@ func (s *ThreadConsumptionService) TriggerFullRun(_ context.Context) {
 		}()
 
 		_ = s.run(bg, true)
-	}()
+	})
 }
 
-func (s *ThreadConsumptionService) run(ctx context.Context, full bool) error {
+func (s *ThreadConsumptionService) run(ctx context.Context, full bool) (err error) {
 	if !s.mu.TryLock() {
 		if full {
 			s.pendingFull.Store(true)
@@ -277,9 +298,11 @@ func (s *ThreadConsumptionService) run(ctx context.Context, full bool) error {
 		return nil
 	}
 
-	err := s.runLocked(ctx, full)
+	func() {
+		defer s.mu.Unlock()
 
-	s.mu.Unlock()
+		err = s.runLocked(ctx, full)
+	}()
 
 	if s.pendingFull.Swap(false) {
 		if rerr := s.run(ctx, true); err == nil {

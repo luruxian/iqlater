@@ -83,7 +83,7 @@ type Dependencies struct {
 	CatalogService                 *biz.CatalogService
 	PluginManager                  *plugin.Manager
 	CompanyService                 *biz.CompanyService
-	ThreadConsumptionService *biz.ThreadConsumptionService
+	ThreadConsumptionService       *biz.ThreadConsumptionService
 }
 
 type GraphqlHandler struct {
