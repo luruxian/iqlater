@@ -6,6 +6,7 @@ import { CodexCompatibilitySettings } from './components/codex-compatibility-set
 import { DiagnosticsSettings } from './components/diagnostics-settings';
 import { ForwardingSettings } from './components/forwarding-settings';
 import { GeneralSettings } from './components/general-settings';
+import { HighConsumptionSettings } from './components/high-consumption-settings';
 import { ProxyPresetsSettings } from './components/proxy-presets-settings';
 import { QuotaSettings } from './components/quota-settings';
 import { RetrySettings } from './components/retry-settings';
@@ -27,6 +28,7 @@ export type SystemTabKey =
   | 'forwarding'
   | 'proxy'
   | 'quota'
+  | 'high-consumption'
   | 'webhook'
   | 'claude-code'
   | 'codex'
@@ -66,6 +68,7 @@ export const SYSTEM_PAGES: Record<SystemPageKey, SystemPageDef> = {
       { key: 'forwarding', labelKey: 'system.tabs.forwarding', component: ForwardingSettings },
       { key: 'proxy', labelKey: 'system.tabs.proxy', component: ProxyPresetsSettings },
       { key: 'quota', labelKey: 'system.tabs.quota', component: QuotaSettings },
+      { key: 'high-consumption', labelKey: 'system.tabs.highConsumption', component: HighConsumptionSettings },
     ],
   },
   integrations: {

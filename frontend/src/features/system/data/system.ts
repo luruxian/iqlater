@@ -1795,6 +1795,77 @@ export function useUpdateQuotaRoutingSettings() {
   });
 }
 
+const HIGH_CONSUMPTION_SETTINGS_QUERY = `
+  query HighConsumptionSettings {
+    highConsumptionSettings {
+      enabled
+      topPercent
+      windowDays
+      minTurns
+      minSampleSize
+      minCostPerTurn
+      minTokensPerTurn
+    }
+  }
+`;
+
+const UPDATE_HIGH_CONSUMPTION_SETTINGS_MUTATION = `
+  mutation UpdateHighConsumptionSettings($input: UpdateHighConsumptionSettingsInput!) {
+    updateHighConsumptionSettings(input: $input)
+  }
+`;
+
+export interface HighConsumptionSettings {
+  enabled: boolean;
+  topPercent: number;
+  windowDays: number;
+  minTurns: number;
+  minSampleSize: number;
+  minCostPerTurn: number;
+  minTokensPerTurn: number;
+}
+
+export type UpdateHighConsumptionSettingsInput = Partial<HighConsumptionSettings>;
+
+export function useHighConsumptionSettings() {
+  const { handleError } = useErrorHandler();
+  const { authUserId, canReadSystemSettings } = useSystemSettingsQueryIdentity();
+
+  return useQuery({
+    queryKey: ['highConsumptionSettings', authUserId ?? 'signed-out', canReadSystemSettings],
+    enabled: canReadSystemSettings,
+    queryFn: async () => {
+      try {
+        const data = await graphqlRequest<{ highConsumptionSettings: HighConsumptionSettings }>(HIGH_CONSUMPTION_SETTINGS_QUERY);
+        return data.highConsumptionSettings;
+      } catch (error) {
+        handleError(error, i18n.t('common.errors.internalServerError'));
+        throw error;
+      }
+    },
+  });
+}
+
+export function useUpdateHighConsumptionSettings() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: UpdateHighConsumptionSettingsInput) => {
+      const data = await graphqlRequest<{ updateHighConsumptionSettings: boolean }>(UPDATE_HIGH_CONSUMPTION_SETTINGS_MUTATION, { input });
+      return data.updateHighConsumptionSettings;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['highConsumptionSettings'] });
+      toast.success(i18n.t('system.highConsumption.saved'));
+    },
+    onError: (error) => {
+      // Validation errors (e.g. window longer than usage-log retention) carry the reason in the backend message.
+      const message = error instanceof GraphQLRequestError && error.status === undefined && !error.isAuthError ? error.message : '';
+      toast.error(message || i18n.t('common.errors.systemUpdateFailed'));
+    },
+  });
+}
+
 const PROVIDER_QUOTA_COLLECTION_SETTINGS_QUERY = `
   query ProviderQuotaCollectionSettings {
     providerQuotaCollectionSettings {
