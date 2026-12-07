@@ -790,6 +790,7 @@ var pluginMutationFieldSnapshot = []string{
 	"updateCodexCompatibilitySettings",
 	"updateDataStorage",
 	"updateDefaultDataStorage",
+	"updateHighConsumptionSettings",
 	"updateMe",
 	"updateModel",
 	"updateModelStatus",
