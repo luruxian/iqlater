@@ -101,3 +101,12 @@ func TestPGTestClient_Isolated(t *testing.T) {
 
 	require.NotNil(t, newPGTestSystemService(t, first))
 }
+
+// newPGTestConsumptionService builds a ThreadConsumptionService on a fresh PostgreSQL schema.
+func newPGTestConsumptionService(t *testing.T) (*ThreadConsumptionService, *ent.Client) {
+	t.Helper()
+
+	client := newPGTestClient(t)
+
+	return NewThreadConsumptionService(client, newPGTestSystemService(t, client)), client
+}
