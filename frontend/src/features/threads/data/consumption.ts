@@ -1,7 +1,7 @@
 // 职责: 会话消耗列表的纯函数：超标维度、排序状态到服务端排序、"只看高消耗"过滤条件。
 // 关联文件:
 //   frontend/src/features/threads/index.tsx
-//   frontend/src/features/threads/components/thread-consumption-badge.tsx
+//   frontend/src/features/threads/components/thread-consumption-mark.tsx
 //   frontend/src/features/threads/components/thread-consumption-banner.tsx
 // 注意事项:
 //   本文件不能 import 任何模块，测试通过转译后直接执行它。

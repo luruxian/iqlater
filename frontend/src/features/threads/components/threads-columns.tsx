@@ -25,7 +25,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import React from 'react';
-import { ThreadConsumptionBadge } from './thread-consumption-badge';
+import { ThreadConsumptionMark } from './thread-consumption-mark';
 import { useFormatMoney } from './use-format-money';
 
 function ThreadActionButtons({ thread }: { thread: Thread }) {
@@ -79,13 +79,9 @@ function ThreadActionButtons({ thread }: { thread: Thread }) {
   );
 }
 
-// 规则未加载时列标题不带天数，不猜默认值。
 export function useThreadsColumns(rule?: ThreadConsumptionRule): ColumnDef<Thread>[] {
   const { t, i18n } = useTranslation();
   const formatMoney = useFormatMoney();
-  const days = rule?.windowDays;
-  const windowTitle = (key: 'turns' | 'tokens' | 'cost') =>
-    days === undefined ? t(`threads.consumption.columns.${key}NoDays`) : t(`threads.consumption.columns.${key}`, { days });
   const locale = i18n.language === 'zh' ? zhCN : enUS;
   const { navigateWithSearch } = usePaginationSearch({ defaultPageSize: 20 });
 
@@ -165,25 +161,15 @@ export function useThreadsColumns(rule?: ThreadConsumptionRule): ColumnDef<Threa
     },
 
     {
-      accessorKey: 'userTurnCount',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={windowTitle('turns')} />,
-      cell: ({ row }) => <div className='text-xs tabular-nums'>{row.original.userTurnCount.toLocaleString()}</div>,
-      enableSorting: false,
-    },
-    {
-      accessorKey: 'totalTokens',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={windowTitle('tokens')} />,
-      cell: ({ row }) => <div className='text-xs tabular-nums'>{row.original.totalTokens.toLocaleString()}</div>,
-      enableSorting: true,
-    },
-    {
-      accessorKey: 'totalCost',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={windowTitle('cost')} />,
+      accessorKey: 'costPerTurn',
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('threads.consumption.columns.costPerTurn')} />,
       cell: ({ row }) => (
         <div className='text-xs tabular-nums'>
-          <div>{formatMoney(row.original.totalCost)}</div>
+          <ThreadConsumptionMark thread={row.original} dimension='cost' rule={rule}>
+            {formatMoney(row.original.costPerTurn)}
+          </ThreadConsumptionMark>
           {row.original.unpricedCallCount > 0 && (
-            <div className='text-muted-foreground text-[11px]'>
+            <div className='text-muted-foreground mt-1 text-[11px]'>
               {t('threads.consumption.unpriced', { count: row.original.unpricedCallCount })}
             </div>
           )}
@@ -192,22 +178,16 @@ export function useThreadsColumns(rule?: ThreadConsumptionRule): ColumnDef<Threa
       enableSorting: true,
     },
     {
-      accessorKey: 'costPerTurn',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('threads.consumption.columns.costPerTurn')} />,
-      cell: ({ row }) => <div className='text-xs tabular-nums'>{formatMoney(row.original.costPerTurn)}</div>,
-      enableSorting: true,
-    },
-    {
       accessorKey: 'tokensPerTurn',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('threads.consumption.columns.tokensPerTurn')} />,
-      cell: ({ row }) => <div className='text-xs tabular-nums'>{Math.round(row.original.tokensPerTurn).toLocaleString()}</div>,
+      cell: ({ row }) => (
+        <div className='text-xs tabular-nums'>
+          <ThreadConsumptionMark thread={row.original} dimension='tokens' rule={rule}>
+            {Math.round(row.original.tokensPerTurn).toLocaleString()}
+          </ThreadConsumptionMark>
+        </div>
+      ),
       enableSorting: true,
-    },
-    {
-      accessorKey: 'highConsumption',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('threads.consumption.columns.flag')} />,
-      cell: ({ row }) => <ThreadConsumptionBadge thread={row.original} rule={rule} />,
-      enableSorting: false,
     },
 
     {

@@ -88,7 +88,7 @@ export function ThreadsTable({
   const { t } = useTranslation();
   const threadsColumns = useThreadsColumns(rule);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({ costPerTurn: false, tokensPerTurn: false });
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
 
   const animationResetKey = useMemo(

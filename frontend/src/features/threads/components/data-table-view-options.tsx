@@ -28,12 +28,8 @@ const COLUMN_LABEL_KEYS: Record<string, string> = {
   threadID: 'threads.columns.threadId',
   firstUserQuery: 'threads.columns.firstUserQuery',
   traceCount: 'threads.columns.traceCount',
-  userTurnCount: 'threads.consumption.columns.turnsNoDays',
-  totalTokens: 'threads.consumption.columns.tokensNoDays',
-  totalCost: 'threads.consumption.columns.costNoDays',
   costPerTurn: 'threads.consumption.columns.costPerTurn',
   tokensPerTurn: 'threads.consumption.columns.tokensPerTurn',
-  highConsumption: 'threads.consumption.columns.flag',
   createdAt: 'common.columns.createdAt',
   details: 'threads.columns.details',
 };
