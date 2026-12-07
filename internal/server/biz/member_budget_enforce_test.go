@@ -120,7 +120,7 @@ func TestCheckMemberBudget_LegacyRowsAndDeletedKeysCountForCreator(t *testing.T)
 	require.InDelta(t, 6.0, res.Spent, 1e-9)
 }
 
-func TestCheckMemberBudget_OwnersAreNeverBlocked(t *testing.T) {
+func TestCheckMemberBudget_OwnersAreCappedToo(t *testing.T) {
 	f := setupMemberBudgetFixture(t)
 	now := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
 	svc := f.quotaService()
@@ -130,7 +130,8 @@ func TestCheckMemberBudget_OwnersAreNeverBlocked(t *testing.T) {
 
 	res, err := svc.checkMemberBudgetAt(f.ctx, f.projectA.ID, f.owner.ID, now)
 	require.NoError(t, err)
-	require.True(t, res.Allowed, "project owner")
+	require.False(t, res.Allowed, "project owner")
+	require.True(t, res.Capped)
 
 	f.client.User.UpdateOne(f.peer).SetIsOwner(true).ExecX(f.ctx)
 	f.membership(t, f.peer, f.projectA).Update().SetMonthlyBudget(1).ExecX(f.ctx)
@@ -138,7 +139,8 @@ func TestCheckMemberBudget_OwnersAreNeverBlocked(t *testing.T) {
 
 	res, err = svc.checkMemberBudgetAt(f.ctx, f.projectA.ID, f.peer.ID, now)
 	require.NoError(t, err)
-	require.True(t, res.Allowed, "system owner")
+	require.False(t, res.Allowed, "system owner")
+	require.True(t, res.Capped)
 }
 
 func TestCheckMemberBudget_NonMemberIsLeftToMembershipChecks(t *testing.T) {

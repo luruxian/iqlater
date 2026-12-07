@@ -10,7 +10,7 @@
 //   花费归属必须与 listProjectMemberBudgetsAt 一致：COALESCE(usage_logs.user_id, api_keys.user_id)，
 //   否则用量统计页显示未超额而调用被拒（或反过来）。
 //   恰好等于预算不算超额；预算为 0 时任何已定价花费都算超额。
-//   部门负责人和系统所有者永不拦截，与成员停用规则一致。
+//   部门负责人和系统所有者设了个人预算也照常拦截，不沿用成员停用的豁免规则。
 //   不改 Key 状态：下月或负责人调高预算后自动恢复。
 //   api_keys 子查询必须包含软删除的 Key，否则删 Key 就能清掉历史花费。
 
@@ -28,7 +28,6 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
-	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/ent/userproject"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/pkg/xtime"
@@ -55,7 +54,7 @@ var memberBudgetMonthPeriod = objects.APIKeyQuotaPeriod{
 }
 
 // CheckMemberBudget reports whether userID may still spend in projectID this month.
-// Members without a budget, project owners and system owners are always allowed.
+// Members without a budget are always allowed; owners with a budget are capped like anyone else.
 func (s *QuotaService) CheckMemberBudget(ctx context.Context, projectID, userID int) (MemberBudgetCheckResult, error) {
 	return s.checkMemberBudgetAt(ctx, projectID, userID, xtime.UTCNow())
 }
@@ -68,7 +67,6 @@ func (s *QuotaService) checkMemberBudgetAt(ctx context.Context, projectID, userI
 	membership, err := authz.RunWithSystemBypass(ctx, "member-budget-membership", func(bypassCtx context.Context) (*ent.UserProject, error) {
 		return s.ent.UserProject.Query().
 			Where(userproject.ProjectIDEQ(projectID), userproject.UserIDEQ(userID)).
-			WithUser(func(q *ent.UserQuery) { q.Select(user.FieldID, user.FieldIsOwner) }).
 			Only(bypassCtx)
 	})
 	if ent.IsNotFound(err) {
@@ -80,11 +78,7 @@ func (s *QuotaService) checkMemberBudgetAt(ctx context.Context, projectID, userI
 		return MemberBudgetCheckResult{}, fmt.Errorf("failed to load project membership: %w", err)
 	}
 
-	if membership.MonthlyBudget == nil || membership.IsOwner {
-		return MemberBudgetCheckResult{Allowed: true}, nil
-	}
-
-	if u := membership.Edges.User; u != nil && u.IsOwner {
+	if membership.MonthlyBudget == nil {
 		return MemberBudgetCheckResult{Allowed: true}, nil
 	}
 

@@ -167,12 +167,13 @@ func TestMyMemberBudget_ReportsOwnBudgetOnly(t *testing.T) {
 	require.Contains(t, raw, `"monthSpent":1.5`, raw)
 	require.Contains(t, raw, `"overBudget":true`, raw)
 
-	// The owner has no personal cap, even with a budget recorded.
+	// A department owner with a budget recorded is capped like any member.
 	fx.db.UserProject.Update().
 		Where(userproject.UserIDEQ(org.owner.ID), userproject.ProjectIDEQ(org.project.ID)).
 		SetMonthlyBudget(0).ExecX(ctx)
 
 	payload, raw = postAs(t, fx, org.ownerJWT, org.project.ID, query)
 	require.NotContains(t, payload, "errors", raw)
-	require.Contains(t, raw, `"myMemberBudget":null`, raw)
+	require.Contains(t, raw, `"monthlyBudget":0`, raw)
+	require.Contains(t, raw, `"overBudget":false`, raw)
 }
