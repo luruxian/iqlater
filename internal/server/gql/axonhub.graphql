@@ -893,10 +893,40 @@ extend type Request {
   user: User @goField(forceResolver: true)
 }
 
+"""
+One model call in a thread, in time order, with the size of the context sent to the model.
+"""
+type ThreadContextCall {
+  requestID: ID!
+  "Turn the call belongs to"
+  traceID: ID
+  traceKind: TraceKind
+  createdAt: Time!
+  modelID: String!
+  format: String!
+  status: RequestStatus!
+  "Prompt tokens including cached tokens; null when the call has no usage record"
+  inputTokens: Int
+  "Prompt tokens served from cache; null when the call has no usage record"
+  cachedTokens: Int
+  "Prompt tokens written to cache; null when the call has no usage record"
+  cacheWriteTokens: Int
+  "Completion tokens; null when the call has no usage record"
+  outputTokens: Int
+}
+
+type ThreadContextGrowth {
+  calls: [ThreadContextCall!]!
+  "True when the thread has more calls than the returned limit"
+  truncated: Boolean!
+}
+
 extend type Thread {
   firstUserQuery: String @goField(forceResolver: true)
   usageMetadata: UsageMetadata @goField(forceResolver: true)
   archivedTracesCount: Int! @goField(forceResolver: true)
+  "Per-call context size in time order, for the context growth panel"
+  contextGrowth: ThreadContextGrowth! @goField(forceResolver: true)
 }
 
 extend type Channel {

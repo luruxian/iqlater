@@ -440,6 +440,12 @@ models:
   UsageMetadata:
     model:
       - github.com/looplj/axonhub/internal/server/biz.UsageMetadata
+  ThreadContextCall:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.ThreadContextCall
+  ThreadContextGrowth:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.ThreadContextGrowth
   Span:
     model:
       - github.com/looplj/axonhub/internal/server/biz.Span

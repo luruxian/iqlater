@@ -2251,6 +2251,7 @@ type ComplexityRoot struct {
 
 	Thread struct {
 		ArchivedTracesCount func(childComplexity int) int
+		ContextGrowth       func(childComplexity int) int
 		CreatedAt           func(childComplexity int) int
 		FirstUserQuery      func(childComplexity int) int
 		ID                  func(childComplexity int) int
@@ -2267,6 +2268,25 @@ type ComplexityRoot struct {
 		Edges      func(childComplexity int) int
 		PageInfo   func(childComplexity int) int
 		TotalCount func(childComplexity int) int
+	}
+
+	ThreadContextCall struct {
+		CacheWriteTokens func(childComplexity int) int
+		CachedTokens     func(childComplexity int) int
+		CreatedAt        func(childComplexity int) int
+		Format           func(childComplexity int) int
+		InputTokens      func(childComplexity int) int
+		ModelID          func(childComplexity int) int
+		OutputTokens     func(childComplexity int) int
+		RequestID        func(childComplexity int) int
+		Status           func(childComplexity int) int
+		TraceID          func(childComplexity int) int
+		TraceKind        func(childComplexity int) int
+	}
+
+	ThreadContextGrowth struct {
+		Calls     func(childComplexity int) int
+		Truncated func(childComplexity int) int
 	}
 
 	ThreadEdge struct {
@@ -3021,6 +3041,7 @@ type ThreadResolver interface {
 	FirstUserQuery(ctx context.Context, obj *ent.Thread) (*string, error)
 	UsageMetadata(ctx context.Context, obj *ent.Thread) (*biz.UsageMetadata, error)
 	ArchivedTracesCount(ctx context.Context, obj *ent.Thread) (int, error)
+	ContextGrowth(ctx context.Context, obj *ent.Thread) (*biz.ThreadContextGrowth, error)
 }
 type TraceResolver interface {
 	ID(ctx context.Context, obj *ent.Trace) (*objects.GUID, error)
@@ -12798,6 +12819,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Thread.ArchivedTracesCount(childComplexity), true
+	case "Thread.contextGrowth":
+		if e.complexity.Thread.ContextGrowth == nil {
+			break
+		}
+
+		return e.complexity.Thread.ContextGrowth(childComplexity), true
 	case "Thread.createdAt":
 		if e.complexity.Thread.CreatedAt == nil {
 			break
@@ -12882,6 +12909,86 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ThreadConnection.TotalCount(childComplexity), true
+
+	case "ThreadContextCall.cacheWriteTokens":
+		if e.complexity.ThreadContextCall.CacheWriteTokens == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.CacheWriteTokens(childComplexity), true
+	case "ThreadContextCall.cachedTokens":
+		if e.complexity.ThreadContextCall.CachedTokens == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.CachedTokens(childComplexity), true
+	case "ThreadContextCall.createdAt":
+		if e.complexity.ThreadContextCall.CreatedAt == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.CreatedAt(childComplexity), true
+	case "ThreadContextCall.format":
+		if e.complexity.ThreadContextCall.Format == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.Format(childComplexity), true
+	case "ThreadContextCall.inputTokens":
+		if e.complexity.ThreadContextCall.InputTokens == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.InputTokens(childComplexity), true
+	case "ThreadContextCall.modelID":
+		if e.complexity.ThreadContextCall.ModelID == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.ModelID(childComplexity), true
+	case "ThreadContextCall.outputTokens":
+		if e.complexity.ThreadContextCall.OutputTokens == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.OutputTokens(childComplexity), true
+	case "ThreadContextCall.requestID":
+		if e.complexity.ThreadContextCall.RequestID == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.RequestID(childComplexity), true
+	case "ThreadContextCall.status":
+		if e.complexity.ThreadContextCall.Status == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.Status(childComplexity), true
+	case "ThreadContextCall.traceID":
+		if e.complexity.ThreadContextCall.TraceID == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.TraceID(childComplexity), true
+	case "ThreadContextCall.traceKind":
+		if e.complexity.ThreadContextCall.TraceKind == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextCall.TraceKind(childComplexity), true
+
+	case "ThreadContextGrowth.calls":
+		if e.complexity.ThreadContextGrowth.Calls == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextGrowth.Calls(childComplexity), true
+	case "ThreadContextGrowth.truncated":
+		if e.complexity.ThreadContextGrowth.Truncated == nil {
+			break
+		}
+
+		return e.complexity.ThreadContextGrowth.Truncated(childComplexity), true
 
 	case "ThreadEdge.cursor":
 		if e.complexity.ThreadEdge.Cursor == nil {
@@ -69086,6 +69193,41 @@ func (ec *executionContext) fieldContext_Thread_archivedTracesCount(_ context.Co
 	return fc, nil
 }
 
+func (ec *executionContext) _Thread_contextGrowth(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_contextGrowth,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Thread().ContextGrowth(ctx, obj)
+		},
+		nil,
+		ec.marshalNThreadContextGrowth2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadContextGrowth,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_contextGrowth(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "calls":
+				return ec.fieldContext_ThreadContextGrowth_calls(ctx, field)
+			case "truncated":
+				return ec.fieldContext_ThreadContextGrowth_truncated(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ThreadContextGrowth", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _ThreadConnection_edges(ctx context.Context, field graphql.CollectedField, obj *ent.ThreadConnection) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -69189,6 +69331,407 @@ func (ec *executionContext) fieldContext_ThreadConnection_totalCount(_ context.C
 	return fc, nil
 }
 
+func (ec *executionContext) _ThreadContextCall_requestID(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_requestID,
+		func(ctx context.Context) (any, error) {
+			return obj.RequestID, nil
+		},
+		nil,
+		ec.marshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_requestID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_traceID(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_traceID,
+		func(ctx context.Context) (any, error) {
+			return obj.TraceID, nil
+		},
+		nil,
+		ec.marshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_traceID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_traceKind(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_traceKind,
+		func(ctx context.Context) (any, error) {
+			return obj.TraceKind, nil
+		},
+		nil,
+		ec.marshalOTraceKind2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋtraceᚐKind,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_traceKind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type TraceKind does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_createdAt(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_createdAt,
+		func(ctx context.Context) (any, error) {
+			return obj.CreatedAt, nil
+		},
+		nil,
+		ec.marshalNTime2timeᚐTime,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_modelID(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_modelID,
+		func(ctx context.Context) (any, error) {
+			return obj.ModelID, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_modelID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_format(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_format,
+		func(ctx context.Context) (any, error) {
+			return obj.Format, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_format(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_status(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_status,
+		func(ctx context.Context) (any, error) {
+			return obj.Status, nil
+		},
+		nil,
+		ec.marshalNRequestStatus2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋrequestᚐStatus,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type RequestStatus does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_inputTokens(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_inputTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.InputTokens, nil
+		},
+		nil,
+		ec.marshalOInt2ᚖint,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_inputTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_cachedTokens(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_cachedTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.CachedTokens, nil
+		},
+		nil,
+		ec.marshalOInt2ᚖint,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_cachedTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_cacheWriteTokens(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_cacheWriteTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.CacheWriteTokens, nil
+		},
+		nil,
+		ec.marshalOInt2ᚖint,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_cacheWriteTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextCall_outputTokens(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextCall) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextCall_outputTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.OutputTokens, nil
+		},
+		nil,
+		ec.marshalOInt2ᚖint,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextCall_outputTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextCall",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextGrowth_calls(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextGrowth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextGrowth_calls,
+		func(ctx context.Context) (any, error) {
+			return obj.Calls, nil
+		},
+		nil,
+		ec.marshalNThreadContextCall2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadContextCallᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextGrowth_calls(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextGrowth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "requestID":
+				return ec.fieldContext_ThreadContextCall_requestID(ctx, field)
+			case "traceID":
+				return ec.fieldContext_ThreadContextCall_traceID(ctx, field)
+			case "traceKind":
+				return ec.fieldContext_ThreadContextCall_traceKind(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_ThreadContextCall_createdAt(ctx, field)
+			case "modelID":
+				return ec.fieldContext_ThreadContextCall_modelID(ctx, field)
+			case "format":
+				return ec.fieldContext_ThreadContextCall_format(ctx, field)
+			case "status":
+				return ec.fieldContext_ThreadContextCall_status(ctx, field)
+			case "inputTokens":
+				return ec.fieldContext_ThreadContextCall_inputTokens(ctx, field)
+			case "cachedTokens":
+				return ec.fieldContext_ThreadContextCall_cachedTokens(ctx, field)
+			case "cacheWriteTokens":
+				return ec.fieldContext_ThreadContextCall_cacheWriteTokens(ctx, field)
+			case "outputTokens":
+				return ec.fieldContext_ThreadContextCall_outputTokens(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ThreadContextCall", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadContextGrowth_truncated(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadContextGrowth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadContextGrowth_truncated,
+		func(ctx context.Context) (any, error) {
+			return obj.Truncated, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadContextGrowth_truncated(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadContextGrowth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _ThreadEdge_node(ctx context.Context, field graphql.CollectedField, obj *ent.ThreadEdge) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -69235,6 +69778,8 @@ func (ec *executionContext) fieldContext_ThreadEdge_node(_ context.Context, fiel
 				return ec.fieldContext_Thread_usageMetadata(ctx, field)
 			case "archivedTracesCount":
 				return ec.fieldContext_Thread_archivedTracesCount(ctx, field)
+			case "contextGrowth":
+				return ec.fieldContext_Thread_contextGrowth(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Thread", field.Name)
 		},
@@ -70842,6 +71387,8 @@ func (ec *executionContext) fieldContext_Trace_thread(_ context.Context, field g
 				return ec.fieldContext_Thread_usageMetadata(ctx, field)
 			case "archivedTracesCount":
 				return ec.fieldContext_Thread_archivedTracesCount(ctx, field)
+			case "contextGrowth":
+				return ec.fieldContext_Thread_contextGrowth(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Thread", field.Name)
 		},
@@ -126843,6 +127390,42 @@ func (ec *executionContext) _Thread(ctx context.Context, sel ast.SelectionSet, o
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "contextGrowth":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Thread_contextGrowth(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -126886,6 +127469,121 @@ func (ec *executionContext) _ThreadConnection(ctx context.Context, sel ast.Selec
 			}
 		case "totalCount":
 			out.Values[i] = ec._ThreadConnection_totalCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var threadContextCallImplementors = []string{"ThreadContextCall"}
+
+func (ec *executionContext) _ThreadContextCall(ctx context.Context, sel ast.SelectionSet, obj *biz.ThreadContextCall) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, threadContextCallImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ThreadContextCall")
+		case "requestID":
+			out.Values[i] = ec._ThreadContextCall_requestID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "traceID":
+			out.Values[i] = ec._ThreadContextCall_traceID(ctx, field, obj)
+		case "traceKind":
+			out.Values[i] = ec._ThreadContextCall_traceKind(ctx, field, obj)
+		case "createdAt":
+			out.Values[i] = ec._ThreadContextCall_createdAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "modelID":
+			out.Values[i] = ec._ThreadContextCall_modelID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "format":
+			out.Values[i] = ec._ThreadContextCall_format(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "status":
+			out.Values[i] = ec._ThreadContextCall_status(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "inputTokens":
+			out.Values[i] = ec._ThreadContextCall_inputTokens(ctx, field, obj)
+		case "cachedTokens":
+			out.Values[i] = ec._ThreadContextCall_cachedTokens(ctx, field, obj)
+		case "cacheWriteTokens":
+			out.Values[i] = ec._ThreadContextCall_cacheWriteTokens(ctx, field, obj)
+		case "outputTokens":
+			out.Values[i] = ec._ThreadContextCall_outputTokens(ctx, field, obj)
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var threadContextGrowthImplementors = []string{"ThreadContextGrowth"}
+
+func (ec *executionContext) _ThreadContextGrowth(ctx context.Context, sel ast.SelectionSet, obj *biz.ThreadContextGrowth) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, threadContextGrowthImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ThreadContextGrowth")
+		case "calls":
+			out.Values[i] = ec._ThreadContextGrowth_calls(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "truncated":
+			out.Values[i] = ec._ThreadContextGrowth_truncated(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -137464,6 +138162,74 @@ func (ec *executionContext) marshalNThreadConnection2ᚖgithubᚗcomᚋloopljᚋ
 		return graphql.Null
 	}
 	return ec._ThreadConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNThreadContextCall2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadContextCallᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.ThreadContextCall) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNThreadContextCall2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadContextCall(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNThreadContextCall2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadContextCall(ctx context.Context, sel ast.SelectionSet, v *biz.ThreadContextCall) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ThreadContextCall(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNThreadContextGrowth2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadContextGrowth(ctx context.Context, sel ast.SelectionSet, v biz.ThreadContextGrowth) graphql.Marshaler {
+	return ec._ThreadContextGrowth(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNThreadContextGrowth2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadContextGrowth(ctx context.Context, sel ast.SelectionSet, v *biz.ThreadContextGrowth) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ThreadContextGrowth(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNThreadOrderField2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐThreadOrderField(ctx context.Context, v any) (*ent.ThreadOrderField, error) {

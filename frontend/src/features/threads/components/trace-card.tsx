@@ -6,14 +6,43 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Trace } from '@/features/traces/data/schema';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { formatNumber } from '@/utils/format-number';
+import { CONTEXT_GROWTH_HIGHLIGHT, type TraceGrowth } from '../data/context-growth-summary';
 
 interface TraceCardProps {
   trace: Trace;
   onViewTrace: (traceId: string) => void;
   index?: number;
+  contextGrowth?: TraceGrowth;
 }
 
-export function TraceCard({ trace, onViewTrace, index }: TraceCardProps) {
+// 本轮至少两次已知用量才有“从多少涨到多少”，否则不显示，避免把单次调用写成增长。
+function ContextGrowthBadge({ growth }: { growth: TraceGrowth }) {
+  const { t } = useTranslation();
+  if (growth.first === null || growth.last === null || growth.callCount - growth.unknownCount < 2) {
+    return null;
+  }
+  const highlight = (growth.multiple ?? 0) >= CONTEXT_GROWTH_HIGHLIGHT;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Badge
+          variant='outline'
+          className={highlight ? 'cursor-help border-amber-300 font-mono text-xs text-amber-700 dark:border-amber-700 dark:text-amber-400' : 'cursor-help font-mono text-xs'}
+        >
+          {t('threads.contextGrowth.input')} {formatNumber(growth.first)}→{formatNumber(growth.last)}
+          {growth.multiple !== null && ` ×${growth.multiple.toFixed(1)}`}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent className='max-w-64'>
+        {t('threads.contextGrowth.badgeHint', { count: growth.callCount, unknown: growth.unknownCount })}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+export function TraceCard({ trace, onViewTrace, index, contextGrowth }: TraceCardProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'zh' ? zhCN : enUS;
   const createdAtLabel = format(trace.createdAt, 'yyyy-MM-dd HH:mm:ss', { locale });
@@ -52,6 +81,7 @@ export function TraceCard({ trace, onViewTrace, index }: TraceCardProps) {
                   {t('common.status.archived', 'Archived')}
                 </Badge>
               )}
+              {contextGrowth && <ContextGrowthBadge growth={contextGrowth} />}
             </div>
             <div className='flex items-center gap-1.5 text-xs text-muted-foreground/80'>
               <Clock className='h-3 w-3' />

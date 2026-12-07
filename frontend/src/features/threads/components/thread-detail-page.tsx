@@ -27,6 +27,8 @@ import { Badge } from '@/components/ui/badge';
 import type { Trace } from '@/features/traces/data/schema';
 import { useGeneralSettings } from '@/features/system/data/system';
 import { useThreadDetail, useArchiveThread, useUnarchiveThread, useRetainThread, useUnretainThread } from '../data/threads';
+import { useThreadContextGrowth } from '../data/context-growth';
+import { ContextGrowthPanel } from './context-growth-panel';
 import { TraceCard } from './trace-card';
 import { TraceDrawer } from './trace-drawer';
 
@@ -79,6 +81,8 @@ export default function ThreadDetailPage() {
     traceOrderBy: { field: 'CREATED_AT', direction: 'DESC' },
     showArchivedTraces,
   });
+
+  const { data: contextGrowth, isLoading: isContextGrowthLoading } = useThreadContextGrowth(threadId);
 
   const traces: Trace[] = useMemo(() => {
     if (!thread?.tracesConnection) return [];
@@ -282,6 +286,8 @@ export default function ThreadDetailPage() {
           </div>
         </div>
 
+        <ContextGrowthPanel data={contextGrowth} isLoading={isContextGrowthLoading} />
+
         {/* Traces List */}
         <div className='flex-1 overflow-auto p-3 sm:p-6'>
           {(thread.archivedTracesCount ?? 0) > 0 && (
@@ -308,7 +314,13 @@ export default function ThreadDetailPage() {
           {traces.length > 0 ? (
             <div className='space-y-3 sm:space-y-4'>
               {traces.map((trace, index) => (
-                <TraceCard key={trace.id} trace={trace} onViewTrace={handleViewTrace} index={index} />
+                <TraceCard
+                  key={trace.id}
+                  trace={trace}
+                  onViewTrace={handleViewTrace}
+                  index={index}
+                  contextGrowth={contextGrowth?.byTrace[trace.id]}
+                />
               ))}
             </div>
           ) : (

@@ -1081,6 +1081,11 @@ func (r *threadResolver) ArchivedTracesCount(ctx context.Context, obj *ent.Threa
 	return count, nil
 }
 
+// ContextGrowth is the resolver for the contextGrowth field.
+func (r *threadResolver) ContextGrowth(ctx context.Context, obj *ent.Thread) (*biz.ThreadContextGrowth, error) {
+	return r.threadService.ContextGrowth(ctx, obj.ID)
+}
+
 // RootSegment is the resolver for the rootSegment field.
 func (r *traceResolver) RootSegment(ctx context.Context, obj *ent.Trace) (*biz.Segment, error) {
 	return r.traceService.GetRootSegment(ctx, obj.ID)
