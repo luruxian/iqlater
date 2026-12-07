@@ -257,7 +257,15 @@ func (s *ThreadConsumptionService) TriggerFullRun(_ context.Context) {
 	bg := ent.NewContext(context.Background(), s.client)
 	bg = authz.WithSystemBypass(bg, "thread-consumption")
 
-	go func() { _ = s.run(bg, true) }()
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				log.Error(bg, "thread consumption full run panicked", log.Any("panic", r), log.Stack("stack"))
+			}
+		}()
+
+		_ = s.run(bg, true)
+	}()
 }
 
 func (s *ThreadConsumptionService) run(ctx context.Context, full bool) error {
@@ -289,12 +297,12 @@ func (s *ThreadConsumptionService) runLocked(ctx context.Context, full bool) (er
 
 	defer func() {
 		if err != nil {
-			log.Error(ctx, "thread consumption run failed", log.Bool("full", full), log.Cause(err))
+			log.Error(ctx, "failed to run thread consumption", log.Bool("full", full), log.Cause(err))
 			return
 		}
 
 		log.Info(ctx, "thread consumption run completed",
-			log.Bool("full", full), log.Int("refreshed_threads", refreshed), log.Duration("elapsed", time.Since(begin)))
+			log.Bool("full", full), log.Int("refreshed_threads", refreshed), log.Duration("duration", time.Since(begin)))
 	}()
 
 	h, err := s.system.HighConsumptionSettings(ctx)
