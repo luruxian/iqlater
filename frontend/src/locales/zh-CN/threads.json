@@ -57,7 +57,7 @@
   "threads.consumption.columns.costPerTurn": "每轮费用",
   "threads.consumption.columns.tokensPerTurn": "每轮 token",
   "threads.consumption.columns.flag": "标记",
-  "threads.consumption.unpriced": "+{{count}} 次未定价",
+  "threads.consumption.unpriced_other": "+{{count}} 次未定价",
   "threads.consumption.badge.cost": "高消耗·费用",
   "threads.consumption.badge.tokens": "高消耗·token",
   "threads.consumption.badge.both": "高消耗·费用+token",
