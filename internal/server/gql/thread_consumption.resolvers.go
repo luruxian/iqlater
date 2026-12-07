@@ -16,6 +16,20 @@ import (
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
+// EffectiveWindowDays is the resolver for the effectiveWindowDays field.
+func (r *highConsumptionSettingsResolver) EffectiveWindowDays(ctx context.Context, obj *biz.HighConsumptionSettings) (int, error) {
+	days, _ := biz.EffectiveWindowDays(*obj, r.systemService.UsageLogRetentionDays(ctx))
+
+	return days, nil
+}
+
+// WindowClipped is the resolver for the windowClipped field.
+func (r *highConsumptionSettingsResolver) WindowClipped(ctx context.Context, obj *biz.HighConsumptionSettings) (bool, error) {
+	_, clipped := biz.EffectiveWindowDays(*obj, r.systemService.UsageLogRetentionDays(ctx))
+
+	return clipped, nil
+}
+
 // UpdateHighConsumptionSettings is the resolver for the updateHighConsumptionSettings field.
 func (r *mutationResolver) UpdateHighConsumptionSettings(ctx context.Context, input UpdateHighConsumptionSettingsInput) (bool, error) {
 	if !authz.HasScope(ctx, scopes.ScopeWriteSettings) {
@@ -88,3 +102,10 @@ func (r *queryResolver) CurrentThreadConsumptionRule(ctx context.Context) (*biz.
 
 	return r.threadConsumptionService.CurrentRule(ctx, projectID)
 }
+
+// HighConsumptionSettings returns HighConsumptionSettingsResolver implementation.
+func (r *Resolver) HighConsumptionSettings() HighConsumptionSettingsResolver {
+	return &highConsumptionSettingsResolver{r}
+}
+
+type highConsumptionSettingsResolver struct{ *Resolver }

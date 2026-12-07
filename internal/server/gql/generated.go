@@ -79,6 +79,7 @@ type ResolverRoot interface {
 	ChannelSettings() ChannelSettingsResolver
 	Company() CompanyResolver
 	DataStorage() DataStorageResolver
+	HighConsumptionSettings() HighConsumptionSettingsResolver
 	Model() ModelResolver
 	Mutation() MutationResolver
 	OIDCIdentity() OIDCIdentityResolver
@@ -980,13 +981,15 @@ type ComplexityRoot struct {
 	}
 
 	HighConsumptionSettings struct {
-		Enabled          func(childComplexity int) int
-		MinCostPerTurn   func(childComplexity int) int
-		MinSampleSize    func(childComplexity int) int
-		MinTokensPerTurn func(childComplexity int) int
-		MinTurns         func(childComplexity int) int
-		TopPercent       func(childComplexity int) int
-		WindowDays       func(childComplexity int) int
+		EffectiveWindowDays func(childComplexity int) int
+		Enabled             func(childComplexity int) int
+		MinCostPerTurn      func(childComplexity int) int
+		MinSampleSize       func(childComplexity int) int
+		MinTokensPerTurn    func(childComplexity int) int
+		MinTurns            func(childComplexity int) int
+		TopPercent          func(childComplexity int) int
+		WindowClipped       func(childComplexity int) int
+		WindowDays          func(childComplexity int) int
 	}
 
 	HourlyRequestStats struct {
@@ -2717,6 +2720,10 @@ type CompanyResolver interface {
 }
 type DataStorageResolver interface {
 	ID(ctx context.Context, obj *ent.DataStorage) (*objects.GUID, error)
+}
+type HighConsumptionSettingsResolver interface {
+	EffectiveWindowDays(ctx context.Context, obj *biz.HighConsumptionSettings) (int, error)
+	WindowClipped(ctx context.Context, obj *biz.HighConsumptionSettings) (bool, error)
 }
 type ModelResolver interface {
 	ID(ctx context.Context, obj *ent.Model) (*objects.GUID, error)
@@ -6438,6 +6445,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.HeaderEntry.Value(childComplexity), true
 
+	case "HighConsumptionSettings.effectiveWindowDays":
+		if e.complexity.HighConsumptionSettings.EffectiveWindowDays == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.EffectiveWindowDays(childComplexity), true
 	case "HighConsumptionSettings.enabled":
 		if e.complexity.HighConsumptionSettings.Enabled == nil {
 			break
@@ -6474,6 +6487,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.HighConsumptionSettings.TopPercent(childComplexity), true
+	case "HighConsumptionSettings.windowClipped":
+		if e.complexity.HighConsumptionSettings.WindowClipped == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.WindowClipped(childComplexity), true
 	case "HighConsumptionSettings.windowDays":
 		if e.complexity.HighConsumptionSettings.WindowDays == nil {
 			break
@@ -36394,6 +36413,64 @@ func (ec *executionContext) fieldContext_HighConsumptionSettings_minTokensPerTur
 	return fc, nil
 }
 
+func (ec *executionContext) _HighConsumptionSettings_effectiveWindowDays(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_effectiveWindowDays,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.HighConsumptionSettings().EffectiveWindowDays(ctx, obj)
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_effectiveWindowDays(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _HighConsumptionSettings_windowClipped(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_windowClipped,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.HighConsumptionSettings().WindowClipped(ctx, obj)
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_windowClipped(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _HourlyRequestStats_hour(ctx context.Context, field graphql.CollectedField, obj *HourlyRequestStats) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -61711,6 +61788,10 @@ func (ec *executionContext) fieldContext_Query_highConsumptionSettings(_ context
 				return ec.fieldContext_HighConsumptionSettings_minCostPerTurn(ctx, field)
 			case "minTokensPerTurn":
 				return ec.fieldContext_HighConsumptionSettings_minTokensPerTurn(ctx, field)
+			case "effectiveWindowDays":
+				return ec.fieldContext_HighConsumptionSettings_effectiveWindowDays(ctx, field)
+			case "windowClipped":
+				return ec.fieldContext_HighConsumptionSettings_windowClipped(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type HighConsumptionSettings", field.Name)
 		},
@@ -116361,38 +116442,110 @@ func (ec *executionContext) _HighConsumptionSettings(ctx context.Context, sel as
 		case "enabled":
 			out.Values[i] = ec._HighConsumptionSettings_enabled(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "topPercent":
 			out.Values[i] = ec._HighConsumptionSettings_topPercent(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "windowDays":
 			out.Values[i] = ec._HighConsumptionSettings_windowDays(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "minTurns":
 			out.Values[i] = ec._HighConsumptionSettings_minTurns(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "minSampleSize":
 			out.Values[i] = ec._HighConsumptionSettings_minSampleSize(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "minCostPerTurn":
 			out.Values[i] = ec._HighConsumptionSettings_minCostPerTurn(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "minTokensPerTurn":
 			out.Values[i] = ec._HighConsumptionSettings_minTokensPerTurn(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "effectiveWindowDays":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._HighConsumptionSettings_effectiveWindowDays(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "windowClipped":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._HighConsumptionSettings_windowClipped(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}

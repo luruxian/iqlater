@@ -617,9 +617,9 @@
   "system.highConsumption.windowDays.label": "Statistics window",
   "system.highConsumption.windowDays.description": "Only usage within this many recent days is counted. Cannot exceed the usage-log retention period.",
   "system.highConsumption.minTurns.label": "Minimum turns",
-  "system.highConsumption.minTurns.description": "Sessions with fewer turns are not evaluated.",
+  "system.highConsumption.minTurns.description": "Sessions with fewer turns are left out of the department threshold sample but are still evaluated.",
   "system.highConsumption.minSampleSize.label": "Minimum sample size",
-  "system.highConsumption.minSampleSize.description": "Departments with fewer qualifying sessions are not evaluated.",
+  "system.highConsumption.minSampleSize.description": "When fewer sessions qualify, only the minimum lines are applied.",
   "system.highConsumption.minCostPerTurn.label": "Minimum cost per turn",
   "system.highConsumption.minCostPerTurn.description": "Cost per turn must reach this floor to be flagged.",
   "system.highConsumption.minTokensPerTurn.label": "Minimum tokens per turn",
@@ -634,5 +634,6 @@
   "system.highConsumption.errors.minTurns": "Enter a whole number from 1 to 1000.",
   "system.highConsumption.errors.minSampleSize": "Enter a whole number from 1 to 10000.",
   "system.highConsumption.errors.nonNegative": "Enter a number that is 0 or greater.",
-  "system.highConsumption.saved": "Saved. Re-evaluating sessions."
+  "system.highConsumption.saved": "Saved. Re-evaluating sessions.",
+  "system.highConsumption.windowClipped": "The statistics window is limited to {{days}} days by the usage-log retention period."
 }

@@ -8,6 +8,10 @@ type HighConsumptionSettings {
   minSampleSize: Int!
   minCostPerTurn: Float!
   minTokensPerTurn: Float!
+  """Window in days actually used, clipped to the usage log retention."""
+  effectiveWindowDays: Int!
+  """Whether windowDays was shortened to the usage log retention."""
+  windowClipped: Boolean!
 }
 
 input UpdateHighConsumptionSettingsInput {

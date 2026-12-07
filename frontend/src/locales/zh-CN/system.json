@@ -616,9 +616,9 @@
   "system.highConsumption.windowDays.label": "统计窗口",
   "system.highConsumption.windowDays.description": "只统计最近这些天内的用量，不能超过使用日志保留天数。",
   "system.highConsumption.minTurns.label": "最少轮数",
-  "system.highConsumption.minTurns.description": "轮数少于该值的会话不参与判定。",
+  "system.highConsumption.minTurns.description": "少于该轮次的会话不参与计算部门阈值，但仍会被判定。",
   "system.highConsumption.minSampleSize.label": "最小样本数",
-  "system.highConsumption.minSampleSize.description": "部门内符合条件的会话少于该值时不做判定。",
+  "system.highConsumption.minSampleSize.description": "样本少于该值时，只按最低线判定。",
   "system.highConsumption.minCostPerTurn.label": "每轮最低费用",
   "system.highConsumption.minCostPerTurn.description": "每轮费用达到该最低线才会被标记。",
   "system.highConsumption.minTokensPerTurn.label": "每轮最低 token",
@@ -633,5 +633,6 @@
   "system.highConsumption.errors.minTurns": "请输入 1 到 1000 之间的整数。",
   "system.highConsumption.errors.minSampleSize": "请输入 1 到 10000 之间的整数。",
   "system.highConsumption.errors.nonNegative": "请输入不小于 0 的数字。",
-  "system.highConsumption.saved": "已保存，正在重新判定"
+  "system.highConsumption.saved": "已保存，正在重新判定",
+  "system.highConsumption.windowClipped": "统计窗口已被用量保留天数限制为 {{days}} 天。"
 }

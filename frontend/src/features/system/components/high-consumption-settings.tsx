@@ -10,11 +10,14 @@
 //   .agents/rules/frontend-i18n.md
 // 注意事项:
 //   范围校验需与后端 UpdateHighConsumptionSettings 一致；统计窗口超过使用日志保留天数由后端校验，错误文案原样展示。
+//   保存后若用量保留天数被调小，后端会裁剪窗口（windowClipped），此时提示实际生效天数。
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -137,6 +140,15 @@ export function HighConsumptionSettings() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} noValidate className='space-y-6'>
+          {settings?.windowClipped && (
+            <Alert>
+              <IconAlertTriangle />
+              <AlertDescription>
+                {t('system.highConsumption.windowClipped', { days: settings.effectiveWindowDays })}
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className='flex items-center justify-between'>
             <div className='space-y-0.5'>
               <Label htmlFor='high-consumption-enabled' className='text-base'>

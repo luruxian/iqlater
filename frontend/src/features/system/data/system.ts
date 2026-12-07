@@ -1805,6 +1805,8 @@ const HIGH_CONSUMPTION_SETTINGS_QUERY = `
       minSampleSize
       minCostPerTurn
       minTokensPerTurn
+      effectiveWindowDays
+      windowClipped
     }
   }
 `;
@@ -1825,6 +1827,12 @@ export interface HighConsumptionSettings {
   minTokensPerTurn: number;
 }
 
+// Read-only fields derived by the backend from the usage-log retention.
+export interface HighConsumptionSettingsView extends HighConsumptionSettings {
+  effectiveWindowDays: number;
+  windowClipped: boolean;
+}
+
 export type UpdateHighConsumptionSettingsInput = Partial<HighConsumptionSettings>;
 
 export function useHighConsumptionSettings() {
@@ -1836,7 +1844,7 @@ export function useHighConsumptionSettings() {
     enabled: canReadSystemSettings,
     queryFn: async () => {
       try {
-        const data = await graphqlRequest<{ highConsumptionSettings: HighConsumptionSettings }>(HIGH_CONSUMPTION_SETTINGS_QUERY);
+        const data = await graphqlRequest<{ highConsumptionSettings: HighConsumptionSettingsView }>(HIGH_CONSUMPTION_SETTINGS_QUERY);
         return data.highConsumptionSettings;
       } catch (error) {
         handleError(error, i18n.t('common.errors.internalServerError'));
