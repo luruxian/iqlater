@@ -26,9 +26,10 @@ import { ServerSidePagination } from '@/components/server-side-pagination';
 import { Badge } from '@/components/ui/badge';
 import type { Trace } from '@/features/traces/data/schema';
 import { useGeneralSettings } from '@/features/system/data/system';
-import { useThreadDetail, useArchiveThread, useUnarchiveThread, useRetainThread, useUnretainThread } from '../data/threads';
+import { useCurrentThreadConsumptionRule, useThreadDetail, useArchiveThread, useUnarchiveThread, useRetainThread, useUnretainThread } from '../data/threads';
 import { useThreadContextGrowth } from '../data/context-growth';
 import { ContextGrowthPanel } from './context-growth-panel';
+import { ThreadConsumptionBanner } from './thread-consumption-banner';
 import { TraceCard } from './trace-card';
 import { TraceDrawer } from './trace-drawer';
 
@@ -61,6 +62,7 @@ export default function ThreadDetailPage() {
   const unretainMutation = useUnretainThread();
 
   const { data: settings } = useGeneralSettings();
+  const { data: consumptionRule } = useCurrentThreadConsumptionRule();
 
   const { pageSize, setCursors, setPageSize, resetCursor, paginationArgs, getSearchParams } = usePaginationSearch({
     defaultPageSize: 20,
@@ -245,6 +247,8 @@ export default function ThreadDetailPage() {
       </AlertDialog>
 
       <Main className='flex-1 overflow-hidden flex flex-col p-0'>
+        <ThreadConsumptionBanner thread={thread} rule={consumptionRule} />
+
         {/* Top: Usage Metadata */}
         <div className='px-4 sm:px-6 py-3 sm:py-4 border-b bg-background'>
           <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4'>

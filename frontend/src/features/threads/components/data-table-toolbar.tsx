@@ -13,8 +13,10 @@ import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList, CommandS
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
 import { AutoRefreshControl } from '@/components/auto-refresh-control';
 import { DateRangePicker } from '@/components/date-range-picker';
+import { DataTableViewOptions } from './data-table-view-options';
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
@@ -28,6 +30,9 @@ interface DataTableToolbarProps<TData> {
   showRefresh?: boolean;
   autoRefreshInterval?: AutoRefreshInterval;
   onAutoRefreshIntervalChange?: (interval: AutoRefreshInterval) => void;
+  // undefined 表示规则未启用或未加载，不显示开关。
+  onlyHighConsumption?: boolean;
+  onOnlyHighConsumptionChange?: (value: boolean) => void;
 }
 
 export function ThreadsTableToolbar<TData>({
@@ -42,11 +47,13 @@ export function ThreadsTableToolbar<TData>({
   showRefresh = false,
   autoRefreshInterval = null,
   onAutoRefreshIntervalChange,
+  onlyHighConsumption,
+  onOnlyHighConsumptionChange,
 }: DataTableToolbarProps<TData>) {
   const { t } = useTranslation();
   const scrollRef = useHorizontalScroll<HTMLDivElement>();
   const hasDateRange = !!dateRange?.from || !!dateRange?.to;
-  const isFiltered = table.getState().columnFilters.length > 0 || hasDateRange || !!threadIdFilter.trim() || statusFilter.length > 0;
+  const isFiltered = table.getState().columnFilters.length > 0 || hasDateRange || !!threadIdFilter.trim() || statusFilter.length > 0 || !!onlyHighConsumption;
 
   const statusOptions = useMemo(
     () => [
@@ -141,6 +148,12 @@ export function ThreadsTableToolbar<TData>({
             </PopoverContent>
           </Popover>
         )}
+        {onOnlyHighConsumptionChange && (
+          <label className='flex shrink-0 cursor-pointer items-center gap-2 text-sm'>
+            <Switch checked={!!onlyHighConsumption} onCheckedChange={onOnlyHighConsumptionChange} />
+            {t('threads.consumption.onlyHigh')}
+          </label>
+        )}
         {hasDateRange && (
           <Button variant='ghost' onClick={() => onDateRangeChange?.(undefined)} className='h-8 px-2' size='sm'>
             <X className='h-4 w-4' />
@@ -154,6 +167,7 @@ export function ThreadsTableToolbar<TData>({
               onDateRangeChange?.(undefined);
               onThreadIdFilterChange('');
               onStatusFilterChange?.([]);
+              onOnlyHighConsumptionChange?.(false);
             }}
             className='h-8 px-2 lg:px-3'
           >
@@ -166,6 +180,7 @@ export function ThreadsTableToolbar<TData>({
         {showRefresh && onRefresh && onAutoRefreshIntervalChange && (
           <AutoRefreshControl interval={autoRefreshInterval} onIntervalChange={onAutoRefreshIntervalChange} onRefresh={onRefresh} />
         )}
+        <DataTableViewOptions table={table} />
       </div>
     </div>
   );

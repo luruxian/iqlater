@@ -11,7 +11,7 @@ import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
-import type { Thread } from '../data/schema';
+import type { Thread, ThreadConsumptionRule } from '../data/schema';
 import { useArchiveThread, useUnarchiveThread, useRetainThread, useUnretainThread } from '../data/threads';
 import { IconArchive, IconPin, IconRotate } from '@tabler/icons-react';
 import {
@@ -25,6 +25,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import React from 'react';
+import { ThreadConsumptionBadge } from './thread-consumption-badge';
+import { useFormatMoney } from './use-format-money';
 
 function ThreadActionButtons({ thread }: { thread: Thread }) {
   const { t } = useTranslation();
@@ -77,8 +79,13 @@ function ThreadActionButtons({ thread }: { thread: Thread }) {
   );
 }
 
-export function useThreadsColumns(): ColumnDef<Thread>[] {
+// 规则未加载时列标题不带天数，不猜默认值。
+export function useThreadsColumns(rule?: ThreadConsumptionRule): ColumnDef<Thread>[] {
   const { t, i18n } = useTranslation();
+  const formatMoney = useFormatMoney();
+  const days = rule?.windowDays;
+  const windowTitle = (key: 'turns' | 'tokens' | 'cost') =>
+    days === undefined ? t(`threads.consumption.columns.${key}NoDays`) : t(`threads.consumption.columns.${key}`, { days });
   const locale = i18n.language === 'zh' ? zhCN : enUS;
   const { navigateWithSearch } = usePaginationSearch({ defaultPageSize: 20 });
 
@@ -100,7 +107,7 @@ export function useThreadsColumns(): ColumnDef<Thread>[] {
           </button>
         );
       },
-      enableSorting: true,
+      enableSorting: false,
       enableHiding: false,
     },
     {
@@ -158,12 +165,59 @@ export function useThreadsColumns(): ColumnDef<Thread>[] {
     },
 
     {
+      accessorKey: 'userTurnCount',
+      header: ({ column }) => <DataTableColumnHeader column={column} title={windowTitle('turns')} />,
+      cell: ({ row }) => <div className='text-xs tabular-nums'>{row.original.userTurnCount.toLocaleString()}</div>,
+      enableSorting: false,
+    },
+    {
+      accessorKey: 'totalTokens',
+      header: ({ column }) => <DataTableColumnHeader column={column} title={windowTitle('tokens')} />,
+      cell: ({ row }) => <div className='text-xs tabular-nums'>{row.original.totalTokens.toLocaleString()}</div>,
+      enableSorting: true,
+    },
+    {
+      accessorKey: 'totalCost',
+      header: ({ column }) => <DataTableColumnHeader column={column} title={windowTitle('cost')} />,
+      cell: ({ row }) => (
+        <div className='text-xs tabular-nums'>
+          <div>{formatMoney(row.original.totalCost)}</div>
+          {row.original.unpricedCallCount > 0 && (
+            <div className='text-muted-foreground text-[11px]'>
+              {t('threads.consumption.unpriced', { count: row.original.unpricedCallCount })}
+            </div>
+          )}
+        </div>
+      ),
+      enableSorting: true,
+    },
+    {
+      accessorKey: 'costPerTurn',
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('threads.consumption.columns.costPerTurn')} />,
+      cell: ({ row }) => <div className='text-xs tabular-nums'>{formatMoney(row.original.costPerTurn)}</div>,
+      enableSorting: true,
+    },
+    {
+      accessorKey: 'tokensPerTurn',
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('threads.consumption.columns.tokensPerTurn')} />,
+      cell: ({ row }) => <div className='text-xs tabular-nums'>{Math.round(row.original.tokensPerTurn).toLocaleString()}</div>,
+      enableSorting: true,
+    },
+    {
+      accessorKey: 'highConsumption',
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('threads.consumption.columns.flag')} />,
+      cell: ({ row }) => <ThreadConsumptionBadge thread={row.original} rule={rule} />,
+      enableSorting: false,
+    },
+
+    {
       accessorKey: 'createdAt',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('common.columns.createdAt')} />,
       cell: ({ row }) => {
         const date = new Date(row.getValue('createdAt'));
         return <div className='text-xs'>{format(date, 'yyyy-MM-dd HH:mm:ss', { locale })}</div>;
       },
+      enableSorting: false,
     },
     {
       id: 'details',

@@ -4,9 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { useErrorHandler } from '@/hooks/use-error-handler';
-import { ThreadConnection, ThreadDetail, threadConnectionSchema, threadDetailSchema } from './schema';
+import {
+  ThreadConnection,
+  ThreadConsumptionRule,
+  ThreadDetail,
+  threadConnectionSchema,
+  threadConsumptionRuleSchema,
+  threadDetailSchema,
+} from './schema';
 
-type ThreadOrderField = 'CREATED_AT' | 'UPDATED_AT';
+type ThreadOrderField = 'CREATED_AT' | 'UPDATED_AT' | 'TOTAL_COST' | 'TOTAL_TOKENS' | 'COST_PER_TURN' | 'TOKENS_PER_TURN';
 
 type OrderDirection = 'ASC' | 'DESC';
 
@@ -43,6 +50,14 @@ function buildThreadsQuery() {
             }
             archivedTracesCount
             firstUserQuery
+            userTurnCount
+            totalTokens
+            totalCost
+            unpricedCallCount
+            costPerTurn
+            tokensPerTurn
+            highConsumption
+            usageRefreshedAt
           }
           cursor
         }
@@ -86,6 +101,14 @@ function buildThreadDetailQuery() {
             totalCount
           }
           archivedTracesCount
+          userTurnCount
+          totalTokens
+          totalCost
+          unpricedCallCount
+          costPerTurn
+          tokensPerTurn
+          highConsumption
+          usageRefreshedAt
           tracesConnection: traces(first: $tracesFirst, after: $tracesAfter, orderBy: $traceOrderBy, where: $traceWhere) {
             edges {
               node {
@@ -151,6 +174,45 @@ export function useThreads(variables?: { first?: number; after?: string; orderBy
       }
     },
     enabled: true,
+  });
+}
+
+const CURRENT_THREAD_CONSUMPTION_RULE_QUERY = `
+  query CurrentThreadConsumptionRule {
+    currentThreadConsumptionRule {
+      enabled
+      windowDays
+      windowClipped
+      topPercent
+      minTurns
+      minCostPerTurn
+      minTokensPerTurn
+      thresholdsReady
+      insufficientSample
+      sampleSize
+      costPerTurnThreshold
+      tokensPerTurnThreshold
+    }
+  }
+`;
+
+// 规则查询失败不应阻塞列表，调用方在 data 为空时按"无规则"渲染。
+export function useCurrentThreadConsumptionRule() {
+  const selectedProjectId = useSelectedProjectId();
+
+  return useQuery<ThreadConsumptionRule>({
+    queryKey: ['currentThreadConsumptionRule', selectedProjectId],
+    queryFn: async () => {
+      const headers = selectedProjectId ? { 'X-Project-ID': selectedProjectId } : undefined;
+      const data = await graphqlRequest<{ currentThreadConsumptionRule: ThreadConsumptionRule }>(
+        CURRENT_THREAD_CONSUMPTION_RULE_QUERY,
+        undefined,
+        headers
+      );
+      return threadConsumptionRuleSchema.parse(data.currentThreadConsumptionRule);
+    },
+    enabled: !!selectedProjectId,
+    retry: false,
   });
 }
 

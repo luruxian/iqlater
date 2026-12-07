@@ -9,7 +9,6 @@ import {
   getFacetedRowModel,
   getFacetedUniqueValues,
   getFilteredRowModel,
-  getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -20,7 +19,7 @@ import { useAnimatedList } from '@/hooks/useAnimatedList';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
-import { Thread, ThreadConnection } from '../data/schema';
+import { Thread, ThreadConnection, ThreadConsumptionRule } from '../data/schema';
 import { ThreadsTableToolbar } from './data-table-toolbar';
 import { useThreadsColumns } from './threads-columns';
 
@@ -53,6 +52,11 @@ interface ThreadsTableProps {
   autoRefreshInterval?: AutoRefreshInterval;
   autoRefreshResumeKey?: number;
   onAutoRefreshIntervalChange?: (interval: AutoRefreshInterval) => void;
+  sorting: SortingState;
+  onSortingChange: (updater: SortingState | ((previous: SortingState) => SortingState)) => void;
+  rule?: ThreadConsumptionRule;
+  onlyHighConsumption: boolean;
+  onOnlyHighConsumptionChange: (value: boolean) => void;
 }
 
 export function ThreadsTable({
@@ -75,17 +79,21 @@ export function ThreadsTable({
   autoRefreshInterval = null,
   autoRefreshResumeKey = 0,
   onAutoRefreshIntervalChange,
+  sorting,
+  onSortingChange,
+  rule,
+  onlyHighConsumption,
+  onOnlyHighConsumptionChange,
 }: ThreadsTableProps) {
   const { t } = useTranslation();
-  const threadsColumns = useThreadsColumns();
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const threadsColumns = useThreadsColumns(rule);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({ costPerTurn: false, tokensPerTurn: false });
   const [rowSelection, setRowSelection] = useState({});
 
   const animationResetKey = useMemo(
-    () => JSON.stringify({ dateRange, threadIdFilter, statusFilter, autoRefreshResumeKey }),
-    [dateRange, threadIdFilter, statusFilter, autoRefreshResumeKey]
+    () => JSON.stringify({ dateRange, threadIdFilter, statusFilter, autoRefreshResumeKey, sorting, onlyHighConsumption }),
+    [dateRange, threadIdFilter, statusFilter, autoRefreshResumeKey, sorting, onlyHighConsumption]
   );
   const displayedData = useAnimatedList(data, showRefresh && autoRefreshInterval !== null, pageSize, animationResetKey);
 
@@ -101,16 +109,16 @@ export function ThreadsTable({
     },
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
+    onSortingChange,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getFacetedRowModel: getFacetedRowModel(),
     getFacetedUniqueValues: getFacetedUniqueValues(),
     manualPagination: true,
     manualFiltering: true,
+    manualSorting: true,
   });
 
   return (
@@ -127,6 +135,8 @@ export function ThreadsTable({
         showRefresh={showRefresh}
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={onAutoRefreshIntervalChange}
+        onlyHighConsumption={onlyHighConsumption}
+        onOnlyHighConsumptionChange={rule?.enabled ? onOnlyHighConsumptionChange : undefined}
       />
       <div className='shadow-soft relative mt-4 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
         <Table data-testid='threads-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
@@ -188,7 +198,10 @@ export function ThreadsTable({
           </TableBody>
         </Table>
       </div>
-      <div className='mt-4 flex-shrink-0'>
+      <div className='text-muted-foreground mt-2 flex-shrink-0 text-xs'>
+        {rule?.enabled ? t('threads.consumption.footer', { days: rule.windowDays }) : t('threads.consumption.footerNoDays')}
+      </div>
+      <div className='mt-2 flex-shrink-0'>
         <ServerSidePagination
           pageInfo={pageInfo}
           pageSize={pageSize}

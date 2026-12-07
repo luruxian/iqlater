@@ -28,6 +28,14 @@ export const threadSchema = z.object({
   usageMetadata: usageMetadataSchema,
   status: traceStatusSchema.optional().default('active'),
   archivedTracesCount: z.number().optional().default(0),
+  userTurnCount: z.number().optional().default(0),
+  totalTokens: z.number().optional().default(0),
+  totalCost: z.number().optional().default(0),
+  unpricedCallCount: z.number().optional().default(0),
+  costPerTurn: z.number().optional().default(0),
+  tokensPerTurn: z.number().optional().default(0),
+  highConsumption: z.enum(['none', 'cost', 'tokens', 'both']).optional().default('none'),
+  usageRefreshedAt: z.coerce.date().nullable().optional(),
 });
 
 export type Thread = z.infer<typeof threadSchema>;
@@ -50,3 +58,20 @@ export const threadDetailSchema = threadSchema.extend({
 });
 
 export type ThreadDetail = z.infer<typeof threadDetailSchema>;
+
+export const threadConsumptionRuleSchema = z.object({
+  enabled: z.boolean(),
+  windowDays: z.number(),
+  windowClipped: z.boolean(),
+  topPercent: z.number(),
+  minTurns: z.number(),
+  minCostPerTurn: z.number(),
+  minTokensPerTurn: z.number(),
+  thresholdsReady: z.boolean(),
+  insufficientSample: z.boolean(),
+  sampleSize: z.number(),
+  costPerTurnThreshold: z.number().nullable().optional(),
+  tokensPerTurnThreshold: z.number().nullable().optional(),
+});
+
+export type ThreadConsumptionRule = z.infer<typeof threadConsumptionRuleSchema>;
