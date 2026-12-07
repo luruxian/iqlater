@@ -44,12 +44,12 @@ interface FieldDef {
 }
 
 const FIELDS: FieldDef[] = [
-  { name: 'topPercent', unit: 'percent', integer: false, step: '0.1', min: 0, max: 50, exclusiveMin: true, errorKey: 'topPercent' },
+  { name: 'topPercent', unit: 'percent', integer: false, step: 'any', min: 0, max: 50, exclusiveMin: true, errorKey: 'topPercent' },
   { name: 'windowDays', unit: 'days', integer: true, step: '1', min: 1, max: 365, errorKey: 'windowDays' },
   { name: 'minTurns', unit: 'turns', integer: true, step: '1', min: 1, max: 1000, errorKey: 'minTurns' },
   { name: 'minSampleSize', unit: 'sessions', integer: true, step: '1', min: 1, max: 10000, errorKey: 'minSampleSize' },
-  { name: 'minCostPerTurn', unit: 'currency', integer: false, step: '0.01', min: 0, errorKey: 'nonNegative' },
-  { name: 'minTokensPerTurn', unit: 'tokens', integer: false, step: '1', min: 0, errorKey: 'nonNegative' },
+  { name: 'minCostPerTurn', unit: 'currency', integer: false, step: 'any', min: 0, errorKey: 'nonNegative' },
+  { name: 'minTokensPerTurn', unit: 'tokens', integer: false, step: 'any', min: 0, errorKey: 'nonNegative' },
 ];
 
 const EMPTY_VALUES: FormValues = {
@@ -136,7 +136,7 @@ export function HighConsumptionSettings() {
         <CardDescription>{t('system.highConsumption.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className='space-y-6'>
+        <form onSubmit={handleSubmit} noValidate className='space-y-6'>
           <div className='flex items-center justify-between'>
             <div className='space-y-0.5'>
               <Label htmlFor='high-consumption-enabled' className='text-base'>
@@ -161,7 +161,7 @@ export function HighConsumptionSettings() {
                     <Input
                       id={inputId}
                       type='number'
-                      inputMode='decimal'
+                      inputMode={def.integer ? 'numeric' : 'decimal'}
                       step={def.step}
                       className='w-40'
                       value={values[def.name]}
