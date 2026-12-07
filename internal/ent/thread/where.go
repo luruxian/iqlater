@@ -75,6 +75,46 @@ func ThreadID(v string) predicate.Thread {
 	return predicate.Thread(sql.FieldEQ(FieldThreadID, v))
 }
 
+// UserTurnCount applies equality check predicate on the "user_turn_count" field. It's identical to UserTurnCountEQ.
+func UserTurnCount(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldUserTurnCount, v))
+}
+
+// TotalTokens applies equality check predicate on the "total_tokens" field. It's identical to TotalTokensEQ.
+func TotalTokens(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTotalTokens, v))
+}
+
+// TotalCost applies equality check predicate on the "total_cost" field. It's identical to TotalCostEQ.
+func TotalCost(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTotalCost, v))
+}
+
+// UnpricedCallCount applies equality check predicate on the "unpriced_call_count" field. It's identical to UnpricedCallCountEQ.
+func UnpricedCallCount(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldUnpricedCallCount, v))
+}
+
+// CostPerTurn applies equality check predicate on the "cost_per_turn" field. It's identical to CostPerTurnEQ.
+func CostPerTurn(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldCostPerTurn, v))
+}
+
+// TokensPerTurn applies equality check predicate on the "tokens_per_turn" field. It's identical to TokensPerTurnEQ.
+func TokensPerTurn(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTokensPerTurn, v))
+}
+
+// LastUsageAt applies equality check predicate on the "last_usage_at" field. It's identical to LastUsageAtEQ.
+func LastUsageAt(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldLastUsageAt, v))
+}
+
+// UsageRefreshedAt applies equality check predicate on the "usage_refreshed_at" field. It's identical to UsageRefreshedAtEQ.
+func UsageRefreshedAt(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldUsageRefreshedAt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Thread {
 	return predicate.Thread(sql.FieldEQ(FieldCreatedAt, v))
@@ -258,6 +298,366 @@ func StatusIn(vs ...Status) predicate.Thread {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.Thread {
 	return predicate.Thread(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// UserTurnCountEQ applies the EQ predicate on the "user_turn_count" field.
+func UserTurnCountEQ(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldUserTurnCount, v))
+}
+
+// UserTurnCountNEQ applies the NEQ predicate on the "user_turn_count" field.
+func UserTurnCountNEQ(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldUserTurnCount, v))
+}
+
+// UserTurnCountIn applies the In predicate on the "user_turn_count" field.
+func UserTurnCountIn(vs ...int64) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldUserTurnCount, vs...))
+}
+
+// UserTurnCountNotIn applies the NotIn predicate on the "user_turn_count" field.
+func UserTurnCountNotIn(vs ...int64) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldUserTurnCount, vs...))
+}
+
+// UserTurnCountGT applies the GT predicate on the "user_turn_count" field.
+func UserTurnCountGT(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldUserTurnCount, v))
+}
+
+// UserTurnCountGTE applies the GTE predicate on the "user_turn_count" field.
+func UserTurnCountGTE(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldUserTurnCount, v))
+}
+
+// UserTurnCountLT applies the LT predicate on the "user_turn_count" field.
+func UserTurnCountLT(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldUserTurnCount, v))
+}
+
+// UserTurnCountLTE applies the LTE predicate on the "user_turn_count" field.
+func UserTurnCountLTE(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldUserTurnCount, v))
+}
+
+// TotalTokensEQ applies the EQ predicate on the "total_tokens" field.
+func TotalTokensEQ(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTotalTokens, v))
+}
+
+// TotalTokensNEQ applies the NEQ predicate on the "total_tokens" field.
+func TotalTokensNEQ(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldTotalTokens, v))
+}
+
+// TotalTokensIn applies the In predicate on the "total_tokens" field.
+func TotalTokensIn(vs ...int64) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldTotalTokens, vs...))
+}
+
+// TotalTokensNotIn applies the NotIn predicate on the "total_tokens" field.
+func TotalTokensNotIn(vs ...int64) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldTotalTokens, vs...))
+}
+
+// TotalTokensGT applies the GT predicate on the "total_tokens" field.
+func TotalTokensGT(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldTotalTokens, v))
+}
+
+// TotalTokensGTE applies the GTE predicate on the "total_tokens" field.
+func TotalTokensGTE(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldTotalTokens, v))
+}
+
+// TotalTokensLT applies the LT predicate on the "total_tokens" field.
+func TotalTokensLT(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldTotalTokens, v))
+}
+
+// TotalTokensLTE applies the LTE predicate on the "total_tokens" field.
+func TotalTokensLTE(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldTotalTokens, v))
+}
+
+// TotalCostEQ applies the EQ predicate on the "total_cost" field.
+func TotalCostEQ(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTotalCost, v))
+}
+
+// TotalCostNEQ applies the NEQ predicate on the "total_cost" field.
+func TotalCostNEQ(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldTotalCost, v))
+}
+
+// TotalCostIn applies the In predicate on the "total_cost" field.
+func TotalCostIn(vs ...float64) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldTotalCost, vs...))
+}
+
+// TotalCostNotIn applies the NotIn predicate on the "total_cost" field.
+func TotalCostNotIn(vs ...float64) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldTotalCost, vs...))
+}
+
+// TotalCostGT applies the GT predicate on the "total_cost" field.
+func TotalCostGT(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldTotalCost, v))
+}
+
+// TotalCostGTE applies the GTE predicate on the "total_cost" field.
+func TotalCostGTE(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldTotalCost, v))
+}
+
+// TotalCostLT applies the LT predicate on the "total_cost" field.
+func TotalCostLT(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldTotalCost, v))
+}
+
+// TotalCostLTE applies the LTE predicate on the "total_cost" field.
+func TotalCostLTE(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldTotalCost, v))
+}
+
+// UnpricedCallCountEQ applies the EQ predicate on the "unpriced_call_count" field.
+func UnpricedCallCountEQ(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldUnpricedCallCount, v))
+}
+
+// UnpricedCallCountNEQ applies the NEQ predicate on the "unpriced_call_count" field.
+func UnpricedCallCountNEQ(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldUnpricedCallCount, v))
+}
+
+// UnpricedCallCountIn applies the In predicate on the "unpriced_call_count" field.
+func UnpricedCallCountIn(vs ...int64) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldUnpricedCallCount, vs...))
+}
+
+// UnpricedCallCountNotIn applies the NotIn predicate on the "unpriced_call_count" field.
+func UnpricedCallCountNotIn(vs ...int64) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldUnpricedCallCount, vs...))
+}
+
+// UnpricedCallCountGT applies the GT predicate on the "unpriced_call_count" field.
+func UnpricedCallCountGT(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldUnpricedCallCount, v))
+}
+
+// UnpricedCallCountGTE applies the GTE predicate on the "unpriced_call_count" field.
+func UnpricedCallCountGTE(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldUnpricedCallCount, v))
+}
+
+// UnpricedCallCountLT applies the LT predicate on the "unpriced_call_count" field.
+func UnpricedCallCountLT(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldUnpricedCallCount, v))
+}
+
+// UnpricedCallCountLTE applies the LTE predicate on the "unpriced_call_count" field.
+func UnpricedCallCountLTE(v int64) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldUnpricedCallCount, v))
+}
+
+// CostPerTurnEQ applies the EQ predicate on the "cost_per_turn" field.
+func CostPerTurnEQ(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldCostPerTurn, v))
+}
+
+// CostPerTurnNEQ applies the NEQ predicate on the "cost_per_turn" field.
+func CostPerTurnNEQ(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldCostPerTurn, v))
+}
+
+// CostPerTurnIn applies the In predicate on the "cost_per_turn" field.
+func CostPerTurnIn(vs ...float64) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldCostPerTurn, vs...))
+}
+
+// CostPerTurnNotIn applies the NotIn predicate on the "cost_per_turn" field.
+func CostPerTurnNotIn(vs ...float64) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldCostPerTurn, vs...))
+}
+
+// CostPerTurnGT applies the GT predicate on the "cost_per_turn" field.
+func CostPerTurnGT(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldCostPerTurn, v))
+}
+
+// CostPerTurnGTE applies the GTE predicate on the "cost_per_turn" field.
+func CostPerTurnGTE(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldCostPerTurn, v))
+}
+
+// CostPerTurnLT applies the LT predicate on the "cost_per_turn" field.
+func CostPerTurnLT(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldCostPerTurn, v))
+}
+
+// CostPerTurnLTE applies the LTE predicate on the "cost_per_turn" field.
+func CostPerTurnLTE(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldCostPerTurn, v))
+}
+
+// TokensPerTurnEQ applies the EQ predicate on the "tokens_per_turn" field.
+func TokensPerTurnEQ(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTokensPerTurn, v))
+}
+
+// TokensPerTurnNEQ applies the NEQ predicate on the "tokens_per_turn" field.
+func TokensPerTurnNEQ(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldTokensPerTurn, v))
+}
+
+// TokensPerTurnIn applies the In predicate on the "tokens_per_turn" field.
+func TokensPerTurnIn(vs ...float64) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldTokensPerTurn, vs...))
+}
+
+// TokensPerTurnNotIn applies the NotIn predicate on the "tokens_per_turn" field.
+func TokensPerTurnNotIn(vs ...float64) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldTokensPerTurn, vs...))
+}
+
+// TokensPerTurnGT applies the GT predicate on the "tokens_per_turn" field.
+func TokensPerTurnGT(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldTokensPerTurn, v))
+}
+
+// TokensPerTurnGTE applies the GTE predicate on the "tokens_per_turn" field.
+func TokensPerTurnGTE(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldTokensPerTurn, v))
+}
+
+// TokensPerTurnLT applies the LT predicate on the "tokens_per_turn" field.
+func TokensPerTurnLT(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldTokensPerTurn, v))
+}
+
+// TokensPerTurnLTE applies the LTE predicate on the "tokens_per_turn" field.
+func TokensPerTurnLTE(v float64) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldTokensPerTurn, v))
+}
+
+// LastUsageAtEQ applies the EQ predicate on the "last_usage_at" field.
+func LastUsageAtEQ(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldLastUsageAt, v))
+}
+
+// LastUsageAtNEQ applies the NEQ predicate on the "last_usage_at" field.
+func LastUsageAtNEQ(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldLastUsageAt, v))
+}
+
+// LastUsageAtIn applies the In predicate on the "last_usage_at" field.
+func LastUsageAtIn(vs ...time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldLastUsageAt, vs...))
+}
+
+// LastUsageAtNotIn applies the NotIn predicate on the "last_usage_at" field.
+func LastUsageAtNotIn(vs ...time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldLastUsageAt, vs...))
+}
+
+// LastUsageAtGT applies the GT predicate on the "last_usage_at" field.
+func LastUsageAtGT(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldLastUsageAt, v))
+}
+
+// LastUsageAtGTE applies the GTE predicate on the "last_usage_at" field.
+func LastUsageAtGTE(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldLastUsageAt, v))
+}
+
+// LastUsageAtLT applies the LT predicate on the "last_usage_at" field.
+func LastUsageAtLT(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldLastUsageAt, v))
+}
+
+// LastUsageAtLTE applies the LTE predicate on the "last_usage_at" field.
+func LastUsageAtLTE(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldLastUsageAt, v))
+}
+
+// LastUsageAtIsNil applies the IsNil predicate on the "last_usage_at" field.
+func LastUsageAtIsNil() predicate.Thread {
+	return predicate.Thread(sql.FieldIsNull(FieldLastUsageAt))
+}
+
+// LastUsageAtNotNil applies the NotNil predicate on the "last_usage_at" field.
+func LastUsageAtNotNil() predicate.Thread {
+	return predicate.Thread(sql.FieldNotNull(FieldLastUsageAt))
+}
+
+// HighConsumptionEQ applies the EQ predicate on the "high_consumption" field.
+func HighConsumptionEQ(v HighConsumption) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldHighConsumption, v))
+}
+
+// HighConsumptionNEQ applies the NEQ predicate on the "high_consumption" field.
+func HighConsumptionNEQ(v HighConsumption) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldHighConsumption, v))
+}
+
+// HighConsumptionIn applies the In predicate on the "high_consumption" field.
+func HighConsumptionIn(vs ...HighConsumption) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldHighConsumption, vs...))
+}
+
+// HighConsumptionNotIn applies the NotIn predicate on the "high_consumption" field.
+func HighConsumptionNotIn(vs ...HighConsumption) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldHighConsumption, vs...))
+}
+
+// UsageRefreshedAtEQ applies the EQ predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtEQ(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldUsageRefreshedAt, v))
+}
+
+// UsageRefreshedAtNEQ applies the NEQ predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtNEQ(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldUsageRefreshedAt, v))
+}
+
+// UsageRefreshedAtIn applies the In predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtIn(vs ...time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldUsageRefreshedAt, vs...))
+}
+
+// UsageRefreshedAtNotIn applies the NotIn predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtNotIn(vs ...time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldUsageRefreshedAt, vs...))
+}
+
+// UsageRefreshedAtGT applies the GT predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtGT(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldUsageRefreshedAt, v))
+}
+
+// UsageRefreshedAtGTE applies the GTE predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtGTE(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldUsageRefreshedAt, v))
+}
+
+// UsageRefreshedAtLT applies the LT predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtLT(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldUsageRefreshedAt, v))
+}
+
+// UsageRefreshedAtLTE applies the LTE predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtLTE(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldUsageRefreshedAt, v))
+}
+
+// UsageRefreshedAtIsNil applies the IsNil predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtIsNil() predicate.Thread {
+	return predicate.Thread(sql.FieldIsNull(FieldUsageRefreshedAt))
+}
+
+// UsageRefreshedAtNotNil applies the NotNil predicate on the "usage_refreshed_at" field.
+func UsageRefreshedAtNotNil() predicate.Thread {
+	return predicate.Thread(sql.FieldNotNull(FieldUsageRefreshedAt))
 }
 
 // HasProject applies the HasEdge predicate on the "project" edge.

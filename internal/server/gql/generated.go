@@ -2252,16 +2252,25 @@ type ComplexityRoot struct {
 	Thread struct {
 		ArchivedTracesCount func(childComplexity int) int
 		ContextGrowth       func(childComplexity int) int
+		CostPerTurn         func(childComplexity int) int
 		CreatedAt           func(childComplexity int) int
 		FirstUserQuery      func(childComplexity int) int
+		HighConsumption     func(childComplexity int) int
 		ID                  func(childComplexity int) int
+		LastUsageAt         func(childComplexity int) int
 		Project             func(childComplexity int) int
 		ProjectID           func(childComplexity int) int
 		Status              func(childComplexity int) int
 		ThreadID            func(childComplexity int) int
+		TokensPerTurn       func(childComplexity int) int
+		TotalCost           func(childComplexity int) int
+		TotalTokens         func(childComplexity int) int
 		Traces              func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.TraceOrder, where *ent.TraceWhereInput) int
+		UnpricedCallCount   func(childComplexity int) int
 		UpdatedAt           func(childComplexity int) int
 		UsageMetadata       func(childComplexity int) int
+		UsageRefreshedAt    func(childComplexity int) int
+		UserTurnCount       func(childComplexity int) int
 	}
 
 	ThreadConnection struct {
@@ -12825,6 +12834,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Thread.ContextGrowth(childComplexity), true
+	case "Thread.costPerTurn":
+		if e.complexity.Thread.CostPerTurn == nil {
+			break
+		}
+
+		return e.complexity.Thread.CostPerTurn(childComplexity), true
 	case "Thread.createdAt":
 		if e.complexity.Thread.CreatedAt == nil {
 			break
@@ -12837,12 +12852,24 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Thread.FirstUserQuery(childComplexity), true
+	case "Thread.highConsumption":
+		if e.complexity.Thread.HighConsumption == nil {
+			break
+		}
+
+		return e.complexity.Thread.HighConsumption(childComplexity), true
 	case "Thread.id":
 		if e.complexity.Thread.ID == nil {
 			break
 		}
 
 		return e.complexity.Thread.ID(childComplexity), true
+	case "Thread.lastUsageAt":
+		if e.complexity.Thread.LastUsageAt == nil {
+			break
+		}
+
+		return e.complexity.Thread.LastUsageAt(childComplexity), true
 	case "Thread.project":
 		if e.complexity.Thread.Project == nil {
 			break
@@ -12867,6 +12894,24 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Thread.ThreadID(childComplexity), true
+	case "Thread.tokensPerTurn":
+		if e.complexity.Thread.TokensPerTurn == nil {
+			break
+		}
+
+		return e.complexity.Thread.TokensPerTurn(childComplexity), true
+	case "Thread.totalCost":
+		if e.complexity.Thread.TotalCost == nil {
+			break
+		}
+
+		return e.complexity.Thread.TotalCost(childComplexity), true
+	case "Thread.totalTokens":
+		if e.complexity.Thread.TotalTokens == nil {
+			break
+		}
+
+		return e.complexity.Thread.TotalTokens(childComplexity), true
 	case "Thread.traces":
 		if e.complexity.Thread.Traces == nil {
 			break
@@ -12878,6 +12923,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Thread.Traces(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].(*ent.TraceOrder), args["where"].(*ent.TraceWhereInput)), true
+	case "Thread.unpricedCallCount":
+		if e.complexity.Thread.UnpricedCallCount == nil {
+			break
+		}
+
+		return e.complexity.Thread.UnpricedCallCount(childComplexity), true
 	case "Thread.updatedAt":
 		if e.complexity.Thread.UpdatedAt == nil {
 			break
@@ -12890,6 +12941,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Thread.UsageMetadata(childComplexity), true
+	case "Thread.usageRefreshedAt":
+		if e.complexity.Thread.UsageRefreshedAt == nil {
+			break
+		}
+
+		return e.complexity.Thread.UsageRefreshedAt(childComplexity), true
+	case "Thread.userTurnCount":
+		if e.complexity.Thread.UserTurnCount == nil {
+			break
+		}
+
+		return e.complexity.Thread.UserTurnCount(childComplexity), true
 
 	case "ThreadConnection.edges":
 		if e.complexity.ThreadConnection.Edges == nil {
@@ -68974,6 +69037,267 @@ func (ec *executionContext) fieldContext_Thread_status(_ context.Context, field 
 	return fc, nil
 }
 
+func (ec *executionContext) _Thread_userTurnCount(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_userTurnCount,
+		func(ctx context.Context) (any, error) {
+			return obj.UserTurnCount, nil
+		},
+		nil,
+		ec.marshalNInt2int64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_userTurnCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Thread_totalTokens(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_totalTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.TotalTokens, nil
+		},
+		nil,
+		ec.marshalNInt2int64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_totalTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Thread_totalCost(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_totalCost,
+		func(ctx context.Context) (any, error) {
+			return obj.TotalCost, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_totalCost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Thread_unpricedCallCount(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_unpricedCallCount,
+		func(ctx context.Context) (any, error) {
+			return obj.UnpricedCallCount, nil
+		},
+		nil,
+		ec.marshalNInt2int64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_unpricedCallCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Thread_costPerTurn(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_costPerTurn,
+		func(ctx context.Context) (any, error) {
+			return obj.CostPerTurn, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_costPerTurn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Thread_tokensPerTurn(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_tokensPerTurn,
+		func(ctx context.Context) (any, error) {
+			return obj.TokensPerTurn, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_tokensPerTurn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Thread_lastUsageAt(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_lastUsageAt,
+		func(ctx context.Context) (any, error) {
+			return obj.LastUsageAt, nil
+		},
+		nil,
+		ec.marshalOTime2ᚖtimeᚐTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_lastUsageAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Thread_highConsumption(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_highConsumption,
+		func(ctx context.Context) (any, error) {
+			return obj.HighConsumption, nil
+		},
+		nil,
+		ec.marshalNThreadHighConsumption2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_highConsumption(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ThreadHighConsumption does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Thread_usageRefreshedAt(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Thread_usageRefreshedAt,
+		func(ctx context.Context) (any, error) {
+			return obj.UsageRefreshedAt, nil
+		},
+		nil,
+		ec.marshalOTime2ᚖtimeᚐTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_Thread_usageRefreshedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Thread",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Thread_project(ctx context.Context, field graphql.CollectedField, obj *ent.Thread) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -69768,6 +70092,24 @@ func (ec *executionContext) fieldContext_ThreadEdge_node(_ context.Context, fiel
 				return ec.fieldContext_Thread_threadID(ctx, field)
 			case "status":
 				return ec.fieldContext_Thread_status(ctx, field)
+			case "userTurnCount":
+				return ec.fieldContext_Thread_userTurnCount(ctx, field)
+			case "totalTokens":
+				return ec.fieldContext_Thread_totalTokens(ctx, field)
+			case "totalCost":
+				return ec.fieldContext_Thread_totalCost(ctx, field)
+			case "unpricedCallCount":
+				return ec.fieldContext_Thread_unpricedCallCount(ctx, field)
+			case "costPerTurn":
+				return ec.fieldContext_Thread_costPerTurn(ctx, field)
+			case "tokensPerTurn":
+				return ec.fieldContext_Thread_tokensPerTurn(ctx, field)
+			case "lastUsageAt":
+				return ec.fieldContext_Thread_lastUsageAt(ctx, field)
+			case "highConsumption":
+				return ec.fieldContext_Thread_highConsumption(ctx, field)
+			case "usageRefreshedAt":
+				return ec.fieldContext_Thread_usageRefreshedAt(ctx, field)
 			case "project":
 				return ec.fieldContext_Thread_project(ctx, field)
 			case "traces":
@@ -71377,6 +71719,24 @@ func (ec *executionContext) fieldContext_Trace_thread(_ context.Context, field g
 				return ec.fieldContext_Thread_threadID(ctx, field)
 			case "status":
 				return ec.fieldContext_Thread_status(ctx, field)
+			case "userTurnCount":
+				return ec.fieldContext_Thread_userTurnCount(ctx, field)
+			case "totalTokens":
+				return ec.fieldContext_Thread_totalTokens(ctx, field)
+			case "totalCost":
+				return ec.fieldContext_Thread_totalCost(ctx, field)
+			case "unpricedCallCount":
+				return ec.fieldContext_Thread_unpricedCallCount(ctx, field)
+			case "costPerTurn":
+				return ec.fieldContext_Thread_costPerTurn(ctx, field)
+			case "tokensPerTurn":
+				return ec.fieldContext_Thread_tokensPerTurn(ctx, field)
+			case "lastUsageAt":
+				return ec.fieldContext_Thread_lastUsageAt(ctx, field)
+			case "highConsumption":
+				return ec.fieldContext_Thread_highConsumption(ctx, field)
+			case "usageRefreshedAt":
+				return ec.fieldContext_Thread_usageRefreshedAt(ctx, field)
 			case "project":
 				return ec.fieldContext_Thread_project(ctx, field)
 			case "traces":
@@ -99084,7 +99444,7 @@ func (ec *executionContext) unmarshalInputThreadWhereInput(ctx context.Context, 
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "createdAt", "createdAtNEQ", "createdAtIn", "createdAtNotIn", "createdAtGT", "createdAtGTE", "createdAtLT", "createdAtLTE", "updatedAt", "updatedAtNEQ", "updatedAtIn", "updatedAtNotIn", "updatedAtGT", "updatedAtGTE", "updatedAtLT", "updatedAtLTE", "projectID", "projectIDNEQ", "projectIDIn", "projectIDNotIn", "threadID", "threadIDNEQ", "threadIDIn", "threadIDNotIn", "threadIDGT", "threadIDGTE", "threadIDLT", "threadIDLTE", "threadIDContains", "threadIDHasPrefix", "threadIDHasSuffix", "threadIDEqualFold", "threadIDContainsFold", "status", "statusNEQ", "statusIn", "statusNotIn", "hasProject", "hasProjectWith", "hasTraces", "hasTracesWith"}
+	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "createdAt", "createdAtNEQ", "createdAtIn", "createdAtNotIn", "createdAtGT", "createdAtGTE", "createdAtLT", "createdAtLTE", "updatedAt", "updatedAtNEQ", "updatedAtIn", "updatedAtNotIn", "updatedAtGT", "updatedAtGTE", "updatedAtLT", "updatedAtLTE", "projectID", "projectIDNEQ", "projectIDIn", "projectIDNotIn", "threadID", "threadIDNEQ", "threadIDIn", "threadIDNotIn", "threadIDGT", "threadIDGTE", "threadIDLT", "threadIDLTE", "threadIDContains", "threadIDHasPrefix", "threadIDHasSuffix", "threadIDEqualFold", "threadIDContainsFold", "status", "statusNEQ", "statusIn", "statusNotIn", "userTurnCount", "userTurnCountNEQ", "userTurnCountIn", "userTurnCountNotIn", "userTurnCountGT", "userTurnCountGTE", "userTurnCountLT", "userTurnCountLTE", "totalTokens", "totalTokensNEQ", "totalTokensIn", "totalTokensNotIn", "totalTokensGT", "totalTokensGTE", "totalTokensLT", "totalTokensLTE", "totalCost", "totalCostNEQ", "totalCostIn", "totalCostNotIn", "totalCostGT", "totalCostGTE", "totalCostLT", "totalCostLTE", "unpricedCallCount", "unpricedCallCountNEQ", "unpricedCallCountIn", "unpricedCallCountNotIn", "unpricedCallCountGT", "unpricedCallCountGTE", "unpricedCallCountLT", "unpricedCallCountLTE", "costPerTurn", "costPerTurnNEQ", "costPerTurnIn", "costPerTurnNotIn", "costPerTurnGT", "costPerTurnGTE", "costPerTurnLT", "costPerTurnLTE", "tokensPerTurn", "tokensPerTurnNEQ", "tokensPerTurnIn", "tokensPerTurnNotIn", "tokensPerTurnGT", "tokensPerTurnGTE", "tokensPerTurnLT", "tokensPerTurnLTE", "lastUsageAt", "lastUsageAtNEQ", "lastUsageAtIn", "lastUsageAtNotIn", "lastUsageAtGT", "lastUsageAtGTE", "lastUsageAtLT", "lastUsageAtLTE", "lastUsageAtIsNil", "lastUsageAtNotNil", "highConsumption", "highConsumptionNEQ", "highConsumptionIn", "highConsumptionNotIn", "usageRefreshedAt", "usageRefreshedAtNEQ", "usageRefreshedAtIn", "usageRefreshedAtNotIn", "usageRefreshedAtGT", "usageRefreshedAtGTE", "usageRefreshedAtLT", "usageRefreshedAtLTE", "usageRefreshedAtIsNil", "usageRefreshedAtNotNil", "hasProject", "hasProjectWith", "hasTraces", "hasTracesWith"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -99475,6 +99835,510 @@ func (ec *executionContext) unmarshalInputThreadWhereInput(ctx context.Context, 
 				return it, err
 			}
 			it.StatusNotIn = data
+		case "userTurnCount":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userTurnCount"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserTurnCount = data
+		case "userTurnCountNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userTurnCountNEQ"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserTurnCountNEQ = data
+		case "userTurnCountIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userTurnCountIn"))
+			data, err := ec.unmarshalOInt2ᚕint64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserTurnCountIn = data
+		case "userTurnCountNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userTurnCountNotIn"))
+			data, err := ec.unmarshalOInt2ᚕint64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserTurnCountNotIn = data
+		case "userTurnCountGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userTurnCountGT"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserTurnCountGT = data
+		case "userTurnCountGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userTurnCountGTE"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserTurnCountGTE = data
+		case "userTurnCountLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userTurnCountLT"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserTurnCountLT = data
+		case "userTurnCountLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userTurnCountLTE"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserTurnCountLTE = data
+		case "totalTokens":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalTokens"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalTokens = data
+		case "totalTokensNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalTokensNEQ"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalTokensNEQ = data
+		case "totalTokensIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalTokensIn"))
+			data, err := ec.unmarshalOInt2ᚕint64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalTokensIn = data
+		case "totalTokensNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalTokensNotIn"))
+			data, err := ec.unmarshalOInt2ᚕint64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalTokensNotIn = data
+		case "totalTokensGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalTokensGT"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalTokensGT = data
+		case "totalTokensGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalTokensGTE"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalTokensGTE = data
+		case "totalTokensLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalTokensLT"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalTokensLT = data
+		case "totalTokensLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalTokensLTE"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalTokensLTE = data
+		case "totalCost":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalCost"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalCost = data
+		case "totalCostNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalCostNEQ"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalCostNEQ = data
+		case "totalCostIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalCostIn"))
+			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalCostIn = data
+		case "totalCostNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalCostNotIn"))
+			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalCostNotIn = data
+		case "totalCostGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalCostGT"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalCostGT = data
+		case "totalCostGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalCostGTE"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalCostGTE = data
+		case "totalCostLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalCostLT"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalCostLT = data
+		case "totalCostLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("totalCostLTE"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TotalCostLTE = data
+		case "unpricedCallCount":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unpricedCallCount"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnpricedCallCount = data
+		case "unpricedCallCountNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unpricedCallCountNEQ"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnpricedCallCountNEQ = data
+		case "unpricedCallCountIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unpricedCallCountIn"))
+			data, err := ec.unmarshalOInt2ᚕint64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnpricedCallCountIn = data
+		case "unpricedCallCountNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unpricedCallCountNotIn"))
+			data, err := ec.unmarshalOInt2ᚕint64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnpricedCallCountNotIn = data
+		case "unpricedCallCountGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unpricedCallCountGT"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnpricedCallCountGT = data
+		case "unpricedCallCountGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unpricedCallCountGTE"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnpricedCallCountGTE = data
+		case "unpricedCallCountLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unpricedCallCountLT"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnpricedCallCountLT = data
+		case "unpricedCallCountLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unpricedCallCountLTE"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnpricedCallCountLTE = data
+		case "costPerTurn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("costPerTurn"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CostPerTurn = data
+		case "costPerTurnNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("costPerTurnNEQ"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CostPerTurnNEQ = data
+		case "costPerTurnIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("costPerTurnIn"))
+			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CostPerTurnIn = data
+		case "costPerTurnNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("costPerTurnNotIn"))
+			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CostPerTurnNotIn = data
+		case "costPerTurnGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("costPerTurnGT"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CostPerTurnGT = data
+		case "costPerTurnGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("costPerTurnGTE"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CostPerTurnGTE = data
+		case "costPerTurnLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("costPerTurnLT"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CostPerTurnLT = data
+		case "costPerTurnLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("costPerTurnLTE"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CostPerTurnLTE = data
+		case "tokensPerTurn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tokensPerTurn"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TokensPerTurn = data
+		case "tokensPerTurnNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tokensPerTurnNEQ"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TokensPerTurnNEQ = data
+		case "tokensPerTurnIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tokensPerTurnIn"))
+			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TokensPerTurnIn = data
+		case "tokensPerTurnNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tokensPerTurnNotIn"))
+			data, err := ec.unmarshalOFloat2ᚕfloat64ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TokensPerTurnNotIn = data
+		case "tokensPerTurnGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tokensPerTurnGT"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TokensPerTurnGT = data
+		case "tokensPerTurnGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tokensPerTurnGTE"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TokensPerTurnGTE = data
+		case "tokensPerTurnLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tokensPerTurnLT"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TokensPerTurnLT = data
+		case "tokensPerTurnLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tokensPerTurnLTE"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TokensPerTurnLTE = data
+		case "lastUsageAt":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAt"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAt = data
+		case "lastUsageAtNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtNEQ"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtNEQ = data
+		case "lastUsageAtIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtIn"))
+			data, err := ec.unmarshalOTime2ᚕtimeᚐTimeᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtIn = data
+		case "lastUsageAtNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtNotIn"))
+			data, err := ec.unmarshalOTime2ᚕtimeᚐTimeᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtNotIn = data
+		case "lastUsageAtGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtGT"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtGT = data
+		case "lastUsageAtGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtGTE"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtGTE = data
+		case "lastUsageAtLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtLT"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtLT = data
+		case "lastUsageAtLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtLTE"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtLTE = data
+		case "lastUsageAtIsNil":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtIsNil"))
+			data, err := ec.unmarshalOBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtIsNil = data
+		case "lastUsageAtNotNil":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("lastUsageAtNotNil"))
+			data, err := ec.unmarshalOBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.LastUsageAtNotNil = data
+		case "highConsumption":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("highConsumption"))
+			data, err := ec.unmarshalOThreadHighConsumption2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.HighConsumption = data
+		case "highConsumptionNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("highConsumptionNEQ"))
+			data, err := ec.unmarshalOThreadHighConsumption2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.HighConsumptionNEQ = data
+		case "highConsumptionIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("highConsumptionIn"))
+			data, err := ec.unmarshalOThreadHighConsumption2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumptionᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.HighConsumptionIn = data
+		case "highConsumptionNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("highConsumptionNotIn"))
+			data, err := ec.unmarshalOThreadHighConsumption2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumptionᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.HighConsumptionNotIn = data
+		case "usageRefreshedAt":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAt"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAt = data
+		case "usageRefreshedAtNEQ":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtNEQ"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtNEQ = data
+		case "usageRefreshedAtIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtIn"))
+			data, err := ec.unmarshalOTime2ᚕtimeᚐTimeᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtIn = data
+		case "usageRefreshedAtNotIn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtNotIn"))
+			data, err := ec.unmarshalOTime2ᚕtimeᚐTimeᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtNotIn = data
+		case "usageRefreshedAtGT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtGT"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtGT = data
+		case "usageRefreshedAtGTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtGTE"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtGTE = data
+		case "usageRefreshedAtLT":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtLT"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtLT = data
+		case "usageRefreshedAtLTE":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtLTE"))
+			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtLTE = data
+		case "usageRefreshedAtIsNil":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtIsNil"))
+			data, err := ec.unmarshalOBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtIsNil = data
+		case "usageRefreshedAtNotNil":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageRefreshedAtNotNil"))
+			data, err := ec.unmarshalOBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageRefreshedAtNotNil = data
 		case "hasProject":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hasProject"))
 			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
@@ -127216,6 +128080,45 @@ func (ec *executionContext) _Thread(ctx context.Context, sel ast.SelectionSet, o
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "userTurnCount":
+			out.Values[i] = ec._Thread_userTurnCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "totalTokens":
+			out.Values[i] = ec._Thread_totalTokens(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "totalCost":
+			out.Values[i] = ec._Thread_totalCost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "unpricedCallCount":
+			out.Values[i] = ec._Thread_unpricedCallCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "costPerTurn":
+			out.Values[i] = ec._Thread_costPerTurn(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "tokensPerTurn":
+			out.Values[i] = ec._Thread_tokensPerTurn(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "lastUsageAt":
+			out.Values[i] = ec._Thread_lastUsageAt(ctx, field, obj)
+		case "highConsumption":
+			out.Values[i] = ec._Thread_highConsumption(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "usageRefreshedAt":
+			out.Values[i] = ec._Thread_usageRefreshedAt(ctx, field, obj)
 		case "project":
 			field := field
 
@@ -138232,6 +139135,16 @@ func (ec *executionContext) marshalNThreadContextGrowth2ᚖgithubᚗcomᚋlooplj
 	return ec._ThreadContextGrowth(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNThreadHighConsumption2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption(ctx context.Context, v any) (thread.HighConsumption, error) {
+	var res thread.HighConsumption
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNThreadHighConsumption2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption(ctx context.Context, sel ast.SelectionSet, v thread.HighConsumption) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) unmarshalNThreadOrderField2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐThreadOrderField(ctx context.Context, v any) (*ent.ThreadOrderField, error) {
 	var res = new(ent.ThreadOrderField)
 	err := res.UnmarshalGQL(v)
@@ -145450,6 +146363,87 @@ func (ec *executionContext) marshalOThreadEdge2ᚖgithubᚗcomᚋloopljᚋaxonhu
 		return graphql.Null
 	}
 	return ec._ThreadEdge(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOThreadHighConsumption2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumptionᚄ(ctx context.Context, v any) ([]thread.HighConsumption, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]thread.HighConsumption, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNThreadHighConsumption2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalOThreadHighConsumption2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumptionᚄ(ctx context.Context, sel ast.SelectionSet, v []thread.HighConsumption) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNThreadHighConsumption2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) unmarshalOThreadHighConsumption2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption(ctx context.Context, v any) (*thread.HighConsumption, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(thread.HighConsumption)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOThreadHighConsumption2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚋthreadᚐHighConsumption(ctx context.Context, sel ast.SelectionSet, v *thread.HighConsumption) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) unmarshalOThreadOrder2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐThreadOrder(ctx context.Context, v any) (*ent.ThreadOrder, error) {

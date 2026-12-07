@@ -64,6 +64,186 @@ func (_u *ThreadUpdate) SetNillableStatus(v *thread.Status) *ThreadUpdate {
 	return _u
 }
 
+// SetUserTurnCount sets the "user_turn_count" field.
+func (_u *ThreadUpdate) SetUserTurnCount(v int64) *ThreadUpdate {
+	_u.mutation.ResetUserTurnCount()
+	_u.mutation.SetUserTurnCount(v)
+	return _u
+}
+
+// SetNillableUserTurnCount sets the "user_turn_count" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableUserTurnCount(v *int64) *ThreadUpdate {
+	if v != nil {
+		_u.SetUserTurnCount(*v)
+	}
+	return _u
+}
+
+// AddUserTurnCount adds value to the "user_turn_count" field.
+func (_u *ThreadUpdate) AddUserTurnCount(v int64) *ThreadUpdate {
+	_u.mutation.AddUserTurnCount(v)
+	return _u
+}
+
+// SetTotalTokens sets the "total_tokens" field.
+func (_u *ThreadUpdate) SetTotalTokens(v int64) *ThreadUpdate {
+	_u.mutation.ResetTotalTokens()
+	_u.mutation.SetTotalTokens(v)
+	return _u
+}
+
+// SetNillableTotalTokens sets the "total_tokens" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableTotalTokens(v *int64) *ThreadUpdate {
+	if v != nil {
+		_u.SetTotalTokens(*v)
+	}
+	return _u
+}
+
+// AddTotalTokens adds value to the "total_tokens" field.
+func (_u *ThreadUpdate) AddTotalTokens(v int64) *ThreadUpdate {
+	_u.mutation.AddTotalTokens(v)
+	return _u
+}
+
+// SetTotalCost sets the "total_cost" field.
+func (_u *ThreadUpdate) SetTotalCost(v float64) *ThreadUpdate {
+	_u.mutation.ResetTotalCost()
+	_u.mutation.SetTotalCost(v)
+	return _u
+}
+
+// SetNillableTotalCost sets the "total_cost" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableTotalCost(v *float64) *ThreadUpdate {
+	if v != nil {
+		_u.SetTotalCost(*v)
+	}
+	return _u
+}
+
+// AddTotalCost adds value to the "total_cost" field.
+func (_u *ThreadUpdate) AddTotalCost(v float64) *ThreadUpdate {
+	_u.mutation.AddTotalCost(v)
+	return _u
+}
+
+// SetUnpricedCallCount sets the "unpriced_call_count" field.
+func (_u *ThreadUpdate) SetUnpricedCallCount(v int64) *ThreadUpdate {
+	_u.mutation.ResetUnpricedCallCount()
+	_u.mutation.SetUnpricedCallCount(v)
+	return _u
+}
+
+// SetNillableUnpricedCallCount sets the "unpriced_call_count" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableUnpricedCallCount(v *int64) *ThreadUpdate {
+	if v != nil {
+		_u.SetUnpricedCallCount(*v)
+	}
+	return _u
+}
+
+// AddUnpricedCallCount adds value to the "unpriced_call_count" field.
+func (_u *ThreadUpdate) AddUnpricedCallCount(v int64) *ThreadUpdate {
+	_u.mutation.AddUnpricedCallCount(v)
+	return _u
+}
+
+// SetCostPerTurn sets the "cost_per_turn" field.
+func (_u *ThreadUpdate) SetCostPerTurn(v float64) *ThreadUpdate {
+	_u.mutation.ResetCostPerTurn()
+	_u.mutation.SetCostPerTurn(v)
+	return _u
+}
+
+// SetNillableCostPerTurn sets the "cost_per_turn" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableCostPerTurn(v *float64) *ThreadUpdate {
+	if v != nil {
+		_u.SetCostPerTurn(*v)
+	}
+	return _u
+}
+
+// AddCostPerTurn adds value to the "cost_per_turn" field.
+func (_u *ThreadUpdate) AddCostPerTurn(v float64) *ThreadUpdate {
+	_u.mutation.AddCostPerTurn(v)
+	return _u
+}
+
+// SetTokensPerTurn sets the "tokens_per_turn" field.
+func (_u *ThreadUpdate) SetTokensPerTurn(v float64) *ThreadUpdate {
+	_u.mutation.ResetTokensPerTurn()
+	_u.mutation.SetTokensPerTurn(v)
+	return _u
+}
+
+// SetNillableTokensPerTurn sets the "tokens_per_turn" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableTokensPerTurn(v *float64) *ThreadUpdate {
+	if v != nil {
+		_u.SetTokensPerTurn(*v)
+	}
+	return _u
+}
+
+// AddTokensPerTurn adds value to the "tokens_per_turn" field.
+func (_u *ThreadUpdate) AddTokensPerTurn(v float64) *ThreadUpdate {
+	_u.mutation.AddTokensPerTurn(v)
+	return _u
+}
+
+// SetLastUsageAt sets the "last_usage_at" field.
+func (_u *ThreadUpdate) SetLastUsageAt(v time.Time) *ThreadUpdate {
+	_u.mutation.SetLastUsageAt(v)
+	return _u
+}
+
+// SetNillableLastUsageAt sets the "last_usage_at" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableLastUsageAt(v *time.Time) *ThreadUpdate {
+	if v != nil {
+		_u.SetLastUsageAt(*v)
+	}
+	return _u
+}
+
+// ClearLastUsageAt clears the value of the "last_usage_at" field.
+func (_u *ThreadUpdate) ClearLastUsageAt() *ThreadUpdate {
+	_u.mutation.ClearLastUsageAt()
+	return _u
+}
+
+// SetHighConsumption sets the "high_consumption" field.
+func (_u *ThreadUpdate) SetHighConsumption(v thread.HighConsumption) *ThreadUpdate {
+	_u.mutation.SetHighConsumption(v)
+	return _u
+}
+
+// SetNillableHighConsumption sets the "high_consumption" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableHighConsumption(v *thread.HighConsumption) *ThreadUpdate {
+	if v != nil {
+		_u.SetHighConsumption(*v)
+	}
+	return _u
+}
+
+// SetUsageRefreshedAt sets the "usage_refreshed_at" field.
+func (_u *ThreadUpdate) SetUsageRefreshedAt(v time.Time) *ThreadUpdate {
+	_u.mutation.SetUsageRefreshedAt(v)
+	return _u
+}
+
+// SetNillableUsageRefreshedAt sets the "usage_refreshed_at" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableUsageRefreshedAt(v *time.Time) *ThreadUpdate {
+	if v != nil {
+		_u.SetUsageRefreshedAt(*v)
+	}
+	return _u
+}
+
+// ClearUsageRefreshedAt clears the value of the "usage_refreshed_at" field.
+func (_u *ThreadUpdate) ClearUsageRefreshedAt() *ThreadUpdate {
+	_u.mutation.ClearUsageRefreshedAt()
+	return _u
+}
+
 // AddTraceIDs adds the "traces" edge to the Trace entity by IDs.
 func (_u *ThreadUpdate) AddTraceIDs(ids ...int) *ThreadUpdate {
 	_u.mutation.AddTraceIDs(ids...)
@@ -154,6 +334,11 @@ func (_u *ThreadUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Thread.status": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.HighConsumption(); ok {
+		if err := thread.HighConsumptionValidator(v); err != nil {
+			return &ValidationError{Name: "high_consumption", err: fmt.Errorf(`ent: validator failed for field "Thread.high_consumption": %w`, err)}
+		}
+	}
 	if _u.mutation.ProjectCleared() && len(_u.mutation.ProjectIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Thread.project"`)
 	}
@@ -186,6 +371,57 @@ func (_u *ThreadUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(thread.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.UserTurnCount(); ok {
+		_spec.SetField(thread.FieldUserTurnCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedUserTurnCount(); ok {
+		_spec.AddField(thread.FieldUserTurnCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.TotalTokens(); ok {
+		_spec.SetField(thread.FieldTotalTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTotalTokens(); ok {
+		_spec.AddField(thread.FieldTotalTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.TotalCost(); ok {
+		_spec.SetField(thread.FieldTotalCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedTotalCost(); ok {
+		_spec.AddField(thread.FieldTotalCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.UnpricedCallCount(); ok {
+		_spec.SetField(thread.FieldUnpricedCallCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedUnpricedCallCount(); ok {
+		_spec.AddField(thread.FieldUnpricedCallCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.CostPerTurn(); ok {
+		_spec.SetField(thread.FieldCostPerTurn, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedCostPerTurn(); ok {
+		_spec.AddField(thread.FieldCostPerTurn, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.TokensPerTurn(); ok {
+		_spec.SetField(thread.FieldTokensPerTurn, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedTokensPerTurn(); ok {
+		_spec.AddField(thread.FieldTokensPerTurn, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.LastUsageAt(); ok {
+		_spec.SetField(thread.FieldLastUsageAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastUsageAtCleared() {
+		_spec.ClearField(thread.FieldLastUsageAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.HighConsumption(); ok {
+		_spec.SetField(thread.FieldHighConsumption, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.UsageRefreshedAt(); ok {
+		_spec.SetField(thread.FieldUsageRefreshedAt, field.TypeTime, value)
+	}
+	if _u.mutation.UsageRefreshedAtCleared() {
+		_spec.ClearField(thread.FieldUsageRefreshedAt, field.TypeTime)
 	}
 	if _u.mutation.TracesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -285,6 +521,186 @@ func (_u *ThreadUpdateOne) SetNillableStatus(v *thread.Status) *ThreadUpdateOne 
 	if v != nil {
 		_u.SetStatus(*v)
 	}
+	return _u
+}
+
+// SetUserTurnCount sets the "user_turn_count" field.
+func (_u *ThreadUpdateOne) SetUserTurnCount(v int64) *ThreadUpdateOne {
+	_u.mutation.ResetUserTurnCount()
+	_u.mutation.SetUserTurnCount(v)
+	return _u
+}
+
+// SetNillableUserTurnCount sets the "user_turn_count" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableUserTurnCount(v *int64) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetUserTurnCount(*v)
+	}
+	return _u
+}
+
+// AddUserTurnCount adds value to the "user_turn_count" field.
+func (_u *ThreadUpdateOne) AddUserTurnCount(v int64) *ThreadUpdateOne {
+	_u.mutation.AddUserTurnCount(v)
+	return _u
+}
+
+// SetTotalTokens sets the "total_tokens" field.
+func (_u *ThreadUpdateOne) SetTotalTokens(v int64) *ThreadUpdateOne {
+	_u.mutation.ResetTotalTokens()
+	_u.mutation.SetTotalTokens(v)
+	return _u
+}
+
+// SetNillableTotalTokens sets the "total_tokens" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableTotalTokens(v *int64) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetTotalTokens(*v)
+	}
+	return _u
+}
+
+// AddTotalTokens adds value to the "total_tokens" field.
+func (_u *ThreadUpdateOne) AddTotalTokens(v int64) *ThreadUpdateOne {
+	_u.mutation.AddTotalTokens(v)
+	return _u
+}
+
+// SetTotalCost sets the "total_cost" field.
+func (_u *ThreadUpdateOne) SetTotalCost(v float64) *ThreadUpdateOne {
+	_u.mutation.ResetTotalCost()
+	_u.mutation.SetTotalCost(v)
+	return _u
+}
+
+// SetNillableTotalCost sets the "total_cost" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableTotalCost(v *float64) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetTotalCost(*v)
+	}
+	return _u
+}
+
+// AddTotalCost adds value to the "total_cost" field.
+func (_u *ThreadUpdateOne) AddTotalCost(v float64) *ThreadUpdateOne {
+	_u.mutation.AddTotalCost(v)
+	return _u
+}
+
+// SetUnpricedCallCount sets the "unpriced_call_count" field.
+func (_u *ThreadUpdateOne) SetUnpricedCallCount(v int64) *ThreadUpdateOne {
+	_u.mutation.ResetUnpricedCallCount()
+	_u.mutation.SetUnpricedCallCount(v)
+	return _u
+}
+
+// SetNillableUnpricedCallCount sets the "unpriced_call_count" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableUnpricedCallCount(v *int64) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetUnpricedCallCount(*v)
+	}
+	return _u
+}
+
+// AddUnpricedCallCount adds value to the "unpriced_call_count" field.
+func (_u *ThreadUpdateOne) AddUnpricedCallCount(v int64) *ThreadUpdateOne {
+	_u.mutation.AddUnpricedCallCount(v)
+	return _u
+}
+
+// SetCostPerTurn sets the "cost_per_turn" field.
+func (_u *ThreadUpdateOne) SetCostPerTurn(v float64) *ThreadUpdateOne {
+	_u.mutation.ResetCostPerTurn()
+	_u.mutation.SetCostPerTurn(v)
+	return _u
+}
+
+// SetNillableCostPerTurn sets the "cost_per_turn" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableCostPerTurn(v *float64) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetCostPerTurn(*v)
+	}
+	return _u
+}
+
+// AddCostPerTurn adds value to the "cost_per_turn" field.
+func (_u *ThreadUpdateOne) AddCostPerTurn(v float64) *ThreadUpdateOne {
+	_u.mutation.AddCostPerTurn(v)
+	return _u
+}
+
+// SetTokensPerTurn sets the "tokens_per_turn" field.
+func (_u *ThreadUpdateOne) SetTokensPerTurn(v float64) *ThreadUpdateOne {
+	_u.mutation.ResetTokensPerTurn()
+	_u.mutation.SetTokensPerTurn(v)
+	return _u
+}
+
+// SetNillableTokensPerTurn sets the "tokens_per_turn" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableTokensPerTurn(v *float64) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetTokensPerTurn(*v)
+	}
+	return _u
+}
+
+// AddTokensPerTurn adds value to the "tokens_per_turn" field.
+func (_u *ThreadUpdateOne) AddTokensPerTurn(v float64) *ThreadUpdateOne {
+	_u.mutation.AddTokensPerTurn(v)
+	return _u
+}
+
+// SetLastUsageAt sets the "last_usage_at" field.
+func (_u *ThreadUpdateOne) SetLastUsageAt(v time.Time) *ThreadUpdateOne {
+	_u.mutation.SetLastUsageAt(v)
+	return _u
+}
+
+// SetNillableLastUsageAt sets the "last_usage_at" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableLastUsageAt(v *time.Time) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetLastUsageAt(*v)
+	}
+	return _u
+}
+
+// ClearLastUsageAt clears the value of the "last_usage_at" field.
+func (_u *ThreadUpdateOne) ClearLastUsageAt() *ThreadUpdateOne {
+	_u.mutation.ClearLastUsageAt()
+	return _u
+}
+
+// SetHighConsumption sets the "high_consumption" field.
+func (_u *ThreadUpdateOne) SetHighConsumption(v thread.HighConsumption) *ThreadUpdateOne {
+	_u.mutation.SetHighConsumption(v)
+	return _u
+}
+
+// SetNillableHighConsumption sets the "high_consumption" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableHighConsumption(v *thread.HighConsumption) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetHighConsumption(*v)
+	}
+	return _u
+}
+
+// SetUsageRefreshedAt sets the "usage_refreshed_at" field.
+func (_u *ThreadUpdateOne) SetUsageRefreshedAt(v time.Time) *ThreadUpdateOne {
+	_u.mutation.SetUsageRefreshedAt(v)
+	return _u
+}
+
+// SetNillableUsageRefreshedAt sets the "usage_refreshed_at" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableUsageRefreshedAt(v *time.Time) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetUsageRefreshedAt(*v)
+	}
+	return _u
+}
+
+// ClearUsageRefreshedAt clears the value of the "usage_refreshed_at" field.
+func (_u *ThreadUpdateOne) ClearUsageRefreshedAt() *ThreadUpdateOne {
+	_u.mutation.ClearUsageRefreshedAt()
 	return _u
 }
 
@@ -391,6 +807,11 @@ func (_u *ThreadUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Thread.status": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.HighConsumption(); ok {
+		if err := thread.HighConsumptionValidator(v); err != nil {
+			return &ValidationError{Name: "high_consumption", err: fmt.Errorf(`ent: validator failed for field "Thread.high_consumption": %w`, err)}
+		}
+	}
 	if _u.mutation.ProjectCleared() && len(_u.mutation.ProjectIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Thread.project"`)
 	}
@@ -440,6 +861,57 @@ func (_u *ThreadUpdateOne) sqlSave(ctx context.Context) (_node *Thread, err erro
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(thread.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.UserTurnCount(); ok {
+		_spec.SetField(thread.FieldUserTurnCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedUserTurnCount(); ok {
+		_spec.AddField(thread.FieldUserTurnCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.TotalTokens(); ok {
+		_spec.SetField(thread.FieldTotalTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTotalTokens(); ok {
+		_spec.AddField(thread.FieldTotalTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.TotalCost(); ok {
+		_spec.SetField(thread.FieldTotalCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedTotalCost(); ok {
+		_spec.AddField(thread.FieldTotalCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.UnpricedCallCount(); ok {
+		_spec.SetField(thread.FieldUnpricedCallCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedUnpricedCallCount(); ok {
+		_spec.AddField(thread.FieldUnpricedCallCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.CostPerTurn(); ok {
+		_spec.SetField(thread.FieldCostPerTurn, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedCostPerTurn(); ok {
+		_spec.AddField(thread.FieldCostPerTurn, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.TokensPerTurn(); ok {
+		_spec.SetField(thread.FieldTokensPerTurn, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedTokensPerTurn(); ok {
+		_spec.AddField(thread.FieldTokensPerTurn, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.LastUsageAt(); ok {
+		_spec.SetField(thread.FieldLastUsageAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastUsageAtCleared() {
+		_spec.ClearField(thread.FieldLastUsageAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.HighConsumption(); ok {
+		_spec.SetField(thread.FieldHighConsumption, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.UsageRefreshedAt(); ok {
+		_spec.SetField(thread.FieldUsageRefreshedAt, field.TypeTime, value)
+	}
+	if _u.mutation.UsageRefreshedAtCleared() {
+		_spec.ClearField(thread.FieldUsageRefreshedAt, field.TypeTime)
 	}
 	if _u.mutation.TracesCleared() {
 		edge := &sqlgraph.EdgeSpec{

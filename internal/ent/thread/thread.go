@@ -28,6 +28,24 @@ const (
 	FieldThreadID = "thread_id"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldUserTurnCount holds the string denoting the user_turn_count field in the database.
+	FieldUserTurnCount = "user_turn_count"
+	// FieldTotalTokens holds the string denoting the total_tokens field in the database.
+	FieldTotalTokens = "total_tokens"
+	// FieldTotalCost holds the string denoting the total_cost field in the database.
+	FieldTotalCost = "total_cost"
+	// FieldUnpricedCallCount holds the string denoting the unpriced_call_count field in the database.
+	FieldUnpricedCallCount = "unpriced_call_count"
+	// FieldCostPerTurn holds the string denoting the cost_per_turn field in the database.
+	FieldCostPerTurn = "cost_per_turn"
+	// FieldTokensPerTurn holds the string denoting the tokens_per_turn field in the database.
+	FieldTokensPerTurn = "tokens_per_turn"
+	// FieldLastUsageAt holds the string denoting the last_usage_at field in the database.
+	FieldLastUsageAt = "last_usage_at"
+	// FieldHighConsumption holds the string denoting the high_consumption field in the database.
+	FieldHighConsumption = "high_consumption"
+	// FieldUsageRefreshedAt holds the string denoting the usage_refreshed_at field in the database.
+	FieldUsageRefreshedAt = "usage_refreshed_at"
 	// EdgeProject holds the string denoting the project edge name in mutations.
 	EdgeProject = "project"
 	// EdgeTraces holds the string denoting the traces edge name in mutations.
@@ -58,6 +76,15 @@ var Columns = []string{
 	FieldProjectID,
 	FieldThreadID,
 	FieldStatus,
+	FieldUserTurnCount,
+	FieldTotalTokens,
+	FieldTotalCost,
+	FieldUnpricedCallCount,
+	FieldCostPerTurn,
+	FieldTokensPerTurn,
+	FieldLastUsageAt,
+	FieldHighConsumption,
+	FieldUsageRefreshedAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -85,6 +112,18 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultUserTurnCount holds the default value on creation for the "user_turn_count" field.
+	DefaultUserTurnCount int64
+	// DefaultTotalTokens holds the default value on creation for the "total_tokens" field.
+	DefaultTotalTokens int64
+	// DefaultTotalCost holds the default value on creation for the "total_cost" field.
+	DefaultTotalCost float64
+	// DefaultUnpricedCallCount holds the default value on creation for the "unpriced_call_count" field.
+	DefaultUnpricedCallCount int64
+	// DefaultCostPerTurn holds the default value on creation for the "cost_per_turn" field.
+	DefaultCostPerTurn float64
+	// DefaultTokensPerTurn holds the default value on creation for the "tokens_per_turn" field.
+	DefaultTokensPerTurn float64
 )
 
 // Status defines the type for the "status" enum field.
@@ -111,6 +150,34 @@ func StatusValidator(s Status) error {
 		return nil
 	default:
 		return fmt.Errorf("thread: invalid enum value for status field: %q", s)
+	}
+}
+
+// HighConsumption defines the type for the "high_consumption" enum field.
+type HighConsumption string
+
+// HighConsumptionNone is the default value of the HighConsumption enum.
+const DefaultHighConsumption = HighConsumptionNone
+
+// HighConsumption values.
+const (
+	HighConsumptionNone   HighConsumption = "none"
+	HighConsumptionCost   HighConsumption = "cost"
+	HighConsumptionTokens HighConsumption = "tokens"
+	HighConsumptionBoth   HighConsumption = "both"
+)
+
+func (hc HighConsumption) String() string {
+	return string(hc)
+}
+
+// HighConsumptionValidator is a validator for the "high_consumption" field enum values. It is called by the builders before save.
+func HighConsumptionValidator(hc HighConsumption) error {
+	switch hc {
+	case HighConsumptionNone, HighConsumptionCost, HighConsumptionTokens, HighConsumptionBoth:
+		return nil
+	default:
+		return fmt.Errorf("thread: invalid enum value for high_consumption field: %q", hc)
 	}
 }
 
@@ -145,6 +212,51 @@ func ByThreadID(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByUserTurnCount orders the results by the user_turn_count field.
+func ByUserTurnCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUserTurnCount, opts...).ToFunc()
+}
+
+// ByTotalTokens orders the results by the total_tokens field.
+func ByTotalTokens(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTotalTokens, opts...).ToFunc()
+}
+
+// ByTotalCost orders the results by the total_cost field.
+func ByTotalCost(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTotalCost, opts...).ToFunc()
+}
+
+// ByUnpricedCallCount orders the results by the unpriced_call_count field.
+func ByUnpricedCallCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUnpricedCallCount, opts...).ToFunc()
+}
+
+// ByCostPerTurn orders the results by the cost_per_turn field.
+func ByCostPerTurn(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCostPerTurn, opts...).ToFunc()
+}
+
+// ByTokensPerTurn orders the results by the tokens_per_turn field.
+func ByTokensPerTurn(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTokensPerTurn, opts...).ToFunc()
+}
+
+// ByLastUsageAt orders the results by the last_usage_at field.
+func ByLastUsageAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastUsageAt, opts...).ToFunc()
+}
+
+// ByHighConsumption orders the results by the high_consumption field.
+func ByHighConsumption(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHighConsumption, opts...).ToFunc()
+}
+
+// ByUsageRefreshedAt orders the results by the usage_refreshed_at field.
+func ByUsageRefreshedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUsageRefreshedAt, opts...).ToFunc()
 }
 
 // ByProjectField orders the results by project field.
@@ -196,6 +308,24 @@ func (e *Status) UnmarshalGQL(val interface{}) error {
 	*e = Status(str)
 	if err := StatusValidator(*e); err != nil {
 		return fmt.Errorf("%s is not a valid Status", str)
+	}
+	return nil
+}
+
+// MarshalGQL implements graphql.Marshaler interface.
+func (e HighConsumption) MarshalGQL(w io.Writer) {
+	io.WriteString(w, strconv.Quote(e.String()))
+}
+
+// UnmarshalGQL implements graphql.Unmarshaler interface.
+func (e *HighConsumption) UnmarshalGQL(val interface{}) error {
+	str, ok := val.(string)
+	if !ok {
+		return fmt.Errorf("enum %T must be a string", val)
+	}
+	*e = HighConsumption(str)
+	if err := HighConsumptionValidator(*e); err != nil {
+		return fmt.Errorf("%s is not a valid HighConsumption", str)
 	}
 	return nil
 }

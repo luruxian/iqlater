@@ -2097,6 +2097,30 @@ func init() {
 	thread.DefaultUpdatedAt = threadDescUpdatedAt.Default.(func() time.Time)
 	// thread.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	thread.UpdateDefaultUpdatedAt = threadDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// threadDescUserTurnCount is the schema descriptor for user_turn_count field.
+	threadDescUserTurnCount := threadFields[3].Descriptor()
+	// thread.DefaultUserTurnCount holds the default value on creation for the user_turn_count field.
+	thread.DefaultUserTurnCount = threadDescUserTurnCount.Default.(int64)
+	// threadDescTotalTokens is the schema descriptor for total_tokens field.
+	threadDescTotalTokens := threadFields[4].Descriptor()
+	// thread.DefaultTotalTokens holds the default value on creation for the total_tokens field.
+	thread.DefaultTotalTokens = threadDescTotalTokens.Default.(int64)
+	// threadDescTotalCost is the schema descriptor for total_cost field.
+	threadDescTotalCost := threadFields[5].Descriptor()
+	// thread.DefaultTotalCost holds the default value on creation for the total_cost field.
+	thread.DefaultTotalCost = threadDescTotalCost.Default.(float64)
+	// threadDescUnpricedCallCount is the schema descriptor for unpriced_call_count field.
+	threadDescUnpricedCallCount := threadFields[6].Descriptor()
+	// thread.DefaultUnpricedCallCount holds the default value on creation for the unpriced_call_count field.
+	thread.DefaultUnpricedCallCount = threadDescUnpricedCallCount.Default.(int64)
+	// threadDescCostPerTurn is the schema descriptor for cost_per_turn field.
+	threadDescCostPerTurn := threadFields[7].Descriptor()
+	// thread.DefaultCostPerTurn holds the default value on creation for the cost_per_turn field.
+	thread.DefaultCostPerTurn = threadDescCostPerTurn.Default.(float64)
+	// threadDescTokensPerTurn is the schema descriptor for tokens_per_turn field.
+	threadDescTokensPerTurn := threadFields[8].Descriptor()
+	// thread.DefaultTokensPerTurn holds the default value on creation for the tokens_per_turn field.
+	thread.DefaultTokensPerTurn = threadDescTokensPerTurn.Default.(float64)
 	traceMixin := schema.Trace{}.Mixin()
 	trace.Policy = privacy.NewPolicies(schema.Trace{})
 	trace.Hooks[0] = func(next ent.Mutator) ent.Mutator {

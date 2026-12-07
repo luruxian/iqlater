@@ -2385,7 +2385,7 @@ func (_m *Thread) Node(ctx context.Context) (node *Node, err error) {
 	node = &Node{
 		ID:     _m.ID,
 		Type:   "Thread",
-		Fields: make([]*Field, 5),
+		Fields: make([]*Field, 14),
 		Edges:  make([]*Edge, 2),
 	}
 	var buf []byte
@@ -2427,6 +2427,78 @@ func (_m *Thread) Node(ctx context.Context) (node *Node, err error) {
 	node.Fields[4] = &Field{
 		Type:  "thread.Status",
 		Name:  "status",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.UserTurnCount); err != nil {
+		return nil, err
+	}
+	node.Fields[5] = &Field{
+		Type:  "int64",
+		Name:  "user_turn_count",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.TotalTokens); err != nil {
+		return nil, err
+	}
+	node.Fields[6] = &Field{
+		Type:  "int64",
+		Name:  "total_tokens",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.TotalCost); err != nil {
+		return nil, err
+	}
+	node.Fields[7] = &Field{
+		Type:  "float64",
+		Name:  "total_cost",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.UnpricedCallCount); err != nil {
+		return nil, err
+	}
+	node.Fields[8] = &Field{
+		Type:  "int64",
+		Name:  "unpriced_call_count",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.CostPerTurn); err != nil {
+		return nil, err
+	}
+	node.Fields[9] = &Field{
+		Type:  "float64",
+		Name:  "cost_per_turn",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.TokensPerTurn); err != nil {
+		return nil, err
+	}
+	node.Fields[10] = &Field{
+		Type:  "float64",
+		Name:  "tokens_per_turn",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.LastUsageAt); err != nil {
+		return nil, err
+	}
+	node.Fields[11] = &Field{
+		Type:  "time.Time",
+		Name:  "last_usage_at",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.HighConsumption); err != nil {
+		return nil, err
+	}
+	node.Fields[12] = &Field{
+		Type:  "thread.HighConsumption",
+		Name:  "high_consumption",
+		Value: string(buf),
+	}
+	if buf, err = json.Marshal(_m.UsageRefreshedAt); err != nil {
+		return nil, err
+	}
+	node.Fields[13] = &Field{
+		Type:  "time.Time",
+		Name:  "usage_refreshed_at",
 		Value: string(buf),
 	}
 	node.Edges[0] = &Edge{

@@ -9632,6 +9632,96 @@ type ThreadWhereInput struct {
 	StatusIn    []thread.Status `json:"statusIn,omitempty"`
 	StatusNotIn []thread.Status `json:"statusNotIn,omitempty"`
 
+	// "user_turn_count" field predicates.
+	UserTurnCount      *int64  `json:"userTurnCount,omitempty"`
+	UserTurnCountNEQ   *int64  `json:"userTurnCountNEQ,omitempty"`
+	UserTurnCountIn    []int64 `json:"userTurnCountIn,omitempty"`
+	UserTurnCountNotIn []int64 `json:"userTurnCountNotIn,omitempty"`
+	UserTurnCountGT    *int64  `json:"userTurnCountGT,omitempty"`
+	UserTurnCountGTE   *int64  `json:"userTurnCountGTE,omitempty"`
+	UserTurnCountLT    *int64  `json:"userTurnCountLT,omitempty"`
+	UserTurnCountLTE   *int64  `json:"userTurnCountLTE,omitempty"`
+
+	// "total_tokens" field predicates.
+	TotalTokens      *int64  `json:"totalTokens,omitempty"`
+	TotalTokensNEQ   *int64  `json:"totalTokensNEQ,omitempty"`
+	TotalTokensIn    []int64 `json:"totalTokensIn,omitempty"`
+	TotalTokensNotIn []int64 `json:"totalTokensNotIn,omitempty"`
+	TotalTokensGT    *int64  `json:"totalTokensGT,omitempty"`
+	TotalTokensGTE   *int64  `json:"totalTokensGTE,omitempty"`
+	TotalTokensLT    *int64  `json:"totalTokensLT,omitempty"`
+	TotalTokensLTE   *int64  `json:"totalTokensLTE,omitempty"`
+
+	// "total_cost" field predicates.
+	TotalCost      *float64  `json:"totalCost,omitempty"`
+	TotalCostNEQ   *float64  `json:"totalCostNEQ,omitempty"`
+	TotalCostIn    []float64 `json:"totalCostIn,omitempty"`
+	TotalCostNotIn []float64 `json:"totalCostNotIn,omitempty"`
+	TotalCostGT    *float64  `json:"totalCostGT,omitempty"`
+	TotalCostGTE   *float64  `json:"totalCostGTE,omitempty"`
+	TotalCostLT    *float64  `json:"totalCostLT,omitempty"`
+	TotalCostLTE   *float64  `json:"totalCostLTE,omitempty"`
+
+	// "unpriced_call_count" field predicates.
+	UnpricedCallCount      *int64  `json:"unpricedCallCount,omitempty"`
+	UnpricedCallCountNEQ   *int64  `json:"unpricedCallCountNEQ,omitempty"`
+	UnpricedCallCountIn    []int64 `json:"unpricedCallCountIn,omitempty"`
+	UnpricedCallCountNotIn []int64 `json:"unpricedCallCountNotIn,omitempty"`
+	UnpricedCallCountGT    *int64  `json:"unpricedCallCountGT,omitempty"`
+	UnpricedCallCountGTE   *int64  `json:"unpricedCallCountGTE,omitempty"`
+	UnpricedCallCountLT    *int64  `json:"unpricedCallCountLT,omitempty"`
+	UnpricedCallCountLTE   *int64  `json:"unpricedCallCountLTE,omitempty"`
+
+	// "cost_per_turn" field predicates.
+	CostPerTurn      *float64  `json:"costPerTurn,omitempty"`
+	CostPerTurnNEQ   *float64  `json:"costPerTurnNEQ,omitempty"`
+	CostPerTurnIn    []float64 `json:"costPerTurnIn,omitempty"`
+	CostPerTurnNotIn []float64 `json:"costPerTurnNotIn,omitempty"`
+	CostPerTurnGT    *float64  `json:"costPerTurnGT,omitempty"`
+	CostPerTurnGTE   *float64  `json:"costPerTurnGTE,omitempty"`
+	CostPerTurnLT    *float64  `json:"costPerTurnLT,omitempty"`
+	CostPerTurnLTE   *float64  `json:"costPerTurnLTE,omitempty"`
+
+	// "tokens_per_turn" field predicates.
+	TokensPerTurn      *float64  `json:"tokensPerTurn,omitempty"`
+	TokensPerTurnNEQ   *float64  `json:"tokensPerTurnNEQ,omitempty"`
+	TokensPerTurnIn    []float64 `json:"tokensPerTurnIn,omitempty"`
+	TokensPerTurnNotIn []float64 `json:"tokensPerTurnNotIn,omitempty"`
+	TokensPerTurnGT    *float64  `json:"tokensPerTurnGT,omitempty"`
+	TokensPerTurnGTE   *float64  `json:"tokensPerTurnGTE,omitempty"`
+	TokensPerTurnLT    *float64  `json:"tokensPerTurnLT,omitempty"`
+	TokensPerTurnLTE   *float64  `json:"tokensPerTurnLTE,omitempty"`
+
+	// "last_usage_at" field predicates.
+	LastUsageAt       *time.Time  `json:"lastUsageAt,omitempty"`
+	LastUsageAtNEQ    *time.Time  `json:"lastUsageAtNEQ,omitempty"`
+	LastUsageAtIn     []time.Time `json:"lastUsageAtIn,omitempty"`
+	LastUsageAtNotIn  []time.Time `json:"lastUsageAtNotIn,omitempty"`
+	LastUsageAtGT     *time.Time  `json:"lastUsageAtGT,omitempty"`
+	LastUsageAtGTE    *time.Time  `json:"lastUsageAtGTE,omitempty"`
+	LastUsageAtLT     *time.Time  `json:"lastUsageAtLT,omitempty"`
+	LastUsageAtLTE    *time.Time  `json:"lastUsageAtLTE,omitempty"`
+	LastUsageAtIsNil  bool        `json:"lastUsageAtIsNil,omitempty"`
+	LastUsageAtNotNil bool        `json:"lastUsageAtNotNil,omitempty"`
+
+	// "high_consumption" field predicates.
+	HighConsumption      *thread.HighConsumption  `json:"highConsumption,omitempty"`
+	HighConsumptionNEQ   *thread.HighConsumption  `json:"highConsumptionNEQ,omitempty"`
+	HighConsumptionIn    []thread.HighConsumption `json:"highConsumptionIn,omitempty"`
+	HighConsumptionNotIn []thread.HighConsumption `json:"highConsumptionNotIn,omitempty"`
+
+	// "usage_refreshed_at" field predicates.
+	UsageRefreshedAt       *time.Time  `json:"usageRefreshedAt,omitempty"`
+	UsageRefreshedAtNEQ    *time.Time  `json:"usageRefreshedAtNEQ,omitempty"`
+	UsageRefreshedAtIn     []time.Time `json:"usageRefreshedAtIn,omitempty"`
+	UsageRefreshedAtNotIn  []time.Time `json:"usageRefreshedAtNotIn,omitempty"`
+	UsageRefreshedAtGT     *time.Time  `json:"usageRefreshedAtGT,omitempty"`
+	UsageRefreshedAtGTE    *time.Time  `json:"usageRefreshedAtGTE,omitempty"`
+	UsageRefreshedAtLT     *time.Time  `json:"usageRefreshedAtLT,omitempty"`
+	UsageRefreshedAtLTE    *time.Time  `json:"usageRefreshedAtLTE,omitempty"`
+	UsageRefreshedAtIsNil  bool        `json:"usageRefreshedAtIsNil,omitempty"`
+	UsageRefreshedAtNotNil bool        `json:"usageRefreshedAtNotNil,omitempty"`
+
 	// "project" edge predicates.
 	HasProject     *bool                `json:"hasProject,omitempty"`
 	HasProjectWith []*ProjectWhereInput `json:"hasProjectWith,omitempty"`
@@ -9846,6 +9936,222 @@ func (i *ThreadWhereInput) P() (predicate.Thread, error) {
 	}
 	if len(i.StatusNotIn) > 0 {
 		predicates = append(predicates, thread.StatusNotIn(i.StatusNotIn...))
+	}
+	if i.UserTurnCount != nil {
+		predicates = append(predicates, thread.UserTurnCountEQ(*i.UserTurnCount))
+	}
+	if i.UserTurnCountNEQ != nil {
+		predicates = append(predicates, thread.UserTurnCountNEQ(*i.UserTurnCountNEQ))
+	}
+	if len(i.UserTurnCountIn) > 0 {
+		predicates = append(predicates, thread.UserTurnCountIn(i.UserTurnCountIn...))
+	}
+	if len(i.UserTurnCountNotIn) > 0 {
+		predicates = append(predicates, thread.UserTurnCountNotIn(i.UserTurnCountNotIn...))
+	}
+	if i.UserTurnCountGT != nil {
+		predicates = append(predicates, thread.UserTurnCountGT(*i.UserTurnCountGT))
+	}
+	if i.UserTurnCountGTE != nil {
+		predicates = append(predicates, thread.UserTurnCountGTE(*i.UserTurnCountGTE))
+	}
+	if i.UserTurnCountLT != nil {
+		predicates = append(predicates, thread.UserTurnCountLT(*i.UserTurnCountLT))
+	}
+	if i.UserTurnCountLTE != nil {
+		predicates = append(predicates, thread.UserTurnCountLTE(*i.UserTurnCountLTE))
+	}
+	if i.TotalTokens != nil {
+		predicates = append(predicates, thread.TotalTokensEQ(*i.TotalTokens))
+	}
+	if i.TotalTokensNEQ != nil {
+		predicates = append(predicates, thread.TotalTokensNEQ(*i.TotalTokensNEQ))
+	}
+	if len(i.TotalTokensIn) > 0 {
+		predicates = append(predicates, thread.TotalTokensIn(i.TotalTokensIn...))
+	}
+	if len(i.TotalTokensNotIn) > 0 {
+		predicates = append(predicates, thread.TotalTokensNotIn(i.TotalTokensNotIn...))
+	}
+	if i.TotalTokensGT != nil {
+		predicates = append(predicates, thread.TotalTokensGT(*i.TotalTokensGT))
+	}
+	if i.TotalTokensGTE != nil {
+		predicates = append(predicates, thread.TotalTokensGTE(*i.TotalTokensGTE))
+	}
+	if i.TotalTokensLT != nil {
+		predicates = append(predicates, thread.TotalTokensLT(*i.TotalTokensLT))
+	}
+	if i.TotalTokensLTE != nil {
+		predicates = append(predicates, thread.TotalTokensLTE(*i.TotalTokensLTE))
+	}
+	if i.TotalCost != nil {
+		predicates = append(predicates, thread.TotalCostEQ(*i.TotalCost))
+	}
+	if i.TotalCostNEQ != nil {
+		predicates = append(predicates, thread.TotalCostNEQ(*i.TotalCostNEQ))
+	}
+	if len(i.TotalCostIn) > 0 {
+		predicates = append(predicates, thread.TotalCostIn(i.TotalCostIn...))
+	}
+	if len(i.TotalCostNotIn) > 0 {
+		predicates = append(predicates, thread.TotalCostNotIn(i.TotalCostNotIn...))
+	}
+	if i.TotalCostGT != nil {
+		predicates = append(predicates, thread.TotalCostGT(*i.TotalCostGT))
+	}
+	if i.TotalCostGTE != nil {
+		predicates = append(predicates, thread.TotalCostGTE(*i.TotalCostGTE))
+	}
+	if i.TotalCostLT != nil {
+		predicates = append(predicates, thread.TotalCostLT(*i.TotalCostLT))
+	}
+	if i.TotalCostLTE != nil {
+		predicates = append(predicates, thread.TotalCostLTE(*i.TotalCostLTE))
+	}
+	if i.UnpricedCallCount != nil {
+		predicates = append(predicates, thread.UnpricedCallCountEQ(*i.UnpricedCallCount))
+	}
+	if i.UnpricedCallCountNEQ != nil {
+		predicates = append(predicates, thread.UnpricedCallCountNEQ(*i.UnpricedCallCountNEQ))
+	}
+	if len(i.UnpricedCallCountIn) > 0 {
+		predicates = append(predicates, thread.UnpricedCallCountIn(i.UnpricedCallCountIn...))
+	}
+	if len(i.UnpricedCallCountNotIn) > 0 {
+		predicates = append(predicates, thread.UnpricedCallCountNotIn(i.UnpricedCallCountNotIn...))
+	}
+	if i.UnpricedCallCountGT != nil {
+		predicates = append(predicates, thread.UnpricedCallCountGT(*i.UnpricedCallCountGT))
+	}
+	if i.UnpricedCallCountGTE != nil {
+		predicates = append(predicates, thread.UnpricedCallCountGTE(*i.UnpricedCallCountGTE))
+	}
+	if i.UnpricedCallCountLT != nil {
+		predicates = append(predicates, thread.UnpricedCallCountLT(*i.UnpricedCallCountLT))
+	}
+	if i.UnpricedCallCountLTE != nil {
+		predicates = append(predicates, thread.UnpricedCallCountLTE(*i.UnpricedCallCountLTE))
+	}
+	if i.CostPerTurn != nil {
+		predicates = append(predicates, thread.CostPerTurnEQ(*i.CostPerTurn))
+	}
+	if i.CostPerTurnNEQ != nil {
+		predicates = append(predicates, thread.CostPerTurnNEQ(*i.CostPerTurnNEQ))
+	}
+	if len(i.CostPerTurnIn) > 0 {
+		predicates = append(predicates, thread.CostPerTurnIn(i.CostPerTurnIn...))
+	}
+	if len(i.CostPerTurnNotIn) > 0 {
+		predicates = append(predicates, thread.CostPerTurnNotIn(i.CostPerTurnNotIn...))
+	}
+	if i.CostPerTurnGT != nil {
+		predicates = append(predicates, thread.CostPerTurnGT(*i.CostPerTurnGT))
+	}
+	if i.CostPerTurnGTE != nil {
+		predicates = append(predicates, thread.CostPerTurnGTE(*i.CostPerTurnGTE))
+	}
+	if i.CostPerTurnLT != nil {
+		predicates = append(predicates, thread.CostPerTurnLT(*i.CostPerTurnLT))
+	}
+	if i.CostPerTurnLTE != nil {
+		predicates = append(predicates, thread.CostPerTurnLTE(*i.CostPerTurnLTE))
+	}
+	if i.TokensPerTurn != nil {
+		predicates = append(predicates, thread.TokensPerTurnEQ(*i.TokensPerTurn))
+	}
+	if i.TokensPerTurnNEQ != nil {
+		predicates = append(predicates, thread.TokensPerTurnNEQ(*i.TokensPerTurnNEQ))
+	}
+	if len(i.TokensPerTurnIn) > 0 {
+		predicates = append(predicates, thread.TokensPerTurnIn(i.TokensPerTurnIn...))
+	}
+	if len(i.TokensPerTurnNotIn) > 0 {
+		predicates = append(predicates, thread.TokensPerTurnNotIn(i.TokensPerTurnNotIn...))
+	}
+	if i.TokensPerTurnGT != nil {
+		predicates = append(predicates, thread.TokensPerTurnGT(*i.TokensPerTurnGT))
+	}
+	if i.TokensPerTurnGTE != nil {
+		predicates = append(predicates, thread.TokensPerTurnGTE(*i.TokensPerTurnGTE))
+	}
+	if i.TokensPerTurnLT != nil {
+		predicates = append(predicates, thread.TokensPerTurnLT(*i.TokensPerTurnLT))
+	}
+	if i.TokensPerTurnLTE != nil {
+		predicates = append(predicates, thread.TokensPerTurnLTE(*i.TokensPerTurnLTE))
+	}
+	if i.LastUsageAt != nil {
+		predicates = append(predicates, thread.LastUsageAtEQ(*i.LastUsageAt))
+	}
+	if i.LastUsageAtNEQ != nil {
+		predicates = append(predicates, thread.LastUsageAtNEQ(*i.LastUsageAtNEQ))
+	}
+	if len(i.LastUsageAtIn) > 0 {
+		predicates = append(predicates, thread.LastUsageAtIn(i.LastUsageAtIn...))
+	}
+	if len(i.LastUsageAtNotIn) > 0 {
+		predicates = append(predicates, thread.LastUsageAtNotIn(i.LastUsageAtNotIn...))
+	}
+	if i.LastUsageAtGT != nil {
+		predicates = append(predicates, thread.LastUsageAtGT(*i.LastUsageAtGT))
+	}
+	if i.LastUsageAtGTE != nil {
+		predicates = append(predicates, thread.LastUsageAtGTE(*i.LastUsageAtGTE))
+	}
+	if i.LastUsageAtLT != nil {
+		predicates = append(predicates, thread.LastUsageAtLT(*i.LastUsageAtLT))
+	}
+	if i.LastUsageAtLTE != nil {
+		predicates = append(predicates, thread.LastUsageAtLTE(*i.LastUsageAtLTE))
+	}
+	if i.LastUsageAtIsNil {
+		predicates = append(predicates, thread.LastUsageAtIsNil())
+	}
+	if i.LastUsageAtNotNil {
+		predicates = append(predicates, thread.LastUsageAtNotNil())
+	}
+	if i.HighConsumption != nil {
+		predicates = append(predicates, thread.HighConsumptionEQ(*i.HighConsumption))
+	}
+	if i.HighConsumptionNEQ != nil {
+		predicates = append(predicates, thread.HighConsumptionNEQ(*i.HighConsumptionNEQ))
+	}
+	if len(i.HighConsumptionIn) > 0 {
+		predicates = append(predicates, thread.HighConsumptionIn(i.HighConsumptionIn...))
+	}
+	if len(i.HighConsumptionNotIn) > 0 {
+		predicates = append(predicates, thread.HighConsumptionNotIn(i.HighConsumptionNotIn...))
+	}
+	if i.UsageRefreshedAt != nil {
+		predicates = append(predicates, thread.UsageRefreshedAtEQ(*i.UsageRefreshedAt))
+	}
+	if i.UsageRefreshedAtNEQ != nil {
+		predicates = append(predicates, thread.UsageRefreshedAtNEQ(*i.UsageRefreshedAtNEQ))
+	}
+	if len(i.UsageRefreshedAtIn) > 0 {
+		predicates = append(predicates, thread.UsageRefreshedAtIn(i.UsageRefreshedAtIn...))
+	}
+	if len(i.UsageRefreshedAtNotIn) > 0 {
+		predicates = append(predicates, thread.UsageRefreshedAtNotIn(i.UsageRefreshedAtNotIn...))
+	}
+	if i.UsageRefreshedAtGT != nil {
+		predicates = append(predicates, thread.UsageRefreshedAtGT(*i.UsageRefreshedAtGT))
+	}
+	if i.UsageRefreshedAtGTE != nil {
+		predicates = append(predicates, thread.UsageRefreshedAtGTE(*i.UsageRefreshedAtGTE))
+	}
+	if i.UsageRefreshedAtLT != nil {
+		predicates = append(predicates, thread.UsageRefreshedAtLT(*i.UsageRefreshedAtLT))
+	}
+	if i.UsageRefreshedAtLTE != nil {
+		predicates = append(predicates, thread.UsageRefreshedAtLTE(*i.UsageRefreshedAtLTE))
+	}
+	if i.UsageRefreshedAtIsNil {
+		predicates = append(predicates, thread.UsageRefreshedAtIsNil())
+	}
+	if i.UsageRefreshedAtNotNil {
+		predicates = append(predicates, thread.UsageRefreshedAtNotNil())
 	}
 
 	if i.HasProject != nil {

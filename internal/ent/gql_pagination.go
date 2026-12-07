@@ -6089,6 +6089,62 @@ var (
 			}
 		},
 	}
+	// ThreadOrderFieldTotalTokens orders Thread by total_tokens.
+	ThreadOrderFieldTotalTokens = &ThreadOrderField{
+		Value: func(_m *Thread) (ent.Value, error) {
+			return _m.TotalTokens, nil
+		},
+		column: thread.FieldTotalTokens,
+		toTerm: thread.ByTotalTokens,
+		toCursor: func(_m *Thread) Cursor {
+			return Cursor{
+				ID:    _m.ID,
+				Value: _m.TotalTokens,
+			}
+		},
+	}
+	// ThreadOrderFieldTotalCost orders Thread by total_cost.
+	ThreadOrderFieldTotalCost = &ThreadOrderField{
+		Value: func(_m *Thread) (ent.Value, error) {
+			return _m.TotalCost, nil
+		},
+		column: thread.FieldTotalCost,
+		toTerm: thread.ByTotalCost,
+		toCursor: func(_m *Thread) Cursor {
+			return Cursor{
+				ID:    _m.ID,
+				Value: _m.TotalCost,
+			}
+		},
+	}
+	// ThreadOrderFieldCostPerTurn orders Thread by cost_per_turn.
+	ThreadOrderFieldCostPerTurn = &ThreadOrderField{
+		Value: func(_m *Thread) (ent.Value, error) {
+			return _m.CostPerTurn, nil
+		},
+		column: thread.FieldCostPerTurn,
+		toTerm: thread.ByCostPerTurn,
+		toCursor: func(_m *Thread) Cursor {
+			return Cursor{
+				ID:    _m.ID,
+				Value: _m.CostPerTurn,
+			}
+		},
+	}
+	// ThreadOrderFieldTokensPerTurn orders Thread by tokens_per_turn.
+	ThreadOrderFieldTokensPerTurn = &ThreadOrderField{
+		Value: func(_m *Thread) (ent.Value, error) {
+			return _m.TokensPerTurn, nil
+		},
+		column: thread.FieldTokensPerTurn,
+		toTerm: thread.ByTokensPerTurn,
+		toCursor: func(_m *Thread) Cursor {
+			return Cursor{
+				ID:    _m.ID,
+				Value: _m.TokensPerTurn,
+			}
+		},
+	}
 )
 
 // String implement fmt.Stringer interface.
@@ -6099,6 +6155,14 @@ func (f ThreadOrderField) String() string {
 		str = "CREATED_AT"
 	case ThreadOrderFieldUpdatedAt.column:
 		str = "UPDATED_AT"
+	case ThreadOrderFieldTotalTokens.column:
+		str = "TOTAL_TOKENS"
+	case ThreadOrderFieldTotalCost.column:
+		str = "TOTAL_COST"
+	case ThreadOrderFieldCostPerTurn.column:
+		str = "COST_PER_TURN"
+	case ThreadOrderFieldTokensPerTurn.column:
+		str = "TOKENS_PER_TURN"
 	}
 	return str
 }
@@ -6119,6 +6183,14 @@ func (f *ThreadOrderField) UnmarshalGQL(v interface{}) error {
 		*f = *ThreadOrderFieldCreatedAt
 	case "UPDATED_AT":
 		*f = *ThreadOrderFieldUpdatedAt
+	case "TOTAL_TOKENS":
+		*f = *ThreadOrderFieldTotalTokens
+	case "TOTAL_COST":
+		*f = *ThreadOrderFieldTotalCost
+	case "COST_PER_TURN":
+		*f = *ThreadOrderFieldCostPerTurn
+	case "TOKENS_PER_TURN":
+		*f = *ThreadOrderFieldTokensPerTurn
 	default:
 		return fmt.Errorf("%s is not a valid ThreadOrderField", str)
 	}

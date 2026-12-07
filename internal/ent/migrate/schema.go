@@ -1557,6 +1557,15 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "thread_id", Type: field.TypeString, Unique: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "archived", "retained"}, Default: "active"},
+		{Name: "user_turn_count", Type: field.TypeInt64, Default: 0},
+		{Name: "total_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "total_cost", Type: field.TypeFloat64, Default: 0},
+		{Name: "unpriced_call_count", Type: field.TypeInt64, Default: 0},
+		{Name: "cost_per_turn", Type: field.TypeFloat64, Default: 0},
+		{Name: "tokens_per_turn", Type: field.TypeFloat64, Default: 0},
+		{Name: "last_usage_at", Type: field.TypeTime, Nullable: true},
+		{Name: "high_consumption", Type: field.TypeEnum, Enums: []string{"none", "cost", "tokens", "both"}, Default: "none"},
+		{Name: "usage_refreshed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "project_id", Type: field.TypeInt},
 	}
 	// ThreadsTable holds the schema information for the "threads" table.
@@ -1567,7 +1576,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "threads_projects_threads",
-				Columns:    []*schema.Column{ThreadsColumns[5]},
+				Columns:    []*schema.Column{ThreadsColumns[14]},
 				RefColumns: []*schema.Column{ProjectsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1576,7 +1585,7 @@ var (
 			{
 				Name:    "threads_by_project_id",
 				Unique:  false,
-				Columns: []*schema.Column{ThreadsColumns[5]},
+				Columns: []*schema.Column{ThreadsColumns[14]},
 			},
 			{
 				Name:    "threads_by_thread_id",
@@ -1586,7 +1595,17 @@ var (
 			{
 				Name:    "threads_by_project_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{ThreadsColumns[5], ThreadsColumns[4]},
+				Columns: []*schema.Column{ThreadsColumns[14], ThreadsColumns[4]},
+			},
+			{
+				Name:    "threads_by_project_id_last_usage_at",
+				Unique:  false,
+				Columns: []*schema.Column{ThreadsColumns[14], ThreadsColumns[11]},
+			},
+			{
+				Name:    "threads_by_project_id_high_consumption",
+				Unique:  false,
+				Columns: []*schema.Column{ThreadsColumns[14], ThreadsColumns[12]},
 			},
 		},
 	}

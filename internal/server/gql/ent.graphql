@@ -5827,6 +5827,42 @@ type Thread implements Node {
   Record status: active (default), archived (hidden), retained (protected from GC)
   """
   status: ThreadStatus!
+  """
+  窗口内用户轮次（一个 kind=user 且至少有一条已完成请求用量的 trace）；窗口为最近 window_days 天，按该轮最早一条用量判断
+  """
+  userTurnCount: Int!
+  """
+  窗口内所有调用（含辅助调用）的 total_tokens 之和
+  """
+  totalTokens: Int!
+  """
+  窗口内已定价调用的 total_cost 之和；未定价调用不计入
+  """
+  totalCost: Float!
+  """
+  窗口内 total_cost 为空（未定价）的调用次数
+  """
+  unpricedCallCount: Int!
+  """
+  窗口内每轮费用 = total_cost / user_turn_count，轮次为 0 时为 0
+  """
+  costPerTurn: Float!
+  """
+  窗口内每轮 token = total_tokens / user_turn_count，轮次为 0 时为 0
+  """
+  tokensPerTurn: Float!
+  """
+  最后一次用量的时间，用于判断是否在统计窗口内
+  """
+  lastUsageAt: Time
+  """
+  窗口内高消耗判定结果：none / cost / tokens / both
+  """
+  highConsumption: ThreadHighConsumption!
+  """
+  窗口内消耗汇总列最后刷新时间
+  """
+  usageRefreshedAt: Time
   project: Project!
   traces(
     """
@@ -5891,6 +5927,15 @@ type ThreadEdge {
   cursor: Cursor!
 }
 """
+ThreadHighConsumption is enum for the field high_consumption
+"""
+enum ThreadHighConsumption @goModel(model: "github.com/looplj/axonhub/internal/ent/thread.HighConsumption") {
+  none
+  cost
+  tokens
+  both
+}
+"""
 Ordering options for Thread connections
 """
 input ThreadOrder {
@@ -5909,6 +5954,10 @@ Properties by which Thread connections can be ordered.
 enum ThreadOrderField {
   CREATED_AT
   UPDATED_AT
+  TOTAL_TOKENS
+  TOTAL_COST
+  COST_PER_TURN
+  TOKENS_PER_TURN
 }
 """
 ThreadStatus is enum for the field status
@@ -5989,6 +6038,105 @@ input ThreadWhereInput {
   statusNEQ: ThreadStatus
   statusIn: [ThreadStatus!]
   statusNotIn: [ThreadStatus!]
+  """
+  user_turn_count field predicates
+  """
+  userTurnCount: Int
+  userTurnCountNEQ: Int
+  userTurnCountIn: [Int!]
+  userTurnCountNotIn: [Int!]
+  userTurnCountGT: Int
+  userTurnCountGTE: Int
+  userTurnCountLT: Int
+  userTurnCountLTE: Int
+  """
+  total_tokens field predicates
+  """
+  totalTokens: Int
+  totalTokensNEQ: Int
+  totalTokensIn: [Int!]
+  totalTokensNotIn: [Int!]
+  totalTokensGT: Int
+  totalTokensGTE: Int
+  totalTokensLT: Int
+  totalTokensLTE: Int
+  """
+  total_cost field predicates
+  """
+  totalCost: Float
+  totalCostNEQ: Float
+  totalCostIn: [Float!]
+  totalCostNotIn: [Float!]
+  totalCostGT: Float
+  totalCostGTE: Float
+  totalCostLT: Float
+  totalCostLTE: Float
+  """
+  unpriced_call_count field predicates
+  """
+  unpricedCallCount: Int
+  unpricedCallCountNEQ: Int
+  unpricedCallCountIn: [Int!]
+  unpricedCallCountNotIn: [Int!]
+  unpricedCallCountGT: Int
+  unpricedCallCountGTE: Int
+  unpricedCallCountLT: Int
+  unpricedCallCountLTE: Int
+  """
+  cost_per_turn field predicates
+  """
+  costPerTurn: Float
+  costPerTurnNEQ: Float
+  costPerTurnIn: [Float!]
+  costPerTurnNotIn: [Float!]
+  costPerTurnGT: Float
+  costPerTurnGTE: Float
+  costPerTurnLT: Float
+  costPerTurnLTE: Float
+  """
+  tokens_per_turn field predicates
+  """
+  tokensPerTurn: Float
+  tokensPerTurnNEQ: Float
+  tokensPerTurnIn: [Float!]
+  tokensPerTurnNotIn: [Float!]
+  tokensPerTurnGT: Float
+  tokensPerTurnGTE: Float
+  tokensPerTurnLT: Float
+  tokensPerTurnLTE: Float
+  """
+  last_usage_at field predicates
+  """
+  lastUsageAt: Time
+  lastUsageAtNEQ: Time
+  lastUsageAtIn: [Time!]
+  lastUsageAtNotIn: [Time!]
+  lastUsageAtGT: Time
+  lastUsageAtGTE: Time
+  lastUsageAtLT: Time
+  lastUsageAtLTE: Time
+  lastUsageAtIsNil: Boolean
+  lastUsageAtNotNil: Boolean
+  """
+  high_consumption field predicates
+  """
+  highConsumption: ThreadHighConsumption
+  highConsumptionNEQ: ThreadHighConsumption
+  highConsumptionIn: [ThreadHighConsumption!]
+  highConsumptionNotIn: [ThreadHighConsumption!]
+  """
+  usage_refreshed_at field predicates
+  """
+  usageRefreshedAt: Time
+  usageRefreshedAtNEQ: Time
+  usageRefreshedAtIn: [Time!]
+  usageRefreshedAtNotIn: [Time!]
+  usageRefreshedAtGT: Time
+  usageRefreshedAtGTE: Time
+  usageRefreshedAtLT: Time
+  usageRefreshedAtLTE: Time
+  usageRefreshedAtIsNil: Boolean
+  usageRefreshedAtNotNil: Boolean
   """
   project edge predicates
   """

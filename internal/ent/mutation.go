@@ -51469,22 +51469,37 @@ func (m *SystemMutation) ResetEdge(name string) error {
 // ThreadMutation represents an operation that mutates the Thread nodes in the graph.
 type ThreadMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *int
-	created_at     *time.Time
-	updated_at     *time.Time
-	thread_id      *string
-	status         *thread.Status
-	clearedFields  map[string]struct{}
-	project        *int
-	clearedproject bool
-	traces         map[int]struct{}
-	removedtraces  map[int]struct{}
-	clearedtraces  bool
-	done           bool
-	oldValue       func(context.Context) (*Thread, error)
-	predicates     []predicate.Thread
+	op                     Op
+	typ                    string
+	id                     *int
+	created_at             *time.Time
+	updated_at             *time.Time
+	thread_id              *string
+	status                 *thread.Status
+	user_turn_count        *int64
+	adduser_turn_count     *int64
+	total_tokens           *int64
+	addtotal_tokens        *int64
+	total_cost             *float64
+	addtotal_cost          *float64
+	unpriced_call_count    *int64
+	addunpriced_call_count *int64
+	cost_per_turn          *float64
+	addcost_per_turn       *float64
+	tokens_per_turn        *float64
+	addtokens_per_turn     *float64
+	last_usage_at          *time.Time
+	high_consumption       *thread.HighConsumption
+	usage_refreshed_at     *time.Time
+	clearedFields          map[string]struct{}
+	project                *int
+	clearedproject         bool
+	traces                 map[int]struct{}
+	removedtraces          map[int]struct{}
+	clearedtraces          bool
+	done                   bool
+	oldValue               func(context.Context) (*Thread, error)
+	predicates             []predicate.Thread
 }
 
 var _ ent.Mutation = (*ThreadMutation)(nil)
@@ -51765,6 +51780,476 @@ func (m *ThreadMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetUserTurnCount sets the "user_turn_count" field.
+func (m *ThreadMutation) SetUserTurnCount(i int64) {
+	m.user_turn_count = &i
+	m.adduser_turn_count = nil
+}
+
+// UserTurnCount returns the value of the "user_turn_count" field in the mutation.
+func (m *ThreadMutation) UserTurnCount() (r int64, exists bool) {
+	v := m.user_turn_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserTurnCount returns the old "user_turn_count" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldUserTurnCount(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserTurnCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserTurnCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserTurnCount: %w", err)
+	}
+	return oldValue.UserTurnCount, nil
+}
+
+// AddUserTurnCount adds i to the "user_turn_count" field.
+func (m *ThreadMutation) AddUserTurnCount(i int64) {
+	if m.adduser_turn_count != nil {
+		*m.adduser_turn_count += i
+	} else {
+		m.adduser_turn_count = &i
+	}
+}
+
+// AddedUserTurnCount returns the value that was added to the "user_turn_count" field in this mutation.
+func (m *ThreadMutation) AddedUserTurnCount() (r int64, exists bool) {
+	v := m.adduser_turn_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUserTurnCount resets all changes to the "user_turn_count" field.
+func (m *ThreadMutation) ResetUserTurnCount() {
+	m.user_turn_count = nil
+	m.adduser_turn_count = nil
+}
+
+// SetTotalTokens sets the "total_tokens" field.
+func (m *ThreadMutation) SetTotalTokens(i int64) {
+	m.total_tokens = &i
+	m.addtotal_tokens = nil
+}
+
+// TotalTokens returns the value of the "total_tokens" field in the mutation.
+func (m *ThreadMutation) TotalTokens() (r int64, exists bool) {
+	v := m.total_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalTokens returns the old "total_tokens" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldTotalTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalTokens: %w", err)
+	}
+	return oldValue.TotalTokens, nil
+}
+
+// AddTotalTokens adds i to the "total_tokens" field.
+func (m *ThreadMutation) AddTotalTokens(i int64) {
+	if m.addtotal_tokens != nil {
+		*m.addtotal_tokens += i
+	} else {
+		m.addtotal_tokens = &i
+	}
+}
+
+// AddedTotalTokens returns the value that was added to the "total_tokens" field in this mutation.
+func (m *ThreadMutation) AddedTotalTokens() (r int64, exists bool) {
+	v := m.addtotal_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalTokens resets all changes to the "total_tokens" field.
+func (m *ThreadMutation) ResetTotalTokens() {
+	m.total_tokens = nil
+	m.addtotal_tokens = nil
+}
+
+// SetTotalCost sets the "total_cost" field.
+func (m *ThreadMutation) SetTotalCost(f float64) {
+	m.total_cost = &f
+	m.addtotal_cost = nil
+}
+
+// TotalCost returns the value of the "total_cost" field in the mutation.
+func (m *ThreadMutation) TotalCost() (r float64, exists bool) {
+	v := m.total_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalCost returns the old "total_cost" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldTotalCost(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalCost: %w", err)
+	}
+	return oldValue.TotalCost, nil
+}
+
+// AddTotalCost adds f to the "total_cost" field.
+func (m *ThreadMutation) AddTotalCost(f float64) {
+	if m.addtotal_cost != nil {
+		*m.addtotal_cost += f
+	} else {
+		m.addtotal_cost = &f
+	}
+}
+
+// AddedTotalCost returns the value that was added to the "total_cost" field in this mutation.
+func (m *ThreadMutation) AddedTotalCost() (r float64, exists bool) {
+	v := m.addtotal_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalCost resets all changes to the "total_cost" field.
+func (m *ThreadMutation) ResetTotalCost() {
+	m.total_cost = nil
+	m.addtotal_cost = nil
+}
+
+// SetUnpricedCallCount sets the "unpriced_call_count" field.
+func (m *ThreadMutation) SetUnpricedCallCount(i int64) {
+	m.unpriced_call_count = &i
+	m.addunpriced_call_count = nil
+}
+
+// UnpricedCallCount returns the value of the "unpriced_call_count" field in the mutation.
+func (m *ThreadMutation) UnpricedCallCount() (r int64, exists bool) {
+	v := m.unpriced_call_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnpricedCallCount returns the old "unpriced_call_count" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldUnpricedCallCount(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnpricedCallCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnpricedCallCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnpricedCallCount: %w", err)
+	}
+	return oldValue.UnpricedCallCount, nil
+}
+
+// AddUnpricedCallCount adds i to the "unpriced_call_count" field.
+func (m *ThreadMutation) AddUnpricedCallCount(i int64) {
+	if m.addunpriced_call_count != nil {
+		*m.addunpriced_call_count += i
+	} else {
+		m.addunpriced_call_count = &i
+	}
+}
+
+// AddedUnpricedCallCount returns the value that was added to the "unpriced_call_count" field in this mutation.
+func (m *ThreadMutation) AddedUnpricedCallCount() (r int64, exists bool) {
+	v := m.addunpriced_call_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUnpricedCallCount resets all changes to the "unpriced_call_count" field.
+func (m *ThreadMutation) ResetUnpricedCallCount() {
+	m.unpriced_call_count = nil
+	m.addunpriced_call_count = nil
+}
+
+// SetCostPerTurn sets the "cost_per_turn" field.
+func (m *ThreadMutation) SetCostPerTurn(f float64) {
+	m.cost_per_turn = &f
+	m.addcost_per_turn = nil
+}
+
+// CostPerTurn returns the value of the "cost_per_turn" field in the mutation.
+func (m *ThreadMutation) CostPerTurn() (r float64, exists bool) {
+	v := m.cost_per_turn
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCostPerTurn returns the old "cost_per_turn" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldCostPerTurn(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCostPerTurn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCostPerTurn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCostPerTurn: %w", err)
+	}
+	return oldValue.CostPerTurn, nil
+}
+
+// AddCostPerTurn adds f to the "cost_per_turn" field.
+func (m *ThreadMutation) AddCostPerTurn(f float64) {
+	if m.addcost_per_turn != nil {
+		*m.addcost_per_turn += f
+	} else {
+		m.addcost_per_turn = &f
+	}
+}
+
+// AddedCostPerTurn returns the value that was added to the "cost_per_turn" field in this mutation.
+func (m *ThreadMutation) AddedCostPerTurn() (r float64, exists bool) {
+	v := m.addcost_per_turn
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCostPerTurn resets all changes to the "cost_per_turn" field.
+func (m *ThreadMutation) ResetCostPerTurn() {
+	m.cost_per_turn = nil
+	m.addcost_per_turn = nil
+}
+
+// SetTokensPerTurn sets the "tokens_per_turn" field.
+func (m *ThreadMutation) SetTokensPerTurn(f float64) {
+	m.tokens_per_turn = &f
+	m.addtokens_per_turn = nil
+}
+
+// TokensPerTurn returns the value of the "tokens_per_turn" field in the mutation.
+func (m *ThreadMutation) TokensPerTurn() (r float64, exists bool) {
+	v := m.tokens_per_turn
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTokensPerTurn returns the old "tokens_per_turn" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldTokensPerTurn(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTokensPerTurn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTokensPerTurn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTokensPerTurn: %w", err)
+	}
+	return oldValue.TokensPerTurn, nil
+}
+
+// AddTokensPerTurn adds f to the "tokens_per_turn" field.
+func (m *ThreadMutation) AddTokensPerTurn(f float64) {
+	if m.addtokens_per_turn != nil {
+		*m.addtokens_per_turn += f
+	} else {
+		m.addtokens_per_turn = &f
+	}
+}
+
+// AddedTokensPerTurn returns the value that was added to the "tokens_per_turn" field in this mutation.
+func (m *ThreadMutation) AddedTokensPerTurn() (r float64, exists bool) {
+	v := m.addtokens_per_turn
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTokensPerTurn resets all changes to the "tokens_per_turn" field.
+func (m *ThreadMutation) ResetTokensPerTurn() {
+	m.tokens_per_turn = nil
+	m.addtokens_per_turn = nil
+}
+
+// SetLastUsageAt sets the "last_usage_at" field.
+func (m *ThreadMutation) SetLastUsageAt(t time.Time) {
+	m.last_usage_at = &t
+}
+
+// LastUsageAt returns the value of the "last_usage_at" field in the mutation.
+func (m *ThreadMutation) LastUsageAt() (r time.Time, exists bool) {
+	v := m.last_usage_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastUsageAt returns the old "last_usage_at" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldLastUsageAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastUsageAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastUsageAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastUsageAt: %w", err)
+	}
+	return oldValue.LastUsageAt, nil
+}
+
+// ClearLastUsageAt clears the value of the "last_usage_at" field.
+func (m *ThreadMutation) ClearLastUsageAt() {
+	m.last_usage_at = nil
+	m.clearedFields[thread.FieldLastUsageAt] = struct{}{}
+}
+
+// LastUsageAtCleared returns if the "last_usage_at" field was cleared in this mutation.
+func (m *ThreadMutation) LastUsageAtCleared() bool {
+	_, ok := m.clearedFields[thread.FieldLastUsageAt]
+	return ok
+}
+
+// ResetLastUsageAt resets all changes to the "last_usage_at" field.
+func (m *ThreadMutation) ResetLastUsageAt() {
+	m.last_usage_at = nil
+	delete(m.clearedFields, thread.FieldLastUsageAt)
+}
+
+// SetHighConsumption sets the "high_consumption" field.
+func (m *ThreadMutation) SetHighConsumption(tc thread.HighConsumption) {
+	m.high_consumption = &tc
+}
+
+// HighConsumption returns the value of the "high_consumption" field in the mutation.
+func (m *ThreadMutation) HighConsumption() (r thread.HighConsumption, exists bool) {
+	v := m.high_consumption
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHighConsumption returns the old "high_consumption" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldHighConsumption(ctx context.Context) (v thread.HighConsumption, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHighConsumption is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHighConsumption requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHighConsumption: %w", err)
+	}
+	return oldValue.HighConsumption, nil
+}
+
+// ResetHighConsumption resets all changes to the "high_consumption" field.
+func (m *ThreadMutation) ResetHighConsumption() {
+	m.high_consumption = nil
+}
+
+// SetUsageRefreshedAt sets the "usage_refreshed_at" field.
+func (m *ThreadMutation) SetUsageRefreshedAt(t time.Time) {
+	m.usage_refreshed_at = &t
+}
+
+// UsageRefreshedAt returns the value of the "usage_refreshed_at" field in the mutation.
+func (m *ThreadMutation) UsageRefreshedAt() (r time.Time, exists bool) {
+	v := m.usage_refreshed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsageRefreshedAt returns the old "usage_refreshed_at" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldUsageRefreshedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsageRefreshedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsageRefreshedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsageRefreshedAt: %w", err)
+	}
+	return oldValue.UsageRefreshedAt, nil
+}
+
+// ClearUsageRefreshedAt clears the value of the "usage_refreshed_at" field.
+func (m *ThreadMutation) ClearUsageRefreshedAt() {
+	m.usage_refreshed_at = nil
+	m.clearedFields[thread.FieldUsageRefreshedAt] = struct{}{}
+}
+
+// UsageRefreshedAtCleared returns if the "usage_refreshed_at" field was cleared in this mutation.
+func (m *ThreadMutation) UsageRefreshedAtCleared() bool {
+	_, ok := m.clearedFields[thread.FieldUsageRefreshedAt]
+	return ok
+}
+
+// ResetUsageRefreshedAt resets all changes to the "usage_refreshed_at" field.
+func (m *ThreadMutation) ResetUsageRefreshedAt() {
+	m.usage_refreshed_at = nil
+	delete(m.clearedFields, thread.FieldUsageRefreshedAt)
+}
+
 // ClearProject clears the "project" edge to the Project entity.
 func (m *ThreadMutation) ClearProject() {
 	m.clearedproject = true
@@ -51880,7 +52365,7 @@ func (m *ThreadMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ThreadMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, thread.FieldCreatedAt)
 	}
@@ -51895,6 +52380,33 @@ func (m *ThreadMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, thread.FieldStatus)
+	}
+	if m.user_turn_count != nil {
+		fields = append(fields, thread.FieldUserTurnCount)
+	}
+	if m.total_tokens != nil {
+		fields = append(fields, thread.FieldTotalTokens)
+	}
+	if m.total_cost != nil {
+		fields = append(fields, thread.FieldTotalCost)
+	}
+	if m.unpriced_call_count != nil {
+		fields = append(fields, thread.FieldUnpricedCallCount)
+	}
+	if m.cost_per_turn != nil {
+		fields = append(fields, thread.FieldCostPerTurn)
+	}
+	if m.tokens_per_turn != nil {
+		fields = append(fields, thread.FieldTokensPerTurn)
+	}
+	if m.last_usage_at != nil {
+		fields = append(fields, thread.FieldLastUsageAt)
+	}
+	if m.high_consumption != nil {
+		fields = append(fields, thread.FieldHighConsumption)
+	}
+	if m.usage_refreshed_at != nil {
+		fields = append(fields, thread.FieldUsageRefreshedAt)
 	}
 	return fields
 }
@@ -51914,6 +52426,24 @@ func (m *ThreadMutation) Field(name string) (ent.Value, bool) {
 		return m.ThreadID()
 	case thread.FieldStatus:
 		return m.Status()
+	case thread.FieldUserTurnCount:
+		return m.UserTurnCount()
+	case thread.FieldTotalTokens:
+		return m.TotalTokens()
+	case thread.FieldTotalCost:
+		return m.TotalCost()
+	case thread.FieldUnpricedCallCount:
+		return m.UnpricedCallCount()
+	case thread.FieldCostPerTurn:
+		return m.CostPerTurn()
+	case thread.FieldTokensPerTurn:
+		return m.TokensPerTurn()
+	case thread.FieldLastUsageAt:
+		return m.LastUsageAt()
+	case thread.FieldHighConsumption:
+		return m.HighConsumption()
+	case thread.FieldUsageRefreshedAt:
+		return m.UsageRefreshedAt()
 	}
 	return nil, false
 }
@@ -51933,6 +52463,24 @@ func (m *ThreadMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldThreadID(ctx)
 	case thread.FieldStatus:
 		return m.OldStatus(ctx)
+	case thread.FieldUserTurnCount:
+		return m.OldUserTurnCount(ctx)
+	case thread.FieldTotalTokens:
+		return m.OldTotalTokens(ctx)
+	case thread.FieldTotalCost:
+		return m.OldTotalCost(ctx)
+	case thread.FieldUnpricedCallCount:
+		return m.OldUnpricedCallCount(ctx)
+	case thread.FieldCostPerTurn:
+		return m.OldCostPerTurn(ctx)
+	case thread.FieldTokensPerTurn:
+		return m.OldTokensPerTurn(ctx)
+	case thread.FieldLastUsageAt:
+		return m.OldLastUsageAt(ctx)
+	case thread.FieldHighConsumption:
+		return m.OldHighConsumption(ctx)
+	case thread.FieldUsageRefreshedAt:
+		return m.OldUsageRefreshedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown Thread field %s", name)
 }
@@ -51977,6 +52525,69 @@ func (m *ThreadMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case thread.FieldUserTurnCount:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserTurnCount(v)
+		return nil
+	case thread.FieldTotalTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalTokens(v)
+		return nil
+	case thread.FieldTotalCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalCost(v)
+		return nil
+	case thread.FieldUnpricedCallCount:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnpricedCallCount(v)
+		return nil
+	case thread.FieldCostPerTurn:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCostPerTurn(v)
+		return nil
+	case thread.FieldTokensPerTurn:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTokensPerTurn(v)
+		return nil
+	case thread.FieldLastUsageAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastUsageAt(v)
+		return nil
+	case thread.FieldHighConsumption:
+		v, ok := value.(thread.HighConsumption)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHighConsumption(v)
+		return nil
+	case thread.FieldUsageRefreshedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsageRefreshedAt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Thread field %s", name)
 }
@@ -51985,6 +52596,24 @@ func (m *ThreadMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *ThreadMutation) AddedFields() []string {
 	var fields []string
+	if m.adduser_turn_count != nil {
+		fields = append(fields, thread.FieldUserTurnCount)
+	}
+	if m.addtotal_tokens != nil {
+		fields = append(fields, thread.FieldTotalTokens)
+	}
+	if m.addtotal_cost != nil {
+		fields = append(fields, thread.FieldTotalCost)
+	}
+	if m.addunpriced_call_count != nil {
+		fields = append(fields, thread.FieldUnpricedCallCount)
+	}
+	if m.addcost_per_turn != nil {
+		fields = append(fields, thread.FieldCostPerTurn)
+	}
+	if m.addtokens_per_turn != nil {
+		fields = append(fields, thread.FieldTokensPerTurn)
+	}
 	return fields
 }
 
@@ -51993,6 +52622,18 @@ func (m *ThreadMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *ThreadMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case thread.FieldUserTurnCount:
+		return m.AddedUserTurnCount()
+	case thread.FieldTotalTokens:
+		return m.AddedTotalTokens()
+	case thread.FieldTotalCost:
+		return m.AddedTotalCost()
+	case thread.FieldUnpricedCallCount:
+		return m.AddedUnpricedCallCount()
+	case thread.FieldCostPerTurn:
+		return m.AddedCostPerTurn()
+	case thread.FieldTokensPerTurn:
+		return m.AddedTokensPerTurn()
 	}
 	return nil, false
 }
@@ -52002,6 +52643,48 @@ func (m *ThreadMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ThreadMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case thread.FieldUserTurnCount:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUserTurnCount(v)
+		return nil
+	case thread.FieldTotalTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalTokens(v)
+		return nil
+	case thread.FieldTotalCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalCost(v)
+		return nil
+	case thread.FieldUnpricedCallCount:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUnpricedCallCount(v)
+		return nil
+	case thread.FieldCostPerTurn:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCostPerTurn(v)
+		return nil
+	case thread.FieldTokensPerTurn:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTokensPerTurn(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Thread numeric field %s", name)
 }
@@ -52009,7 +52692,14 @@ func (m *ThreadMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *ThreadMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(thread.FieldLastUsageAt) {
+		fields = append(fields, thread.FieldLastUsageAt)
+	}
+	if m.FieldCleared(thread.FieldUsageRefreshedAt) {
+		fields = append(fields, thread.FieldUsageRefreshedAt)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -52022,6 +52712,14 @@ func (m *ThreadMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *ThreadMutation) ClearField(name string) error {
+	switch name {
+	case thread.FieldLastUsageAt:
+		m.ClearLastUsageAt()
+		return nil
+	case thread.FieldUsageRefreshedAt:
+		m.ClearUsageRefreshedAt()
+		return nil
+	}
 	return fmt.Errorf("unknown Thread nullable field %s", name)
 }
 
@@ -52043,6 +52741,33 @@ func (m *ThreadMutation) ResetField(name string) error {
 		return nil
 	case thread.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case thread.FieldUserTurnCount:
+		m.ResetUserTurnCount()
+		return nil
+	case thread.FieldTotalTokens:
+		m.ResetTotalTokens()
+		return nil
+	case thread.FieldTotalCost:
+		m.ResetTotalCost()
+		return nil
+	case thread.FieldUnpricedCallCount:
+		m.ResetUnpricedCallCount()
+		return nil
+	case thread.FieldCostPerTurn:
+		m.ResetCostPerTurn()
+		return nil
+	case thread.FieldTokensPerTurn:
+		m.ResetTokensPerTurn()
+		return nil
+	case thread.FieldLastUsageAt:
+		m.ResetLastUsageAt()
+		return nil
+	case thread.FieldHighConsumption:
+		m.ResetHighConsumption()
+		return nil
+	case thread.FieldUsageRefreshedAt:
+		m.ResetUsageRefreshedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Thread field %s", name)

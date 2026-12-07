@@ -78,6 +78,132 @@ func (_c *ThreadCreate) SetNillableStatus(v *thread.Status) *ThreadCreate {
 	return _c
 }
 
+// SetUserTurnCount sets the "user_turn_count" field.
+func (_c *ThreadCreate) SetUserTurnCount(v int64) *ThreadCreate {
+	_c.mutation.SetUserTurnCount(v)
+	return _c
+}
+
+// SetNillableUserTurnCount sets the "user_turn_count" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableUserTurnCount(v *int64) *ThreadCreate {
+	if v != nil {
+		_c.SetUserTurnCount(*v)
+	}
+	return _c
+}
+
+// SetTotalTokens sets the "total_tokens" field.
+func (_c *ThreadCreate) SetTotalTokens(v int64) *ThreadCreate {
+	_c.mutation.SetTotalTokens(v)
+	return _c
+}
+
+// SetNillableTotalTokens sets the "total_tokens" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableTotalTokens(v *int64) *ThreadCreate {
+	if v != nil {
+		_c.SetTotalTokens(*v)
+	}
+	return _c
+}
+
+// SetTotalCost sets the "total_cost" field.
+func (_c *ThreadCreate) SetTotalCost(v float64) *ThreadCreate {
+	_c.mutation.SetTotalCost(v)
+	return _c
+}
+
+// SetNillableTotalCost sets the "total_cost" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableTotalCost(v *float64) *ThreadCreate {
+	if v != nil {
+		_c.SetTotalCost(*v)
+	}
+	return _c
+}
+
+// SetUnpricedCallCount sets the "unpriced_call_count" field.
+func (_c *ThreadCreate) SetUnpricedCallCount(v int64) *ThreadCreate {
+	_c.mutation.SetUnpricedCallCount(v)
+	return _c
+}
+
+// SetNillableUnpricedCallCount sets the "unpriced_call_count" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableUnpricedCallCount(v *int64) *ThreadCreate {
+	if v != nil {
+		_c.SetUnpricedCallCount(*v)
+	}
+	return _c
+}
+
+// SetCostPerTurn sets the "cost_per_turn" field.
+func (_c *ThreadCreate) SetCostPerTurn(v float64) *ThreadCreate {
+	_c.mutation.SetCostPerTurn(v)
+	return _c
+}
+
+// SetNillableCostPerTurn sets the "cost_per_turn" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableCostPerTurn(v *float64) *ThreadCreate {
+	if v != nil {
+		_c.SetCostPerTurn(*v)
+	}
+	return _c
+}
+
+// SetTokensPerTurn sets the "tokens_per_turn" field.
+func (_c *ThreadCreate) SetTokensPerTurn(v float64) *ThreadCreate {
+	_c.mutation.SetTokensPerTurn(v)
+	return _c
+}
+
+// SetNillableTokensPerTurn sets the "tokens_per_turn" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableTokensPerTurn(v *float64) *ThreadCreate {
+	if v != nil {
+		_c.SetTokensPerTurn(*v)
+	}
+	return _c
+}
+
+// SetLastUsageAt sets the "last_usage_at" field.
+func (_c *ThreadCreate) SetLastUsageAt(v time.Time) *ThreadCreate {
+	_c.mutation.SetLastUsageAt(v)
+	return _c
+}
+
+// SetNillableLastUsageAt sets the "last_usage_at" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableLastUsageAt(v *time.Time) *ThreadCreate {
+	if v != nil {
+		_c.SetLastUsageAt(*v)
+	}
+	return _c
+}
+
+// SetHighConsumption sets the "high_consumption" field.
+func (_c *ThreadCreate) SetHighConsumption(v thread.HighConsumption) *ThreadCreate {
+	_c.mutation.SetHighConsumption(v)
+	return _c
+}
+
+// SetNillableHighConsumption sets the "high_consumption" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableHighConsumption(v *thread.HighConsumption) *ThreadCreate {
+	if v != nil {
+		_c.SetHighConsumption(*v)
+	}
+	return _c
+}
+
+// SetUsageRefreshedAt sets the "usage_refreshed_at" field.
+func (_c *ThreadCreate) SetUsageRefreshedAt(v time.Time) *ThreadCreate {
+	_c.mutation.SetUsageRefreshedAt(v)
+	return _c
+}
+
+// SetNillableUsageRefreshedAt sets the "usage_refreshed_at" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableUsageRefreshedAt(v *time.Time) *ThreadCreate {
+	if v != nil {
+		_c.SetUsageRefreshedAt(*v)
+	}
+	return _c
+}
+
 // SetProject sets the "project" edge to the Project entity.
 func (_c *ThreadCreate) SetProject(v *Project) *ThreadCreate {
 	return _c.SetProjectID(v.ID)
@@ -153,6 +279,34 @@ func (_c *ThreadCreate) defaults() error {
 		v := thread.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
+	if _, ok := _c.mutation.UserTurnCount(); !ok {
+		v := thread.DefaultUserTurnCount
+		_c.mutation.SetUserTurnCount(v)
+	}
+	if _, ok := _c.mutation.TotalTokens(); !ok {
+		v := thread.DefaultTotalTokens
+		_c.mutation.SetTotalTokens(v)
+	}
+	if _, ok := _c.mutation.TotalCost(); !ok {
+		v := thread.DefaultTotalCost
+		_c.mutation.SetTotalCost(v)
+	}
+	if _, ok := _c.mutation.UnpricedCallCount(); !ok {
+		v := thread.DefaultUnpricedCallCount
+		_c.mutation.SetUnpricedCallCount(v)
+	}
+	if _, ok := _c.mutation.CostPerTurn(); !ok {
+		v := thread.DefaultCostPerTurn
+		_c.mutation.SetCostPerTurn(v)
+	}
+	if _, ok := _c.mutation.TokensPerTurn(); !ok {
+		v := thread.DefaultTokensPerTurn
+		_c.mutation.SetTokensPerTurn(v)
+	}
+	if _, ok := _c.mutation.HighConsumption(); !ok {
+		v := thread.DefaultHighConsumption
+		_c.mutation.SetHighConsumption(v)
+	}
 	return nil
 }
 
@@ -170,6 +324,32 @@ func (_c *ThreadCreate) check() error {
 	if v, ok := _c.mutation.Status(); ok {
 		if err := thread.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Thread.status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.UserTurnCount(); !ok {
+		return &ValidationError{Name: "user_turn_count", err: errors.New(`ent: missing required field "Thread.user_turn_count"`)}
+	}
+	if _, ok := _c.mutation.TotalTokens(); !ok {
+		return &ValidationError{Name: "total_tokens", err: errors.New(`ent: missing required field "Thread.total_tokens"`)}
+	}
+	if _, ok := _c.mutation.TotalCost(); !ok {
+		return &ValidationError{Name: "total_cost", err: errors.New(`ent: missing required field "Thread.total_cost"`)}
+	}
+	if _, ok := _c.mutation.UnpricedCallCount(); !ok {
+		return &ValidationError{Name: "unpriced_call_count", err: errors.New(`ent: missing required field "Thread.unpriced_call_count"`)}
+	}
+	if _, ok := _c.mutation.CostPerTurn(); !ok {
+		return &ValidationError{Name: "cost_per_turn", err: errors.New(`ent: missing required field "Thread.cost_per_turn"`)}
+	}
+	if _, ok := _c.mutation.TokensPerTurn(); !ok {
+		return &ValidationError{Name: "tokens_per_turn", err: errors.New(`ent: missing required field "Thread.tokens_per_turn"`)}
+	}
+	if _, ok := _c.mutation.HighConsumption(); !ok {
+		return &ValidationError{Name: "high_consumption", err: errors.New(`ent: missing required field "Thread.high_consumption"`)}
+	}
+	if v, ok := _c.mutation.HighConsumption(); ok {
+		if err := thread.HighConsumptionValidator(v); err != nil {
+			return &ValidationError{Name: "high_consumption", err: fmt.Errorf(`ent: validator failed for field "Thread.high_consumption": %w`, err)}
 		}
 	}
 	if len(_c.mutation.ProjectIDs()) == 0 {
@@ -217,6 +397,42 @@ func (_c *ThreadCreate) createSpec() (*Thread, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(thread.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.UserTurnCount(); ok {
+		_spec.SetField(thread.FieldUserTurnCount, field.TypeInt64, value)
+		_node.UserTurnCount = value
+	}
+	if value, ok := _c.mutation.TotalTokens(); ok {
+		_spec.SetField(thread.FieldTotalTokens, field.TypeInt64, value)
+		_node.TotalTokens = value
+	}
+	if value, ok := _c.mutation.TotalCost(); ok {
+		_spec.SetField(thread.FieldTotalCost, field.TypeFloat64, value)
+		_node.TotalCost = value
+	}
+	if value, ok := _c.mutation.UnpricedCallCount(); ok {
+		_spec.SetField(thread.FieldUnpricedCallCount, field.TypeInt64, value)
+		_node.UnpricedCallCount = value
+	}
+	if value, ok := _c.mutation.CostPerTurn(); ok {
+		_spec.SetField(thread.FieldCostPerTurn, field.TypeFloat64, value)
+		_node.CostPerTurn = value
+	}
+	if value, ok := _c.mutation.TokensPerTurn(); ok {
+		_spec.SetField(thread.FieldTokensPerTurn, field.TypeFloat64, value)
+		_node.TokensPerTurn = value
+	}
+	if value, ok := _c.mutation.LastUsageAt(); ok {
+		_spec.SetField(thread.FieldLastUsageAt, field.TypeTime, value)
+		_node.LastUsageAt = &value
+	}
+	if value, ok := _c.mutation.HighConsumption(); ok {
+		_spec.SetField(thread.FieldHighConsumption, field.TypeEnum, value)
+		_node.HighConsumption = value
+	}
+	if value, ok := _c.mutation.UsageRefreshedAt(); ok {
+		_spec.SetField(thread.FieldUsageRefreshedAt, field.TypeTime, value)
+		_node.UsageRefreshedAt = &value
 	}
 	if nodes := _c.mutation.ProjectIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -339,6 +555,162 @@ func (u *ThreadUpsert) UpdateStatus() *ThreadUpsert {
 	return u
 }
 
+// SetUserTurnCount sets the "user_turn_count" field.
+func (u *ThreadUpsert) SetUserTurnCount(v int64) *ThreadUpsert {
+	u.Set(thread.FieldUserTurnCount, v)
+	return u
+}
+
+// UpdateUserTurnCount sets the "user_turn_count" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateUserTurnCount() *ThreadUpsert {
+	u.SetExcluded(thread.FieldUserTurnCount)
+	return u
+}
+
+// AddUserTurnCount adds v to the "user_turn_count" field.
+func (u *ThreadUpsert) AddUserTurnCount(v int64) *ThreadUpsert {
+	u.Add(thread.FieldUserTurnCount, v)
+	return u
+}
+
+// SetTotalTokens sets the "total_tokens" field.
+func (u *ThreadUpsert) SetTotalTokens(v int64) *ThreadUpsert {
+	u.Set(thread.FieldTotalTokens, v)
+	return u
+}
+
+// UpdateTotalTokens sets the "total_tokens" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateTotalTokens() *ThreadUpsert {
+	u.SetExcluded(thread.FieldTotalTokens)
+	return u
+}
+
+// AddTotalTokens adds v to the "total_tokens" field.
+func (u *ThreadUpsert) AddTotalTokens(v int64) *ThreadUpsert {
+	u.Add(thread.FieldTotalTokens, v)
+	return u
+}
+
+// SetTotalCost sets the "total_cost" field.
+func (u *ThreadUpsert) SetTotalCost(v float64) *ThreadUpsert {
+	u.Set(thread.FieldTotalCost, v)
+	return u
+}
+
+// UpdateTotalCost sets the "total_cost" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateTotalCost() *ThreadUpsert {
+	u.SetExcluded(thread.FieldTotalCost)
+	return u
+}
+
+// AddTotalCost adds v to the "total_cost" field.
+func (u *ThreadUpsert) AddTotalCost(v float64) *ThreadUpsert {
+	u.Add(thread.FieldTotalCost, v)
+	return u
+}
+
+// SetUnpricedCallCount sets the "unpriced_call_count" field.
+func (u *ThreadUpsert) SetUnpricedCallCount(v int64) *ThreadUpsert {
+	u.Set(thread.FieldUnpricedCallCount, v)
+	return u
+}
+
+// UpdateUnpricedCallCount sets the "unpriced_call_count" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateUnpricedCallCount() *ThreadUpsert {
+	u.SetExcluded(thread.FieldUnpricedCallCount)
+	return u
+}
+
+// AddUnpricedCallCount adds v to the "unpriced_call_count" field.
+func (u *ThreadUpsert) AddUnpricedCallCount(v int64) *ThreadUpsert {
+	u.Add(thread.FieldUnpricedCallCount, v)
+	return u
+}
+
+// SetCostPerTurn sets the "cost_per_turn" field.
+func (u *ThreadUpsert) SetCostPerTurn(v float64) *ThreadUpsert {
+	u.Set(thread.FieldCostPerTurn, v)
+	return u
+}
+
+// UpdateCostPerTurn sets the "cost_per_turn" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateCostPerTurn() *ThreadUpsert {
+	u.SetExcluded(thread.FieldCostPerTurn)
+	return u
+}
+
+// AddCostPerTurn adds v to the "cost_per_turn" field.
+func (u *ThreadUpsert) AddCostPerTurn(v float64) *ThreadUpsert {
+	u.Add(thread.FieldCostPerTurn, v)
+	return u
+}
+
+// SetTokensPerTurn sets the "tokens_per_turn" field.
+func (u *ThreadUpsert) SetTokensPerTurn(v float64) *ThreadUpsert {
+	u.Set(thread.FieldTokensPerTurn, v)
+	return u
+}
+
+// UpdateTokensPerTurn sets the "tokens_per_turn" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateTokensPerTurn() *ThreadUpsert {
+	u.SetExcluded(thread.FieldTokensPerTurn)
+	return u
+}
+
+// AddTokensPerTurn adds v to the "tokens_per_turn" field.
+func (u *ThreadUpsert) AddTokensPerTurn(v float64) *ThreadUpsert {
+	u.Add(thread.FieldTokensPerTurn, v)
+	return u
+}
+
+// SetLastUsageAt sets the "last_usage_at" field.
+func (u *ThreadUpsert) SetLastUsageAt(v time.Time) *ThreadUpsert {
+	u.Set(thread.FieldLastUsageAt, v)
+	return u
+}
+
+// UpdateLastUsageAt sets the "last_usage_at" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateLastUsageAt() *ThreadUpsert {
+	u.SetExcluded(thread.FieldLastUsageAt)
+	return u
+}
+
+// ClearLastUsageAt clears the value of the "last_usage_at" field.
+func (u *ThreadUpsert) ClearLastUsageAt() *ThreadUpsert {
+	u.SetNull(thread.FieldLastUsageAt)
+	return u
+}
+
+// SetHighConsumption sets the "high_consumption" field.
+func (u *ThreadUpsert) SetHighConsumption(v thread.HighConsumption) *ThreadUpsert {
+	u.Set(thread.FieldHighConsumption, v)
+	return u
+}
+
+// UpdateHighConsumption sets the "high_consumption" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateHighConsumption() *ThreadUpsert {
+	u.SetExcluded(thread.FieldHighConsumption)
+	return u
+}
+
+// SetUsageRefreshedAt sets the "usage_refreshed_at" field.
+func (u *ThreadUpsert) SetUsageRefreshedAt(v time.Time) *ThreadUpsert {
+	u.Set(thread.FieldUsageRefreshedAt, v)
+	return u
+}
+
+// UpdateUsageRefreshedAt sets the "usage_refreshed_at" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateUsageRefreshedAt() *ThreadUpsert {
+	u.SetExcluded(thread.FieldUsageRefreshedAt)
+	return u
+}
+
+// ClearUsageRefreshedAt clears the value of the "usage_refreshed_at" field.
+func (u *ThreadUpsert) ClearUsageRefreshedAt() *ThreadUpsert {
+	u.SetNull(thread.FieldUsageRefreshedAt)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
 //
@@ -426,6 +798,188 @@ func (u *ThreadUpsertOne) SetStatus(v thread.Status) *ThreadUpsertOne {
 func (u *ThreadUpsertOne) UpdateStatus() *ThreadUpsertOne {
 	return u.Update(func(s *ThreadUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetUserTurnCount sets the "user_turn_count" field.
+func (u *ThreadUpsertOne) SetUserTurnCount(v int64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetUserTurnCount(v)
+	})
+}
+
+// AddUserTurnCount adds v to the "user_turn_count" field.
+func (u *ThreadUpsertOne) AddUserTurnCount(v int64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddUserTurnCount(v)
+	})
+}
+
+// UpdateUserTurnCount sets the "user_turn_count" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateUserTurnCount() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateUserTurnCount()
+	})
+}
+
+// SetTotalTokens sets the "total_tokens" field.
+func (u *ThreadUpsertOne) SetTotalTokens(v int64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTotalTokens(v)
+	})
+}
+
+// AddTotalTokens adds v to the "total_tokens" field.
+func (u *ThreadUpsertOne) AddTotalTokens(v int64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddTotalTokens(v)
+	})
+}
+
+// UpdateTotalTokens sets the "total_tokens" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateTotalTokens() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTotalTokens()
+	})
+}
+
+// SetTotalCost sets the "total_cost" field.
+func (u *ThreadUpsertOne) SetTotalCost(v float64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTotalCost(v)
+	})
+}
+
+// AddTotalCost adds v to the "total_cost" field.
+func (u *ThreadUpsertOne) AddTotalCost(v float64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddTotalCost(v)
+	})
+}
+
+// UpdateTotalCost sets the "total_cost" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateTotalCost() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTotalCost()
+	})
+}
+
+// SetUnpricedCallCount sets the "unpriced_call_count" field.
+func (u *ThreadUpsertOne) SetUnpricedCallCount(v int64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetUnpricedCallCount(v)
+	})
+}
+
+// AddUnpricedCallCount adds v to the "unpriced_call_count" field.
+func (u *ThreadUpsertOne) AddUnpricedCallCount(v int64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddUnpricedCallCount(v)
+	})
+}
+
+// UpdateUnpricedCallCount sets the "unpriced_call_count" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateUnpricedCallCount() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateUnpricedCallCount()
+	})
+}
+
+// SetCostPerTurn sets the "cost_per_turn" field.
+func (u *ThreadUpsertOne) SetCostPerTurn(v float64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetCostPerTurn(v)
+	})
+}
+
+// AddCostPerTurn adds v to the "cost_per_turn" field.
+func (u *ThreadUpsertOne) AddCostPerTurn(v float64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddCostPerTurn(v)
+	})
+}
+
+// UpdateCostPerTurn sets the "cost_per_turn" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateCostPerTurn() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateCostPerTurn()
+	})
+}
+
+// SetTokensPerTurn sets the "tokens_per_turn" field.
+func (u *ThreadUpsertOne) SetTokensPerTurn(v float64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTokensPerTurn(v)
+	})
+}
+
+// AddTokensPerTurn adds v to the "tokens_per_turn" field.
+func (u *ThreadUpsertOne) AddTokensPerTurn(v float64) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddTokensPerTurn(v)
+	})
+}
+
+// UpdateTokensPerTurn sets the "tokens_per_turn" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateTokensPerTurn() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTokensPerTurn()
+	})
+}
+
+// SetLastUsageAt sets the "last_usage_at" field.
+func (u *ThreadUpsertOne) SetLastUsageAt(v time.Time) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetLastUsageAt(v)
+	})
+}
+
+// UpdateLastUsageAt sets the "last_usage_at" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateLastUsageAt() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateLastUsageAt()
+	})
+}
+
+// ClearLastUsageAt clears the value of the "last_usage_at" field.
+func (u *ThreadUpsertOne) ClearLastUsageAt() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.ClearLastUsageAt()
+	})
+}
+
+// SetHighConsumption sets the "high_consumption" field.
+func (u *ThreadUpsertOne) SetHighConsumption(v thread.HighConsumption) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetHighConsumption(v)
+	})
+}
+
+// UpdateHighConsumption sets the "high_consumption" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateHighConsumption() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateHighConsumption()
+	})
+}
+
+// SetUsageRefreshedAt sets the "usage_refreshed_at" field.
+func (u *ThreadUpsertOne) SetUsageRefreshedAt(v time.Time) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetUsageRefreshedAt(v)
+	})
+}
+
+// UpdateUsageRefreshedAt sets the "usage_refreshed_at" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateUsageRefreshedAt() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateUsageRefreshedAt()
+	})
+}
+
+// ClearUsageRefreshedAt clears the value of the "usage_refreshed_at" field.
+func (u *ThreadUpsertOne) ClearUsageRefreshedAt() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.ClearUsageRefreshedAt()
 	})
 }
 
@@ -682,6 +1236,188 @@ func (u *ThreadUpsertBulk) SetStatus(v thread.Status) *ThreadUpsertBulk {
 func (u *ThreadUpsertBulk) UpdateStatus() *ThreadUpsertBulk {
 	return u.Update(func(s *ThreadUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetUserTurnCount sets the "user_turn_count" field.
+func (u *ThreadUpsertBulk) SetUserTurnCount(v int64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetUserTurnCount(v)
+	})
+}
+
+// AddUserTurnCount adds v to the "user_turn_count" field.
+func (u *ThreadUpsertBulk) AddUserTurnCount(v int64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddUserTurnCount(v)
+	})
+}
+
+// UpdateUserTurnCount sets the "user_turn_count" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateUserTurnCount() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateUserTurnCount()
+	})
+}
+
+// SetTotalTokens sets the "total_tokens" field.
+func (u *ThreadUpsertBulk) SetTotalTokens(v int64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTotalTokens(v)
+	})
+}
+
+// AddTotalTokens adds v to the "total_tokens" field.
+func (u *ThreadUpsertBulk) AddTotalTokens(v int64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddTotalTokens(v)
+	})
+}
+
+// UpdateTotalTokens sets the "total_tokens" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateTotalTokens() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTotalTokens()
+	})
+}
+
+// SetTotalCost sets the "total_cost" field.
+func (u *ThreadUpsertBulk) SetTotalCost(v float64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTotalCost(v)
+	})
+}
+
+// AddTotalCost adds v to the "total_cost" field.
+func (u *ThreadUpsertBulk) AddTotalCost(v float64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddTotalCost(v)
+	})
+}
+
+// UpdateTotalCost sets the "total_cost" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateTotalCost() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTotalCost()
+	})
+}
+
+// SetUnpricedCallCount sets the "unpriced_call_count" field.
+func (u *ThreadUpsertBulk) SetUnpricedCallCount(v int64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetUnpricedCallCount(v)
+	})
+}
+
+// AddUnpricedCallCount adds v to the "unpriced_call_count" field.
+func (u *ThreadUpsertBulk) AddUnpricedCallCount(v int64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddUnpricedCallCount(v)
+	})
+}
+
+// UpdateUnpricedCallCount sets the "unpriced_call_count" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateUnpricedCallCount() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateUnpricedCallCount()
+	})
+}
+
+// SetCostPerTurn sets the "cost_per_turn" field.
+func (u *ThreadUpsertBulk) SetCostPerTurn(v float64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetCostPerTurn(v)
+	})
+}
+
+// AddCostPerTurn adds v to the "cost_per_turn" field.
+func (u *ThreadUpsertBulk) AddCostPerTurn(v float64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddCostPerTurn(v)
+	})
+}
+
+// UpdateCostPerTurn sets the "cost_per_turn" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateCostPerTurn() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateCostPerTurn()
+	})
+}
+
+// SetTokensPerTurn sets the "tokens_per_turn" field.
+func (u *ThreadUpsertBulk) SetTokensPerTurn(v float64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTokensPerTurn(v)
+	})
+}
+
+// AddTokensPerTurn adds v to the "tokens_per_turn" field.
+func (u *ThreadUpsertBulk) AddTokensPerTurn(v float64) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.AddTokensPerTurn(v)
+	})
+}
+
+// UpdateTokensPerTurn sets the "tokens_per_turn" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateTokensPerTurn() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTokensPerTurn()
+	})
+}
+
+// SetLastUsageAt sets the "last_usage_at" field.
+func (u *ThreadUpsertBulk) SetLastUsageAt(v time.Time) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetLastUsageAt(v)
+	})
+}
+
+// UpdateLastUsageAt sets the "last_usage_at" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateLastUsageAt() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateLastUsageAt()
+	})
+}
+
+// ClearLastUsageAt clears the value of the "last_usage_at" field.
+func (u *ThreadUpsertBulk) ClearLastUsageAt() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.ClearLastUsageAt()
+	})
+}
+
+// SetHighConsumption sets the "high_consumption" field.
+func (u *ThreadUpsertBulk) SetHighConsumption(v thread.HighConsumption) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetHighConsumption(v)
+	})
+}
+
+// UpdateHighConsumption sets the "high_consumption" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateHighConsumption() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateHighConsumption()
+	})
+}
+
+// SetUsageRefreshedAt sets the "usage_refreshed_at" field.
+func (u *ThreadUpsertBulk) SetUsageRefreshedAt(v time.Time) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetUsageRefreshedAt(v)
+	})
+}
+
+// UpdateUsageRefreshedAt sets the "usage_refreshed_at" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateUsageRefreshedAt() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateUsageRefreshedAt()
+	})
+}
+
+// ClearUsageRefreshedAt clears the value of the "usage_refreshed_at" field.
+func (u *ThreadUpsertBulk) ClearUsageRefreshedAt() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.ClearUsageRefreshedAt()
 	})
 }
 

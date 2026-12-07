@@ -1,4 +1,4 @@
-h1:x7wIbzjY8f72tQtcL4p4WDbICl/tmVTtV80SMgGc8yw=
+h1:fj1xKgm55/rM1sQ2kkPMwljWS6cq8jhW7106lNUO54s=
 20261128050137_baseline.sql h1:yhhWZs77AQswRvCdRQkDdANJDnzQFlEhY0N2lN4amZ4=
 20261129092004_add_user_project_member_budget.sql h1:B/BNYEb0t+cjfRV8oS04AvyleyS0ALDNRJ9hzawsYb0=
 20261129123501_add_trace_kind.sql h1:dZMixBT4NcK7gQnIU1bo1HrFdM3pyJnEO8P9idxEXw4=
@@ -9,3 +9,4 @@ h1:x7wIbzjY8f72tQtcL4p4WDbICl/tmVTtV80SMgGc8yw=
 20261202123855_chat_llm_requests_input_message_nullable.sql h1:8jS5O9PPmpF4Pzlfz3ScDKs9RvtLV/eqcakTmFPdFHw=
 20261202131010_add_chat_attachment_metadata.sql h1:JWsrhgqGiZgxFPzZ7lk9Qg0Bk+lELMfWJB9Kb2p//ps=
 20261203062759_project_budget.sql h1:yXQwWgHczbo83cAX1jy1HHhAKDvQu8wamjHh03nOe4c=
+20261207085312_thread_consumption.sql h1:RIY6/saREjUbSCKYDQQrTxQwBI9HfqHI9TeWEVsT+e4=

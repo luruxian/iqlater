@@ -28,6 +28,24 @@ type Thread struct {
 	ThreadID string `json:"thread_id,omitempty"`
 	// Record status: active (default), archived (hidden), retained (protected from GC)
 	Status thread.Status `json:"status,omitempty"`
+	// 窗口内用户轮次（一个 kind=user 且至少有一条已完成请求用量的 trace）；窗口为最近 window_days 天，按该轮最早一条用量判断
+	UserTurnCount int64 `json:"user_turn_count,omitempty"`
+	// 窗口内所有调用（含辅助调用）的 total_tokens 之和
+	TotalTokens int64 `json:"total_tokens,omitempty"`
+	// 窗口内已定价调用的 total_cost 之和；未定价调用不计入
+	TotalCost float64 `json:"total_cost,omitempty"`
+	// 窗口内 total_cost 为空（未定价）的调用次数
+	UnpricedCallCount int64 `json:"unpriced_call_count,omitempty"`
+	// 窗口内每轮费用 = total_cost / user_turn_count，轮次为 0 时为 0
+	CostPerTurn float64 `json:"cost_per_turn,omitempty"`
+	// 窗口内每轮 token = total_tokens / user_turn_count，轮次为 0 时为 0
+	TokensPerTurn float64 `json:"tokens_per_turn,omitempty"`
+	// 最后一次用量的时间，用于判断是否在统计窗口内
+	LastUsageAt *time.Time `json:"last_usage_at,omitempty"`
+	// 窗口内高消耗判定结果：none / cost / tokens / both
+	HighConsumption thread.HighConsumption `json:"high_consumption,omitempty"`
+	// 窗口内消耗汇总列最后刷新时间
+	UsageRefreshedAt *time.Time `json:"usage_refreshed_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ThreadQuery when eager-loading is set.
 	Edges        ThreadEdges `json:"edges"`
@@ -74,11 +92,13 @@ func (*Thread) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case thread.FieldID, thread.FieldProjectID:
+		case thread.FieldTotalCost, thread.FieldCostPerTurn, thread.FieldTokensPerTurn:
+			values[i] = new(sql.NullFloat64)
+		case thread.FieldID, thread.FieldProjectID, thread.FieldUserTurnCount, thread.FieldTotalTokens, thread.FieldUnpricedCallCount:
 			values[i] = new(sql.NullInt64)
-		case thread.FieldThreadID, thread.FieldStatus:
+		case thread.FieldThreadID, thread.FieldStatus, thread.FieldHighConsumption:
 			values[i] = new(sql.NullString)
-		case thread.FieldCreatedAt, thread.FieldUpdatedAt:
+		case thread.FieldCreatedAt, thread.FieldUpdatedAt, thread.FieldLastUsageAt, thread.FieldUsageRefreshedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -130,6 +150,62 @@ func (_m *Thread) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
 				_m.Status = thread.Status(value.String)
+			}
+		case thread.FieldUserTurnCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field user_turn_count", values[i])
+			} else if value.Valid {
+				_m.UserTurnCount = value.Int64
+			}
+		case thread.FieldTotalTokens:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field total_tokens", values[i])
+			} else if value.Valid {
+				_m.TotalTokens = value.Int64
+			}
+		case thread.FieldTotalCost:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field total_cost", values[i])
+			} else if value.Valid {
+				_m.TotalCost = value.Float64
+			}
+		case thread.FieldUnpricedCallCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field unpriced_call_count", values[i])
+			} else if value.Valid {
+				_m.UnpricedCallCount = value.Int64
+			}
+		case thread.FieldCostPerTurn:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field cost_per_turn", values[i])
+			} else if value.Valid {
+				_m.CostPerTurn = value.Float64
+			}
+		case thread.FieldTokensPerTurn:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field tokens_per_turn", values[i])
+			} else if value.Valid {
+				_m.TokensPerTurn = value.Float64
+			}
+		case thread.FieldLastUsageAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field last_usage_at", values[i])
+			} else if value.Valid {
+				_m.LastUsageAt = new(time.Time)
+				*_m.LastUsageAt = value.Time
+			}
+		case thread.FieldHighConsumption:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field high_consumption", values[i])
+			} else if value.Valid {
+				_m.HighConsumption = thread.HighConsumption(value.String)
+			}
+		case thread.FieldUsageRefreshedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field usage_refreshed_at", values[i])
+			} else if value.Valid {
+				_m.UsageRefreshedAt = new(time.Time)
+				*_m.UsageRefreshedAt = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -191,6 +267,37 @@ func (_m *Thread) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("user_turn_count=")
+	builder.WriteString(fmt.Sprintf("%v", _m.UserTurnCount))
+	builder.WriteString(", ")
+	builder.WriteString("total_tokens=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TotalTokens))
+	builder.WriteString(", ")
+	builder.WriteString("total_cost=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TotalCost))
+	builder.WriteString(", ")
+	builder.WriteString("unpriced_call_count=")
+	builder.WriteString(fmt.Sprintf("%v", _m.UnpricedCallCount))
+	builder.WriteString(", ")
+	builder.WriteString("cost_per_turn=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CostPerTurn))
+	builder.WriteString(", ")
+	builder.WriteString("tokens_per_turn=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TokensPerTurn))
+	builder.WriteString(", ")
+	if v := _m.LastUsageAt; v != nil {
+		builder.WriteString("last_usage_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("high_consumption=")
+	builder.WriteString(fmt.Sprintf("%v", _m.HighConsumption))
+	builder.WriteString(", ")
+	if v := _m.UsageRefreshedAt; v != nil {
+		builder.WriteString("usage_refreshed_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -1016,11 +1016,20 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "Thread",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			thread.FieldCreatedAt: {Type: field.TypeTime, Column: thread.FieldCreatedAt},
-			thread.FieldUpdatedAt: {Type: field.TypeTime, Column: thread.FieldUpdatedAt},
-			thread.FieldProjectID: {Type: field.TypeInt, Column: thread.FieldProjectID},
-			thread.FieldThreadID:  {Type: field.TypeString, Column: thread.FieldThreadID},
-			thread.FieldStatus:    {Type: field.TypeEnum, Column: thread.FieldStatus},
+			thread.FieldCreatedAt:         {Type: field.TypeTime, Column: thread.FieldCreatedAt},
+			thread.FieldUpdatedAt:         {Type: field.TypeTime, Column: thread.FieldUpdatedAt},
+			thread.FieldProjectID:         {Type: field.TypeInt, Column: thread.FieldProjectID},
+			thread.FieldThreadID:          {Type: field.TypeString, Column: thread.FieldThreadID},
+			thread.FieldStatus:            {Type: field.TypeEnum, Column: thread.FieldStatus},
+			thread.FieldUserTurnCount:     {Type: field.TypeInt64, Column: thread.FieldUserTurnCount},
+			thread.FieldTotalTokens:       {Type: field.TypeInt64, Column: thread.FieldTotalTokens},
+			thread.FieldTotalCost:         {Type: field.TypeFloat64, Column: thread.FieldTotalCost},
+			thread.FieldUnpricedCallCount: {Type: field.TypeInt64, Column: thread.FieldUnpricedCallCount},
+			thread.FieldCostPerTurn:       {Type: field.TypeFloat64, Column: thread.FieldCostPerTurn},
+			thread.FieldTokensPerTurn:     {Type: field.TypeFloat64, Column: thread.FieldTokensPerTurn},
+			thread.FieldLastUsageAt:       {Type: field.TypeTime, Column: thread.FieldLastUsageAt},
+			thread.FieldHighConsumption:   {Type: field.TypeEnum, Column: thread.FieldHighConsumption},
+			thread.FieldUsageRefreshedAt:  {Type: field.TypeTime, Column: thread.FieldUsageRefreshedAt},
 		},
 	}
 	graph.Nodes[36] = &sqlgraph.Node{
@@ -7647,6 +7656,51 @@ func (f *ThreadFilter) WhereThreadID(p entql.StringP) {
 // WhereStatus applies the entql string predicate on the status field.
 func (f *ThreadFilter) WhereStatus(p entql.StringP) {
 	f.Where(p.Field(thread.FieldStatus))
+}
+
+// WhereUserTurnCount applies the entql int64 predicate on the user_turn_count field.
+func (f *ThreadFilter) WhereUserTurnCount(p entql.Int64P) {
+	f.Where(p.Field(thread.FieldUserTurnCount))
+}
+
+// WhereTotalTokens applies the entql int64 predicate on the total_tokens field.
+func (f *ThreadFilter) WhereTotalTokens(p entql.Int64P) {
+	f.Where(p.Field(thread.FieldTotalTokens))
+}
+
+// WhereTotalCost applies the entql float64 predicate on the total_cost field.
+func (f *ThreadFilter) WhereTotalCost(p entql.Float64P) {
+	f.Where(p.Field(thread.FieldTotalCost))
+}
+
+// WhereUnpricedCallCount applies the entql int64 predicate on the unpriced_call_count field.
+func (f *ThreadFilter) WhereUnpricedCallCount(p entql.Int64P) {
+	f.Where(p.Field(thread.FieldUnpricedCallCount))
+}
+
+// WhereCostPerTurn applies the entql float64 predicate on the cost_per_turn field.
+func (f *ThreadFilter) WhereCostPerTurn(p entql.Float64P) {
+	f.Where(p.Field(thread.FieldCostPerTurn))
+}
+
+// WhereTokensPerTurn applies the entql float64 predicate on the tokens_per_turn field.
+func (f *ThreadFilter) WhereTokensPerTurn(p entql.Float64P) {
+	f.Where(p.Field(thread.FieldTokensPerTurn))
+}
+
+// WhereLastUsageAt applies the entql time.Time predicate on the last_usage_at field.
+func (f *ThreadFilter) WhereLastUsageAt(p entql.TimeP) {
+	f.Where(p.Field(thread.FieldLastUsageAt))
+}
+
+// WhereHighConsumption applies the entql string predicate on the high_consumption field.
+func (f *ThreadFilter) WhereHighConsumption(p entql.StringP) {
+	f.Where(p.Field(thread.FieldHighConsumption))
+}
+
+// WhereUsageRefreshedAt applies the entql time.Time predicate on the usage_refreshed_at field.
+func (f *ThreadFilter) WhereUsageRefreshedAt(p entql.TimeP) {
+	f.Where(p.Field(thread.FieldUsageRefreshedAt))
 }
 
 // WhereHasProject applies a predicate to check if query has an edge project.

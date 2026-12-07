@@ -4884,6 +4884,51 @@ func (_q *ThreadQuery) collectField(ctx context.Context, oneNode bool, opCtx *gr
 				selectedFields = append(selectedFields, thread.FieldStatus)
 				fieldSeen[thread.FieldStatus] = struct{}{}
 			}
+		case "userTurnCount":
+			if _, ok := fieldSeen[thread.FieldUserTurnCount]; !ok {
+				selectedFields = append(selectedFields, thread.FieldUserTurnCount)
+				fieldSeen[thread.FieldUserTurnCount] = struct{}{}
+			}
+		case "totalTokens":
+			if _, ok := fieldSeen[thread.FieldTotalTokens]; !ok {
+				selectedFields = append(selectedFields, thread.FieldTotalTokens)
+				fieldSeen[thread.FieldTotalTokens] = struct{}{}
+			}
+		case "totalCost":
+			if _, ok := fieldSeen[thread.FieldTotalCost]; !ok {
+				selectedFields = append(selectedFields, thread.FieldTotalCost)
+				fieldSeen[thread.FieldTotalCost] = struct{}{}
+			}
+		case "unpricedCallCount":
+			if _, ok := fieldSeen[thread.FieldUnpricedCallCount]; !ok {
+				selectedFields = append(selectedFields, thread.FieldUnpricedCallCount)
+				fieldSeen[thread.FieldUnpricedCallCount] = struct{}{}
+			}
+		case "costPerTurn":
+			if _, ok := fieldSeen[thread.FieldCostPerTurn]; !ok {
+				selectedFields = append(selectedFields, thread.FieldCostPerTurn)
+				fieldSeen[thread.FieldCostPerTurn] = struct{}{}
+			}
+		case "tokensPerTurn":
+			if _, ok := fieldSeen[thread.FieldTokensPerTurn]; !ok {
+				selectedFields = append(selectedFields, thread.FieldTokensPerTurn)
+				fieldSeen[thread.FieldTokensPerTurn] = struct{}{}
+			}
+		case "lastUsageAt":
+			if _, ok := fieldSeen[thread.FieldLastUsageAt]; !ok {
+				selectedFields = append(selectedFields, thread.FieldLastUsageAt)
+				fieldSeen[thread.FieldLastUsageAt] = struct{}{}
+			}
+		case "highConsumption":
+			if _, ok := fieldSeen[thread.FieldHighConsumption]; !ok {
+				selectedFields = append(selectedFields, thread.FieldHighConsumption)
+				fieldSeen[thread.FieldHighConsumption] = struct{}{}
+			}
+		case "usageRefreshedAt":
+			if _, ok := fieldSeen[thread.FieldUsageRefreshedAt]; !ok {
+				selectedFields = append(selectedFields, thread.FieldUsageRefreshedAt)
+				fieldSeen[thread.FieldUsageRefreshedAt] = struct{}{}
+			}
 		case "id":
 		case "__typename":
 		default:
