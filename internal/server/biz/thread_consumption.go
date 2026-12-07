@@ -11,7 +11,9 @@
 //   仅支持 PostgreSQL（使用 UPDATE ... FROM 与 FILTER 聚合）。
 //   只统计 status=completed 的请求；辅助 trace 的用量计入总量，但不计轮次。
 //   一轮属于窗口按该 trace 的全部历史里最早一条用量判断；最早用量早于窗口起点的 trace 不计轮次，其窗口内用量仍计入总量。
-//   窗口内无用量的会话数值列清零，last_usage_at 保持原值；本服务不修改 high_consumption。
+//   窗口内无用量的会话数值列清零，last_usage_at 保持原值；刷新本身不修改 high_consumption，由 JudgeAll 负责。
+//   run 用 mu 保证 刷新+判定 整体单飞；失败的运行不推进 lastRunAt 与全量日期，下次重试同一范围。
+//   TriggerFullRun 不能沿用调用方 ctx（GraphQL 请求返回后会被取消），所以用 Background 派生新上下文。
 
 package biz
 
@@ -22,6 +24,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
@@ -29,6 +32,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/thread"
+	"github.com/looplj/axonhub/internal/log"
+	"github.com/looplj/axonhub/internal/server/scheduler"
 )
 
 const threadConsumptionRefreshBatchSize = 200
@@ -42,6 +47,14 @@ type ThreadConsumptionService struct {
 	thresholdMu    sync.RWMutex
 	thresholds     map[int]ProjectConsumptionThreshold
 	thresholdReady bool
+
+	// mu makes a whole run (refresh + judge) single-flight.
+	mu          sync.Mutex
+	pendingFull atomic.Bool
+
+	stateMu      sync.Mutex
+	lastRunAt    time.Time
+	lastFullDate string
 }
 
 // NewThreadConsumptionService creates a ThreadConsumptionService.
@@ -216,4 +229,140 @@ func intList(ids []int) string {
 	}
 
 	return strings.Join(parts, ",")
+}
+
+// RegisterScheduledTasks registers the periodic thread consumption run.
+func (s *ThreadConsumptionService) RegisterScheduledTasks(ctx context.Context, sched *scheduler.Scheduler) error {
+	return sched.Register(ctx, scheduler.TaskSpec{
+		Name:        "thread-consumption",
+		Description: "Refresh thread consumption and mark high-consumption threads every 5 minutes",
+		CronExpr:    "*/5 * * * *",
+		Timezone:    s.system.TimeLocation(ctx).String(),
+	}, s.RunScheduled)
+}
+
+// RunScheduled runs one pass; it is full when the process has not run yet or the local date changed.
+func (s *ThreadConsumptionService) RunScheduled(ctx context.Context) {
+	today := s.now().In(s.system.TimeLocation(ctx)).Format(time.DateOnly)
+
+	s.stateMu.Lock()
+	full := s.lastFullDate == "" || s.lastFullDate != today
+	s.stateMu.Unlock()
+
+	_ = s.run(ctx, full)
+}
+
+// TriggerFullRun starts a full run in the background, detached from the caller's context.
+func (s *ThreadConsumptionService) TriggerFullRun(_ context.Context) {
+	bg := ent.NewContext(context.Background(), s.client)
+	bg = authz.WithSystemBypass(bg, "thread-consumption")
+
+	go func() { _ = s.run(bg, true) }()
+}
+
+func (s *ThreadConsumptionService) run(ctx context.Context, full bool) error {
+	if !s.mu.TryLock() {
+		if full {
+			s.pendingFull.Store(true)
+		}
+
+		return nil
+	}
+
+	err := s.runLocked(ctx, full)
+
+	s.mu.Unlock()
+
+	if s.pendingFull.Swap(false) {
+		if rerr := s.run(ctx, true); err == nil {
+			err = rerr
+		}
+	}
+
+	return err
+}
+
+func (s *ThreadConsumptionService) runLocked(ctx context.Context, full bool) (err error) {
+	started := s.now()
+	begin := time.Now()
+	refreshed := 0
+
+	defer func() {
+		if err != nil {
+			log.Error(ctx, "thread consumption run failed", log.Bool("full", full), log.Cause(err))
+			return
+		}
+
+		log.Info(ctx, "thread consumption run completed",
+			log.Bool("full", full), log.Int("refreshed_threads", refreshed), log.Duration("elapsed", time.Since(begin)))
+	}()
+
+	h, err := s.system.HighConsumptionSettings(ctx)
+	if err != nil {
+		return err
+	}
+
+	days, _ := EffectiveWindowDays(h, s.system.UsageLogRetentionDays(ctx))
+	windowStart := started.AddDate(0, 0, -days)
+
+	var ids []int
+
+	if full {
+		ids, err = s.threadsWithUsageSince(ctx, windowStart)
+		if err != nil {
+			return err
+		}
+
+		nonzero, nerr := s.threadsWithNonzeroConsumption(ctx)
+		if nerr != nil {
+			return nerr
+		}
+
+		ids = unionSortedInts(ids, nonzero)
+	} else {
+		s.stateMu.Lock()
+		since := s.lastRunAt.Add(-time.Minute)
+		s.stateMu.Unlock()
+
+		ids, err = s.threadsWithUsageSince(ctx, since)
+		if err != nil {
+			return err
+		}
+	}
+
+	refreshed = len(ids)
+
+	if err = s.RefreshThreads(ctx, ids, windowStart); err != nil {
+		return err
+	}
+
+	if err = s.JudgeAll(ctx, h, windowStart); err != nil {
+		return err
+	}
+
+	s.stateMu.Lock()
+	s.lastRunAt = started
+
+	if full {
+		s.lastFullDate = started.In(s.system.TimeLocation(ctx)).Format(time.DateOnly)
+	}
+	s.stateMu.Unlock()
+
+	return nil
+}
+
+func unionSortedInts(a, b []int) []int {
+	seen := make(map[int]struct{}, len(a)+len(b))
+	out := make([]int, 0, len(a)+len(b))
+
+	for _, list := range [][]int{a, b} {
+		for _, id := range list {
+			if _, ok := seen[id]; !ok {
+				seen[id] = struct{}{}
+				out = append(out, id)
+			}
+		}
+	}
+
+	return out
 }
