@@ -979,6 +979,16 @@ type ComplexityRoot struct {
 		Value func(childComplexity int) int
 	}
 
+	HighConsumptionSettings struct {
+		Enabled          func(childComplexity int) int
+		MinCostPerTurn   func(childComplexity int) int
+		MinSampleSize    func(childComplexity int) int
+		MinTokensPerTurn func(childComplexity int) int
+		MinTurns         func(childComplexity int) int
+		TopPercent       func(childComplexity int) int
+		WindowDays       func(childComplexity int) int
+	}
+
 	HourlyRequestStats struct {
 		Count func(childComplexity int) int
 		Hour  func(childComplexity int) int
@@ -1282,6 +1292,7 @@ type ComplexityRoot struct {
 		UpdateCodexCompatibilitySettings      func(childComplexity int, input biz.CodexCompatibilitySettings) int
 		UpdateDataStorage                     func(childComplexity int, id objects.GUID, input ent.UpdateDataStorageInput) int
 		UpdateDefaultDataStorage              func(childComplexity int, input UpdateDefaultDataStorageInput) int
+		UpdateHighConsumptionSettings         func(childComplexity int, input UpdateHighConsumptionSettingsInput) int
 		UpdateMe                              func(childComplexity int, input UpdateMeInput) int
 		UpdateModel                           func(childComplexity int, id objects.GUID, input ent.UpdateModelInput, editedPrices []*biz.ManualPriceEdit, expectedVersion *string) int
 		UpdateModelStatus                     func(childComplexity int, id objects.GUID, status model.Status) int
@@ -1812,6 +1823,7 @@ type ComplexityRoot struct {
 		CostStatsByModel                func(childComplexity int, timeWindow *string) int
 		CountChannelsByType             func(childComplexity int, input CountChannelsByTypeInput) int
 		CurrentProjectBudget            func(childComplexity int) int
+		CurrentThreadConsumptionRule    func(childComplexity int) int
 		DailyRequestStats               func(childComplexity int) int
 		DashboardOverview               func(childComplexity int) int
 		DataStorages                    func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.DataStorageOrder, where *ent.DataStorageWhereInput) int
@@ -1820,6 +1832,7 @@ type ComplexityRoot struct {
 		FastestModels                   func(childComplexity int, input FastestChannelsInput) int
 		FetchModels                     func(childComplexity int, input biz.FetchModelsInput) int
 		GetCacheDiagnostics             func(childComplexity int, input *GetCacheDiagnosticsInput) int
+		HighConsumptionSettings         func(childComplexity int) int
 		Me                              func(childComplexity int) int
 		ModelPerformanceStats           func(childComplexity int) int
 		Models                          func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.ModelOrder, where *ent.ModelWhereInput) int
@@ -2277,6 +2290,21 @@ type ComplexityRoot struct {
 		Edges      func(childComplexity int) int
 		PageInfo   func(childComplexity int) int
 		TotalCount func(childComplexity int) int
+	}
+
+	ThreadConsumptionRule struct {
+		CostPerTurnThreshold   func(childComplexity int) int
+		Enabled                func(childComplexity int) int
+		InsufficientSample     func(childComplexity int) int
+		MinCostPerTurn         func(childComplexity int) int
+		MinTokensPerTurn       func(childComplexity int) int
+		MinTurns               func(childComplexity int) int
+		SampleSize             func(childComplexity int) int
+		ThresholdsReady        func(childComplexity int) int
+		TokensPerTurnThreshold func(childComplexity int) int
+		TopPercent             func(childComplexity int) int
+		WindowClipped          func(childComplexity int) int
+		WindowDays             func(childComplexity int) int
 	}
 
 	ThreadContextCall struct {
@@ -2856,6 +2884,7 @@ type MutationResolver interface {
 	CreateCompany(ctx context.Context, name string) (*ent.Company, error)
 	SetCompanyStatus(ctx context.Context, id objects.GUID, status company.Status) (bool, error)
 	CreateCompanyAdminInvitation(ctx context.Context, companyID objects.GUID, expiresInHours *int) (*biz.CreatedInvitation, error)
+	UpdateHighConsumptionSettings(ctx context.Context, input UpdateHighConsumptionSettingsInput) (bool, error)
 }
 type OIDCIdentityResolver interface {
 	ID(ctx context.Context, obj *ent.OIDCIdentity) (*objects.GUID, error)
@@ -2994,6 +3023,8 @@ type QueryResolver interface {
 	ProjectBudgets(ctx context.Context) ([]*biz.ProjectBudget, error)
 	CurrentProjectBudget(ctx context.Context) (*biz.ProjectBudget, error)
 	Companies(ctx context.Context) ([]*biz.CompanySummary, error)
+	HighConsumptionSettings(ctx context.Context) (*biz.HighConsumptionSettings, error)
+	CurrentThreadConsumptionRule(ctx context.Context) (*biz.ThreadConsumptionRule, error)
 }
 type RequestResolver interface {
 	ID(ctx context.Context, obj *ent.Request) (*objects.GUID, error)
@@ -6407,6 +6438,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.HeaderEntry.Value(childComplexity), true
 
+	case "HighConsumptionSettings.enabled":
+		if e.complexity.HighConsumptionSettings.Enabled == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.Enabled(childComplexity), true
+	case "HighConsumptionSettings.minCostPerTurn":
+		if e.complexity.HighConsumptionSettings.MinCostPerTurn == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.MinCostPerTurn(childComplexity), true
+	case "HighConsumptionSettings.minSampleSize":
+		if e.complexity.HighConsumptionSettings.MinSampleSize == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.MinSampleSize(childComplexity), true
+	case "HighConsumptionSettings.minTokensPerTurn":
+		if e.complexity.HighConsumptionSettings.MinTokensPerTurn == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.MinTokensPerTurn(childComplexity), true
+	case "HighConsumptionSettings.minTurns":
+		if e.complexity.HighConsumptionSettings.MinTurns == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.MinTurns(childComplexity), true
+	case "HighConsumptionSettings.topPercent":
+		if e.complexity.HighConsumptionSettings.TopPercent == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.TopPercent(childComplexity), true
+	case "HighConsumptionSettings.windowDays":
+		if e.complexity.HighConsumptionSettings.WindowDays == nil {
+			break
+		}
+
+		return e.complexity.HighConsumptionSettings.WindowDays(childComplexity), true
+
 	case "HourlyRequestStats.count":
 		if e.complexity.HourlyRequestStats.Count == nil {
 			break
@@ -8399,6 +8473,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.UpdateDefaultDataStorage(childComplexity, args["input"].(UpdateDefaultDataStorageInput)), true
+	case "Mutation.updateHighConsumptionSettings":
+		if e.complexity.Mutation.UpdateHighConsumptionSettings == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateHighConsumptionSettings_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.UpdateHighConsumptionSettings(childComplexity, args["input"].(UpdateHighConsumptionSettingsInput)), true
 	case "Mutation.updateMe":
 		if e.complexity.Mutation.UpdateMe == nil {
 			break
@@ -10825,6 +10910,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.CurrentProjectBudget(childComplexity), true
+	case "Query.currentThreadConsumptionRule":
+		if e.complexity.Query.CurrentThreadConsumptionRule == nil {
+			break
+		}
+
+		return e.complexity.Query.CurrentThreadConsumptionRule(childComplexity), true
 	case "Query.dailyRequestStats":
 		if e.complexity.Query.DailyRequestStats == nil {
 			break
@@ -10898,6 +10989,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.GetCacheDiagnostics(childComplexity, args["input"].(*GetCacheDiagnosticsInput)), true
+	case "Query.highConsumptionSettings":
+		if e.complexity.Query.HighConsumptionSettings == nil {
+			break
+		}
+
+		return e.complexity.Query.HighConsumptionSettings(childComplexity), true
 	case "Query.me":
 		if e.complexity.Query.Me == nil {
 			break
@@ -12973,6 +13070,79 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.ThreadConnection.TotalCount(childComplexity), true
 
+	case "ThreadConsumptionRule.costPerTurnThreshold":
+		if e.complexity.ThreadConsumptionRule.CostPerTurnThreshold == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.CostPerTurnThreshold(childComplexity), true
+	case "ThreadConsumptionRule.enabled":
+		if e.complexity.ThreadConsumptionRule.Enabled == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.Enabled(childComplexity), true
+	case "ThreadConsumptionRule.insufficientSample":
+		if e.complexity.ThreadConsumptionRule.InsufficientSample == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.InsufficientSample(childComplexity), true
+	case "ThreadConsumptionRule.minCostPerTurn":
+		if e.complexity.ThreadConsumptionRule.MinCostPerTurn == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.MinCostPerTurn(childComplexity), true
+	case "ThreadConsumptionRule.minTokensPerTurn":
+		if e.complexity.ThreadConsumptionRule.MinTokensPerTurn == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.MinTokensPerTurn(childComplexity), true
+	case "ThreadConsumptionRule.minTurns":
+		if e.complexity.ThreadConsumptionRule.MinTurns == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.MinTurns(childComplexity), true
+	case "ThreadConsumptionRule.sampleSize":
+		if e.complexity.ThreadConsumptionRule.SampleSize == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.SampleSize(childComplexity), true
+	case "ThreadConsumptionRule.thresholdsReady":
+		if e.complexity.ThreadConsumptionRule.ThresholdsReady == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.ThresholdsReady(childComplexity), true
+	case "ThreadConsumptionRule.tokensPerTurnThreshold":
+		if e.complexity.ThreadConsumptionRule.TokensPerTurnThreshold == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.TokensPerTurnThreshold(childComplexity), true
+	case "ThreadConsumptionRule.topPercent":
+		if e.complexity.ThreadConsumptionRule.TopPercent == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.TopPercent(childComplexity), true
+	case "ThreadConsumptionRule.windowClipped":
+		if e.complexity.ThreadConsumptionRule.WindowClipped == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.WindowClipped(childComplexity), true
+	case "ThreadConsumptionRule.windowDays":
+		if e.complexity.ThreadConsumptionRule.WindowDays == nil {
+			break
+		}
+
+		return e.complexity.ThreadConsumptionRule.WindowDays(childComplexity), true
+
 	case "ThreadContextCall.cacheWriteTokens":
 		if e.complexity.ThreadContextCall.CacheWriteTokens == nil {
 			break
@@ -14594,6 +14764,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputUpdateCodexCompatibilitySettingsInput,
 		ec.unmarshalInputUpdateDataStorageInput,
 		ec.unmarshalInputUpdateDefaultDataStorageInput,
+		ec.unmarshalInputUpdateHighConsumptionSettingsInput,
 		ec.unmarshalInputUpdateMeInput,
 		ec.unmarshalInputUpdateModelInput,
 		ec.unmarshalInputUpdateMyPasswordInput,
@@ -14731,7 +14902,7 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 	return introspection.WrapTypeFromDef(ec.Schema(), ec.Schema().Types[name]), nil
 }
 
-//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql" "project_members.graphql" "project_member_budget.graphql" "project_budget.graphql" "company.graphql"
+//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql" "project_members.graphql" "project_member_budget.graphql" "project_budget.graphql" "company.graphql" "thread_consumption.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -14763,6 +14934,7 @@ var sources = []*ast.Source{
 	{Name: "project_member_budget.graphql", Input: sourceData("project_member_budget.graphql"), BuiltIn: false},
 	{Name: "project_budget.graphql", Input: sourceData("project_budget.graphql"), BuiltIn: false},
 	{Name: "company.graphql", Input: sourceData("company.graphql"), BuiltIn: false},
+	{Name: "thread_consumption.graphql", Input: sourceData("thread_consumption.graphql"), BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -16560,6 +16732,17 @@ func (ec *executionContext) field_Mutation_updateDefaultDataStorage_args(ctx con
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateDefaultDataStorageInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚐUpdateDefaultDataStorageInput)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateHighConsumptionSettings_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateHighConsumptionSettingsInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚐUpdateHighConsumptionSettingsInput)
 	if err != nil {
 		return nil, err
 	}
@@ -36008,6 +36191,209 @@ func (ec *executionContext) fieldContext_HeaderEntry_value(_ context.Context, fi
 	return fc, nil
 }
 
+func (ec *executionContext) _HighConsumptionSettings_enabled(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_enabled,
+		func(ctx context.Context) (any, error) {
+			return obj.Enabled, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _HighConsumptionSettings_topPercent(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_topPercent,
+		func(ctx context.Context) (any, error) {
+			return obj.TopPercent, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_topPercent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _HighConsumptionSettings_windowDays(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_windowDays,
+		func(ctx context.Context) (any, error) {
+			return obj.WindowDays, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_windowDays(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _HighConsumptionSettings_minTurns(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_minTurns,
+		func(ctx context.Context) (any, error) {
+			return obj.MinTurns, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_minTurns(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _HighConsumptionSettings_minSampleSize(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_minSampleSize,
+		func(ctx context.Context) (any, error) {
+			return obj.MinSampleSize, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_minSampleSize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _HighConsumptionSettings_minCostPerTurn(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_minCostPerTurn,
+		func(ctx context.Context) (any, error) {
+			return obj.MinCostPerTurn, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_minCostPerTurn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _HighConsumptionSettings_minTokensPerTurn(ctx context.Context, field graphql.CollectedField, obj *biz.HighConsumptionSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_HighConsumptionSettings_minTokensPerTurn,
+		func(ctx context.Context) (any, error) {
+			return obj.MinTokensPerTurn, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_HighConsumptionSettings_minTokensPerTurn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "HighConsumptionSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _HourlyRequestStats_hour(ctx context.Context, field graphql.CollectedField, obj *HourlyRequestStats) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -47607,6 +47993,47 @@ func (ec *executionContext) fieldContext_Mutation_createCompanyAdminInvitation(c
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_createCompanyAdminInvitation_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_updateHighConsumptionSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_updateHighConsumptionSettings,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().UpdateHighConsumptionSettings(ctx, fc.Args["input"].(UpdateHighConsumptionSettingsInput))
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_updateHighConsumptionSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateHighConsumptionSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -61246,6 +61673,106 @@ func (ec *executionContext) fieldContext_Query_companies(_ context.Context, fiel
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_highConsumptionSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_highConsumptionSettings,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().HighConsumptionSettings(ctx)
+		},
+		nil,
+		ec.marshalNHighConsumptionSettings2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐHighConsumptionSettings,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_highConsumptionSettings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "enabled":
+				return ec.fieldContext_HighConsumptionSettings_enabled(ctx, field)
+			case "topPercent":
+				return ec.fieldContext_HighConsumptionSettings_topPercent(ctx, field)
+			case "windowDays":
+				return ec.fieldContext_HighConsumptionSettings_windowDays(ctx, field)
+			case "minTurns":
+				return ec.fieldContext_HighConsumptionSettings_minTurns(ctx, field)
+			case "minSampleSize":
+				return ec.fieldContext_HighConsumptionSettings_minSampleSize(ctx, field)
+			case "minCostPerTurn":
+				return ec.fieldContext_HighConsumptionSettings_minCostPerTurn(ctx, field)
+			case "minTokensPerTurn":
+				return ec.fieldContext_HighConsumptionSettings_minTokensPerTurn(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type HighConsumptionSettings", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_currentThreadConsumptionRule(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_currentThreadConsumptionRule,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().CurrentThreadConsumptionRule(ctx)
+		},
+		nil,
+		ec.marshalNThreadConsumptionRule2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadConsumptionRule,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_currentThreadConsumptionRule(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "enabled":
+				return ec.fieldContext_ThreadConsumptionRule_enabled(ctx, field)
+			case "windowDays":
+				return ec.fieldContext_ThreadConsumptionRule_windowDays(ctx, field)
+			case "windowClipped":
+				return ec.fieldContext_ThreadConsumptionRule_windowClipped(ctx, field)
+			case "topPercent":
+				return ec.fieldContext_ThreadConsumptionRule_topPercent(ctx, field)
+			case "minTurns":
+				return ec.fieldContext_ThreadConsumptionRule_minTurns(ctx, field)
+			case "minCostPerTurn":
+				return ec.fieldContext_ThreadConsumptionRule_minCostPerTurn(ctx, field)
+			case "minTokensPerTurn":
+				return ec.fieldContext_ThreadConsumptionRule_minTokensPerTurn(ctx, field)
+			case "thresholdsReady":
+				return ec.fieldContext_ThreadConsumptionRule_thresholdsReady(ctx, field)
+			case "insufficientSample":
+				return ec.fieldContext_ThreadConsumptionRule_insufficientSample(ctx, field)
+			case "sampleSize":
+				return ec.fieldContext_ThreadConsumptionRule_sampleSize(ctx, field)
+			case "costPerTurnThreshold":
+				return ec.fieldContext_ThreadConsumptionRule_costPerTurnThreshold(ctx, field)
+			case "tokensPerTurnThreshold":
+				return ec.fieldContext_ThreadConsumptionRule_tokensPerTurnThreshold(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ThreadConsumptionRule", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -69650,6 +70177,354 @@ func (ec *executionContext) fieldContext_ThreadConnection_totalCount(_ context.C
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_enabled(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_enabled,
+		func(ctx context.Context) (any, error) {
+			return obj.Enabled, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_windowDays(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_windowDays,
+		func(ctx context.Context) (any, error) {
+			return obj.WindowDays, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_windowDays(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_windowClipped(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_windowClipped,
+		func(ctx context.Context) (any, error) {
+			return obj.WindowClipped, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_windowClipped(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_topPercent(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_topPercent,
+		func(ctx context.Context) (any, error) {
+			return obj.TopPercent, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_topPercent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_minTurns(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_minTurns,
+		func(ctx context.Context) (any, error) {
+			return obj.MinTurns, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_minTurns(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_minCostPerTurn(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_minCostPerTurn,
+		func(ctx context.Context) (any, error) {
+			return obj.MinCostPerTurn, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_minCostPerTurn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_minTokensPerTurn(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_minTokensPerTurn,
+		func(ctx context.Context) (any, error) {
+			return obj.MinTokensPerTurn, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_minTokensPerTurn(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_thresholdsReady(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_thresholdsReady,
+		func(ctx context.Context) (any, error) {
+			return obj.ThresholdsReady, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_thresholdsReady(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_insufficientSample(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_insufficientSample,
+		func(ctx context.Context) (any, error) {
+			return obj.InsufficientSample, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_insufficientSample(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_sampleSize(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_sampleSize,
+		func(ctx context.Context) (any, error) {
+			return obj.SampleSize, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_sampleSize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_costPerTurnThreshold(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_costPerTurnThreshold,
+		func(ctx context.Context) (any, error) {
+			return obj.CostPerTurnThreshold, nil
+		},
+		nil,
+		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_costPerTurnThreshold(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ThreadConsumptionRule_tokensPerTurnThreshold(ctx context.Context, field graphql.CollectedField, obj *biz.ThreadConsumptionRule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ThreadConsumptionRule_tokensPerTurnThreshold,
+		func(ctx context.Context) (any, error) {
+			return obj.TokensPerTurnThreshold, nil
+		},
+		nil,
+		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ThreadConsumptionRule_tokensPerTurnThreshold(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ThreadConsumptionRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
 		},
 	}
 	return fc, nil
@@ -102239,6 +103114,75 @@ func (ec *executionContext) unmarshalInputUpdateDefaultDataStorageInput(ctx cont
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputUpdateHighConsumptionSettingsInput(ctx context.Context, obj any) (UpdateHighConsumptionSettingsInput, error) {
+	var it UpdateHighConsumptionSettingsInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"enabled", "topPercent", "windowDays", "minTurns", "minSampleSize", "minCostPerTurn", "minTokensPerTurn"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "enabled":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enabled"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Enabled = data
+		case "topPercent":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("topPercent"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TopPercent = data
+		case "windowDays":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("windowDays"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.WindowDays = data
+		case "minTurns":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minTurns"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MinTurns = data
+		case "minSampleSize":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minSampleSize"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MinSampleSize = data
+		case "minCostPerTurn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minCostPerTurn"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MinCostPerTurn = data
+		case "minTokensPerTurn":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minTokensPerTurn"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MinTokensPerTurn = data
+		}
+	}
+
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputUpdateMeInput(ctx context.Context, obj any) (UpdateMeInput, error) {
 	var it UpdateMeInput
 	asMap := map[string]any{}
@@ -115403,6 +116347,75 @@ func (ec *executionContext) _HeaderEntry(ctx context.Context, sel ast.SelectionS
 	return out
 }
 
+var highConsumptionSettingsImplementors = []string{"HighConsumptionSettings"}
+
+func (ec *executionContext) _HighConsumptionSettings(ctx context.Context, sel ast.SelectionSet, obj *biz.HighConsumptionSettings) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, highConsumptionSettingsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("HighConsumptionSettings")
+		case "enabled":
+			out.Values[i] = ec._HighConsumptionSettings_enabled(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "topPercent":
+			out.Values[i] = ec._HighConsumptionSettings_topPercent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "windowDays":
+			out.Values[i] = ec._HighConsumptionSettings_windowDays(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minTurns":
+			out.Values[i] = ec._HighConsumptionSettings_minTurns(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minSampleSize":
+			out.Values[i] = ec._HighConsumptionSettings_minSampleSize(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minCostPerTurn":
+			out.Values[i] = ec._HighConsumptionSettings_minCostPerTurn(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minTokensPerTurn":
+			out.Values[i] = ec._HighConsumptionSettings_minTokensPerTurn(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var hourlyRequestStatsImplementors = []string{"HourlyRequestStats"}
 
 func (ec *executionContext) _HourlyRequestStats(ctx context.Context, sel ast.SelectionSet, obj *HourlyRequestStats) graphql.Marshaler {
@@ -117977,6 +118990,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "createCompanyAdminInvitation":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_createCompanyAdminInvitation(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateHighConsumptionSettings":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateHighConsumptionSettings(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -124315,6 +125335,50 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "highConsumptionSettings":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_highConsumptionSettings(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "currentThreadConsumptionRule":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_currentThreadConsumptionRule(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -128375,6 +129439,94 @@ func (ec *executionContext) _ThreadConnection(ctx context.Context, sel ast.Selec
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var threadConsumptionRuleImplementors = []string{"ThreadConsumptionRule"}
+
+func (ec *executionContext) _ThreadConsumptionRule(ctx context.Context, sel ast.SelectionSet, obj *biz.ThreadConsumptionRule) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, threadConsumptionRuleImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ThreadConsumptionRule")
+		case "enabled":
+			out.Values[i] = ec._ThreadConsumptionRule_enabled(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "windowDays":
+			out.Values[i] = ec._ThreadConsumptionRule_windowDays(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "windowClipped":
+			out.Values[i] = ec._ThreadConsumptionRule_windowClipped(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "topPercent":
+			out.Values[i] = ec._ThreadConsumptionRule_topPercent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minTurns":
+			out.Values[i] = ec._ThreadConsumptionRule_minTurns(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minCostPerTurn":
+			out.Values[i] = ec._ThreadConsumptionRule_minCostPerTurn(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minTokensPerTurn":
+			out.Values[i] = ec._ThreadConsumptionRule_minTokensPerTurn(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "thresholdsReady":
+			out.Values[i] = ec._ThreadConsumptionRule_thresholdsReady(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "insufficientSample":
+			out.Values[i] = ec._ThreadConsumptionRule_insufficientSample(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sampleSize":
+			out.Values[i] = ec._ThreadConsumptionRule_sampleSize(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "costPerTurnThreshold":
+			out.Values[i] = ec._ThreadConsumptionRule_costPerTurnThreshold(ctx, field, obj)
+		case "tokensPerTurnThreshold":
+			out.Values[i] = ec._ThreadConsumptionRule_tokensPerTurnThreshold(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -135649,6 +136801,20 @@ func (ec *executionContext) unmarshalNHeaderEntryInput2githubᚗcomᚋloopljᚋa
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalNHighConsumptionSettings2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐHighConsumptionSettings(ctx context.Context, sel ast.SelectionSet, v biz.HighConsumptionSettings) graphql.Marshaler {
+	return ec._HighConsumptionSettings(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNHighConsumptionSettings2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐHighConsumptionSettings(ctx context.Context, sel ast.SelectionSet, v *biz.HighConsumptionSettings) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._HighConsumptionSettings(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID(ctx context.Context, v any) (objects.GUID, error) {
 	var res objects.GUID
 	err := res.UnmarshalGQL(v)
@@ -139067,6 +140233,20 @@ func (ec *executionContext) marshalNThreadConnection2ᚖgithubᚗcomᚋloopljᚋ
 	return ec._ThreadConnection(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNThreadConsumptionRule2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadConsumptionRule(ctx context.Context, sel ast.SelectionSet, v biz.ThreadConsumptionRule) graphql.Marshaler {
+	return ec._ThreadConsumptionRule(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNThreadConsumptionRule2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadConsumptionRule(ctx context.Context, sel ast.SelectionSet, v *biz.ThreadConsumptionRule) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ThreadConsumptionRule(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNThreadContextCall2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐThreadContextCallᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.ThreadContextCall) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
@@ -139631,6 +140811,11 @@ func (ec *executionContext) unmarshalNUpdateDataStorageInput2githubᚗcomᚋloop
 
 func (ec *executionContext) unmarshalNUpdateDefaultDataStorageInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚐUpdateDefaultDataStorageInput(ctx context.Context, v any) (UpdateDefaultDataStorageInput, error) {
 	res, err := ec.unmarshalInputUpdateDefaultDataStorageInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNUpdateHighConsumptionSettingsInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚐUpdateHighConsumptionSettingsInput(ctx context.Context, v any) (UpdateHighConsumptionSettingsInput, error) {
+	res, err := ec.unmarshalInputUpdateHighConsumptionSettingsInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 

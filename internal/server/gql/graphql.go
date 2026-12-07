@@ -83,6 +83,7 @@ type Dependencies struct {
 	CatalogService                 *biz.CatalogService
 	PluginManager                  *plugin.Manager
 	CompanyService                 *biz.CompanyService
+	ThreadConsumptionService *biz.ThreadConsumptionService
 }
 
 type GraphqlHandler struct {
@@ -181,6 +182,7 @@ func newSchemaFromDeps(deps Dependencies) graphql.ExecutableSchema {
 		deps.CatalogService,
 		deps.PluginManager,
 		deps.CompanyService,
+		deps.ThreadConsumptionService,
 	)
 }
 

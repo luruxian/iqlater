@@ -22,6 +22,7 @@ schema:
   - project_member_budget.graphql
   - project_budget.graphql
   - company.graphql
+  - thread_consumption.graphql
 
 omit_gqlgen_version_in_file_notice: true
 
@@ -785,6 +786,12 @@ models:
   QuotaRoutingSettings:
     model:
       - github.com/looplj/axonhub/internal/server/biz.QuotaRoutingSettings
+  HighConsumptionSettings:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.HighConsumptionSettings
+  ThreadConsumptionRule:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.ThreadConsumptionRule
   ChannelQuotaRoutingMode:
     model:
       - github.com/looplj/axonhub/internal/objects.QuotaRoutingMode

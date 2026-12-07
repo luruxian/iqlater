@@ -1,0 +1,50 @@
+# High-consumption thread marking: site-wide settings and the rule of the current department.
+
+type HighConsumptionSettings {
+  enabled: Boolean!
+  topPercent: Float!
+  windowDays: Int!
+  minTurns: Int!
+  minSampleSize: Int!
+  minCostPerTurn: Float!
+  minTokensPerTurn: Float!
+}
+
+input UpdateHighConsumptionSettingsInput {
+  enabled: Boolean
+  topPercent: Float
+  windowDays: Int
+  minTurns: Int
+  minSampleSize: Int
+  minCostPerTurn: Float
+  minTokensPerTurn: Float
+}
+
+type ThreadConsumptionRule {
+  enabled: Boolean!
+  """Effective window in days, clipped to the usage log retention."""
+  windowDays: Int!
+  windowClipped: Boolean!
+  topPercent: Float!
+  minTurns: Int!
+  minCostPerTurn: Float!
+  minTokensPerTurn: Float!
+  """Whether the department's threshold cache has been filled by a run."""
+  thresholdsReady: Boolean!
+  insufficientSample: Boolean!
+  sampleSize: Int!
+  costPerTurnThreshold: Float
+  tokensPerTurnThreshold: Float
+}
+
+extend type Query {
+  """High-consumption settings. Requires read_settings."""
+  highConsumptionSettings: HighConsumptionSettings!
+  """High-consumption rule of the current department (X-Project-ID). Department members, owners, company admins and read_requests holders."""
+  currentThreadConsumptionRule: ThreadConsumptionRule!
+}
+
+extend type Mutation {
+  """Merge the given fields onto the high-consumption settings and trigger a full recomputation. Requires write_settings."""
+  updateHighConsumptionSettings(input: UpdateHighConsumptionSettingsInput!): Boolean!
+}

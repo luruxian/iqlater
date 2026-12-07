@@ -668,6 +668,16 @@ type UpdateDefaultDataStorageInput struct {
 	DataStorageID objects.GUID `json:"dataStorageID"`
 }
 
+type UpdateHighConsumptionSettingsInput struct {
+	Enabled          *bool    `json:"enabled,omitempty"`
+	TopPercent       *float64 `json:"topPercent,omitempty"`
+	WindowDays       *int     `json:"windowDays,omitempty"`
+	MinTurns         *int     `json:"minTurns,omitempty"`
+	MinSampleSize    *int     `json:"minSampleSize,omitempty"`
+	MinCostPerTurn   *float64 `json:"minCostPerTurn,omitempty"`
+	MinTokensPerTurn *float64 `json:"minTokensPerTurn,omitempty"`
+}
+
 type UpdateMeInput struct {
 	FirstName      *string `json:"firstName,omitempty"`
 	LastName       *string `json:"lastName,omitempty"`
