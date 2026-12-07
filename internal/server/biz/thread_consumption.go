@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
@@ -37,6 +38,10 @@ type ThreadConsumptionService struct {
 	client *ent.Client
 	system *SystemService
 	now    func() time.Time
+
+	thresholdMu    sync.RWMutex
+	thresholds     map[int]ProjectConsumptionThreshold
+	thresholdReady bool
 }
 
 // NewThreadConsumptionService creates a ThreadConsumptionService.
