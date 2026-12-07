@@ -8,7 +8,7 @@ const source = readFileSync(new URL('./consumption.ts', import.meta.url), 'utf8'
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
 });
-const { exceededDimensions, sortingToThreadOrder, highConsumptionWhere } = await import(
+const { exceededDimensions, sortingToThreadOrder, highConsumptionWhere, effectiveThreshold } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 
@@ -35,4 +35,15 @@ test('sortingToThreadOrder falls back to CREATED_AT DESC', () => {
 test('highConsumptionWhere only filters when enabled', () => {
   assert.deepEqual(highConsumptionWhere(true), { highConsumptionNEQ: 'none' });
   assert.deepEqual(highConsumptionWhere(false), {});
+});
+
+test('sortingToThreadOrder maps createdAt', () => {
+  assert.deepEqual(sortingToThreadOrder([{ id: 'createdAt', desc: false }]), { field: 'CREATED_AT', direction: 'ASC' });
+});
+
+test('effectiveThreshold never goes below the minimum line', () => {
+  assert.equal(effectiveThreshold(null, 1), 1);
+  assert.equal(effectiveThreshold(2.5, 1), 2.5);
+  assert.equal(effectiveThreshold(0.8, 1), 1);
+  assert.equal(effectiveThreshold(undefined, 250000), 250000);
 });

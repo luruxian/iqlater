@@ -217,7 +217,7 @@ export function useThreadsColumns(rule?: ThreadConsumptionRule): ColumnDef<Threa
         const date = new Date(row.getValue('createdAt'));
         return <div className='text-xs'>{format(date, 'yyyy-MM-dd HH:mm:ss', { locale })}</div>;
       },
-      enableSorting: false,
+      enableSorting: true,
     },
     {
       id: 'details',

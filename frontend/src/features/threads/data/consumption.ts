@@ -12,6 +12,7 @@ export type HighConsumptionLevel = 'none' | 'cost' | 'tokens' | 'both';
 export type ThreadConsumptionOrderField = 'CREATED_AT' | 'TOTAL_COST' | 'TOTAL_TOKENS' | 'COST_PER_TURN' | 'TOKENS_PER_TURN';
 
 const ORDER_FIELD_BY_COLUMN: Record<string, ThreadConsumptionOrderField> = {
+  createdAt: 'CREATED_AT',
   totalCost: 'TOTAL_COST',
   totalTokens: 'TOTAL_TOKENS',
   costPerTurn: 'COST_PER_TURN',
@@ -45,4 +46,9 @@ export function sortingToThreadOrder(sorting: Array<{ id: string; desc: boolean 
 
 export function highConsumptionWhere(onlyHigh: boolean): Record<string, unknown> {
   return onlyHigh ? { highConsumptionNEQ: 'none' } : {};
+}
+
+// 后端判定要求每轮值 >= max(百分位阈值, 最低线)；阈值为空（样本不足）时只有最低线。
+export function effectiveThreshold(threshold: number | null | undefined, minLine: number): number {
+  return Math.max(threshold ?? minLine, minLine);
 }

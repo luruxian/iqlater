@@ -14,7 +14,7 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { exceededDimensions } from '../data/consumption';
+import { effectiveThreshold, exceededDimensions } from '../data/consumption';
 import type { Thread, ThreadConsumptionRule } from '../data/schema';
 import { useFormatMoney } from './use-format-money';
 
@@ -46,16 +46,16 @@ export function ThreadConsumptionBadge({ thread, rule }: ThreadConsumptionBadgeP
         {activeRule &&
           (activeRule.thresholdsReady ? (
             <>
-              {activeRule.costPerTurnThreshold != null && (
-                <div>{t('threads.consumption.tooltip.costThreshold', { value: formatMoney(activeRule.costPerTurnThreshold) })}</div>
-              )}
-              {activeRule.tokensPerTurnThreshold != null && (
-                <div>
-                  {t('threads.consumption.tooltip.tokensThreshold', {
-                    value: Math.round(activeRule.tokensPerTurnThreshold).toLocaleString(),
-                  })}
-                </div>
-              )}
+              <div>
+                {t('threads.consumption.tooltip.costThreshold', {
+                  value: formatMoney(effectiveThreshold(activeRule.costPerTurnThreshold, activeRule.minCostPerTurn)),
+                })}
+              </div>
+              <div>
+                {t('threads.consumption.tooltip.tokensThreshold', {
+                  value: Math.round(effectiveThreshold(activeRule.tokensPerTurnThreshold, activeRule.minTokensPerTurn)).toLocaleString(),
+                })}
+              </div>
               {activeRule.insufficientSample && <div>{t('threads.consumption.insufficientSample')}</div>}
             </>
           ) : (

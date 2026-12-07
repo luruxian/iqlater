@@ -14,7 +14,7 @@
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { exceededDimensions } from '../data/consumption';
+import { effectiveThreshold, exceededDimensions } from '../data/consumption';
 import type { Thread, ThreadConsumptionRule } from '../data/schema';
 import { useFormatMoney } from './use-format-money';
 
@@ -53,14 +53,12 @@ export function ThreadConsumptionBanner({ thread, rule }: ThreadConsumptionBanne
           {activeRule &&
             (activeRule.thresholdsReady ? (
               <>
-                {activeRule.costPerTurnThreshold != null && activeRule.tokensPerTurnThreshold != null && (
-                  <p>
-                    {t('threads.consumption.banner.threshold', {
-                      cost: formatMoney(activeRule.costPerTurnThreshold),
-                      tokens: formatTokens(activeRule.tokensPerTurnThreshold),
-                    })}
-                  </p>
-                )}
+                <p>
+                  {t('threads.consumption.banner.threshold', {
+                    cost: formatMoney(effectiveThreshold(activeRule.costPerTurnThreshold, activeRule.minCostPerTurn)),
+                    tokens: formatTokens(effectiveThreshold(activeRule.tokensPerTurnThreshold, activeRule.minTokensPerTurn)),
+                  })}
+                </p>
                 <p>
                   {activeRule.insufficientSample
                     ? t('threads.consumption.banner.ruleMinOnly')

@@ -53,7 +53,7 @@ export function ThreadsTableToolbar<TData>({
   const { t } = useTranslation();
   const scrollRef = useHorizontalScroll<HTMLDivElement>();
   const hasDateRange = !!dateRange?.from || !!dateRange?.to;
-  const isFiltered = table.getState().columnFilters.length > 0 || hasDateRange || !!threadIdFilter.trim() || statusFilter.length > 0 || !!onlyHighConsumption;
+  const isFiltered = table.getState().columnFilters.length > 0 || hasDateRange || !!threadIdFilter.trim() || statusFilter.length > 0 || (!!onlyHighConsumption && !!onOnlyHighConsumptionChange);
 
   const statusOptions = useMemo(
     () => [
