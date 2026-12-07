@@ -48,6 +48,22 @@ test('mergeMemberUsageRows keeps members without usage and former members withou
   });
 });
 
+test('mergeMemberUsageRows carries failure and retry counts and defaults them to 0', () => {
+  const usage = [
+    { userId: 'u1', userName: '张三', requestCount: 4, totalTokens: 0, totalCost: 0, failedCount: 2, retryCount: 5 },
+    { userId: 'u2', userName: '李四', requestCount: 1, totalTokens: 0, totalCost: 0 },
+  ];
+  const budgets = [
+    { userID: 'u3', userName: '王五', isOwner: false, monthlyBudget: null, monthSpent: 0, monthUnpricedCount: 0, suspended: false },
+  ];
+  const rows = mergeMemberUsageRows(usage, budgets);
+
+  assert.deepEqual(
+    rows.map((r) => [r.userId, r.failedCount, r.retryCount]),
+    [['u1', 2, 5], ['u2', 0, 0], ['u3', 0, 0]]
+  );
+});
+
 test('mergeMemberUsageRows breaks request-count ties by name ascending', () => {
   const usage = [
     { userId: 'b', userName: 'Bob', requestCount: 3, totalTokens: 0, totalCost: 0 },

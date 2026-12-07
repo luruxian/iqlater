@@ -726,6 +726,10 @@ type UsageStatsByUser struct {
 	RequestCount int          `json:"requestCount"`
 	TotalTokens  int          `json:"totalTokens"`
 	TotalCost    float64      `json:"totalCost"`
+	// Requests whose final status is failed in the time range
+	FailedCount int `json:"failedCount"`
+	// Gateway retries: upstream attempts beyond the first, summed over requests in the time range
+	RetryCount int `json:"retryCount"`
 }
 
 type UserAgentPassThroughSettings struct {

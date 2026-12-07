@@ -2446,7 +2446,9 @@ type ComplexityRoot struct {
 	}
 
 	UsageStatsByUser struct {
+		FailedCount  func(childComplexity int) int
 		RequestCount func(childComplexity int) int
+		RetryCount   func(childComplexity int) int
 		TotalCost    func(childComplexity int) int
 		TotalTokens  func(childComplexity int) int
 		UserID       func(childComplexity int) int
@@ -13602,12 +13604,24 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.UsageMetadata.TotalTokens(childComplexity), true
 
+	case "UsageStatsByUser.failedCount":
+		if e.complexity.UsageStatsByUser.FailedCount == nil {
+			break
+		}
+
+		return e.complexity.UsageStatsByUser.FailedCount(childComplexity), true
 	case "UsageStatsByUser.requestCount":
 		if e.complexity.UsageStatsByUser.RequestCount == nil {
 			break
 		}
 
 		return e.complexity.UsageStatsByUser.RequestCount(childComplexity), true
+	case "UsageStatsByUser.retryCount":
+		if e.complexity.UsageStatsByUser.RetryCount == nil {
+			break
+		}
+
+		return e.complexity.UsageStatsByUser.RetryCount(childComplexity), true
 	case "UsageStatsByUser.totalCost":
 		if e.complexity.UsageStatsByUser.TotalCost == nil {
 			break
@@ -58582,6 +58596,10 @@ func (ec *executionContext) fieldContext_Query_usageStatsByUser(ctx context.Cont
 				return ec.fieldContext_UsageStatsByUser_totalTokens(ctx, field)
 			case "totalCost":
 				return ec.fieldContext_UsageStatsByUser_totalCost(ctx, field)
+			case "failedCount":
+				return ec.fieldContext_UsageStatsByUser_failedCount(ctx, field)
+			case "retryCount":
+				return ec.fieldContext_UsageStatsByUser_retryCount(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type UsageStatsByUser", field.Name)
 		},
@@ -73223,6 +73241,64 @@ func (ec *executionContext) fieldContext_UsageStatsByUser_totalCost(_ context.Co
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UsageStatsByUser_failedCount(ctx context.Context, field graphql.CollectedField, obj *UsageStatsByUser) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UsageStatsByUser_failedCount,
+		func(ctx context.Context) (any, error) {
+			return obj.FailedCount, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UsageStatsByUser_failedCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UsageStatsByUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UsageStatsByUser_retryCount(ctx context.Context, field graphql.CollectedField, obj *UsageStatsByUser) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UsageStatsByUser_retryCount,
+		func(ctx context.Context) (any, error) {
+			return obj.RetryCount, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UsageStatsByUser_retryCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UsageStatsByUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -128594,6 +128670,16 @@ func (ec *executionContext) _UsageStatsByUser(ctx context.Context, sel ast.Selec
 			}
 		case "totalCost":
 			out.Values[i] = ec._UsageStatsByUser_totalCost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "failedCount":
+			out.Values[i] = ec._UsageStatsByUser_failedCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "retryCount":
+			out.Values[i] = ec._UsageStatsByUser_retryCount(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

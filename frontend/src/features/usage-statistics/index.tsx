@@ -1,4 +1,4 @@
-// 职责: 项目用量统计页，按成员展示所选时间范围的用量，并内联本月预算、超额（成员超额即暂停调用）标记与部门内停用操作。
+// 职责: 项目用量统计页，按成员展示所选时间范围的用量、失败与重试次数，并内联本月预算、超额（成员超额即暂停调用）标记与部门内停用操作。
 // 关联文件:
 //   frontend/src/features/usage-statistics/data/member-budget-rows.ts
 //   frontend/src/features/usage-statistics/components/budget-cell.tsx
@@ -11,7 +11,8 @@
 // 遵循的 Rules:
 //   .agents/rules/frontend-general.md
 // 注意事项:
-//   用量列跟随日期范围，预算相关列始终是当前自然月。
+//   用量、失败、重试列跟随日期范围，预算相关列始终是当前自然月。
+//   失败和重试来自请求记录，请求数来自用量记录；只有失败请求的成员请求数为 0。
 
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +36,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   Table,
   TableBody,
@@ -45,6 +47,28 @@ import {
 } from '@/components/ui/table';
 
 // 部门负责人不受个人预算拦截，所以超额时只有普通成员显示“已暂停调用”。
+function CountHead({ label, hint }: { label: string; hint: string }) {
+  return (
+    <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className='cursor-help underline decoration-dotted underline-offset-4'>{label}</span>
+        </TooltipTrigger>
+        <TooltipContent className='max-w-64 normal-case tracking-normal'>{hint}</TooltipContent>
+      </Tooltip>
+    </TableHead>
+  );
+}
+
+function CountCell({ value, tone }: { value: number; tone: 'destructive' | 'warning' }) {
+  const toneClass = tone === 'destructive' ? 'text-destructive' : 'text-amber-600 dark:text-amber-400';
+  return (
+    <TableCell className={`text-right font-mono text-sm border-0 bg-inherit px-4 py-3 ${value > 0 ? toneClass : 'text-muted-foreground'}`}>
+      {formatNumber(value)}
+    </TableCell>
+  );
+}
+
 function RatioCell({ status, isOwner }: { status: ReturnType<typeof budgetStatus>; isOwner: boolean }) {
   const { t } = useTranslation();
   if (status.kind === 'unset') {
@@ -184,6 +208,8 @@ export default function UsageStatisticsPage() {
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.requestCount')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.tokenCount')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.userCost')}</TableHead>
+                  <CountHead label={t('usageStats.outcomes.failed')} hint={t('usageStats.outcomes.failedHint')} />
+                  <CountHead label={t('usageStats.outcomes.retries')} hint={t('usageStats.outcomes.retriesHint')} />
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.budget')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.monthSpent')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.ratio')}</TableHead>
@@ -206,6 +232,8 @@ export default function UsageStatisticsPage() {
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatNumber(item.requestCount)}</TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatNumber(item.totalTokens)}</TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatCurrency(item.totalCost)}</TableCell>
+                    <CountCell value={item.failedCount} tone='destructive' />
+                    <CountCell value={item.retryCount} tone='warning' />
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>
                       <BudgetCell
                         userId={item.userId}

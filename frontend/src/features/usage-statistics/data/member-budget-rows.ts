@@ -19,6 +19,8 @@ export interface UsageRowInput {
   requestCount: number;
   totalTokens: number;
   totalCost: number;
+  failedCount?: number;
+  retryCount?: number;
 }
 
 export interface BudgetRowInput {
@@ -37,6 +39,8 @@ export interface MemberUsageRow {
   requestCount: number;
   totalTokens: number;
   totalCost: number;
+  failedCount: number;
+  retryCount: number;
   budget: {
     monthlyBudget: number | null;
     monthSpent: number;
@@ -67,6 +71,8 @@ export function mergeMemberUsageRows(usage: UsageRowInput[], budgets: BudgetRowI
       requestCount: u.requestCount,
       totalTokens: u.totalTokens,
       totalCost: u.totalCost,
+      failedCount: u.failedCount ?? 0,
+      retryCount: u.retryCount ?? 0,
       budget: null,
     });
   }
@@ -89,6 +95,8 @@ export function mergeMemberUsageRows(usage: UsageRowInput[], budgets: BudgetRowI
         requestCount: 0,
         totalTokens: 0,
         totalCost: 0,
+        failedCount: 0,
+        retryCount: 0,
         budget,
       });
     }

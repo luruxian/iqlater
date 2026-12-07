@@ -926,18 +926,55 @@ func (r *queryResolver) UsageStatsByUser(ctx context.Context, timeWindow *string
 		return nil, fmt.Errorf("failed to get usage stats by user: %w", err)
 	}
 
-	return lo.Map(results, func(item userUsageStats, _ int) *UsageStatsByUser {
-		userName := fmt.Sprintf("%s %s", item.FirstName, item.LastName)
-		userName = strings.TrimSpace(userName)
+	var outcomeRange requestTimeRange
+	if applyGTE {
+		outcomeRange.since = &since
+	}
+	if applyLTE {
+		outcomeRange.until = &until
+	}
+
+	outcomes, err := r.queryUserRequestOutcomes(ctx, projectID, outcomeRange)
+	if err != nil {
+		return nil, err
+	}
+
+	displayName := func(firstName, lastName, email string) string {
+		userName := strings.TrimSpace(fmt.Sprintf("%s %s", firstName, lastName))
 		if userName == "" {
-			userName = item.Email
+			userName = email
 		}
-		return &UsageStatsByUser{
+		return userName
+	}
+
+	stats := lo.Map(results, func(item userUsageStats, _ int) *UsageStatsByUser {
+		stat := &UsageStatsByUser{
 			UserID:       objects.GUID{Type: ent.TypeUser, ID: item.UserID},
-			UserName:     userName,
+			UserName:     displayName(item.FirstName, item.LastName, item.Email),
 			RequestCount: item.Count,
 			TotalTokens:  int(item.TotalTokens),
 			TotalCost:    item.TotalCost,
 		}
-	}), nil
+		if o, ok := outcomes[item.UserID]; ok {
+			stat.FailedCount = o.FailedCount
+			stat.RetryCount = o.RetryCount
+			delete(outcomes, item.UserID)
+		}
+		return stat
+	})
+
+	// Members whose requests all failed have no usage rows but still need their failure counts.
+	for _, o := range outcomes {
+		if o.FailedCount == 0 && o.RetryCount == 0 {
+			continue
+		}
+		stats = append(stats, &UsageStatsByUser{
+			UserID:      objects.GUID{Type: ent.TypeUser, ID: o.UserID},
+			UserName:    displayName(o.FirstName, o.LastName, o.Email),
+			FailedCount: o.FailedCount,
+			RetryCount:  o.RetryCount,
+		})
+	}
+
+	return stats, nil
 }

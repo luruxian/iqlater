@@ -220,6 +220,10 @@ type UsageStatsByUser {
   requestCount: Int!
   totalTokens: Int!
   totalCost: Float!
+  "Requests whose final status is failed in the time range"
+  failedCount: Int!
+  "Gateway retries: upstream attempts beyond the first, summed over requests in the time range"
+  retryCount: Int!
 }
 
 extend type Query {
