@@ -3,6 +3,7 @@
 import { format } from 'date-fns';
 import { ColumnDef, Row, Table } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { BudgetRatioBar } from '@/components/budget-ratio-bar';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { budgetRatio } from '../data/project-budget-display';
@@ -11,7 +12,7 @@ import { ProjectBudgetCell } from './project-budget-cell';
 import { DataTableRowActions } from './data-table-row-actions';
 
 export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrite: boolean = false,
-  budgetOptions?: { formatCurrency: (val: number) => string; formatPercent: (ratio: number) => string }): ColumnDef<Project>[] => {
+  budgetOptions?: { formatCurrency: (val: number) => string }): ColumnDef<Project>[] => {
   const columns: ColumnDef<Project>[] = [
     {
       id: 'search',
@@ -119,7 +120,7 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
 
 function createBudgetColumns(
   t: ReturnType<typeof useTranslation>['t'],
-  { formatCurrency, formatPercent }: { formatCurrency: (val: number) => string; formatPercent: (ratio: number) => string }
+  { formatCurrency }: { formatCurrency: (val: number) => string }
 ): ColumnDef<Project>[] {
   return [
     {
@@ -154,8 +155,16 @@ function createBudgetColumns(
       cell: ({ row }) => {
         const budget = row.original.budget;
         if (!budget) return null;
-        const ratio = budgetRatio(budget.monthSpent, budget.monthlyBudget);
-        return <div>{ratio === null ? '—' : formatPercent(ratio)}</div>;
+        if (budget.monthlyBudget === null) {
+          return <span className='text-muted-foreground'>{t('projects.budget.unset')}</span>;
+        }
+        return (
+          <BudgetRatioBar
+            ratio={budgetRatio(budget.monthSpent, budget.monthlyBudget)}
+            over={budget.level === 'exceeded'}
+            fallbackLabel={t('projects.budget.level.exceeded')}
+          />
+        );
       },
     },
   ];

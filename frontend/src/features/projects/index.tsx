@@ -47,8 +47,6 @@ function ProjectsContent() {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               }),
-            formatPercent: (ratio: number) =>
-              new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(ratio),
           }
         : undefined,
     [isOwner, t, currencyCode, locale]
