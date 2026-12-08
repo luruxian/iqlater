@@ -3,6 +3,7 @@
 //   internal/tracing/clientsession/codex.go
 //   internal/tracing/clientsession/claudecode.go
 //   internal/tracing/clientsession/opencode.go
+//   internal/tracing/clientsession/opening.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
 
@@ -30,10 +31,11 @@ type Request struct {
 	Header    http.Header
 	Body      []byte
 	ProjectID int
+	APIKeyID  int // 请求所用 API Key；0 表示没有，此时不做开场识别
 }
 
 type Result struct {
-	Client          string // "codex" | "claude_code" | "opencode"
+	Client          string // "codex" | "claude_code" | "opencode" | "opening"
 	ThreadID        string // 外部会话编号，必有
 	TraceID         string // 外部轮次编号，可为空（Codex 无法得到轮次时）
 	Kind            Kind
@@ -55,7 +57,7 @@ func Recognize(req Request) (Result, bool) {
 		return recognizeCodex(headerOnly)
 	}
 
-	for _, recognize := range []func(Request) (Result, bool){recognizeCodex, recognizeClaudeCode, recognizeOpenCode} {
+	for _, recognize := range []func(Request) (Result, bool){recognizeCodex, recognizeClaudeCode, recognizeOpenCode, recognizeOpening} {
 		if res, ok := recognize(req); ok {
 			return res, true
 		}

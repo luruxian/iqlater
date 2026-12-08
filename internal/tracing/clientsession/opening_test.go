@@ -6,6 +6,8 @@
 package clientsession
 
 import (
+	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -83,4 +85,60 @@ func TestOpeningDigest_NoOpening(t *testing.T) {
 		_, ok := openingDigest([]byte(body))
 		require.False(t, ok, body)
 	}
+}
+
+func dshReq(apiKeyID int, body string) Request {
+	return Request{Method: http.MethodPost, Path: "/anthropic/v1/messages", Header: http.Header{}, Body: []byte(body), ProjectID: 1, APIKeyID: apiKeyID}
+}
+
+func TestRecognizeOpening_ThreadStableTraceChangesPerHumanTurn(t *testing.T) {
+	r1, ok1 := Recognize(dshReq(7, `{"messages":[{"role":"user","content":"写个排序"}]}`))
+	r1b, _ := Recognize(dshReq(7, `{"messages":[{"role":"user","content":"写个排序"},{"role":"assistant","content":[{"type":"tool_use","id":"a","name":"x","input":{}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"a","content":"ok"}]}]}`))
+	r2, _ := Recognize(dshReq(7, `{"messages":[{"role":"user","content":"写个排序"},{"role":"assistant","content":"好"},{"role":"user","content":"改成降序"}]}`))
+	require.True(t, ok1)
+	require.Equal(t, OpeningClient, r1.Client)
+	require.Equal(t, KindUser, r1.Kind)
+	require.True(t, strings.HasPrefix(r1.ThreadID, "gn-"))
+	require.Len(t, r1.ThreadID, 35)
+	require.Equal(t, r1.ThreadID, r1.VendorSessionID)
+	require.Equal(t, r1.ThreadID, r2.ThreadID)
+	require.Equal(t, r1.TraceID, r1b.TraceID) // 工具往返仍是同一轮
+	require.NotEqual(t, r1.TraceID, r2.TraceID)
+	require.True(t, strings.HasPrefix(r1.TraceID, "gn-"))
+}
+
+func TestRecognizeOpening_DifferentAPIKeysDoNotCollide(t *testing.T) {
+	body := `{"messages":[{"role":"user","content":"你好"}]}`
+	a, _ := Recognize(dshReq(7, body))
+	b, _ := Recognize(dshReq(8, body))
+	require.NotEqual(t, a.ThreadID, b.ThreadID)
+}
+
+func TestRecognizeOpening_RequiresAPIKey(t *testing.T) {
+	_, ok := Recognize(dshReq(0, `{"messages":[{"role":"user","content":"hi"}]}`))
+	require.False(t, ok)
+}
+
+func TestRecognizeOpening_InvalidJSONNotRecognized(t *testing.T) {
+	_, ok := Recognize(dshReq(7, `{"messages":[`))
+	require.False(t, ok)
+}
+
+func TestRecognizeOpening_NeverOverridesKnownClients(t *testing.T) {
+	cc := `{"metadata":{"user_id":"{\"device_id\":\"d\",\"account_uuid\":\"\",\"session_id\":\"f25958b8-e75c-455d-8b40-f006d87cc2a4\"}"},"messages":[{"role":"user","content":"hi"}]}`
+	r, ok := Recognize(dshReq(7, cc))
+	require.True(t, ok)
+	require.Equal(t, claudeCodeClient, r.Client)
+
+	oc := dshReq(7, `{"messages":[{"role":"user","content":"hi"}]}`)
+	oc.Path = "/v1/chat/completions"
+	oc.Header.Set("X-Opencode-Session", "ses_1")
+	r, ok = Recognize(oc)
+	require.True(t, ok)
+	require.Equal(t, openCodeClient, r.Client)
+}
+
+func TestRecognizeOpening_GoldenThreadID(t *testing.T) {
+	r, _ := Recognize(dshReq(7, `{"messages":[{"role":"user","content":"hi"}]}`))
+	require.Equal(t, "gn-c5609f3b1009f00adce4332f62689807", r.ThreadID)
 }

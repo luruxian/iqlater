@@ -16,6 +16,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -209,3 +210,38 @@ func singleTextBlock(content any) (string, bool) {
 	return text, ok
 }
 
+// OpeningClient 是开场识别结果的 Client 值。
+const OpeningClient = "opening"
+
+// recognizeOpening 是兜底识别器：没有 API Key 或找不到员工开场时返回 false。
+func recognizeOpening(req Request) (Result, bool) {
+	if req.APIKeyID == 0 {
+		return Result{}, false
+	}
+
+	digest, ok := openingDigest(req.Body)
+	if !ok {
+		return Result{}, false
+	}
+
+	threadID := openingThreadID(req.ProjectID, req.APIKeyID, digest)
+
+	traceID := ""
+	if ordinal, text, ok := lastHumanTurn(req.Body); ok {
+		traceID = deriveTurnID("gn-", req.ProjectID, threadID, ordinal, text)
+	}
+
+	return Result{
+		Client:          OpeningClient,
+		ThreadID:        threadID,
+		TraceID:         traceID,
+		Kind:            KindUser,
+		VendorSessionID: threadID,
+	}, true
+}
+
+// openingThreadID 返回 "gn-" + hex(sha256("projectID|apiKeyID|digest"))[:32]。
+func openingThreadID(projectID, apiKeyID int, digest string) string {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%d|%d|%s", projectID, apiKeyID, digest)))
+	return "gn-" + hex.EncodeToString(sum[:])[:32]
+}
