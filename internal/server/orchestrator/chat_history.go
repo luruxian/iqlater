@@ -172,7 +172,8 @@ func (m *startChatHistoryMiddleware) buildEvent(ctx context.Context, llmRequest 
 	}
 	ev.CompanyID = companyID
 
-	if thread, ok := contexts.GetThread(ctx); ok && thread != nil {
+	// 开场哈希派生的 Thread 可能撞车，履历继续靠内容比对，不按它限定会话。
+	if thread, ok := contexts.GetThread(ctx); ok && thread != nil && !contexts.IsThreadFromOpening(ctx) {
 		ev.ExternalID = thread.ThreadID
 	}
 	if tr, ok := contexts.GetTrace(ctx); ok && tr != nil {

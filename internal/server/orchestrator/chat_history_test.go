@@ -70,6 +70,22 @@ func newChatHistoryEnv(t *testing.T, channelCount int, quota *objects.APIKeyQuot
 	t.Helper()
 
 	ctx, client := setupTest(t)
+
+	return newChatHistoryEnvOn(t, ctx, client, channelCount, quota)
+}
+
+// newPGChatHistoryEnv is newChatHistoryEnv on PostgreSQL; new tests use only this one.
+func newPGChatHistoryEnv(t *testing.T, channelCount int, quota *objects.APIKeyQuota) *chatHistoryEnv {
+	t.Helper()
+
+	ctx, client := setupPGTest(t)
+
+	return newChatHistoryEnvOn(t, ctx, client, channelCount, quota)
+}
+
+func newChatHistoryEnvOn(t *testing.T, ctx context.Context, client *ent.Client, channelCount int, quota *objects.APIKeyQuota) *chatHistoryEnv {
+	t.Helper()
+
 	env := &chatHistoryEnv{client: client}
 	env.project = createTestProject(t, ctx, client)
 
@@ -343,6 +359,26 @@ func TestChatHistoryUserTraceRecorded(t *testing.T) {
 	require.Len(t, events, 1)
 	require.Equal(t, "user-turn", events[0].TraceID)
 	require.Equal(t, "client-thread", events[0].ExternalID)
+}
+
+func TestChatHistoryOpeningThreadNotExternalID(t *testing.T) {
+	env := newPGChatHistoryEnv(t, 1, nil)
+	sink := &recordingChatSink{}
+	o := env.orchestrator(t, &mockExecutor{response: okChatResponse()}, nil, sink)
+
+	tr := env.client.Trace.Create().SetTraceID("gn-turn").SetProjectID(env.project.ID).SaveX(env.ctx)
+	th := env.client.Thread.Create().SetThreadID("gn-thread").SetProjectID(env.project.ID).SaveX(env.ctx)
+	ctx := contexts.WithTrace(env.ctx, &ent.Trace{ID: tr.ID, ProjectID: env.project.ID, TraceID: tr.TraceID, Kind: trace.KindUser})
+	ctx = contexts.WithThread(ctx, &ent.Thread{ID: th.ID, ProjectID: env.project.ID, ThreadID: th.ThreadID})
+	ctx = contexts.WithThreadFromOpening(ctx)
+
+	_, err := o.Process(ctx, buildTestRequest("gpt-4", "Hi!", false))
+	require.NoError(t, err)
+
+	events := sink.all()
+	require.Len(t, events, 1)
+	require.Equal(t, "gn-turn", events[0].TraceID)
+	require.Empty(t, events[0].ExternalID)
 }
 
 // requestEchoExecutor returns the response with Request set, as the real HTTP
