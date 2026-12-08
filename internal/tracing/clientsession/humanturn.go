@@ -3,6 +3,7 @@
 //   internal/tracing/clientsession/codex.go
 //   internal/tracing/clientsession/claudecode.go
 //   internal/tracing/clientsession/opencode.go
+//   internal/tracing/clientsession/opening.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
 // 注意事项:

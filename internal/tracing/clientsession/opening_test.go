@@ -124,18 +124,44 @@ func TestRecognizeOpening_InvalidJSONNotRecognized(t *testing.T) {
 	require.False(t, ok)
 }
 
+// 已能识别的三种客户端：开场识别开着（有 API Key）与关着（APIKeyID 为 0）时，识别结果必须完全相同。
 func TestRecognizeOpening_NeverOverridesKnownClients(t *testing.T) {
-	cc := `{"metadata":{"user_id":"{\"device_id\":\"d\",\"account_uuid\":\"\",\"session_id\":\"f25958b8-e75c-455d-8b40-f006d87cc2a4\"}"},"messages":[{"role":"user","content":"hi"}]}`
-	r, ok := Recognize(dshReq(7, cc))
-	require.True(t, ok)
-	require.Equal(t, claudeCodeClient, r.Client)
+	cc := dshReq(7, `{"metadata":{"user_id":"{\"device_id\":\"d\",\"account_uuid\":\"\",\"session_id\":\"f25958b8-e75c-455d-8b40-f006d87cc2a4\"}"},"messages":[{"role":"user","content":"hi"}]}`)
+
+	cx := dshReq(7, `{"input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"hi"}]}]}`)
+	cx.Path = "/v1/responses"
+	cx.Header.Set("X-Codex-Window-Id", "w1")
+	cx.Header.Set("X-Codex-Turn-Metadata", `{"thread_id":"T1","turn_id":"U1","session_id":"T1"}`)
+
+	cxNoTurn := dshReq(7, `{"input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"hi"}]}]}`)
+	cxNoTurn.Path = "/v1/responses"
+	cxNoTurn.Header.Set("X-Codex-Turn-Metadata", `{"thread_id":"T1"}`)
 
 	oc := dshReq(7, `{"messages":[{"role":"user","content":"hi"}]}`)
 	oc.Path = "/v1/chat/completions"
 	oc.Header.Set("X-Opencode-Session", "ses_1")
-	r, ok = Recognize(oc)
-	require.True(t, ok)
-	require.Equal(t, openCodeClient, r.Client)
+
+	cases := map[string]struct {
+		req    Request
+		client string
+	}{
+		"claude_code":        {cc, claudeCodeClient},
+		"codex":              {cx, codexClient},
+		"codex_without_turn": {cxNoTurn, codexClient},
+		"opencode":           {oc, openCodeClient},
+	}
+
+	for name, tc := range cases {
+		withKey, ok := Recognize(tc.req)
+		require.True(t, ok, name)
+		require.Equal(t, tc.client, withKey.Client, name)
+
+		noKey := tc.req
+		noKey.APIKeyID = 0
+		without, ok := Recognize(noKey)
+		require.True(t, ok, name)
+		require.Equal(t, without, withKey, name)
+	}
 }
 
 func TestRecognizeOpening_GoldenThreadID(t *testing.T) {
