@@ -315,6 +315,26 @@ func TestListProjectMemberBudgets_AttributesLegacyRowsByKeyCreator(t *testing.T)
 	require.InDelta(t, 4.0, got.MonthSpent, 1e-9)
 }
 
+func TestListProjectMemberBudgets_MemberSeesOnlyOwnRow(t *testing.T) {
+	f := setupMemberBudgetFixture(t)
+	now := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
+
+	f.addUsage(t, f.projectA, f.emp.ID, f.empKey.ID, fp(3), now.Add(-time.Hour))
+	f.addUsage(t, f.projectA, f.peer.ID, 0, fp(9), now.Add(-time.Hour))
+
+	rows, err := f.svc.listProjectMemberBudgetsAt(f.callerCtx(t, f.emp), f.projectA.ID, now, time.UTC)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.Equal(t, f.emp.ID, rows[0].UserID)
+	require.InDelta(t, 3.0, rows[0].MonthSpent, 1e-9)
+
+	outsider, err := f.client.User.Create().SetEmail("out@x.test").SetPassword("x").SetStatus(user.StatusActivated).Save(f.ctx)
+	require.NoError(t, err)
+
+	_, err = f.svc.listProjectMemberBudgetsAt(f.callerCtx(t, outsider), f.projectA.ID, now, time.UTC)
+	requireCode(t, err, xerrors.ErrCodeForbidden)
+}
+
 func (f *memberBudgetFixture) keyService() *APIKeyService {
 	return NewAPIKeyService(APIKeyServiceParams{
 		CacheConfig:    xcache.Config{Mode: xcache.ModeMemory},

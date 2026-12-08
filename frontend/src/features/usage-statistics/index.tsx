@@ -1,4 +1,4 @@
-// 职责: 项目用量统计页，按成员展示所选时间范围的用量、失败与重试次数，并内联本月预算、超额（成员超额即暂停调用）标记与部门内停用操作。
+// 职责: 项目用量统计页，按成员展示所选时间范围的用量、失败与重试次数，并内联本月预算、超额（成员超额即暂停调用）标记与部门内停用操作；普通成员只看到自己一行且只读。
 // 关联文件:
 //   frontend/src/features/usage-statistics/data/member-budget-rows.ts
 //   frontend/src/features/usage-statistics/components/budget-cell.tsx
@@ -13,6 +13,7 @@
 // 注意事项:
 //   用量、失败、重试列跟随日期范围，预算相关列始终是当前自然月。
 //   失败和重试来自请求记录，请求数来自用量记录；只有失败请求的成员请求数为 0。
+//   普通成员的过滤在后端完成；前端按 isProjectOwner 只负责隐藏搜索、预算编辑和操作列。
 
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,7 @@ import { BudgetCell } from './components/budget-cell';
 import { MemberStatusAction } from './components/member-status-action';
 import { ProjectBudgetBanner } from './components/project-budget-banner';
 import { useAuthStore } from '@/stores/authStore';
+import { usePermissions } from '@/hooks/usePermissions';
 import { Badge } from '@/components/ui/badge';
 import { BudgetRatioBar } from '@/components/budget-ratio-bar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -100,6 +102,7 @@ export default function UsageStatisticsPage() {
   const { data, isLoading, isFetching, error } = useUsageStatsByUser(timeWindowParam);
   const { data: budgets, isLoading: isBudgetsLoading, error: budgetsError } = useProjectMemberBudgets();
   const currentUserId = useAuthStore((state) => state.auth.user?.id);
+  const { isProjectOwner } = usePermissions();
   const { data: generalSettings, isLoading: isSettingsLoading } = useGeneralSettings();
 
   const currencyCode = generalSettings?.currencyCode || 'USD';
@@ -152,16 +155,18 @@ export default function UsageStatisticsPage() {
 
         <div className='flex items-center justify-between gap-4 mb-4 flex-shrink-0'>
           <div className='flex items-center gap-2'>
-            <div className='relative w-72'>
-              <Search className='absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground' />
-              <Input
-                type='search'
-                placeholder={t('search.placeholder')}
-                className='h-8 pl-8'
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
+            {isProjectOwner && (
+              <div className='relative w-72'>
+                <Search className='absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground' />
+                <Input
+                  type='search'
+                  placeholder={t('search.placeholder')}
+                  className='h-8 pl-8'
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            )}
             <DateRangePicker value={dateRange} onChange={setDateRange} />
             {dateRange && (dateRange.from || dateRange.to) && (
               <Button
@@ -203,7 +208,9 @@ export default function UsageStatisticsPage() {
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.budget')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.monthSpent')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.ratio')}</TableHead>
-                  <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.actions')}</TableHead>
+                  {isProjectOwner && (
+                    <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.actions')}</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody className='space-y-1 !bg-[var(--table-background)] p-2'>
@@ -228,7 +235,7 @@ export default function UsageStatisticsPage() {
                       <BudgetCell
                         userId={item.userId}
                         monthlyBudget={item.budget?.monthlyBudget ?? null}
-                        editable={item.budget !== null}
+                        editable={isProjectOwner && item.budget !== null}
                         formatCurrency={formatCurrency}
                       />
                     </TableCell>
@@ -247,17 +254,19 @@ export default function UsageStatisticsPage() {
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>
                       {item.budget && <RatioCell status={budgetStatus(item.budget.monthSpent, item.budget.monthlyBudget)} />}
                     </TableCell>
-                    <TableCell className='text-right border-0 bg-inherit px-4 py-3'>
-                      {item.budget && (
-                        <MemberStatusAction
-                          userId={item.userId}
-                          userName={item.userName}
-                          suspended={item.budget.suspended}
-                          isOwner={item.budget.isOwner}
-                          isSelf={item.userId === currentUserId}
-                        />
-                      )}
-                    </TableCell>
+                    {isProjectOwner && (
+                      <TableCell className='text-right border-0 bg-inherit px-4 py-3'>
+                        {item.budget && (
+                          <MemberStatusAction
+                            userId={item.userId}
+                            userName={item.userName}
+                            suspended={item.budget.suspended}
+                            isOwner={item.budget.isOwner}
+                            isSelf={item.userId === currentUserId}
+                          />
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>

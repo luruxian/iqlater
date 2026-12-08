@@ -824,21 +824,23 @@ func (r *queryResolver) UsageStatsByUser(ctx context.Context, timeWindow *string
 		return nil, fmt.Errorf("project ID not found in context")
 	}
 
-	// Only allow project owners or system owners to view usage stats by user
-	isProjectOwner := false
-	if currentUser.IsOwner {
-		isProjectOwner = true
-	} else {
-		for _, up := range currentUser.Edges.ProjectUsers {
-			if up.ProjectID == projectID && up.IsOwner {
-				isProjectOwner = true
-				break
-			}
+	// Project owners and system owners see every member; other members see only themselves.
+	isProjectOwner := currentUser.IsOwner
+	isMember := currentUser.IsOwner
+	for _, up := range currentUser.Edges.ProjectUsers {
+		if up.ProjectID == projectID {
+			isMember = true
+			isProjectOwner = isProjectOwner || up.IsOwner
 		}
 	}
 
+	if !isMember {
+		return nil, fmt.Errorf("permission denied: not a member of this project")
+	}
+
+	onlyUserID := 0
 	if !isProjectOwner {
-		return nil, fmt.Errorf("permission denied: only project owners can view usage statistics")
+		onlyUserID = currentUser.ID
 	}
 
 	var since time.Time
@@ -904,6 +906,9 @@ func (r *queryResolver) UsageStatsByUser(ctx context.Context, timeWindow *string
 			s.C(usagelog.FieldUserID),
 			apiKeyTable.C(apikey.FieldUserID),
 		)))
+		if onlyUserID != 0 {
+			s.Where(sql.EQ(userTable.C("id"), onlyUserID))
+		}
 
 		s.Select(
 			sql.As(userTable.C("id"), "user_id"),
@@ -934,7 +939,7 @@ func (r *queryResolver) UsageStatsByUser(ctx context.Context, timeWindow *string
 		outcomeRange.until = &until
 	}
 
-	outcomes, err := r.queryUserRequestOutcomes(ctx, projectID, outcomeRange)
+	outcomes, err := r.queryUserRequestOutcomes(ctx, projectID, outcomeRange, onlyUserID)
 	if err != nil {
 		return nil, err
 	}

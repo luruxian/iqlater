@@ -9,6 +9,7 @@
 //   失败与重试来自 requests / request_executions，不来自 usage_logs：失败请求通常没有用量行。
 //   重试次数 = 发往上游的尝试数 - 有尝试的请求数；网关在发往上游前就拒绝的请求没有尝试，不计重试。
 //   成员归属与用量统计一致：requests.user_id 优先，旧数据回落到 API Key 的创建者。
+//   普通成员调用时按 onlyUserID 只统计本人；不能只依赖 privacy，系统级 read_requests 会放开全项目。
 
 package gql
 
@@ -67,7 +68,8 @@ func applyRequestTimeRange(s *sql.Selector, reqCol func(string) string, tr reque
 }
 
 // queryUserRequestOutcomes returns failure and retry counts keyed by user ID.
-func (r *queryResolver) queryUserRequestOutcomes(ctx context.Context, projectID int, tr requestTimeRange) (map[int]*userRequestOutcome, error) {
+// A non-zero onlyUserID limits the counts to that member.
+func (r *queryResolver) queryUserRequestOutcomes(ctx context.Context, projectID int, tr requestTimeRange, onlyUserID int) (map[int]*userRequestOutcome, error) {
 	type failedRow struct {
 		UserID      int    `json:"user_id"`
 		FirstName   string `json:"first_name"`
@@ -83,6 +85,9 @@ func (r *queryResolver) queryUserRequestOutcomes(ctx context.Context, projectID 
 		Modify(func(s *sql.Selector) {
 			applyRequestTimeRange(s, s.C, tr)
 			userTable := joinRequestMember(s, s.C)
+			if onlyUserID != 0 {
+				s.Where(sql.EQ(userTable.C("id"), onlyUserID))
+			}
 
 			s.Where(sql.EQ(s.C(request.FieldStatus), request.StatusFailed.String()))
 			s.Select(
@@ -124,6 +129,9 @@ func (r *queryResolver) queryUserRequestOutcomes(ctx context.Context, projectID 
 
 			applyRequestTimeRange(s, requestTable.C, tr)
 			userTable := joinRequestMember(s, requestTable.C)
+			if onlyUserID != 0 {
+				s.Where(sql.EQ(userTable.C("id"), onlyUserID))
+			}
 
 			s.Select(
 				sql.As(userTable.C("id"), "user_id"),

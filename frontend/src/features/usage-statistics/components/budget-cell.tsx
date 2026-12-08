@@ -1,4 +1,4 @@
-// 职责: 成员月预算单元格，点击进入行内编辑，回车或失焦保存，Esc 取消，清空即取消预算。
+// 职责: 成员月预算单元格，可编辑时点击进入行内编辑，回车或失焦保存，Esc 取消，清空即取消预算；不可编辑时只读展示金额。
 // 关联文件:
 //   frontend/src/features/usage-statistics/data/member-budgets.ts
 //   frontend/src/locales/en/base.json
@@ -32,7 +32,12 @@ export function BudgetCell({ userId, monthlyBudget, editable, formatCurrency }: 
   const inputRef = useRef<HTMLInputElement>(null);
 
   if (!editable) {
-    return <span className='text-muted-foreground'>—</span>;
+    // Read-only: members see their own budget; rows without budget data show a dash.
+    return monthlyBudget === null ? (
+      <span className='text-muted-foreground'>—</span>
+    ) : (
+      <span className='px-2 py-1 font-mono text-sm'>{formatCurrency(monthlyBudget)}</span>
+    );
   }
 
   const startEdit = () => {

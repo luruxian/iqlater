@@ -20,7 +20,7 @@ type MyMemberBudget {
 extend type Query {
   """The signed-in user's personal budget in the current project (X-Project-ID); null when no budget applies (no budget set, or project owner)."""
   myMemberBudget: MyMemberBudget
-  """Members of the current project (X-Project-ID) with budget and this month's spend. Project owners only."""
+  """Members of the current project (X-Project-ID) with budget and this month's spend. Project owners see every member; other members see only themselves."""
   projectMemberBudgets: [ProjectMemberBudget!]!
 }
 

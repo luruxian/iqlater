@@ -13,6 +13,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/server/biz"
@@ -337,36 +338,63 @@ func TestDashboardUsageAggregatesNullableCostAndDeletedChannel(t *testing.T) {
 	require.Equal(t, "channel-a", requestStats[0].ChannelName)
 }
 
-func TestUsageStatsByUserUsesProjectOwnerPolicy(t *testing.T) {
+func TestUsageStatsByUserOwnerSeesAllMembersSeeSelf(t *testing.T) {
 	resolver, setupCtx := newDashboardUsageTestResolver(t)
 	client := resolver.client
 	project := client.Project.Create().SetName("owned project").SaveX(setupCtx)
 	otherProject := client.Project.Create().SetName("other project").SaveX(setupCtx)
 	owner := client.User.Create().SetEmail("owner@example.com").SetPassword("password").SaveX(setupCtx)
 	member := client.User.Create().SetEmail("member@example.com").SetPassword("password").SaveX(setupCtx)
+	peer := client.User.Create().SetEmail("peer@example.com").SetPassword("password").SaveX(setupCtx)
+	outsider := client.User.Create().SetEmail("outsider@example.com").SetPassword("password").SaveX(setupCtx)
 	client.UserProject.Create().SetUserID(owner.ID).SetProjectID(project.ID).SetIsOwner(true).SaveX(setupCtx)
-	client.UserProject.Create().SetUserID(member.ID).SetProjectID(project.ID).SaveX(setupCtx)
-	key := client.APIKey.Create().SetName("member key").SetKey("dashboard-key").
-		SetUserID(member.ID).SetProjectID(project.ID).SaveX(setupCtx)
-	for _, projectID := range []int{project.ID, otherProject.ID} {
-		client.UsageLog.Create().SetRequestID(1).SetProjectID(projectID).
-			SetAPIKeyID(key.ID).SetModelID("model-a").SetTotalTokens(12).SaveX(setupCtx)
+	for _, u := range []*ent.User{member, peer} {
+		client.UserProject.Create().SetUserID(u.ID).SetProjectID(project.ID).
+			SetScopes([]string{"read_requests"}).SaveX(setupCtx)
 	}
+	client.UserProject.Create().SetUserID(outsider.ID).SetProjectID(otherProject.ID).SaveX(setupCtx)
+
+	memberKey := client.APIKey.Create().SetName("member key").SetKey("dashboard-key").
+		SetUserID(member.ID).SetProjectID(project.ID).SaveX(setupCtx)
+	peerKey := client.APIKey.Create().SetName("peer key").SetKey("dashboard-peer-key").
+		SetUserID(peer.ID).SetProjectID(project.ID).SaveX(setupCtx)
+	logUsage := func(projectID, keyID int, tokens int64) {
+		req := client.Request.Create().SetProjectID(projectID).SetAPIKeyID(keyID).SetModelID("model-a").
+			SetRequestBody(objects.JSONRawMessage(`{}`)).SetStatus(request.StatusCompleted).SaveX(setupCtx)
+		client.UsageLog.Create().SetRequestID(req.ID).SetProjectID(projectID).
+			SetAPIKeyID(keyID).SetModelID("model-a").SetTotalTokens(tokens).SaveX(setupCtx)
+	}
+	logUsage(project.ID, memberKey.ID, 12)
+	logUsage(otherProject.ID, memberKey.ID, 12)
+	logUsage(project.ID, peerKey.ID, 30)
+	// Peer failure must not show up in the member's view either.
+	client.Request.Create().SetProjectID(project.ID).SetAPIKeyID(peerKey.ID).SetModelID("model-a").
+		SetRequestBody(objects.JSONRawMessage(`{}`)).SetStatus(request.StatusFailed).SaveX(setupCtx)
 
 	asUser := func(id int) context.Context {
-		currentUser := client.User.Query().Where(user.IDEQ(id)).WithProjectUsers().OnlyX(setupCtx)
+		currentUser := client.User.Query().Where(user.IDEQ(id)).WithProjectUsers().WithRoles().OnlyX(setupCtx)
 		ctx := authz.NewUserContext(ent.NewContext(t.Context(), client), id)
 		return contexts.WithProjectID(contexts.WithUser(ctx, currentUser), project.ID)
 	}
+
 	stats, err := resolver.UsageStatsByUser(asUser(owner.ID), nil)
+	require.NoError(t, err)
+	tokensByUser := map[int]int{}
+	for _, s := range stats {
+		tokensByUser[s.UserID.ID] = s.TotalTokens
+	}
+	require.Equal(t, map[int]int{member.ID: 12, peer.ID: 30}, tokensByUser)
+
+	stats, err = resolver.UsageStatsByUser(asUser(member.ID), nil)
 	require.NoError(t, err)
 	require.Len(t, stats, 1)
 	require.Equal(t, member.ID, stats[0].UserID.ID)
 	require.Equal(t, 1, stats[0].RequestCount)
 	require.Equal(t, 12, stats[0].TotalTokens)
+	require.Zero(t, stats[0].FailedCount)
 
-	_, err = resolver.UsageStatsByUser(asUser(member.ID), nil)
-	require.ErrorContains(t, err, "only project owners")
+	_, err = resolver.UsageStatsByUser(asUser(outsider.ID), nil)
+	require.ErrorContains(t, err, "not a member")
 }
 
 func TestUsageStatsByUserAttributesRecordedUserPlaygroundAndDeletedKeys(t *testing.T) {

@@ -1,4 +1,4 @@
-// 职责: 部门负责人管理成员月预算与项目级停用，并汇总成员本月已定价花费。
+// 职责: 部门负责人管理成员月预算与项目级停用，并汇总成员本月已定价花费；普通成员只能读到自己那一行。
 // 关联文件:
 //   internal/server/biz/api_key_limits.go
 //   internal/server/biz/quota.go
@@ -8,7 +8,7 @@
 //   .agents/rules/biz-services.md
 // 注意事项:
 //   MemberStatus 为空按正常处理，兼容缓存里升级前序列化的 User。
-//   插件以委托视图代用户调用，三个入口都要求直接登录用户，否则重载成员关系会还原真实所有者权限。
+//   插件以委托视图代用户调用，各入口都要求直接登录用户，否则重载成员关系会还原真实所有者权限。
 //   部门负责人永不算停用，即使记录里写了 suspended。
 //   花费按 COALESCE(usage_logs.user_id, api_keys.user_id) 归属，兼容没有 user_id 的历史记录。
 
@@ -61,8 +61,9 @@ func memberSuspendedInProject(u *ent.User, projectID int) bool {
 	})
 }
 
-// requireProjectOwnerCaller loads the caller and requires ownership of projectID.
-func (s *UserService) requireProjectOwnerCaller(ctx context.Context, projectID int) (*ent.User, error) {
+// loadProjectCaller loads the signed-in caller with memberships after checking projectID
+// belongs to the current company.
+func (s *UserService) loadProjectCaller(ctx context.Context, projectID int) (*ent.User, error) {
 	// Plugins act through a delegated view of the user; reloading memberships below would
 	// otherwise restore the real owner rights for them.
 	if err := authz.RequireDirectUser(ctx); err != nil {
@@ -73,7 +74,12 @@ func (s *UserService) requireProjectOwnerCaller(ctx context.Context, projectID i
 		return nil, err
 	}
 
-	caller, err := loadCallerWithMemberships(ctx, s.entFromContext(ctx))
+	return loadCallerWithMemberships(ctx, s.entFromContext(ctx))
+}
+
+// requireProjectOwnerCaller loads the caller and requires ownership of projectID.
+func (s *UserService) requireProjectOwnerCaller(ctx context.Context, projectID int) (*ent.User, error) {
+	caller, err := s.loadProjectCaller(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -208,8 +214,19 @@ func (s *UserService) ListProjectMemberBudgets(ctx context.Context, projectID in
 }
 
 func (s *UserService) listProjectMemberBudgetsAt(ctx context.Context, projectID int, now time.Time, loc *time.Location) ([]ProjectMemberBudget, error) {
-	if _, err := s.requireProjectOwnerCaller(ctx, projectID); err != nil {
+	caller, err := s.loadProjectCaller(ctx, projectID)
+	if err != nil {
 		return nil, err
+	}
+
+	// Owners see every member; other members see only their own row.
+	onlyUserID := 0
+	if !ownsProject(caller, projectID) {
+		if !lo.ContainsBy(caller.Edges.ProjectUsers, func(m *ent.UserProject) bool { return m.ProjectID == projectID }) {
+			return nil, xerrors.ForbiddenError("permission denied: not a member of this project")
+		}
+
+		onlyUserID = caller.ID
 	}
 
 	window, err := quotaWindow(now, objects.APIKeyQuotaPeriod{
@@ -225,8 +242,12 @@ func (s *UserService) listProjectMemberBudgetsAt(ctx context.Context, projectID 
 	client := s.entFromContext(ctx)
 
 	members, err := authz.RunAsHost(ctx, client, "project-member-budget-list", func(hostCtx context.Context) ([]*ent.UserProject, error) {
-		return client.UserProject.Query().
-			Where(userproject.ProjectIDEQ(projectID)).
+		q := client.UserProject.Query().Where(userproject.ProjectIDEQ(projectID))
+		if onlyUserID != 0 {
+			q = q.Where(userproject.UserIDEQ(onlyUserID))
+		}
+
+		return q.
 			WithUser().
 			Order(ent.Asc(userproject.FieldUserID)).
 			All(hostCtx)
@@ -259,6 +280,10 @@ func (s *UserService) listProjectMemberBudgetsAt(ctx context.Context, projectID 
 
 			// keys.C must be called after the join, which assigns the table alias.
 			owner := fmt.Sprintf("COALESCE(%s, %s)", sel.C(usagelog.FieldUserID), keys.C(apikey.FieldUserID))
+			if onlyUserID != 0 {
+				sel.Where(sql.ExprP(owner+" = ?", onlyUserID))
+			}
+
 			sel.Select(
 				sql.As(owner, "user_id"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", sel.C(usagelog.FieldTotalCost)), "month_spent"),
