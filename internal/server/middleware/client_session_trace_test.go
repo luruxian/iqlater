@@ -423,3 +423,28 @@ func TestClientSession_ExplicitThreadBeatsOpening(t *testing.T) {
 	require.Equal(t, "mine", threads[0].ThreadID)
 	require.False(t, h.fromOpening)
 }
+
+func TestClientSession_CodexSessionHeaderKeepsLegacyTrace(t *testing.T) {
+	h := setupPGClientSessionHarness(t, onOff(true))
+	h.apiKeyID = 7
+	h.do(t, newPlainRequest(t, "/v1/responses", `{"input":[{"type":"message","role":"user","content":"hi"}]}`, map[string]string{"Session_id": "codex-sess-1"}))
+
+	require.Empty(t, h.threads(t))
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, "codex-sess-1", traces[0].TraceID)
+	require.Equal(t, "codex-sess-1", h.sessionID)
+}
+
+func TestClientSession_ExtraTraceBodyFieldKeepsLegacyTrace(t *testing.T) {
+	config := onOff(true)
+	config.ExtraTraceBodyFields = []string{"metadata.conv"}
+	h := setupPGClientSessionHarness(t, config)
+	h.apiKeyID = 7
+	h.do(t, newPlainRequest(t, "/v1/chat/completions", `{"metadata":{"conv":"C1"},"messages":[{"role":"user","content":"hi"}]}`, nil))
+
+	require.Empty(t, h.threads(t))
+	traces := h.traces(t)
+	require.Len(t, traces, 1)
+	require.Equal(t, "C1", traces[0].TraceID)
+}

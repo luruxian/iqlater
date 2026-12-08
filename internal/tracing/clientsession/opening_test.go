@@ -142,3 +142,19 @@ func TestRecognizeOpening_GoldenThreadID(t *testing.T) {
 	r, _ := Recognize(dshReq(7, `{"messages":[{"role":"user","content":"hi"}]}`))
 	require.Equal(t, "gn-c5609f3b1009f00adce4332f62689807", r.ThreadID)
 }
+
+func TestRecognizeOpening_OnlyConversationEndpoints(t *testing.T) {
+	for _, path := range []string{"/v1/audio/speech", "/v1/moderations", "/v1/images/generations"} {
+		req := dshReq(7, `{"model":"m","input":"你好","voice":"alloy"}`)
+		req.Path = path
+		_, ok := Recognize(req)
+		require.False(t, ok, path)
+	}
+
+	for _, path := range []string{"/v1/chat/completions", "/v1/messages", "/anthropic/v1/messages", "/v1/responses", "/v1/responses/compact"} {
+		req := dshReq(7, `{"messages":[{"role":"user","content":"hi"}]}`)
+		req.Path = path
+		_, ok := Recognize(req)
+		require.True(t, ok, path)
+	}
+}

@@ -6,6 +6,7 @@
 //   .agents/rules/go-general.md
 // 注意事项:
 //   只在 Codex、Claude Code、OpenCode 都未命中时运行，不能改变这三者的识别结果。
+//   只对对话接口生效（openingPaths）；TTS、审核等接口的字符串 input 不能建成会话。
 //   开场在每轮请求里原样重复，所以摘要必须对 cache_control 移动、单段文本的两种写法、<system-reminder> 变化保持不变。
 //   第一条员工消息是客户端注入的固定内容时继续往后拼，否则同一目录下的所有对话会并成一个会话。
 //   摘要公式一旦上线不能改，否则已有会话在升级后会断开。
@@ -26,6 +27,12 @@ import (
 var openingInjectedPrefixes = []string{
 	"<system-reminder", "<environment_context>", "<user_instructions>", "<session-context",
 	"<turn_aborted>", "<user_shell_command>", "<task-notification>", "<subagent-notification>",
+}
+
+// openingPaths 是对话接口；语音、审核、图片等接口的 input 不是对话开场。
+var openingPaths = map[string]bool{
+	"/v1/chat/completions": true, "/v1/messages": true, "/anthropic/v1/messages": true,
+	"/v1/responses": true, "/v1/responses/compact": true,
 }
 
 // openingMediaTypes 是员工附带的图片、文件、音频块类型。
@@ -215,7 +222,7 @@ const OpeningClient = "opening"
 
 // recognizeOpening 是兜底识别器：没有 API Key 或找不到员工开场时返回 false。
 func recognizeOpening(req Request) (Result, bool) {
-	if req.APIKeyID == 0 {
+	if req.APIKeyID == 0 || !openingPaths[req.Path] {
 		return Result{}, false
 	}
 
