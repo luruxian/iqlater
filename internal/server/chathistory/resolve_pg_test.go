@@ -875,3 +875,33 @@ func TestResolveContinuingOlderBranchIsNotAnchored(t *testing.T) {
 	require.Equal(t, r6.NewMessages[0].ID, r6.InputMessageID)
 	require.Equal(t, PrefixHashes(req)[5], r6.NewMessages[0].PrefixHash)
 }
+
+// 开场哈希得到的会话号作为 ExternalID 时：system 提示词和注入的 <system-reminder> 相同、员工第一句不同的两段对话
+// 各自成为一个会话；同一段对话的下一轮回到自己的会话。复现 deepseek-harness 请求 578 被并进 576 的情况。
+func TestResolveOpeningThreadsKeepSharedPreambleApart(t *testing.T) {
+	e := newResolveEnv(t)
+	reminders := []llm.Message{
+		userMsg("<system-reminder>session: cwd /p</system-reminder>"),
+		userMsg("<system-reminder>skills: dsh-doc</system-reminder>"),
+	}
+	withThread := func(id string, msgs []llm.Message, out string) *Resolution {
+		ev := e.event(e.ts.A, msgs, out)
+		ev.ExternalID = id
+
+		return e.turn(ev)
+	}
+	open := func(first string) []llm.Message {
+		return append([]llm.Message{sysMsg("dsh sys"), userMsg(first)}, reminders...)
+	}
+
+	r1 := withThread("gn-a", open("翻译这篇文档"), "a1")
+	r2 := withThread("gn-b", open("介绍一下dsh 插件"), "b1")
+	require.NotEqual(t, r1.ConversationID, r2.ConversationID)
+	require.NotNil(t, r2.NewConversation)
+	require.False(t, r2.Anchored)
+
+	next := append(open("翻译这篇文档"), asstMsg("a1"), userMsg("再翻一段"))
+	r3 := withThread("gn-a", next, "a2")
+	require.Equal(t, r1.ConversationID, r3.ConversationID)
+	require.Equal(t, []string{"user:再翻一段", "assistant:a2"}, texts(r3))
+}

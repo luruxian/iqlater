@@ -35,13 +35,12 @@ const (
 )
 
 type clientSessionHarness struct {
-	router      *gin.Engine
-	client      *ent.Client
-	ctx         *gin.Context
-	sessionID   string
-	traceKind   trace.Kind
-	apiKeyID    int
-	fromOpening bool
+	router    *gin.Engine
+	client    *ent.Client
+	ctx       *gin.Context
+	sessionID string
+	traceKind trace.Kind
+	apiKeyID  int
 }
 
 func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessionHarness {
@@ -93,7 +92,6 @@ func newClientSessionHarness(t *testing.T, config tracing.Config, router *gin.En
 	handler := func(c *gin.Context) {
 		h.sessionID, _ = shared.GetSessionID(c.Request.Context())
 		h.traceKind = ""
-		h.fromOpening = contexts.IsThreadFromOpening(c.Request.Context())
 		if tr, ok := contexts.GetTrace(c.Request.Context()); ok {
 			h.traceKind = tr.Kind
 		}
@@ -381,7 +379,6 @@ func TestClientSession_OpeningGroupsUnnamedClient(t *testing.T) {
 	h.apiKeyID = 7
 
 	h.do(t, newPlainRequest(t, "/anthropic/v1/messages", `{"messages":[{"role":"user","content":"写个排序"}]}`, nil))
-	require.True(t, h.fromOpening)
 	h.do(t, newPlainRequest(t, "/anthropic/v1/messages", `{"messages":[{"role":"user","content":"写个排序"},{"role":"assistant","content":"好"},{"role":"user","content":"改成降序"}]}`, nil))
 
 	threads := h.threads(t)
@@ -421,7 +418,6 @@ func TestClientSession_ExplicitThreadBeatsOpening(t *testing.T) {
 	threads := h.threads(t)
 	require.Len(t, threads, 1)
 	require.Equal(t, "mine", threads[0].ThreadID)
-	require.False(t, h.fromOpening)
 }
 
 func TestClientSession_CodexSessionHeaderKeepsLegacyTrace(t *testing.T) {

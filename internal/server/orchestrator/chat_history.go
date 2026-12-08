@@ -6,7 +6,6 @@
 //	internal/server/orchestrator/inbound.go
 //	internal/server/orchestrator/request_execution.go
 //	internal/server/biz/request_identity_cache.go
-//	internal/contexts/thread.go
 //
 // 遵循的 Rules:
 //
@@ -18,7 +17,7 @@
 //	start-chat-history 必须是中间件链的第一个（在全局中间件和请求阶段插件之前），否则插件、额度、模型权限、选渠道拒绝的请求不会产生事件。
 //	Responses 续接（previous_response_id）只读取 continuation 和会话存储来重建完整历史，不能改动 continuation 的状态或保留预算；找不到上一轮时标记 HistoryIncomplete。
 //	同一次执行可能从多个出口收尾（OnOutboundRawError 后 Process 错误分支再收尾一次），按执行 ID 去重，先到者生效。
-//	开场哈希派生的 Thread（contexts.IsThreadFromOpening）不写入 ExternalID：开场相同的对话会撞进同一个 Thread，履历必须继续靠内容比对归组。
+//	Thread（包括开场哈希派生的 gn- Thread）一律写入 ExternalID，履历只在该会话内匹配；不能再跨会话按内容猜归属，否则 system 提示词或注入内容相同的对话会被并错。
 package orchestrator
 
 import (
@@ -174,7 +173,7 @@ func (m *startChatHistoryMiddleware) buildEvent(ctx context.Context, llmRequest 
 	}
 	ev.CompanyID = companyID
 
-	if thread, ok := contexts.GetThread(ctx); ok && thread != nil && !contexts.IsThreadFromOpening(ctx) {
+	if thread, ok := contexts.GetThread(ctx); ok && thread != nil {
 		ev.ExternalID = thread.ThreadID
 	}
 	if tr, ok := contexts.GetTrace(ctx); ok && tr != nil {

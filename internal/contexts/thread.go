@@ -21,17 +21,3 @@ func GetThread(ctx context.Context) (*ent.Thread, bool) {
 	container := getContainer(ctx)
 	return container.Thread, container.Thread != nil
 }
-
-// WithThreadFromOpening marks that the request's thread was derived from the conversation
-// opening hash rather than named by the client; chat history must not scope by such a thread.
-func WithThreadFromOpening(ctx context.Context) context.Context {
-	container := getContainer(ctx)
-	container.ThreadFromOpening = true
-
-	return withContainer(ctx, container)
-}
-
-// IsThreadFromOpening reports whether WithThreadFromOpening marked the request.
-func IsThreadFromOpening(ctx context.Context) bool {
-	return getContainer(ctx).ThreadFromOpening
-}

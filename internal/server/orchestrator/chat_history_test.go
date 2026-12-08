@@ -361,7 +361,7 @@ func TestChatHistoryUserTraceRecorded(t *testing.T) {
 	require.Equal(t, "client-thread", events[0].ExternalID)
 }
 
-func TestChatHistoryOpeningThreadNotExternalID(t *testing.T) {
+func TestChatHistoryOpeningThreadIsExternalID(t *testing.T) {
 	env := newPGChatHistoryEnv(t, 1, nil)
 	sink := &recordingChatSink{}
 	o := env.orchestrator(t, &mockExecutor{response: okChatResponse()}, nil, sink)
@@ -370,7 +370,6 @@ func TestChatHistoryOpeningThreadNotExternalID(t *testing.T) {
 	th := env.client.Thread.Create().SetThreadID("gn-thread").SetProjectID(env.project.ID).SaveX(env.ctx)
 	ctx := contexts.WithTrace(env.ctx, &ent.Trace{ID: tr.ID, ProjectID: env.project.ID, TraceID: tr.TraceID, Kind: trace.KindUser})
 	ctx = contexts.WithThread(ctx, &ent.Thread{ID: th.ID, ProjectID: env.project.ID, ThreadID: th.ThreadID})
-	ctx = contexts.WithThreadFromOpening(ctx)
 
 	_, err := o.Process(ctx, buildTestRequest("gpt-4", "Hi!", false))
 	require.NoError(t, err)
@@ -378,7 +377,7 @@ func TestChatHistoryOpeningThreadNotExternalID(t *testing.T) {
 	events := sink.all()
 	require.Len(t, events, 1)
 	require.Equal(t, "gn-turn", events[0].TraceID)
-	require.Empty(t, events[0].ExternalID)
+	require.Equal(t, "gn-thread", events[0].ExternalID)
 }
 
 // requestEchoExecutor returns the response with Request set, as the real HTTP

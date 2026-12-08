@@ -7,7 +7,6 @@ import (
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/tracing"
-	"github.com/looplj/axonhub/internal/tracing/clientsession"
 )
 
 // WithThread extracts the configured thread ID and stores its identity in the
@@ -24,11 +23,9 @@ func WithThread(config tracing.Config, threadService *biz.ThreadService) gin.Han
 		if threadID == "" {
 			threadID = contexts.GetPluginRequestContext(c.Request.Context()).ThreadID
 		}
-		fromOpening := false
 		if threadID == "" && config.ClientSessionThreads {
 			if result, ok := clientSessionResult(c.Request.Context()); ok {
 				threadID = result.ThreadID
-				fromOpening = result.Client == clientsession.OpeningClient
 			}
 		}
 		if threadID == "" {
@@ -54,9 +51,6 @@ func WithThread(config tracing.Config, threadService *biz.ThreadService) gin.Han
 
 		// Stored value has only ID, ProjectID, and ThreadID.
 		ctx := contexts.WithThread(c.Request.Context(), thread)
-		if fromOpening {
-			ctx = contexts.WithThreadFromOpening(ctx)
-		}
 		c.Request = c.Request.WithContext(ctx)
 
 		c.Next()
