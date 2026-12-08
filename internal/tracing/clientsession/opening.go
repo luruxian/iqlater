@@ -10,6 +10,7 @@
 //   开场在每轮请求里原样重复，所以摘要必须对 cache_control 移动、单段文本的两种写法、<system-reminder> 变化保持不变。
 //   第一条员工消息是客户端注入的固定内容时继续往后拼，否则同一目录下的所有对话会并成一个会话。
 //   摘要公式一旦上线不能改，否则已有会话在升级后会断开。
+//   deepseek-harness 的起标题请求按其中 seq 最小的员工消息还原开场，挂到所属对话下并标为辅助；还原写法必须与正式对话第一条消息的规范化结果一致。
 
 package clientsession
 
@@ -48,6 +49,11 @@ func openingDigest(body []byte) (string, bool) {
 		return "", false
 	}
 
+	return digestOpening(opening), true
+}
+
+// digestOpening 返回开场消息逐条规范化、以换行连接后的 sha256（hex）。
+func digestOpening(opening []string) string {
 	parts := make([]string, 0, len(opening))
 	for _, raw := range opening {
 		parts = append(parts, string(normalizeOpeningMessage([]byte(raw))))
@@ -55,7 +61,61 @@ func openingDigest(body []byte) (string, bool) {
 
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\n")))
 
-	return hex.EncodeToString(sum[:]), true
+	return hex.EncodeToString(sum[:])
+}
+
+// dshTitlePrefix 是 deepseek-harness 起标题请求的固定开头，后面跟员工消息的 JSON 数组。
+const dshTitlePrefix = "Generate the session title from this JSON array of human messages:"
+
+// dshTitleOpening 识别 deepseek-harness 的起标题请求，返回它所属对话的开场摘要：
+// 取数组中 seq 最小的员工消息，按正式对话第一条消息的写法还原后计算。不是这种请求或解析失败时返回 false。
+func dshTitleOpening(body []byte) (string, bool) {
+	messages := gjson.GetBytes(body, "messages")
+	if !messages.IsArray() {
+		return "", false
+	}
+
+	items := messages.Array()
+	if len(items) != 1 || items[0].Get("role").String() != "user" {
+		return "", false
+	}
+
+	text := cleanText(contentText(items[0].Get("content")))
+
+	rest, found := strings.CutPrefix(text, dshTitlePrefix)
+	if !found {
+		return "", false
+	}
+
+	var humans []struct {
+		Seq  *int64  `json:"seq"`
+		Text *string `json:"text"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimSpace(rest)), &humans); err != nil {
+		return "", false
+	}
+
+	first := -1
+	for i, h := range humans {
+		if h.Seq == nil || h.Text == nil {
+			continue
+		}
+
+		if first < 0 || *h.Seq < *humans[first].Seq {
+			first = i
+		}
+	}
+
+	if first < 0 {
+		return "", false
+	}
+
+	raw, err := json.Marshal(map[string]string{"role": "user", "content": *humans[first].Text})
+	if err != nil {
+		return "", false
+	}
+
+	return digestOpening([]string{string(raw)}), true
 }
 
 // openingMessages 返回构成开场的消息原文（JSON）。
@@ -226,8 +286,12 @@ func recognizeOpening(req Request) (Result, bool) {
 		return Result{}, false
 	}
 
-	digest, ok := openingDigest(req.Body)
-	if !ok {
+	kind := KindUser
+
+	digest, ok := dshTitleOpening(req.Body)
+	if ok {
+		kind = KindAuxiliary
+	} else if digest, ok = openingDigest(req.Body); !ok {
 		return Result{}, false
 	}
 
@@ -242,7 +306,7 @@ func recognizeOpening(req Request) (Result, bool) {
 		Client:          OpeningClient,
 		ThreadID:        threadID,
 		TraceID:         traceID,
-		Kind:            KindUser,
+		Kind:            kind,
 		VendorSessionID: threadID,
 	}, true
 }

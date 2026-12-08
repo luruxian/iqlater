@@ -184,3 +184,52 @@ func TestRecognizeOpening_OnlyConversationEndpoints(t *testing.T) {
 		require.True(t, ok, path)
 	}
 }
+
+// deepseek-harness 的起标题请求（结构取自本地请求 594 / 595）。
+const dshTitleBody = `{"model":"m","max_tokens":4096,"system":[{"text":"Create a concise title for an AI coding-assistant session from the supplied human messages.","type":"text"}],` +
+	`"messages":[{"role":"user","content":[{"text":"Generate the session title from this JSON array of human messages:\n[{\"seq\":8,\"text\":\"你是谁？\"}]","type":"text","cache_control":{"type":"ephemeral"}}]}]}`
+
+const dshFirstTurnBody = `{"model":"m","max_tokens":128000,"system":[{"text":"dsh sys","type":"text"}],"messages":[` +
+	`{"role":"user","content":"你是谁？"},` +
+	`{"role":"user","content":"<system-reminder>\nThe following information describes your current session\n</system-reminder>"}]}`
+
+func TestRecognizeOpening_DshTitleJoinsConversationAsAuxiliary(t *testing.T) {
+	conv, ok := Recognize(dshReq(7, dshFirstTurnBody))
+	require.True(t, ok)
+	require.Equal(t, KindUser, conv.Kind)
+
+	title, ok := Recognize(dshReq(7, dshTitleBody))
+	require.True(t, ok)
+	require.Equal(t, OpeningClient, title.Client)
+	require.Equal(t, KindAuxiliary, title.Kind)
+	require.Equal(t, conv.ThreadID, title.ThreadID)
+	require.Equal(t, conv.ThreadID, title.VendorSessionID)
+	require.NotEmpty(t, title.TraceID)
+	require.NotEqual(t, conv.TraceID, title.TraceID)
+}
+
+func TestRecognizeOpening_DshTitleUsesLowestSeq(t *testing.T) {
+	body := `{"messages":[{"role":"user","content":"Generate the session title from this JSON array of human messages:\n[{\"seq\":12,\"text\":\"后来的问题\"},{\"seq\":8,\"text\":\"你是谁？\"}]"}]}`
+	conv, _ := Recognize(dshReq(7, dshFirstTurnBody))
+	title, ok := Recognize(dshReq(7, body))
+	require.True(t, ok)
+	require.Equal(t, conv.ThreadID, title.ThreadID)
+	require.Equal(t, KindAuxiliary, title.Kind)
+}
+
+func TestRecognizeOpening_DshTitleUnparsableFallsBackToOpening(t *testing.T) {
+	body := `{"messages":[{"role":"user","content":"Generate the session title from this JSON array of human messages:\nnot json"}]}`
+	r, ok := Recognize(dshReq(7, body))
+	require.True(t, ok)
+	require.Equal(t, KindUser, r.Kind)
+
+	plain, _ := openingDigest([]byte(body))
+	require.Equal(t, openingThreadID(1, 7, plain), r.ThreadID)
+}
+
+func TestRecognizeOpening_DshTitleNeedsSingleMessage(t *testing.T) {
+	body := `{"messages":[{"role":"user","content":"Generate the session title from this JSON array of human messages:\n[{\"seq\":8,\"text\":\"你是谁？\"}]"},{"role":"assistant","content":"x"},{"role":"user","content":"y"}]}`
+	r, ok := Recognize(dshReq(7, body))
+	require.True(t, ok)
+	require.Equal(t, KindUser, r.Kind)
+}

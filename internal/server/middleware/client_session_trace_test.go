@@ -444,3 +444,29 @@ func TestClientSession_ExtraTraceBodyFieldKeepsLegacyTrace(t *testing.T) {
 	require.Len(t, traces, 1)
 	require.Equal(t, "C1", traces[0].TraceID)
 }
+
+func TestClientSession_DshTitleJoinsConversationThread(t *testing.T) {
+	h := setupPGClientSessionHarness(t, onOff(true))
+	h.apiKeyID = 7
+
+	title := `{"messages":[{"role":"user","content":[{"text":"Generate the session title from this JSON array of human messages:\n[{\"seq\":8,\"text\":\"你是谁？\"}]","type":"text"}]}]}`
+	first := `{"messages":[{"role":"user","content":"你是谁？"},{"role":"user","content":"<system-reminder>session</system-reminder>"}]}`
+
+	// 起标题请求与第一轮几乎同时发出，先到后到都要落进同一个 Thread。
+	h.do(t, newPlainRequest(t, "/anthropic/v1/messages", title, nil))
+	require.Equal(t, trace.KindAuxiliary, h.traceKind)
+	h.do(t, newPlainRequest(t, "/anthropic/v1/messages", first, nil))
+	require.Equal(t, trace.KindUser, h.traceKind)
+
+	threads := h.threads(t)
+	require.Len(t, threads, 1)
+
+	traces := h.traces(t)
+	require.Len(t, traces, 2)
+	require.Equal(t, trace.KindAuxiliary, traces[0].Kind)
+	require.Equal(t, trace.KindUser, traces[1].Kind)
+
+	for _, tr := range traces {
+		require.Equal(t, threads[0].ID, tr.Edges.Thread.ID)
+	}
+}
