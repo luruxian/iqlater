@@ -1,4 +1,4 @@
-// 职责: 业务验收 SEC-01、SEC-03～SEC-07：退出登录、未登录访问、越权操作、跨用户链接、特殊字符输入与凭证泄露。
+// 职责: 业务验收 SEC-01、SEC-03～SEC-07：退出登录、未登录访问、越权操作、跨用户链接、特殊字符输入与凭证泄露；另含退出后旧 token 的附加检查。
 // 关联文件:
 //   frontend/tests/business/helpers.ts
 //   frontend/src/features/auth/data/auth.ts
@@ -14,6 +14,7 @@ import { test, expect } from '@playwright/test'
 import {
   MODEL_A,
   OWNER,
+  chatInput,
   createEmployee,
   db,
   dbValue,
@@ -31,29 +32,48 @@ const requestDetailPath = (id: number) => `/project/requests/${encodeURIComponen
 
 test('SEC-01 退出登录后访问失效', async ({ page, context, request }) => {
   const a = await createEmployee(request, { prefix: 'e2e-sec01' })
+  // 1. 登录，两个标签页分别打开 Chat 和报告（系统无报告功能，用最接近的用量统计页）。
   await signInPage(page, a.email)
   await openPlayground(page, MODEL_A)
   const tab2 = await context.newPage()
-  await tab2.goto('/project/requests')
+  await tab2.goto('/project/usage-stats')
   await tab2.waitForLoadState('networkidle')
-  const oldToken = (await page.evaluate(() => localStorage.getItem('axonhub_access_token'))) ?? ''
-  expect(oldToken).not.toBe('')
+  await expect(tab2).not.toHaveURL(/sign-in/)
 
-  // 在第一个标签页退出。
+  // 2. 在第一个标签页退出。
   await page.getByRole('button').filter({ hasText: a.email.split('@')[0] }).last().click()
   await page.getByRole('menuitem', { name: /Log out|退出/ }).click()
   await page.waitForURL(/sign-in/)
 
-  // 第二个标签页刷新后不能再取到受保护数据，也不能发消息。
+  // 3. 第二个标签页刷新，再尝试发新消息。
   await tab2.reload()
   await tab2.waitForURL(/sign-in/, { timeout: 15000 })
   await tab2.goto('/project/playground')
-  await expect(tab2).toHaveURL(/sign-in/)
+  await expect(tab2, '无法进入 Chat 发消息').toHaveURL(/sign-in/)
+  await expect(chatInput(tab2)).toHaveCount(0)
+
+  // 4. 浏览器后退，并重新打开受保护的 URL。
   await tab2.goBack()
   await expect(tab2).toHaveURL(/sign-in/)
-  expect(requestsOf(a.id)).toHaveLength(0)
+  await tab2.goto('/project/usage-stats')
+  await expect(tab2).toHaveURL(/sign-in/)
+  await page.goBack()
+  await expect(page, '第一个标签页后退也回不到受保护页面').toHaveURL(/sign-in/)
+  await tab2.screenshot({ path: test.info().outputPath('tab2-after-logout.png'), fullPage: true })
 
-  // 服务端：退出前的 token 不应再能访问受保护数据。
+  expect(requestsOf(a.id), '没有新的模型调用').toHaveLength(0)
+})
+
+// 用例之外的附加检查：SEC-01 只要求浏览器行为，这里额外确认退出后旧 token 在服务端是否失效。
+test('附加-01 退出后旧 token 在服务端仍有效', async ({ page, request }) => {
+  const a = await createEmployee(request, { prefix: 'e2e-extra01' })
+  await signInPage(page, a.email)
+  const oldToken = (await page.evaluate(() => localStorage.getItem('axonhub_access_token'))) ?? ''
+  expect(oldToken).not.toBe('')
+  await page.getByRole('button').filter({ hasText: a.email.split('@')[0] }).last().click()
+  await page.getByRole('menuitem', { name: /Log out|退出/ }).click()
+  await page.waitForURL(/sign-in/)
+
   const reuse = await gql(request, oldToken, `{ me { email } }`)
   test.info().annotations.push({ type: '退出后旧 token 访问 me', description: `HTTP ${reuse.status}, errors=${!!reuse.errors}` })
   expect.soft(reuse.status === 401 || !reuse.data?.me, '退出后旧 token 失效').toBe(true)
