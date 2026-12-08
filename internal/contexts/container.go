@@ -18,9 +18,11 @@ type contextContainer struct {
 	User          *ent.User
 	Source        *request.Source
 	Thread        *ent.Thread
-	Trace         *ent.Trace
-	Errors        []error
-	mu            sync.RWMutex
+	// ThreadFromOpening marks that Thread was derived from the conversation opening hash.
+	ThreadFromOpening bool
+	Trace             *ent.Trace
+	Errors            []error
+	mu                sync.RWMutex
 
 	// ChannelAPIKey stores the API key used for the channel request (not the user's API key)
 	ChannelAPIKey *string

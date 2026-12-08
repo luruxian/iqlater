@@ -35,11 +35,13 @@ const (
 )
 
 type clientSessionHarness struct {
-	router    *gin.Engine
-	client    *ent.Client
-	ctx       *gin.Context
-	sessionID string
-	traceKind trace.Kind
+	router      *gin.Engine
+	client      *ent.Client
+	ctx         *gin.Context
+	sessionID   string
+	traceKind   trace.Kind
+	apiKeyID    int
+	fromOpening bool
 }
 
 func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessionHarness {
@@ -47,6 +49,21 @@ func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessi
 
 	router, client, traceService := setupTestTraceMiddleware(t)
 	t.Cleanup(func() { _ = client.Close() })
+
+	return newClientSessionHarness(t, config, router, client, traceService)
+}
+
+// setupPGClientSessionHarness is setupClientSessionHarness on PostgreSQL; new tests use only this one.
+func setupPGClientSessionHarness(t *testing.T, config tracing.Config) *clientSessionHarness {
+	t.Helper()
+
+	router, client, traceService := setupPGTraceMiddleware(t)
+
+	return newClientSessionHarness(t, config, router, client, traceService)
+}
+
+func newClientSessionHarness(t *testing.T, config tracing.Config, router *gin.Engine, client *ent.Client, traceService *biz.TraceService) *clientSessionHarness {
+	t.Helper()
 
 	threadService := biz.NewThreadService(client, traceService)
 
@@ -65,6 +82,9 @@ func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessi
 		ctx := authz.WithTestBypass(c.Request.Context())
 		ctx = ent.NewContext(ctx, client)
 		ctx = contexts.WithProjectID(ctx, testProject.ID)
+		if h.apiKeyID != 0 {
+			ctx = contexts.WithAPIKey(ctx, &ent.APIKey{ID: h.apiKeyID})
+		}
 		c.Request = c.Request.WithContext(ctx)
 		c.Next()
 	})
@@ -73,6 +93,7 @@ func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessi
 	handler := func(c *gin.Context) {
 		h.sessionID, _ = shared.GetSessionID(c.Request.Context())
 		h.traceKind = ""
+		h.fromOpening = contexts.IsThreadFromOpening(c.Request.Context())
 		if tr, ok := contexts.GetTrace(c.Request.Context()); ok {
 			h.traceKind = tr.Kind
 		}
@@ -80,6 +101,7 @@ func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessi
 	}
 	router.POST("/v1/responses", handler)
 	router.POST("/anthropic/v1/messages", handler)
+	router.POST("/v1/chat/completions", handler)
 
 	return h
 }
@@ -339,4 +361,65 @@ func TestClientSession_SwitchOffClaudeCodeKeepsLegacyBehaviour(t *testing.T) {
 	require.Len(t, traces, 1)
 	require.Equal(t, csSession, traces[0].TraceID)
 	require.Nil(t, traces[0].Edges.Thread)
+}
+
+func newPlainRequest(t *testing.T, path, body string, headers map[string]string) *http.Request {
+	t.Helper()
+
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+
+	return req
+}
+
+func TestClientSession_OpeningGroupsUnnamedClient(t *testing.T) {
+	h := setupPGClientSessionHarness(t, onOff(true))
+	h.apiKeyID = 7
+
+	h.do(t, newPlainRequest(t, "/anthropic/v1/messages", `{"messages":[{"role":"user","content":"写个排序"}]}`, nil))
+	require.True(t, h.fromOpening)
+	h.do(t, newPlainRequest(t, "/anthropic/v1/messages", `{"messages":[{"role":"user","content":"写个排序"},{"role":"assistant","content":"好"},{"role":"user","content":"改成降序"}]}`, nil))
+
+	threads := h.threads(t)
+	require.Len(t, threads, 1)
+	require.True(t, strings.HasPrefix(threads[0].ThreadID, "gn-"))
+
+	traces := h.traces(t)
+	require.Len(t, traces, 2)
+
+	for _, tr := range traces {
+		require.NotNil(t, tr.Edges.Thread)
+		require.Equal(t, threads[0].ID, tr.Edges.Thread.ID)
+		require.Equal(t, trace.KindUser, tr.Kind)
+	}
+
+	require.Equal(t, threads[0].ThreadID, h.sessionID)
+}
+
+func TestClientSession_OpeningSkippedWithoutAPIKey(t *testing.T) {
+	h := setupPGClientSessionHarness(t, onOff(true))
+	h.do(t, newPlainRequest(t, "/v1/chat/completions", `{"messages":[{"role":"user","content":"hi"}]}`, nil))
+	require.Empty(t, h.threads(t))
+}
+
+func TestClientSession_OpeningSwitchOffNoThread(t *testing.T) {
+	h := setupPGClientSessionHarness(t, onOff(false))
+	h.apiKeyID = 7
+	h.do(t, newPlainRequest(t, "/v1/chat/completions", `{"messages":[{"role":"user","content":"hi"}]}`, nil))
+	require.Empty(t, h.threads(t))
+}
+
+func TestClientSession_ExplicitThreadBeatsOpening(t *testing.T) {
+	h := setupPGClientSessionHarness(t, onOff(true))
+	h.apiKeyID = 7
+	h.do(t, newPlainRequest(t, "/v1/chat/completions", `{"messages":[{"role":"user","content":"hi"}]}`, map[string]string{"AH-Thread-Id": "mine"}))
+
+	threads := h.threads(t)
+	require.Len(t, threads, 1)
+	require.Equal(t, "mine", threads[0].ThreadID)
+	require.False(t, h.fromOpening)
 }

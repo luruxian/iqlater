@@ -1,4 +1,4 @@
-// 职责: 在 WithThread / WithTrace 之前识别 Codex、Claude Code、OpenCode 请求的客户端会话，并把结果放进 context。
+// 职责: 在 WithThread / WithTrace 之前识别 Codex、Claude Code、OpenCode 请求的客户端会话，以及未传会话号的客户端（开场哈希），并把结果放进 context。
 // 关联文件:
 //   internal/tracing/clientsession/clientsession.go
 //   internal/tracing/tracing.go
@@ -55,12 +55,18 @@ func WithClientSession(config tracing.Config) gin.HandlerFunc {
 
 		c.Request.Body = io.NopCloser(bytes.NewReader(body))
 
+		apiKeyID := 0
+		if apiKey, ok := contexts.GetAPIKey(ctx); ok && apiKey != nil {
+			apiKeyID = apiKey.ID
+		}
+
 		if result, matched := clientsession.Recognize(clientsession.Request{
 			Method:    c.Request.Method,
 			Path:      c.Request.URL.Path,
 			Header:    c.Request.Header,
 			Body:      body,
 			ProjectID: projectID,
+			APIKeyID:  apiKeyID,
 		}); matched {
 			c.Request = c.Request.WithContext(withClientSessionResult(ctx, result))
 		}
