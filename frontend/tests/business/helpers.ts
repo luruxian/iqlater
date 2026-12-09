@@ -163,3 +163,73 @@ export function usageOf(userId: number) {
     `select request_id,model_id,prompt_tokens,completion_tokens,coalesce(total_cost::text,'') from usage_logs where user_id=${userId} order by id`
   ).map((r) => ({ requestId: Number(r[0]), model: r[1], prompt: Number(r[2]), completion: Number(r[3]), cost: r[4] }))
 }
+
+/** 管理员在"部门成员"页通过行菜单停用或重新启用员工账号（含确认框）。 */
+export async function setAccountStatusViaUI(adminPage: Page, email: string, action: 'deactivate' | 'reactivate') {
+  await adminPage.goto('/project/users')
+  const row = adminPage.getByRole('row').filter({ hasText: email }).first()
+  await expect(row).toBeVisible({ timeout: 20000 })
+  await row.getByRole('button', { name: /Open menu|打开菜单/ }).click()
+  const label = action === 'deactivate' ? /Deactivate account|停用账号/ : /Reactivate account|重新启用账号/
+  await adminPage.getByRole('menuitem', { name: label }).click()
+  const dialog = adminPage.getByRole('alertdialog').or(adminPage.getByRole('dialog')).first()
+  await dialog.getByRole('button', { name: label }).click()
+  await expect(dialog).toBeHidden()
+}
+
+// ---- 请求日志页（/project/requests）的界面操作 ----
+
+/** 打开 faceted 筛选器（Status / Employee 等），勾选或取消一个选项后关闭。 */
+export async function toggleFacetedFilter(page: Page, title: RegExp, option: string | RegExp) {
+  await page.getByRole('button', { name: title }).first().click()
+  const popover = page.locator('[data-radix-popper-content-wrapper]').last()
+  if (typeof option === 'string') await popover.getByPlaceholder(title).fill(option).catch(() => undefined)
+  await popover.getByRole('option', { name: option }).first().click()
+  await page.keyboard.press('Escape')
+  await page.waitForLoadState('networkidle')
+}
+
+export async function setModelFilter(page: Page, text: string) {
+  await page.getByPlaceholder(/Filter by Mod|按模型/).fill(text)
+  await page.waitForTimeout(800) // 输入有防抖
+  await page.waitForLoadState('networkidle')
+}
+
+/** 在日期选择器里点选起止日（YYYY-MM-DD），再点 Confirm。 */
+export async function pickDateRange(page: Page, from: string, to: string) {
+  await page.getByRole('button', { name: /Pick date range|选择日期|\d{4}/ }).first().click()
+  const pop = page.locator('[data-radix-popper-content-wrapper]').last()
+  // 范围模式下同一天点两次会取消选择，所以单日只点一次。
+  for (const d of from === to ? [from] : [from, to]) {
+    const day = pop.locator(`[data-day="${d}"]:not([data-outside]) button, button[data-day="${d}"]`).first()
+    await day.click()
+  }
+  await pop.getByRole('button', { name: /^(Confirm|确认)$/ }).click()
+  await page.waitForLoadState('networkidle')
+}
+
+export async function setRowsPerPage(page: Page, n: number) {
+  await page.getByRole('combobox').filter({ hasText: /^\d+$/ }).last().click()
+  await page.getByRole('option', { name: String(n), exact: true }).click()
+  await page.waitForLoadState('networkidle')
+}
+
+/** 当前页请求行：返回每行的请求编号与文本。 */
+export async function requestRowsOnPage(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(600)
+  const rows = page.locator('tbody tr').filter({ hasText: /#\d+/ })
+  const n = await rows.count()
+  const out: { id: number; text: string }[] = []
+  for (let i = 0; i < n; i++) {
+    const text = ((await rows.nth(i).textContent()) ?? '').replace(/\s+/g, ' ')
+    const m = text.match(/#(\d+)/)
+    if (m) out.push({ id: Number(m[1]), text })
+  }
+  return out
+}
+
+export function localDay(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}

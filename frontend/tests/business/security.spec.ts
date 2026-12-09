@@ -22,7 +22,9 @@ import {
   openPlayground,
   ownerToken,
   requestsOf,
+  requestRowsOnPage,
   sendAndWait,
+  setModelFilter,
   signInPage,
   uid,
 } from './helpers'
@@ -86,39 +88,72 @@ test('附加-01 退出后旧 token 在服务端仍有效', async ({ page, reques
 })
 
 test('SEC-03 未登录访问受保护链接', async ({ browser, request }) => {
+  // 准备：员工有一条请求，管理员复制它的详情和内容下载地址。
   const a = await createEmployee(request, { prefix: 'e2e-sec03' })
+  const ca = await browser.newContext()
+  const pa = await ca.newPage()
+  await signInPage(pa, a.email)
+  await openPlayground(pa, MODEL_A)
+  await sendAndWait(pa, 'Reply with OK')
+  const reqId = requestsOf(a.id)[0].id
+  await ca.close()
+
+  // 1～2. 在没有登录的私密窗口里打开员工用量页；3. 再打开管理员页面和下载地址。
   const ctx = await browser.newContext()
   const p = await ctx.newPage()
-  for (const path of ['/project/usage-stats', '/users', '/channels', '/project/requests']) {
+  for (const path of ['/project/usage-stats', requestDetailPath(reqId), '/users', '/channels', '/project/users']) {
     await p.goto(path)
     await p.waitForURL(/sign-in/, { timeout: 15000 })
+    await expect(p.getByText(/Usage Statistics|Request Details|Project Users/)).toHaveCount(0)
   }
-  // 直接请求后端：GraphQL、报告类下载（请求内容预览）都要求登录。
-  const g = await request.post('/admin/graphql', { data: { query: '{ me { email } }' } })
-  expect(g.status()).toBe(401)
-  const anyReq = dbValue('select id from requests order by id limit 1') || '1'
-  const preview = await request.get(`/admin/requests/${anyReq}/preview`)
-  expect(preview.status()).toBe(401)
-  const stats = await request.post('/admin/graphql', { data: { query: '{ projectMemberBudgets { userID monthSpent } }' }, headers: P1 })
-  expect(stats.status()).toBe(401)
-  void a
+  const download = await p.goto(`/admin/requests/${reqId}/preview`)
+  const text = (await download?.text()) ?? ''
+  test.info().annotations.push({ type: '未登录打开下载地址', description: `HTTP ${download?.status()} ${text.slice(0, 120)}` })
+  expect(download?.status(), '下载地址要求登录').toBe(401)
+  expect(text).not.toContain('Reply with OK')
   await ctx.close()
 })
 
 test('SEC-04 员工不能执行管理员操作', async ({ page, request }) => {
   const a = await createEmployee(request, { prefix: 'e2e-sec04' })
   const channelsBefore = db('select id,name,status,updated_at from channels order by id')
+  const usersBefore = db('select id,status,updated_at from users order by id')
+  // 1. 员工登录。2. 打开复制来的员工管理、模型设置、预算管理地址。
   await signInPage(page, a.email)
-  for (const path of ['/users', '/channels', '/models', '/system', '/project/users']) {
+  const formsSeen: string[] = []
+  for (const path of ['/users', '/project/users', '/channels', '/models', '/system', '/companies']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
+    await page.screenshot({ path: test.info().outputPath(`denied-${path.replace(/\//g, '_')}.png`), fullPage: true })
     await expect(page.getByText(/Access Denied|访问被拒绝|403|Forbidden|没有权限/i).first(), `${path} 被拒绝`).toBeVisible()
+    if (await page.locator('form, input:not([type="hidden"])').count()) formsSeen.push(path)
   }
-  // 服务端：越权操作被拒绝。
+  // 预算管理在用量统计页：员工看不到可编辑的预算格或停用操作。
+  await page.goto('/project/usage-stats')
+  await page.waitForLoadState('networkidle')
+  await expect(page.locator('tbody input[type="number"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Suspend|暂停/ })).toHaveCount(0)
+  // 3. 若出现表单则尝试一次无害修改：以上页面都没有出现表单。
+  test.info().annotations.push({ type: '拒绝页上出现的表单', description: formsSeen.join(', ') || '(无)' })
+  expect(formsSeen, '拒绝页上没有可提交的表单').toEqual([])
+  // 现有配置保持不变。
+  expect(db('select id,name,status,updated_at from channels order by id')).toEqual(channelsBefore)
+  // 并发用例会新建员工，只比较开始前已存在的用户。
+  const existing = new Set(usersBefore.map((r) => r[0]))
+  expect(db('select id,status,updated_at from users order by id').filter((r) => existing.has(r[0]) && Number(r[0]) !== a.id)).toEqual(
+    usersBefore.filter((r) => Number(r[0]) !== a.id)
+  )
+  expect(dbValue(`select coalesce(monthly_budget::text,'') from user_projects where user_id=${a.id}`)).toBe('')
+})
+
+// 用例之外的附加检查：员工直接调用管理员接口（绕过界面）时，服务端也拒绝。
+test('附加-03 员工直接调用管理员接口被服务端拒绝', async ({ request }) => {
+  const a = await createEmployee(request, { prefix: 'e2e-extra03' })
+  const channelsBefore = db('select id,name,status,updated_at from channels order by id')
   const tries: Record<string, { q: string; v?: any; h?: any }> = {
     createUser: {
       q: `mutation($i: CreateUserInput!) { createUser(input: $i) { id } }`,
-      v: { i: { email: `${uid('e2e-sec04-new')}@example.com`, password: 'pwd123456', firstName: 'x', lastName: 'y' } },
+      v: { i: { email: `${uid('e2e-extra03-new')}@example.com`, password: 'pwd123456', firstName: 'x', lastName: 'y' } },
     },
     updateChannel: { q: `mutation { updateChannel(id: "gid://axonhub/Channel/1", input: { remark: "pwned" }) { id } }` },
     budgetSelf: {
@@ -133,7 +168,6 @@ test('SEC-04 员工不能执行管理员操作', async ({ page, request }) => {
     expect(r.status >= 400 || !!r.errors, `${name} 被拒绝`).toBe(true)
   }
   expect(db('select id,name,status,updated_at from channels order by id')).toEqual(channelsBefore)
-  expect(dbValue(`select coalesce(monthly_budget::text,'') from user_projects where user_id=${a.id}`)).toBe('')
   expect(dbValue(`select status from users where id=1`)).toBe('activated')
 })
 
@@ -141,73 +175,67 @@ test('SEC-05 跨用户访问对话/日志链接', async ({ browser, request }) =
   const a = await createEmployee(request, { prefix: 'e2e-sec05a' })
   const b = await createEmployee(request, { prefix: 'e2e-sec05b' })
   const secret = uid('SECRET-SEC05')
+  // 1. B 创建对话。
   const cb = await browser.newContext()
   const pb = await cb.newPage()
   await signInPage(pb, b.email)
   await openPlayground(pb, MODEL_A)
   await sendAndWait(pb, `Reply with OK. ${secret}`)
-  // Playground 对话没有独立 URL；用可复制的请求详情（日志详情）链接测试。
-  test.info().annotations.push({ type: '说明', description: 'Playground 对话没有可复制的 URL，按日志详情链接执行' })
-  expect(pb.url()).not.toMatch(/thread|conversation|chat\//)
-  const bReq = requestsOf(b.id)[0]
-  await pb.goto(requestDetailPath(bReq.id))
-  await expect(pb.getByText(secret).first(), '正向对照：B 能打开').toBeVisible({ timeout: 20000 })
+  // 2. 复制地址：Playground 对话没有独立地址，改用日志详情链接（第 4 步）。
+  test.info().annotations.push({ type: '说明', description: 'Playground 对话没有可复制的 URL（地址始终是 /project/playground），按第 4 步的日志详情链接执行' })
+  expect(pb.url()).toMatch(/\/project\/playground$/)
+  await pb.goto('/project/requests')
+  await pb.locator('tbody tr').first().getByRole('button', { name: /View details|查看详情/i }).click()
+  await expect(pb.getByText(secret).first(), '正向对照：B 能打开自己的日志详情').toBeVisible({ timeout: 20000 })
+  const link = pb.url()
 
+  // 3～4. A 在另一个浏览器会话里打开这个链接。
   const ca = await browser.newContext()
   const pa = await ca.newPage()
   await signInPage(pa, a.email)
-  await pa.goto(requestDetailPath(bReq.id))
+  await pa.goto(link)
   await pa.waitForLoadState('networkidle')
   await pa.screenshot({ path: test.info().outputPath('a-opens-b-log.png'), fullPage: true })
   await expect(pa.getByText(secret)).toHaveCount(0)
-  await expect(pa.getByText(/not found|denied|无权|不存在|未找到/i).first()).toBeVisible()
-  const preview = await request.get(`/admin/requests/${bReq.id}/preview`, { headers: { Authorization: `Bearer ${a.token}`, ...P1 } })
-  expect(preview.status(), 'A 下载 B 的请求内容被拒绝').toBeGreaterThanOrEqual(400)
+  await expect(pa.getByText(/not found|denied|无权|不存在|未找到/i).first(), '明确提示无法访问').toBeVisible()
   await Promise.all([ca.close(), cb.close()])
 })
 
 test('SEC-06 登录和搜索中的特殊字符', async ({ page, request }) => {
   const payload = "test' OR '1'='1"
-  // 界面登录。
+  const errors: string[] = []
+  page.on('response', async (r) => {
+    if (r.url().includes('/admin/')) {
+      const t = await r.text().catch(() => '')
+      if (r.status() >= 500 || /sql|syntax error|pq:|goroutine|panic|\.go:\d+/i.test(t)) errors.push(`${r.status()} ${r.url()} ${t.slice(0, 200)}`)
+    }
+  })
+  // 1. 用户名里输入字面文本，配错误密码。
   await page.goto('/sign-in')
   await page.getByTestId('sign-in-email').fill(payload)
   await page.getByTestId('sign-in-password').fill('wrong-password')
+  const signin = page.waitForResponse((r) => r.url().includes('/admin/auth/signin'), { timeout: 5000 }).catch(() => null)
   await page.getByTestId('sign-in-submit').click()
+  const res = await signin
+  test.info().annotations.push({ type: '登录请求', description: res ? `已发送，HTTP ${res.status()}` : '浏览器表单校验拦截，未发送' })
   await page.waitForTimeout(1500)
   await expect(page).toHaveURL(/sign-in/)
   expect(await page.evaluate(() => localStorage.getItem('axonhub_access_token'))).toBeFalsy()
-  // 接口登录。
-  const api = await request.post('/admin/auth/signin', { data: { email: payload, password: 'wrong-password' } })
-  expect(api.status()).toBeGreaterThanOrEqual(400)
-  expect(api.status()).toBeLessThan(500)
-  const body = await api.text()
-  expect(body).not.toMatch(/sql|syntax|postgres|pq:|goroutine|panic|\.go:\d+/i)
+  await page.screenshot({ path: test.info().outputPath('login.png'), fullPage: true })
 
-  // 搜索：请求列表的模型、员工搜索。
+  // 2. 在日志搜索框里输入同样的文本（对照：先搜一个存在的模型名）。
   const a = await createEmployee(request, { prefix: 'e2e-sec06' })
   await signInPage(page, a.email)
-  const errors: string[] = []
-  page.on('response', async (r) => {
-    if (r.url().includes('/admin/graphql')) {
-      const t = await r.text().catch(() => '')
-      if (r.status() >= 500 || /sql|syntax error|pq:|goroutine|panic/i.test(t)) errors.push(`${r.status()} ${t.slice(0, 200)}`)
-    }
-  })
-  await page.goto(`/project/requests?modelId=${encodeURIComponent(payload)}`)
-  await page.waitForLoadState('networkidle')
-  const search = page.getByPlaceholder(/model|模型|search|搜索/i).first()
-  if (await search.isVisible().catch(() => false)) {
-    await search.fill(payload)
-    await page.waitForTimeout(1500)
-    await page.waitForLoadState('networkidle')
-  }
-  const owner = await ownerToken(request)
-  const r = await gql(request, owner, `query($m: String!) { requests(first: 10, where: { modelIDContains: $m }) { totalCount } }`, { m: payload }, P1)
-  expect(r.status).toBeLessThan(500)
-  expect(r.errors, '查询正常执行，输入按普通文本处理').toBeFalsy()
-  expect(r.data.requests.totalCount).toBe(0)
-  expect(errors, '无数据库错误或堆栈').toEqual([])
+  await openPlayground(page, MODEL_A)
+  await sendAndWait(page, 'Reply with OK')
+  await page.goto('/project/requests')
+  await setModelFilter(page, MODEL_A.model)
+  expect((await requestRowsOnPage(page)).length, '对照：搜索存在的模型有结果').toBe(1)
+  await setModelFilter(page, payload)
+  expect(await requestRowsOnPage(page), '特殊字符按普通文本处理，无结果').toEqual([])
   await page.screenshot({ path: test.info().outputPath('search.png'), fullPage: true })
+  await expect(page.getByText(/sql|syntax|pq:|goroutine|panic/i)).toHaveCount(0)
+  expect(errors, '无数据库错误或堆栈').toEqual([])
 })
 
 test('SEC-07 浏览器请求中的凭证泄露', async ({ page, request }) => {

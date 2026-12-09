@@ -22,8 +22,10 @@ import {
   gql,
   openPlayground,
   ownerToken,
+  requestRowsOnPage,
   requestsOf,
   sendAndWait,
+  setAccountStatusViaUI,
   signInPage,
   signInToken,
   uid,
@@ -99,10 +101,28 @@ test('UI-04 首次用模型 A 对话', async ({ page, request }) => {
   expect(usage).toHaveLength(1)
   expect(usage[0].prompt).toBeGreaterThan(0)
 
+  // 4. 打开 A 的用量页：显示上报的 token 数。
+  await page.goto('/project/usage-stats')
+  const row = page.getByRole('row').filter({ hasText: a.email.split('@')[0] }).first()
+  await expect(row).toBeVisible()
+  const cells = (await row.locator('td').allTextContents()).map((t) => t.trim())
+  const total = usage[0].prompt + usage[0].completion
+  test.info().annotations.push({ type: '用量页', description: `调用 ${cells[2]}，token ${cells[3]}（本次 ${total}）` })
+  expect(cells[2], '调用次数').toBe('1')
+  expect(cells[3], '显示上报的 token 数').toBe(String(total))
+  await page.screenshot({ path: test.info().outputPath('usage-stats.png'), fullPage: true })
+})
+
+// 用例之外的附加检查：普通员工打开用量统计页时，预算数据应正常加载。
+test('附加-02 普通员工用量统计页的预算数据加载', async ({ page, request }) => {
+  const a = await createEmployee(request, { prefix: 'e2e-extra02' })
+  await signInPage(page, a.email)
+  await openPlayground(page, MODEL_A)
+  await sendAndWait(page, 'Reply with Hello')
   await page.goto('/project/usage-stats')
   await expect(page.getByRole('row').filter({ hasText: a.email.split('@')[0] }).first()).toBeVisible()
-  await page.screenshot({ path: test.info().outputPath('usage-stats.png'), fullPage: true })
-  await expect.soft(page.getByText(/Failed to load budget data|预算数据加载失败/), '员工用量页预算数据正常加载').toHaveCount(0)
+  await page.screenshot({ path: test.info().outputPath('member-usage-stats.png'), fullPage: true })
+  await expect(page.getByText(/Failed to load budget data|预算数据加载失败/), '没有预算加载错误').toHaveCount(0)
 })
 
 test('UI-05 首次用模型 B 对话，与模型 A 分开统计', async ({ page, request }) => {
@@ -119,6 +139,13 @@ test('UI-05 首次用模型 B 对话，与模型 A 分开统计', async ({ page,
   expect(usage).toHaveLength(2)
   expect(usage.some((u) => u.model.includes(MODEL_A.model))).toBe(true)
   expect(usage.some((u) => u.model.includes(MODEL_B.model))).toBe(true)
+  // 4. 查看用量：日志里模型 A、B 各一条，分开记录。
+  await page.goto('/project/requests')
+  const rows = await requestRowsOnPage(page)
+  expect(rows).toHaveLength(2)
+  expect(rows.filter((r) => r.text.includes(MODEL_A.model)), '模型 A 一条').toHaveLength(1)
+  expect(rows.filter((r) => r.text.includes(MODEL_B.model)), '模型 B 一条').toHaveLength(1)
+  await page.screenshot({ path: test.info().outputPath('requests.png'), fullPage: true })
   expect(new Set(usage.map((u) => u.requestId)).size).toBe(2)
 })
 
@@ -227,21 +254,21 @@ test('UI-11 两名员工同时使用', async ({ browser, request }) => {
   expect(requestsOf(a.id)).toHaveLength(1)
   expect(requestsOf(b.id)).toHaveLength(1)
 
-  // 管理员按员工、按公司查看用量。
-  const token = await ownerToken(request)
-  const res = await gql(request, token, `{ projectMemberBudgets { userID monthSpent } }`, {}, { 'X-Project-ID': 'gid://axonhub/Project/1' })
-  expect(res.errors, JSON.stringify(res.errors)).toBeFalsy()
-  const ids = (res.data?.projectMemberBudgets ?? []).map((r: any) => String(r.userID))
-  expect(ids.some((id: string) => id.endsWith(`/${a.id}`))).toBe(true)
-  expect(ids.some((id: string) => id.endsWith(`/${b.id}`))).toBe(true)
-
+  // 3. 管理员在用量统计页分别按 A、B 筛选，再看全公司。
   const owner = await browser.newContext()
   const po = await owner.newPage()
   await signInPage(po, OWNER.email, OWNER.password)
   await po.goto('/project/usage-stats')
-  for (const e of [a, b]) {
-    await expect(po.getByRole('row').filter({ hasText: e.email.split('@')[0] }).first()).toBeVisible()
-  }
+  const search = po.getByPlaceholder(/Search|搜索/).first()
+  const rowOf = (e: { email: string }) => po.getByRole('row').filter({ hasText: e.email.split('@')[0] })
+  await search.fill(a.email.split('@')[0])
+  await expect(rowOf(a).first(), '按 A 筛选看到 A').toBeVisible()
+  await expect(rowOf(b), '按 A 筛选看不到 B').toHaveCount(0)
+  await search.fill(b.email.split('@')[0])
+  await expect(rowOf(b).first(), '按 B 筛选看到 B').toBeVisible()
+  await expect(rowOf(a), '按 B 筛选看不到 A').toHaveCount(0)
+  await search.fill('')
+  for (const e of [a, b]) await expect(rowOf(e).first(), '全公司视图包含 A 和 B').toBeVisible()
   await po.screenshot({ path: test.info().outputPath('owner-usage-stats.png'), fullPage: true })
   await Promise.all([ca.close(), cb.close(), owner.close()])
 })
@@ -264,24 +291,27 @@ test('UI-12 同一员工多会话并发', async ({ browser, request }) => {
   await Promise.all([c1.close(), c2.close()])
 })
 
-async function setUserStatus(request: any, userId: number, status: 'activated' | 'deactivated') {
-  const token = await ownerToken(request)
-  const res = await gql(request, token, `mutation($id: ID!) { updateUserStatus(id: $id, status: ${status}) { id status } }`, {
-    id: `gid://axonhub/User/${userId}`,
-  })
-  expect(res.errors, JSON.stringify(res.errors)).toBeFalsy()
-  return token
+async function ownerPage(browser: any) {
+  const ctx = await browser.newContext()
+  const p = await ctx.newPage()
+  await signInPage(p, OWNER.email, OWNER.password)
+  return p
 }
 
-test('UI-18 手动停用员工', async ({ page, request }) => {
+test('UI-18 手动停用员工', async ({ page, browser, request }) => {
   const a = await createEmployee(request, { prefix: 'e2e-ui18' })
+  // 1. A 保持登录。
   await signInPage(page, a.email)
   await openPlayground(page, MODEL_A)
   await sendAndWait(page, 'Reply with Hello')
   const before = requestsOf(a.id).length
 
-  const token = await setUserStatus(request, a.id, 'deactivated')
+  // 2. 管理员在界面上停用 A。
+  const admin = await ownerPage(browser)
+  await setAccountStatusViaUI(admin, a.email, 'deactivate')
+  expect(dbValue(`select status from users where id=${a.id}`)).toBe('deactivated')
 
+  // 3. A 尝试发起新的对话。
   await chatInput(page).fill('Reply with Hello again')
   await chatInput(page).press('Enter')
   // 预期：界面说明访问已停用（toast 或跳转登录页）。toast 只停留几秒，所以在 10 秒内任一时刻出现即算。
@@ -294,33 +324,41 @@ test('UI-18 手动停用员工', async ({ page, request }) => {
     page.waitForURL(/sign-in/, { timeout: 10000 }).then(() => 'redirect: /sign-in'),
   ]).catch(() => '')
   test.info().annotations.push({ type: '停用后界面提示', description: explanation || '(无)' })
-  const explained = explanation !== ''
-  expect.soft(explanation, '提示说明了账号已停用').toMatch(/disabled|deactivat|停用|禁用|sign-in/i)
   await page.screenshot({ path: test.info().outputPath('after-disable.png'), fullPage: true })
   expect(requestsOf(a.id).length, '停用后没有新调用').toBe(before)
-  expect.soft(explained, '界面有提示或回到登录页').toBe(true)
+  expect.soft(explanation, '提示说明了账号已停用').toMatch(/disabled|deactivat|停用|禁用|sign-in/i)
 
-  const again = await signInToken(request, a.email, a.password)
-  expect(again.token, '停用后无法登录').toBe('')
+  // 4. A 尝试重新登录。
+  await page.evaluate(() => localStorage.clear())
+  await page.goto('/sign-in')
+  await page.getByTestId('sign-in-email').fill(a.email)
+  await page.getByTestId('sign-in-password').fill(a.password)
+  await page.getByTestId('sign-in-submit').click()
+  await page.waitForTimeout(2000)
+  await expect(page, '停用后无法登录').toHaveURL(/sign-in/)
 
-  // 管理员仍能看到 A 的已有用量。
-  const usage = await gql(request, token, `{ projectMemberBudgets { userID monthSpent } }`, {}, { 'X-Project-ID': 'gid://axonhub/Project/1' })
-  const row = (usage.data?.projectMemberBudgets ?? []).find((r: any) => String(r.userID).endsWith(`/${a.id}`))
-  expect.soft(row, '管理员仍能看到 A 的用量').toBeTruthy()
+  // 有权限的管理员仍能在用量统计页看到 A 的已有用量。
+  await admin.goto('/project/usage-stats')
+  await expect(admin.getByRole('row').filter({ hasText: a.email.split('@')[0] }).first(), '管理员仍能看到 A 的用量').toBeVisible()
   expect(usageOf(a.id).length).toBe(before)
+  await admin.context().close()
 })
 
-test('UI-19 重新启用员工', async ({ page, request }) => {
+test('UI-19 重新启用员工', async ({ page, browser, request }) => {
   const a = await createEmployee(request, { prefix: 'e2e-ui19' })
   await signInPage(page, a.email)
   await openPlayground(page, MODEL_A)
   await sendAndWait(page, 'Reply with Hello')
-  await setUserStatus(request, a.id, 'deactivated')
-  expect((await signInToken(request, a.email, a.password)).token).toBe('')
+  const admin = await ownerPage(browser)
+  await setAccountStatusViaUI(admin, a.email, 'deactivate')
   const before = requestsOf(a.id).length
 
-  await setUserStatus(request, a.id, 'activated')
-  await page.context().clearCookies()
+  // 1. 管理员在界面上重新启用 A。
+  await setAccountStatusViaUI(admin, a.email, 'reactivate')
+  expect(dbValue(`select status from users where id=${a.id}`)).toBe('activated')
+  await admin.context().close()
+
+  // 2. A 重新登录。3. 发消息并查看用量。
   await page.evaluate(() => localStorage.clear())
   await signInPage(page, a.email)
   await openPlayground(page, MODEL_A)
@@ -328,6 +366,8 @@ test('UI-19 重新启用员工', async ({ page, request }) => {
   const reqs = requestsOf(a.id)
   expect(reqs.length, '历史调用保留且新增一次').toBe(before + 1)
   expect(reqs[reqs.length - 1].userId).toBe(a.id)
+  await page.goto('/project/usage-stats')
+  await expect(page.getByRole('row').filter({ hasText: a.email.split('@')[0] }).first()).toBeVisible()
 })
 
 test('UI-26 回复完成后刷新', async ({ page, request }) => {

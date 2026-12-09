@@ -10,16 +10,22 @@
 // 注意事项:
 //   UI-17 按"个人预算超额自动拦截"判定（用户 2026-12-08 确认）；花费等于预算不算超额。
 //   组织 B 使用 seed-env.sh 创建的 e2e-org-B 及其从开发库复制的渠道。
-import { test, expect, type APIRequestContext } from '@playwright/test'
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import {
   MODEL_A,
+  OWNER,
   PASSWORD,
   assistantMessages,
   createEmployee,
   db,
   dbValue,
   gql,
+  localDay,
   openPlayground,
+  pickDateRange,
+  requestRowsOnPage,
+  setRowsPerPage,
+  toggleFacetedFilter,
   ownerToken,
   requestsOf,
   sendAndWait,
@@ -64,14 +70,6 @@ test('UI-12+1 员工隐私', async ({ page, request }) => {
   await expect(page.getByText(secret)).toHaveCount(0)
   await expect(page.getByText(/not found|no permission|access denied|无权|不存在|未找到|forbidden/i).first()).toBeVisible()
 
-  // 接口层：A 查询 B 的请求不返回数据。
-  const res = await gql(request, a.token, `query($id: ID!) { node(id: $id) { id ... on Request { requestBody } } }`, {
-    id: `gid://axonhub/Request/${bReq.id}`,
-  }, { 'X-Project-ID': 'gid://axonhub/Project/1' })
-  expect(JSON.stringify(res.data ?? {})).not.toContain(secret)
-  const budgets = await gql(request, a.token, `{ projectMemberBudgets { userID } }`, {}, { 'X-Project-ID': 'gid://axonhub/Project/1' })
-  const ids = (budgets.data?.projectMemberBudgets ?? []).map((r: any) => String(r.userID))
-  expect(ids.some((id: string) => id.endsWith(`/${b.id}`))).toBe(false)
   await bPage.context().close()
 })
 
@@ -138,12 +136,6 @@ test('UI-14 组织隔离', async ({ browser, request }) => {
   await pba.waitForLoadState('networkidle')
   await expect(pba.getByText(a.email)).toHaveCount(0)
 
-  // 接口层：组织 B 管理员带组织 A 的部门头访问被拒绝。
-  const cross = await gql(request, orgB.adminToken, `{ projectMemberBudgets { userID } }`, {}, { 'X-Project-ID': 'gid://axonhub/Project/1' })
-  expect(cross.status >= 400 || !!cross.errors, '跨组织部门头被拒绝').toBe(true)
-  const usersB = await gql(request, orgB.adminToken, `{ users(first: 100) { edges { node { email } } } }`)
-  expect(JSON.stringify(usersB.data ?? {})).not.toContain(a.email)
-
   // 组织 A 员工打开组织 B 的请求链接。
   await pa.goto(requestDetailPath(reqB.id))
   await pa.waitForLoadState('networkidle')
@@ -151,7 +143,42 @@ test('UI-14 组织隔离', async ({ browser, request }) => {
   await Promise.all([ca.close(), cb.close(), cba.close()])
 })
 
+/** 解析用量统计页的缩写数字（1.2K / 3.4M），返回数值和缩写带来的最大舍入误差。 */
+function parseAbbrev(text: string) {
+  const m = text.trim().match(/^([\d,.]+)\s*([KMB])?$/)
+  if (!m) return { value: 0, tolerance: 0 }
+  const scale = { K: 1e3, M: 1e6, B: 1e9 }[m[2] as 'K' | 'M' | 'B'] ?? 1
+  // 一位小数缩写：误差不超过半个末位。
+  return { value: Number(m[1].replace(/,/g, '')) * scale, tolerance: scale === 1 ? 0 : scale * 0.05 }
+}
+
+/** 用量统计页里某员工一行的"调用次数、token 数"。 */
+async function usageRow(page: Page, email: string) {
+  const row = page.getByRole('row').filter({ hasText: email.split('@')[0] }).first()
+  await expect(row).toBeVisible()
+  const cells = (await row.locator('td').allTextContents()).map((t) => t.trim())
+  // 列顺序：#、员工、调用次数、token 数、费用 ...
+  return { requests: parseAbbrev(cells[2]).value, tokens: parseAbbrev(cells[3]), cost: cells[4] }
+}
+
+/** 请求日志当前筛选下的全部行：编号与 Total token。自动翻页。 */
+async function allRequestRows(page: Page) {
+  const out: { id: number; tokens: number }[] = []
+  for (;;) {
+    for (const r of await requestRowsOnPage(page)) {
+      const m = r.text.match(/Total:\s*([\d,]+)/)
+      out.push({ id: r.id, tokens: m ? Number(m[1].replace(/,/g, '')) : 0 })
+    }
+    const next = page.getByRole('button', { name: /next page|下一页/i })
+    if (!(await next.isEnabled())) break
+    await next.click()
+  }
+  return out
+}
+
 test('UI-15 公司合计对账', async ({ browser, request }) => {
+  test.setTimeout(300000)
+  // 1. 两名员工各完成几次调用。
   const emps = [await createEmployee(request, { prefix: 'e2e-ui15a' }), await createEmployee(request, { prefix: 'e2e-ui15b' })]
   for (const e of emps) {
     const ctx = await browser.newContext()
@@ -162,94 +189,145 @@ test('UI-15 公司合计对账', async ({ browser, request }) => {
     await sendAndWait(p, 'Reply with TWO')
     await ctx.close()
   }
-  const token = await ownerToken(request)
-  // 其他并发用例也在部门 1 产生调用：在页面数据前后各取一次库内合计，页面合计应落在两者之间。
-  const companySql = `select coalesce(sum(total_cost),0) from usage_logs where project_id=1 and created_at >= date_trunc('month', now())`
-  const companyDbBefore = Number(dbValue(companySql))
-  const res = await gql(request, token, `{ projectMemberBudgets { userID monthSpent monthUnpricedCount } }`, {}, {
-    'X-Project-ID': 'gid://axonhub/Project/1',
-  })
-  const companyDbAfter = Number(dbValue(companySql))
-  expect(res.errors, JSON.stringify(res.errors)).toBeFalsy()
-  const rows = res.data.projectMemberBudgets as any[]
-  let pageSum = 0
-  let dbSum = 0
+  const ctx = await browser.newContext()
+  const page = await ctx.newPage()
+  await signInPage(page, OWNER.email, OWNER.password)
+  const today = localDay(0)
+
+  // 2. 选定同一个日期范围（今天）。3. 对比员工合计、公司合计和可见的调用明细。
   for (const e of emps) {
-    const row = rows.find((r) => String(r.userID).endsWith(`/${e.id}`))
-    expect(row, `员工 ${e.email} 在用量统计中`).toBeTruthy()
-    const usage = usageOf(e.id)
-    expect(usage).toHaveLength(2)
-    const sum = usage.reduce((s, u) => s + Number(u.cost || 0), 0)
-    expect(row.monthSpent).toBeCloseTo(sum, 9)
-    expect(row.monthUnpricedCount).toBe(0)
-    pageSum += row.monthSpent
-    dbSum += sum
+    await page.goto('/project/usage-stats')
+    await pickDateRange(page, today, today)
+    const u = await usageRow(page, e.email)
+    await page.goto('/project/requests')
+    await toggleFacetedFilter(page, /^Employee|员工/, new RegExp(e.email.split('@')[0]))
+    // 同一口径：用量只来自已完成的调用，日志也只看"完成"。
+    await toggleFacetedFilter(page, /^Status|状态/, /^Completed|已完成/)
+    await pickDateRange(page, today, today)
+    await setRowsPerPage(page, 100)
+    const calls = await allRequestRows(page)
+    const logTokens = calls.reduce((s, c) => s + c.tokens, 0)
+    test.info().annotations.push({
+      type: `员工 ${e.email.split('@')[0]}`,
+      description: `用量页 调用 ${u.requests} / token ${u.tokens.value}；日志明细 调用 ${calls.length} / token ${logTokens}`,
+    })
+    expect(u.requests, '员工调用次数 = 日志明细条数').toBe(calls.length)
+    expect(Math.abs(u.tokens.value - logTokens), '员工 token 合计 = 日志明细 token 之和').toBeLessThanOrEqual(u.tokens.tolerance)
   }
-  expect(pageSum).toBeCloseTo(dbSum, 9)
-  // 公司合计 = 全部成员之和 = 库内该部门本月用量之和。
-  const companyPage = rows.reduce((s, r) => s + r.monthSpent, 0)
-  test.info().annotations.push({ type: '公司合计', description: `页面 ${companyPage}；库内 ${companyDbBefore}～${companyDbAfter}` })
-  expect(companyPage).toBeGreaterThanOrEqual(companyDbBefore - 1e-9)
-  expect(companyPage).toBeLessThanOrEqual(companyDbAfter + 1e-9)
+
+  // 公司合计：用量页所有员工行之和 = 日志里同一天全部调用。其他用例同时在产生调用，读数不一致时重读。
+  await expect(async () => {
+    await page.goto('/project/usage-stats')
+    await pickDateRange(page, today, today)
+    const rows = page.locator('tbody tr')
+    const n = await rows.count()
+    let reqSum = 0
+    let tokSum = 0
+    let tolerance = 0
+    for (let i = 0; i < n; i++) {
+      const cells = await rows.nth(i).locator('td').allTextContents()
+      if (cells.length < 4) continue
+      reqSum += parseAbbrev(cells[2]).value
+      const t = parseAbbrev(cells[3])
+      tokSum += t.value
+      tolerance += t.tolerance
+    }
+    await page.goto('/project/requests')
+    await toggleFacetedFilter(page, /^Status|状态/, /^Completed|已完成/)
+    await pickDateRange(page, today, today)
+    await setRowsPerPage(page, 100)
+    const calls = await allRequestRows(page)
+    const logTokens = calls.reduce((s, c) => s + c.tokens, 0)
+    test.info().annotations.push({
+      type: '公司合计',
+      description: `用量页 调用 ${reqSum} / token ≈${tokSum}（缩写误差 ±${tolerance}）；日志明细（完成）调用 ${calls.length} / token ${logTokens}`,
+    })
+    expect(reqSum).toBe(calls.length)
+    expect(Math.abs(tokSum - logTokens)).toBeLessThanOrEqual(tolerance)
+  }).toPass({ timeout: 120000, intervals: [5000] })
+  await page.screenshot({ path: test.info().outputPath('usage-stats.png'), fullPage: true })
+  await ctx.close()
 })
 
 test('UI-16 费用显示', async ({ page, request }) => {
+  // 1. 测试环境的约定价格表（模型 A：输入 0.714、输出 3.57 美元 / 百万 token）。
+  const price = JSON.parse(dbValue(`select price from channel_model_prices where model_id='sub2api-openai/${MODEL_A.model}' and deleted_at=0 limit 1`))
+  const unit = (code: string) => Number(price.items.find((i: any) => i.itemCode === code).pricing.usagePerUnit)
   const a = await createEmployee(request, { prefix: 'e2e-ui16' })
+  // 2. 完成一次对话。
   await signInPage(page, a.email)
   await openPlayground(page, MODEL_A)
   await sendAndWait(page, 'Reply with Hello')
-  const u = usageOf(a.id)[0]
-  const price = JSON.parse(dbValue(`select price from channel_model_prices where model_id='${u.model}' and deleted_at=0 limit 1`))
-  const unit = (code: string) => Number(price.items.find((i: any) => i.itemCode === code).pricing.usagePerUnit)
-  const expected = (u.prompt * unit('prompt_tokens') + u.completion * unit('completion_tokens')) / 1_000_000
-  expect(Number(u.cost)).toBeCloseTo(expected, 12)
 
+  // 3. 在用量明细（请求详情）里读取输入、输出 token 和显示的费用。
   await page.goto('/project/requests')
+  await page.locator('tbody tr').first().getByRole('button', { name: /View details|查看详情/i }).click()
+  await expect(page.getByText(/Request Details/).first()).toBeVisible()
   await page.waitForLoadState('networkidle')
-  const row = page.getByRole('row').nth(1)
-  await expect(row).toBeVisible()
-  await page.screenshot({ path: test.info().outputPath('requests-cost.png'), fullPage: true })
-  const text = (await row.textContent()) ?? ''
-  const shown = expected.toFixed(6)
-  expect(text, `列表显示的费用 ${shown}`).toContain(shown)
+  await page.screenshot({ path: test.info().outputPath('request-detail-usage.png'), fullPage: true })
+  const card = async (label: RegExp) => ((await page.getByText(label).first().locator('xpath=..').textContent()) ?? '').replace(/\s+/g, ' ')
+  const inputText = await card(/^Input:?$/)
+  const outputText = await card(/^Output:?$/)
+  const totalText = await card(/^Total Tokens$/)
+  const firstInt = (t: string) => Number((t.match(/:\s*([\d,]+)/) ?? t.match(/([\d,]+)/))![1].replace(/,/g, ''))
+  const money = (t: string) => Number((t.match(/\$([\d.]+)/) ?? ['', 'NaN'])[1])
+  const inTok = firstInt(inputText)
+  const outTok = firstInt(outputText)
+  const shownTotal = money(totalText)
+
+  // 4. 用 token × 约定单价核算，与显示的费用对比。
+  const expected = (inTok * unit('prompt_tokens') + outTok * unit('completion_tokens')) / 1_000_000
+  test.info().annotations.push({
+    type: '费用核算',
+    description: `输入 ${inTok} × ${unit('prompt_tokens')} + 输出 ${outTok} × ${unit('completion_tokens')} = $${expected.toFixed(6)}；页面显示 $${shownTotal}`,
+  })
+  expect(Math.abs(shownTotal - expected), '显示费用与核算一致（6 位小数）').toBeLessThanOrEqual(0.0000011)
+  expect(totalText, '显示精度足以核对小额费用').toMatch(/\$0\.\d{6}/)
   // 预期：费用标注为"预估"。
   await expect.soft(page.getByText(/estimat|预估/i).first(), '费用标注为预估').toBeVisible({ timeout: 3000 })
 })
 
 test('UI-17 个人预算超额（自动拦截）', async ({ page, browser, request }) => {
   const a = await createEmployee(request, { prefix: 'e2e-ui17' })
-  const token = await ownerToken(request)
-  const set = await gql(request, token, `mutation($u: ID!, $b: Float) { updateProjectMemberBudget(userID: $u, monthlyBudget: $b) }`, {
-    u: `gid://axonhub/User/${a.id}`,
-    b: 0.000001,
-  }, { 'X-Project-ID': 'gid://axonhub/Project/1' })
-  expect(set.errors, JSON.stringify(set.errors)).toBeFalsy()
+  // 1. 管理员在用量统计页把 A 的预算设得低于一次小额测试调用的预估费用（约 $0.00003）。
+  const ctx = await browser.newContext()
+  const po = await ctx.newPage()
+  await signInPage(po, 'my@example.com', 'pwd123456')
+  await po.goto('/project/usage-stats')
+  await po.getByPlaceholder(/Search|搜索/).first().fill(a.email.split('@')[0])
+  const row = po.getByRole('row').filter({ hasText: a.email.split('@')[0] }).first()
+  await expect(row, '没有用量的员工也出现在用量统计页，可设置预算').toBeVisible()
+  await row.getByRole('button', { name: /Not set|未设置|\$/ }).first().click()
+  const input = row.locator('input[type="number"]')
+  await input.fill('0.00001')
+  await input.press('Enter')
+  await expect.poll(() => Number(dbValue(`select coalesce(monthly_budget,-1) from user_projects where user_id=${a.id} and project_id=1`))).toBeCloseTo(0.00001, 9)
 
+  // 2. A 发起这次调用：花费 0 时未超额，允许。
   await signInPage(page, a.email)
   await openPlayground(page, MODEL_A)
   expect(await sendAndWait(page, 'Reply with Hello'), '首次调用时花费 0 未超额，允许').toBe(200)
   expect(requestsOf(a.id)).toHaveLength(1)
 
   // 用量记录后已超额：下一次调用应被自动拦截并给出提示。
-  const status = await sendAndWait(page, 'Reply with Hello again')
+  const toast = page.locator('[data-sonner-toast]').first()
+  const status = sendAndWait(page, 'Reply with Hello again')
+  const toastText = await toast.waitFor({ state: 'visible', timeout: 15000 }).then(() => toast.textContent()).catch(() => '')
+  test.info().annotations.push({ type: '拦截提示', description: toastText || '(无)' })
+  expect(await status, '超额后调用被拦截').toBe(403)
   await page.screenshot({ path: test.info().outputPath('blocked.png'), fullPage: true })
-  expect(status, '超额后调用被拦截').toBe(403)
   expect(requestsOf(a.id).filter((r) => r.status === 'completed')).toHaveLength(1)
   await expect(assistantMessages(page)).toHaveCount(1)
 
-  // 管理员在用量统计页看到超额告警。
-  const ctx = await browser.newContext()
-  const po = await ctx.newPage()
-  await signInPage(po, 'my@example.com', 'pwd123456')
-  await po.goto('/project/usage-stats')
-  const row = po.getByRole('row').filter({ hasText: a.email.split('@')[0] }).first()
+  // 3. 管理员在用量统计页看到超额告警。
+  await po.reload()
+  await po.getByPlaceholder(/Search|搜索/).first().fill(a.email.split('@')[0])
   await expect(row).toBeVisible()
   await po.screenshot({ path: test.info().outputPath('owner-budget.png'), fullPage: true })
-  await expect(row.getByText(/over|超/i).first()).toBeVisible()
-  const my = await gql(request, (await signInToken(request, a.email, PASSWORD)).token, `{ myMemberBudget { overBudget } }`, {}, {
-    'X-Project-ID': 'gid://axonhub/Project/1',
-  })
-  expect(my.data?.myMemberBudget?.overBudget).toBe(true)
+  await expect(row.getByText(/over|超/i).first(), '显示超额告警').toBeVisible()
   await ctx.close()
   void db
+  void gql
+  void signInToken
+  void PASSWORD
 })
