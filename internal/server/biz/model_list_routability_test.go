@@ -4,16 +4,15 @@ import (
 	"context"
 	"testing"
 
-	"entgo.io/ent/dialect"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/llm"
 )
@@ -29,7 +28,7 @@ func setupListEnabledModelsTest(t *testing.T) (context.Context, *ent.Client, *Mo
 func setupListEnabledModelsTestWithoutCompany(t *testing.T) (context.Context, *ent.Client, *ModelService, *ChannelService, *SystemService) {
 	t.Helper()
 
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

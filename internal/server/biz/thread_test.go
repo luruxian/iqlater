@@ -8,15 +8,15 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
 func setupTestThreadService(t *testing.T) (*ThreadService, *ent.Client) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	systemService := NewSystemService(SystemServiceParams{
 		CacheConfig: xcache.Config{},
 		Ent:         client,

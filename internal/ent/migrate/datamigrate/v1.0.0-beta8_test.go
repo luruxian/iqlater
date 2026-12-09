@@ -7,13 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/migrate/datamigrate"
 	"github.com/looplj/axonhub/internal/ent/role"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestV1_0_0_Beta8_UpdatesUnchangedDeveloperPreset(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:developer-scope-update?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -31,7 +31,7 @@ func TestV1_0_0_Beta8_UpdatesUnchangedDeveloperPreset(t *testing.T) {
 }
 
 func TestV1_0_0_Beta8_PreservesCustomizedDeveloperRole(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:developer-scope-custom?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())

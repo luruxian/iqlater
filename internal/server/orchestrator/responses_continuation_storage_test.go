@@ -23,15 +23,14 @@ import (
 	"strings"
 	"testing"
 
-	"entgo.io/ent/dialect"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -39,7 +38,7 @@ import (
 )
 
 func TestResponsesContinuationArchiveKeepsSurrogate(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ResponsesContinuationStorage?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

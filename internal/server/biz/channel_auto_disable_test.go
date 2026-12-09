@@ -15,8 +15,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/pkg/xcache/live"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -83,7 +83,7 @@ func withGlobalAutoDisable(t *testing.T, svc *ChannelService, ctx context.Contex
 }
 
 func TestChannelService_GlobalAutoDisableAPIKey(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -122,7 +122,7 @@ func TestChannelService_GlobalAutoDisableAPIKey(t *testing.T) {
 }
 
 func TestChannelService_GlobalAutoDisableKeylessChannel(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -151,7 +151,7 @@ func TestChannelService_GlobalAutoDisableKeylessChannel(t *testing.T) {
 }
 
 func TestChannelService_markChannelUnavailable_RefreshesStaleLocalCacheWhenAlreadyDisabled(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -178,7 +178,7 @@ func TestChannelService_markChannelUnavailable_RefreshesStaleLocalCacheWhenAlrea
 }
 
 func TestChannelService_DisableAllAPIKeysDisablesChannel(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -215,7 +215,7 @@ func TestChannelService_DisableAllAPIKeysDisablesChannel(t *testing.T) {
 }
 
 func TestChannelService_DisableAllAPIKeysNotifiesWebhook(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -284,7 +284,7 @@ func TestChannelService_DisableAllAPIKeysNotifiesWebhook(t *testing.T) {
 }
 
 func TestChannelService_SuccessClearsErrorCounts(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -324,7 +324,7 @@ func TestChannelService_SuccessClearsErrorCounts(t *testing.T) {
 }
 
 func TestChannelService_KeylessSuccessClearsOnlyKeylessCounters(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -357,7 +357,7 @@ func TestChannelService_KeylessSuccessClearsOnlyKeylessCounters(t *testing.T) {
 }
 
 func TestChannelService_MultipleStatusCodes(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -400,7 +400,7 @@ func TestChannelService_MultipleStatusCodes(t *testing.T) {
 }
 
 func TestChannelService_ConcurrentErrorTracking(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -449,7 +449,7 @@ func TestChannelService_ConcurrentErrorTracking(t *testing.T) {
 }
 
 func TestChannelService_DisableAPIKeyIdempotent(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -475,7 +475,7 @@ func TestChannelService_DisableAPIKeyIdempotent(t *testing.T) {
 }
 
 func TestChannelService_DisableAPIKeyNotFound(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -497,7 +497,7 @@ func TestChannelService_DisableAPIKeyNotFound(t *testing.T) {
 }
 
 func TestChannelService_DisableAPIKeyEmptyKey(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -597,7 +597,7 @@ func TestNormalizeAPIKeyAutoDisableRules(t *testing.T) {
 }
 
 func TestChannelService_ChannelAPIKeyRuleTemporaryDisableAfterThreshold(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -634,7 +634,7 @@ func TestChannelService_ChannelAPIKeyRuleTemporaryDisableAfterThreshold(t *testi
 }
 
 func TestChannelService_ChannelAPIKeyRulePermanentActionKeepsLastKeyDisabled(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -667,7 +667,7 @@ func TestChannelService_ChannelAPIKeyRulePermanentActionKeepsLastKeyDisabled(t *
 }
 
 func TestChannelService_ChannelAPIKeyRuleCountsAlternatingStatusesTogether(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -706,7 +706,7 @@ func TestChannelService_ChannelAPIKeyRuleCountsAlternatingStatusesTogether(t *te
 }
 
 func TestChannelService_ChannelAPIKeyRuleKeepsStreakAfterNonMatchingFailure(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -746,7 +746,7 @@ func TestChannelService_ChannelAPIKeyRuleKeepsStreakAfterNonMatchingFailure(t *t
 }
 
 func TestChannelService_ChannelAPIKeyRuleKeepsIndependentCounters(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -792,7 +792,7 @@ func TestChannelService_ChannelAPIKeyRuleKeepsIndependentCounters(t *testing.T) 
 }
 
 func TestChannelService_ChannelAPIKeyRuleEditStartsNewStreak(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -837,7 +837,7 @@ func TestChannelService_ChannelAPIKeyRuleEditStartsNewStreak(t *testing.T) {
 }
 
 func TestChannelService_ChannelAPIKeyRuleKeepsStreakWhenActionFails(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	svc := newTestChannelService(client)
 	duration := 30
@@ -871,7 +871,7 @@ func TestChannelService_ChannelAPIKeyRuleKeepsStreakWhenActionFails(t *testing.T
 }
 
 func TestChannelService_RemovedAPIKeyRuleDoesNotRestoreOldStreak(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -910,7 +910,7 @@ func TestChannelService_RemovedAPIKeyRuleDoesNotRestoreOldStreak(t *testing.T) {
 }
 
 func TestChannelService_ChannelAPIKeyRuleDoesNotStartConcurrentAction(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -998,7 +998,7 @@ func TestNormalizeAPIKeyAutoDisableRules_Mode(t *testing.T) {
 }
 
 func TestChannelService_InheritTemporaryDisable(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -1044,7 +1044,7 @@ func TestChannelService_InheritTemporaryDisable(t *testing.T) {
 }
 
 func TestChannelService_CustomAndGlobalCountersAreIndependent(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -1105,7 +1105,7 @@ func TestChannelService_CustomAndGlobalCountersAreIndependent(t *testing.T) {
 }
 
 func TestChannelService_OffModeDoesNotCountOrDisable(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -1147,7 +1147,7 @@ func TestChannelService_OffModeDoesNotCountOrDisable(t *testing.T) {
 }
 
 func TestChannelService_KeylessTemporaryDisableAndCleanup(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

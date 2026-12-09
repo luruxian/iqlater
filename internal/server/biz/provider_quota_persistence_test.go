@@ -13,17 +13,17 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/intercept"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz/provider_quota"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
 
 func TestNewProviderQuotaService_WaitsForInitialCacheLoad(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -107,7 +107,7 @@ func TestNewProviderQuotaService_WaitsForInitialCacheLoad(t *testing.T) {
 }
 
 func TestProviderQuotaService_SaveQuotaError_ResetsChangedProviderIdentity(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -190,7 +190,7 @@ func TestProviderQuotaService_SaveQuotaError_ResetsChangedProviderIdentity(t *te
 }
 
 func TestProviderQuotaService_SaveQuotaError_ProviderChangeDropsForcedCarryFromCache(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -269,7 +269,7 @@ func TestProviderQuotaService_SaveQuotaError_ProviderChangeDropsForcedCarryFromC
 }
 
 func TestProviderQuotaService_SaveQuotaStatus_ReplacesStaleClinePassDataWhenUnavailable(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -347,7 +347,7 @@ func TestProviderQuotaService_SaveQuotaStatus_ReplacesStaleClinePassDataWhenUnav
 }
 
 func TestProviderQuotaService_SaveQuotaStatus_UpdatesChangedProviderIdentity(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -402,7 +402,7 @@ func TestProviderQuotaService_SaveQuotaStatus_UpdatesChangedProviderIdentity(t *
 }
 
 func TestProviderQuotaService_SaveQuotaStatus_PersistsSyntheticCredits(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

@@ -8,14 +8,14 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/migrate/datamigrate"
 	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/ent/userrole"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestV1_0_0_Beta6_NormalizesLegacySystemRoles(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:legacy-system-role?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -38,7 +38,7 @@ func TestV1_0_0_Beta6_NormalizesLegacySystemRoles(t *testing.T) {
 }
 
 func TestV1_0_0_Beta6_MergesDuplicateSystemRoles(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:duplicate-system-role?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -64,7 +64,7 @@ func TestV1_0_0_Beta6_MergesDuplicateSystemRoles(t *testing.T) {
 }
 
 func TestV1_0_0_Beta6_RejectsDuplicateRolesWithDifferentScopes(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:conflicting-system-role?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())

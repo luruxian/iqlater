@@ -15,12 +15,12 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestAnalyticsUserFilterKeepsDeletedKeys(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:analytics-deleted-key?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

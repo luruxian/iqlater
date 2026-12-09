@@ -16,9 +16,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz/provider_quota"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
@@ -142,7 +142,7 @@ func createQuotaWebhookTestChannel(t *testing.T, ctx context.Context, client *en
 
 func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	t.Run("available_to_warning_to_exhausted_to_available", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -185,7 +185,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("warning_to_available", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -204,7 +204,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("unknown_interlude_recovers_from_row", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -235,7 +235,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("unknown_interlude_exhausts_from_row", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -256,7 +256,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("first_ever_status_is_silent", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -279,7 +279,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("same_status_save_is_silent", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -298,7 +298,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("consecutive_unknown_rows_keep_carry", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -342,7 +342,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("credential_reset_preserves_carry", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -372,7 +372,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("check_failure_is_silent_and_preserves_status", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -394,7 +394,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 	})
 
 	t.Run("provider_identity_change_does_not_fire_transition", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -432,7 +432,7 @@ func TestProviderQuotaService_QuotaStatusChangeWebhooks(t *testing.T) {
 // resolves its previous status from, so the genuine exhausted → available
 // recovery is emitted exactly once.
 func TestProviderQuotaService_CredentialResetAfterFailedReloadEmitsRecoveryOnce(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -547,7 +547,7 @@ func newTestQuotaWebhookLimitsHarness(t *testing.T, client *ent.Client) (*Provid
 // locks the usage_ratio max: display-only limits (e.g. a spent daily free
 // energy promo) must not report 1.0 on a later monthly-driven event.
 func TestProviderQuotaService_QuotaWebhookUsageRatioExcludesDisplayOnlyLimits(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -710,7 +710,7 @@ func TestProviderQuotaService_QuotaWebhookLimitsLines(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

@@ -16,12 +16,12 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestMyProjects_CompanyAdminSeesAllCompanyProjects(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:my_projects?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	setup := authz.WithTestBypass(ent.NewContext(context.Background(), client))

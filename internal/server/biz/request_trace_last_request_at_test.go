@@ -10,7 +10,7 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -19,7 +19,7 @@ import (
 func newTraceLastRequestAtTestServices(t *testing.T) (*RequestService, *ent.Client, context.Context) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:request_trace_last_request_at?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

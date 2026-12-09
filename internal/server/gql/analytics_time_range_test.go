@@ -10,8 +10,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
@@ -19,7 +19,7 @@ import (
 // honours second (and millisecond) precision instead of rounding the range to
 // whole calendar days.
 func TestAnalyticsFilterUsesTimestampPrecision(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:analytics-time-range?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

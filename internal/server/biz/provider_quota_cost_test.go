@@ -13,10 +13,10 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/intercept"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz/provider_quota"
 )
 
@@ -61,7 +61,7 @@ func createPeriodQuotaUsageLog(
 }
 
 func TestProviderQuotaService_FillPeriodQuotas(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -161,7 +161,7 @@ func TestProviderQuotaService_FillPeriodQuotas_KeepsSyntheticCredits(t *testing.
 }
 
 func TestProviderQuotaService_FillPeriodQuotas_OnlyCountsOwnChannel(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -197,7 +197,7 @@ func TestProviderQuotaService_FillPeriodQuotas_OnlyCountsOwnChannel(t *testing.T
 }
 
 func TestProviderQuotaService_FillPeriodQuotas_QueriesEachPeriodOnce(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -233,7 +233,7 @@ func TestProviderQuotaService_FillPeriodQuotas_QueriesEachPeriodOnce(t *testing.
 }
 
 func TestProviderQuotaService_FillPeriodQuotas_NoEstimateWithoutCost(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -259,7 +259,7 @@ func TestProviderQuotaService_FillPeriodQuotas_NoEstimateWithoutCost(t *testing.
 }
 
 func TestProviderQuotaService_FillsCodexPeriodQuotaOnlyWithUsableCostAndRatio(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file=ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -310,7 +310,7 @@ func TestProviderQuotaService_FillsCodexPeriodQuotaOnlyWithUsableCostAndRatio(t 
 }
 
 func TestProviderQuotaService_FillPeriodQuotas_ClearsStaleEstimate(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -342,7 +342,7 @@ func TestProviderQuotaService_FillPeriodQuotas_ClearsStaleEstimate(t *testing.T)
 }
 
 func TestProviderQuotaService_PeriodQuotaSurvivesPersistence(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

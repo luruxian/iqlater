@@ -11,8 +11,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -127,7 +127,7 @@ func TestRemoveRemovedModelProtocolOverrides(t *testing.T) {
 }
 
 func TestCreateChannel_PreservesModelProtocolsWithEmptySupportedModels(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_model_protocols_create?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -150,7 +150,7 @@ func TestCreateChannel_PreservesModelProtocolsWithEmptySupportedModels(t *testin
 }
 
 func TestChannelService_DuplicateChannelInheritsCustomEndpointsForModelProtocols(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_model_protocols_duplicate?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -191,7 +191,7 @@ func TestChannelService_DuplicateChannelInheritsCustomEndpointsForModelProtocols
 // overrides already stored in settings must still reference formats that survive the
 // change.
 func TestUpdateChannel_ModelProtocolsValidatedWithoutResentSettings(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_model_protocols_update?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

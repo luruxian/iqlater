@@ -13,8 +13,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/transformer/openai/codex"
 )
 
@@ -33,7 +33,7 @@ func TestCodexCatalog_ConcurrentRefresh(t *testing.T) {
 	original := codex.DefaultTokenURLs
 	codex.DefaultTokenURLs.TokenUrl = upstream.URL + "/token"
 	defer func() { codex.DefaultTokenURLs = original }()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("oauth").SetType(channel.TypeCodex).SetStatus(channel.StatusDisabled).SetBaseURL(upstream.URL).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetCredentials(objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{AccessToken: "expired", RefreshToken: "old", ExpiresAt: time.Now().Add(-time.Hour)}}).SaveX(ctx)
@@ -69,7 +69,7 @@ func TestCodexCatalog_CacheTransition(t *testing.T) {
 		_, _ = w.Write([]byte(`{"models":[]}`))
 	}))
 	defer upstream.Close()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetBaseURL(upstream.URL).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetCredentials(objects.ChannelCredentials{APIKey: "source-key"}).SaveX(ctx)

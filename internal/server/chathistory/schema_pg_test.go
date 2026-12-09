@@ -11,12 +11,11 @@ import (
 	"encoding/json"
 	"testing"
 
-	"entgo.io/ent/dialect"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func newConversation(t *testing.T, client *ent.Client, tn tenant, externalID *string) (*ent.ChatConversation, error) {
@@ -87,7 +86,7 @@ func TestChatConversationExternalIDUniquePerUser(t *testing.T) {
 }
 
 func TestChatTablesCreateOnSQLite(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	require.NoError(t, client.Schema.Create(context.Background()))
 }

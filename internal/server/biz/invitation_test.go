@@ -11,16 +11,16 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/ent/userproject"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func setupInvitationService(t *testing.T) (*InvitationService, *ent.Client, context.Context) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:invitation?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	service := &InvitationService{
 		AbstractService:     &AbstractService{db: client},

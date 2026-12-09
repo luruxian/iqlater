@@ -5,26 +5,27 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/hook"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
 	"github.com/looplj/axonhub/internal/pkg/xredis"
 )
 
 func TestSystemService_GetSecretKey_NotInitialized(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -42,7 +43,7 @@ func TestSystemService_GetSecretKey_NotInitialized(t *testing.T) {
 
 func setupTestSystemService(t *testing.T, cacheConfig xcache.Config) (*SystemService, *ent.Client) {
 	t.Helper()
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 
 	systemService := &SystemService{
 		Cache: xcache.NewFromConfig[ent.System](cacheConfig),
@@ -999,7 +1000,7 @@ func TestSystemService_Version_WithCache(t *testing.T) {
 }
 
 func TestSystemService_Initialize_DataMigrationIdempotency(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -1044,7 +1045,7 @@ func TestSystemService_Initialize_DataMigrationIdempotency(t *testing.T) {
 }
 
 func TestSystemService_Initialize_CreatesDefaultProject(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -1080,7 +1081,7 @@ func TestSystemService_Initialize_CreatesDefaultProject(t *testing.T) {
 }
 
 func TestSystemService_Initialize_SetsAllSystemKeys(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -1126,7 +1127,7 @@ func TestSystemService_Initialize_SetsAllSystemKeys(t *testing.T) {
 }
 
 func TestSystemService_DefaultDataStorageID(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -1161,7 +1162,7 @@ func TestSystemService_DefaultDataStorageID(t *testing.T) {
 }
 
 func TestSystemService_Initialize_TransactionRollback(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -1417,7 +1418,7 @@ func TestNormalizeRetryPolicy_MigratesLegacyStatuses(t *testing.T) {
 }
 
 func TestSetRetryPolicy_RejectsPermanentDelete(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{Ent: client, CacheConfig: xcache.Config{Mode: xcache.ModeMemory}})
@@ -1492,12 +1493,7 @@ func TestSystemService_SetSystemValue_ClearsMissingMarker(t *testing.T) {
 // A request that reads a key after a transactional write but before the commit does not see the
 // row and records a miss; once the transaction commits the saved value must be served.
 func TestSystemService_SetSystemValue_ReadBeforeCommitDoesNotHideValue(t *testing.T) {
-	dsn := "file:" + filepath.Join(t.TempDir(), "system.db") + "?_fk=0&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
-	writer := enttest.NewEntClient(t, "sqlite3", dsn)
-	defer writer.Close()
-
-	reader := enttest.NewEntClient(t, "sqlite3", dsn)
-	defer reader.Close()
+	writer, reader := newSharedPoolClients(t)
 
 	service := &SystemService{Cache: xcache.NewFromConfig[ent.System](xcache.Config{Mode: xcache.ModeMemory})}
 	readerCtx := authz.WithTestBypass(ent.NewContext(context.Background(), reader))
@@ -1673,12 +1669,7 @@ func TestSystemService_GetSystemValue_TransactionReadsOwnWriteDespiteConcurrentC
 		{name: "update", before: "before"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dsn := "file:" + filepath.Join(t.TempDir(), "system.db") + "?_fk=0&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
-			writer := enttest.NewEntClient(t, "sqlite3", dsn)
-			defer writer.Close()
-
-			reader := enttest.NewEntClient(t, "sqlite3", dsn)
-			defer reader.Close()
+			writer, reader := newSharedPoolClients(t)
 
 			service := &SystemService{Cache: xcache.NewFromConfig[ent.System](xcache.Config{Mode: xcache.ModeMemory})}
 			readerCtx := authz.WithTestBypass(ent.NewContext(context.Background(), reader))
@@ -1717,12 +1708,7 @@ func TestSystemService_GetSystemValue_TransactionReadsOwnWriteDespiteConcurrentC
 // A request such as a token refresh can read the secret key while Initialize is still running and
 // record it as missing; once setup commits the secret key must be readable.
 func TestSystemService_Initialize_ReadDuringSetupDoesNotHideSecretKey(t *testing.T) {
-	dsn := "file:" + filepath.Join(t.TempDir(), "initialize.db") + "?_fk=1&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
-	writer := enttest.NewEntClient(t, "sqlite3", dsn)
-	defer writer.Close()
-
-	reader := enttest.NewEntClient(t, "sqlite3", dsn)
-	defer reader.Close()
+	writer, reader := newSharedPoolClients(t)
 
 	service := NewSystemService(SystemServiceParams{})
 	readerCtx := authz.WithTestBypass(ent.NewContext(context.Background(), reader))
@@ -1758,4 +1744,14 @@ func TestSystemService_Initialize_ReadDuringSetupDoesNotHideSecretKey(t *testing
 	secretKey, err := service.SecretKey(authz.NewSystemContext(readerCtx))
 	require.NoError(t, err)
 	require.NotEmpty(t, secretKey)
+}
+
+// newSharedPoolClients returns two clients on one PostgreSQL pool, so an open writer
+// transaction holds its own connection and the reader only sees committed rows.
+func newSharedPoolClients(t *testing.T) (writer, reader *ent.Client) {
+	t.Helper()
+	writer, db := pgtest.NewClientDB(t)
+	reader = ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
+
+	return writer, reader
 }

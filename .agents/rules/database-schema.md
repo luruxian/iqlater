@@ -124,7 +124,7 @@ globs: "internal/ent/schema/**/*.go, internal/ent/migrate/**/*.go, internal/serv
 1. 已运行 `make generate`，并检查 `internal/ent/migrate/schema.go` 中的列类型、可空性、默认值和索引符合预期。
 2. 没有删字段或改字段名。确需删除时，已确认数据可丢弃，并在变更说明中写明。
 3. 新列可以在已有数据的库上添加成功（有默认值或可空）。
-4. 已在 SQLite 下跑相关测试；涉及类型、长度或索引时，确认 PostgreSQL 与 MySQL 也可用。
+4. 已在 PostgreSQL 测试库下跑相关测试（`internal/pkg/pgtest`）；涉及类型、长度或索引时，确认 MySQL 也可用。
 5. 需要补历史数据时，已添加幂等的 datamigrate 及测试。
 6. GraphQL 与前端的读写链路已按 [ent-graphql.md](ent-graphql.md) 同步。
 7. `make migrate-check` 通过，迁移文件已随 schema 变更在同一提交中提交。

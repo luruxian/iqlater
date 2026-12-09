@@ -10,8 +10,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/pipeline"
@@ -19,7 +19,7 @@ import (
 
 func TestRelayImageEndpointRouting(t *testing.T) {
 	// Given: Codex defaults and explicit Images configurations on other channels.
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	svc := NewChannelServiceForTest(client)
 	for _, typ := range []channel.Type{channel.TypeCodex, channel.TypeFenno, channel.TypeOpenaiResponses, channel.TypeZenmuxResponses, channel.TypeNanogptResponses, channel.TypeXaiResponses, channel.TypeBailianResponses, channel.TypeOpencodeGo} {
@@ -70,7 +70,7 @@ func TestRelayImageEndpointRouting(t *testing.T) {
 
 func TestRelayImageEndpointRoutingOAuth(t *testing.T) {
 	// Given: real OAuth credentials on the channel, with a different API-key fallback.
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	svc := NewChannelServiceForTest(client)
 	for _, typ := range []channel.Type{channel.TypeCodex} {

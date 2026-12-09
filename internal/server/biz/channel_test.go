@@ -10,8 +10,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/transformer/xai/subscription"
 )
 
@@ -317,7 +317,7 @@ func TestChannelService_XAISubscriptionCanConvertToAPIKeyChannel(t *testing.T) {
 func setupTestChannelService(t *testing.T) (*ChannelService, *ent.Client) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 
 	svc := NewChannelServiceForTest(client)
 

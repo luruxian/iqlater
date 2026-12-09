@@ -17,9 +17,9 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -53,7 +53,7 @@ func createCompanyModel(t *testing.T, ctx context.Context, client *ent.Client, c
 }
 
 func TestModelCacheIsolatedByCompany(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-company?mode=memory&cache=shared&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	seed := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -153,7 +153,7 @@ func TestListModelsScopedToCompany(t *testing.T) {
 // The routed channel decides whose model library prices a usage: a context that
 // lost its company must not leave the cost empty.
 func TestUsageCostLibraryFallbackUsesChannelCompany(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:usage-cost-channel-company?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	seed := authz.WithTestBypass(ent.NewContext(context.Background(), client))

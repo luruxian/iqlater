@@ -226,43 +226,6 @@ func TestManagedPluginTablesResumeAfterDDL(t *testing.T) {
 	require.True(t, ent.IsNotFound(err), "expected the completed operation to be removed: %v", err)
 }
 
-func TestManagedPluginTableLegacySQLiteUpgradePreservesTable(t *testing.T) {
-	ctx := t.Context()
-	driver := newPluginDB(t).Driver()
-	const table = "axp_42_daily_usage"
-	require.NoError(t, driver.Exec(ctx, "CREATE TABLE "+table+
-		" (id INTEGER PRIMARY KEY AUTOINCREMENT, axp_owner_42 INTEGER, day VARCHAR(10) NOT NULL)", []any{}, nil))
-	require.NoError(t, driver.Exec(ctx, "INSERT INTO "+table+" (id, day) VALUES (1, '2026-11-23'), (50, '2026-11-24')", []any{}, nil))
-	require.NoError(t, driver.Exec(ctx, "DELETE FROM "+table+" WHERE id = 50", []any{}, nil))
-
-	spec := objects.PluginTableSpec{
-		Columns: map[string]objects.PluginTableColumn{
-			"day":      {Type: "string", MaxLength: 10},
-			"requests": {Type: "integer", Nullable: true},
-		},
-		Indexes: []objects.PluginTableIndex{{Columns: []string{"requests"}}},
-	}
-	require.NoError(t, provisionPluginTable(ctx, driver, 42, table, spec))
-	require.NoError(t, provisionPluginTable(ctx, driver, 42, table, spec))
-
-	types, err := tableQueryStrings(ctx, driver, "SELECT type FROM pragma_table_info(?) WHERE name = 'day'", table)
-	require.NoError(t, err)
-	require.Equal(t, []string{"VARCHAR(10)"}, types)
-	indexes, err := tableQueryStrings(ctx, driver, "SELECT name FROM pragma_index_list(?)", table)
-	require.NoError(t, err)
-	require.Len(t, indexes, 1)
-	columns, err := tableQueryStrings(ctx, driver, "SELECT name FROM pragma_index_info(?)", indexes[0])
-	require.NoError(t, err)
-	require.Equal(t, []string{"requests"}, columns)
-	id, err := tableQueryStrings(ctx, driver, "SELECT CAST(id AS TEXT) FROM "+table+" WHERE day = ? AND requests IS NULL", "2026-11-23")
-	require.NoError(t, err)
-	require.Equal(t, []string{"1"}, id)
-	require.NoError(t, driver.Exec(ctx, "INSERT INTO "+table+" (day, requests) VALUES ('2026-11-25', 3)", []any{}, nil))
-	id, err = tableQueryStrings(ctx, driver, "SELECT CAST(id AS TEXT) FROM "+table+" WHERE day = ?", "2026-11-25")
-	require.NoError(t, err)
-	require.Equal(t, []string{"51"}, id)
-}
-
 func TestManagedPluginTablePhysicalNameCollision(t *testing.T) {
 	ctx := context.Background()
 	driver := newPluginDB(t).Driver()
@@ -276,7 +239,7 @@ func TestManagedPluginTablePhysicalNameCollision(t *testing.T) {
 	require.NotEqual(t, existing, names["daily_usage"])
 	require.NoError(t, provisionPluginTables(ctx, driver, 1, tables, names))
 	require.NoError(t, dropPluginTables(ctx, driver, 1, names))
-	columns, err := tableQueryStrings(ctx, driver, "SELECT name FROM pragma_table_info(?)", existing)
+	columns, err := tableQueryStrings(ctx, driver, "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1", existing)
 	require.NoError(t, err)
 	require.Equal(t, []string{"unrelated"}, columns)
 }

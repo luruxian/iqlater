@@ -11,10 +11,10 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/pkg/xredis"
 )
@@ -26,7 +26,7 @@ func newRequestStickyTestService(
 ) (context.Context, *ent.Client, *RequestService) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:request_sticky_"+time.Now().Format("20060102150405.000000000")+"?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

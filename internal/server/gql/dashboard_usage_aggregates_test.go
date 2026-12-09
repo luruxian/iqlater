@@ -12,10 +12,10 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
@@ -23,7 +23,7 @@ func newDashboardUsageTestResolver(t *testing.T) (*queryResolver, context.Contex
 	t.Helper()
 
 	resetDashboardQueryCache()
-	client := enttest.NewEntClient(t, "sqlite3", "file:dashboard-usage-aggregates?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

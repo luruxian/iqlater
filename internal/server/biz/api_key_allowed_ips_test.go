@@ -11,9 +11,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/user"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
@@ -22,7 +22,7 @@ import (
 func newAllowedIPsTestCase(t *testing.T) (*APIKeyService, *ent.Client, context.Context, int) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	projectService := &ProjectService{

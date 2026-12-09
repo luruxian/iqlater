@@ -7,13 +7,13 @@ import (
 
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 )
 
 func TestNativeImageRoutingSurvivesCustomResponses(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	svc := NewChannelServiceForTest(client)
 	for _, typ := range []channel.Type{channel.TypeGemini, channel.TypeDoubao, channel.TypeZai, channel.TypeOpenrouter, channel.TypeQiniu} {
@@ -42,7 +42,7 @@ func TestNativeImageRoutingSurvivesCustomResponses(t *testing.T) {
 }
 
 func TestNonCodexResponsesDoNotInferImageEndpoints(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	svc := NewChannelServiceForTest(client)
 	for _, typ := range []channel.Type{channel.TypeFenno, channel.TypeOpenaiResponses, channel.TypeZenmuxResponses, channel.TypeNanogptResponses, channel.TypeXaiResponses, channel.TypeBailianResponses, channel.TypeOpencodeGo, channel.TypeAnthropic} {
@@ -88,7 +88,7 @@ func TestCustomResponsesDoNotInferImageEndpoints(t *testing.T) {
 }
 
 func TestExplicitImagesDoNotInheritResponsesBaseURL(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	svc := NewChannelServiceForTest(client)
 	for _, typ := range []channel.Type{channel.TypeCodex, channel.TypeFenno, channel.TypeOpenaiResponses, channel.TypeZenmuxResponses, channel.TypeNanogptResponses, channel.TypeXaiResponses, channel.TypeBailianResponses, channel.TypeOpencodeGo} {

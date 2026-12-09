@@ -12,9 +12,9 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	entrequest "github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -104,7 +104,7 @@ func TestPersistRequestMiddleware_Name(t *testing.T) {
 func TestPersistRequestMiddleware_UsageExtraction_EmbeddingResponse(t *testing.T) {
 	t.Parallel()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -175,7 +175,7 @@ func TestPersistRequestMiddleware_UsageExtraction_EmbeddingResponse(t *testing.T
 func TestPersistRequestMiddleware_UsageExtraction_ChatResponse(t *testing.T) {
 	t.Parallel()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -248,7 +248,7 @@ func TestPersistRequestMiddleware_UsageExtraction_ChatResponse(t *testing.T) {
 func TestPersistRequestMiddleware_UsageExtraction_NilUsage(t *testing.T) {
 	t.Parallel()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -313,7 +313,7 @@ func TestPersistRequestMiddleware_UsageExtraction_NilUsage(t *testing.T) {
 func TestPersistRequestMiddleware_UsageExtraction_EmbeddingWithNilUsage(t *testing.T) {
 	t.Parallel()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -381,7 +381,7 @@ func TestPersistRequestMiddleware_UsageExtraction_EmbeddingWithNilUsage(t *testi
 func TestPersistRequestMiddleware_SpeechResponse_StoresMetadataPlaceholder(t *testing.T) {
 	t.Parallel()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -439,9 +439,12 @@ func TestPersistRequestMiddleware_SpeechResponse_StoresMetadataPlaceholder(t *te
 	updated, err := client.Request.Get(ctx, reqRow.ID)
 	require.NoError(t, err)
 	require.Equal(t, entrequest.StatusCompleted, updated.Status)
-	require.Contains(t, string(updated.ResponseBody), "audio.speech")
-	require.Contains(t, string(updated.ResponseBody), "audio/mpeg")
-	require.Contains(t, string(updated.ResponseBody), "\"bytes\":9")
+	// jsonb reformats stored JSON, so compare decoded fields.
+	var stored map[string]any
+	require.NoError(t, json.Unmarshal(updated.ResponseBody, &stored))
+	require.Equal(t, "audio.speech", stored["object"])
+	require.Equal(t, "audio/mpeg", stored["content_type"])
+	require.EqualValues(t, 9, stored["bytes"])
 }
 
 func TestAudioSafeResponseBody(t *testing.T) {

@@ -16,8 +16,8 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/pipeline"
@@ -55,7 +55,7 @@ func TestChatCompletionOrchestrator_PreservesFields_whenChannelRequiresStream(t 
 	}))
 	defer upstream.Close()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := ent.NewContext(authz.WithTestBypass(t.Context()), client)
 	project := createTestProject(t, ctx, client)

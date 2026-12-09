@@ -11,13 +11,13 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
 func TestCodexCompatibilitySettingsAuthorization(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	setup := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetBaseURL("https://example.invalid").SetCredentials(objects.ChannelCredentials{APIKey: "private"}).SaveX(setup)
@@ -53,7 +53,7 @@ func TestCodexCatalogTestAuthorization(t *testing.T) {
 		_, _ = w.Write([]byte("private-secret"))
 	}))
 	defer upstream.Close()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	setup := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetStatus(channel.StatusDisabled).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetBaseURL(upstream.URL).SetCredentials(objects.ChannelCredentials{APIKey: "private"}).SaveX(setup)

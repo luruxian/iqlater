@@ -3,22 +3,21 @@ package biz
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/llm"
 )
 
 func TestRequestServiceLoadCompletedResponsesSessionScopesByAPIKeyAndProject(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:responses_session_"+time.Now().Format("20060102150405.000000000")+"?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -116,7 +115,7 @@ func TestRequestServiceLoadCompletedResponsesSessionScopesByAPIKeyAndProject(t *
 }
 
 func TestRequestServiceLoadCompletedResponsesSessionRejectsEmptyBodies(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:responses_session_empty_"+time.Now().Format("20060102150405.000000000")+"?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

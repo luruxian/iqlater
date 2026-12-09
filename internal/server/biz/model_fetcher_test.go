@@ -16,8 +16,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/transformer/xai/subscription"
 )
@@ -730,7 +730,7 @@ func TestFetchModelsWithChannelIDUsesStoredCredentialsOnlyForStoredEndpoint(t *t
 	}))
 	defer server.Close()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:fetch_models_stored_endpoint?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithSystemBypass(context.Background(), "test")
@@ -788,7 +788,7 @@ func TestFetchModelsClineWithChannelIDUsesStoredProxyWithoutCredentials(t *testi
 	}))
 	defer proxy.Close()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:fetch_models_cline_proxy?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithSystemBypass(context.Background(), "test")
@@ -838,7 +838,7 @@ func TestFetchModelsWithChannelIDRejectsStoredCredentialForChangedEndpoint(t *te
 	}))
 	defer attacker.Close()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:fetch_models_changed_endpoint?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithSystemBypass(context.Background(), "test")
@@ -1304,7 +1304,7 @@ func TestFetchModelsAppliesHeaderOverrideOperationsFromSettings(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:fetch_models_header_override?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithSystemBypass(context.Background(), "test")
@@ -1355,7 +1355,7 @@ func TestFetchModelsAppliesLegacyOverrideHeaders(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:fetch_models_header_override_legacy?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithSystemBypass(context.Background(), "test")

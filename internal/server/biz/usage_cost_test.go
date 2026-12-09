@@ -11,9 +11,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -45,7 +45,7 @@ func createPriceItem(mode objects.PricingMode, unit float64) objects.ModelPriceI
 }
 
 func TestUsageCost_PerUnitPromptAndCompletion(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -119,7 +119,7 @@ func TestUsageCost_PerUnitPromptAndCompletion(t *testing.T) {
 }
 
 func TestUsageCost_TieredPrompt(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -195,7 +195,7 @@ func TestUsageCost_TieredPrompt(t *testing.T) {
 }
 
 func TestUsageCost_VolumePrompt(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -272,7 +272,7 @@ func TestUsageCost_VolumePrompt(t *testing.T) {
 }
 
 func TestUsageCost_VolumePromptFirstTier(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -349,7 +349,7 @@ func TestUsageCost_VolumePromptFirstTier(t *testing.T) {
 }
 
 func TestUsageCost_NoPriceConfigured(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -398,7 +398,7 @@ func TestUsageCost_NoPriceConfigured(t *testing.T) {
 }
 
 func TestUsageCost_CacheVariant5Min(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -489,7 +489,7 @@ func TestUsageCost_CacheVariant5Min(t *testing.T) {
 }
 
 func TestUsageCost_CacheVariant1Hour(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -580,7 +580,7 @@ func TestUsageCost_CacheVariant1Hour(t *testing.T) {
 }
 
 func TestUsageCost_CacheVariantBoth5MinAnd1Hour(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -678,7 +678,7 @@ func TestUsageCost_CacheVariantBoth5MinAnd1Hour(t *testing.T) {
 }
 
 func TestUsageCost_CacheVariantFallbackToShared(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -784,7 +784,7 @@ func createModelLibraryPriceEntry(t *testing.T, ctx context.Context, client *ent
 // explicit price for a model, the cost is computed from the model library price
 // configured under the Models menu.
 func TestUsageCost_FallbackToModelLibraryPrice(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -848,7 +848,7 @@ func TestUsageCost_FallbackToModelLibraryPrice(t *testing.T) {
 // TestUsageCost_ChannelPriceWinsOverModelLibrary verifies that an explicit
 // channel-level price still takes precedence over the model library fallback.
 func TestUsageCost_ChannelPriceWinsOverModelLibrary(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -922,7 +922,7 @@ func TestUsageCost_ChannelPriceWinsOverModelLibrary(t *testing.T) {
 // TestUsageCost_FallbackSkipsUnpriceableModelLibraryEntries verifies that the
 // fallback stays inert when the model library entry has no usable cost.
 func TestUsageCost_FallbackSkipsUnpriceableModelLibraryEntries(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -976,7 +976,7 @@ func TestUsageCost_FallbackSkipsUnpriceableModelLibraryEntries(t *testing.T) {
 // has no exact entry for a suffixed model id, the fallback strips the known
 // effort/tier suffix and bills with the base model price.
 func TestUsageCost_FallbackStripsEffortSuffix(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -1036,7 +1036,7 @@ func TestUsageCost_FallbackStripsEffortSuffix(t *testing.T) {
 // TestUsageCost_FallbackPrefersExactModelBeforeSuffix verifies that an exact
 // model library entry for the suffixed id wins over the stripped base model.
 func TestUsageCost_FallbackPrefersExactModelBeforeSuffix(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -1110,7 +1110,7 @@ func TestModelLibraryPriceModelIDCandidates(t *testing.T) {
 // resolutions inside one request reuse a single catalog lookup, including a
 // miss, while a fresh request uses the updated shared Model cache.
 func TestModelLibraryPriceMemo_ReusesLookupWithinRequest(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -1161,7 +1161,7 @@ func TestWithModelLibraryPriceMemo_Idempotent(t *testing.T) {
 // healthy context still resolves the price. This guards the usage-log write,
 // which runs with cancellation removed but shares the request memo.
 func TestModelLibraryPriceMemo_DoesNotCacheLookupErrors(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()

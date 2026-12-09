@@ -3,7 +3,6 @@ package biz
 import (
 	"context"
 	"encoding/json"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -13,10 +12,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
-	"github.com/looplj/axonhub/internal/pkg/xfile"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -24,7 +22,7 @@ func setupTestTraceService(t *testing.T, client *ent.Client) (*TraceService, *en
 	t.Helper()
 
 	if client == nil {
-		client = enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+		client = pgtest.NewClient(t)
 	}
 
 	ctx := context.Background()
@@ -2022,7 +2020,7 @@ func TestTraceService_GetRequestTrace_integration(t *testing.T) {
 		t.Skip("skipping integration test in short mode")
 	}
 
-	client := enttest.NewEntClient(t, "sqlite3", filepath.Join(xfile.ProjectDir(), "axonhub.db"))
+	client := pgtest.NewClient(t)
 
 	traceService, client := setupTestTraceService(t, client)
 	defer client.Close()

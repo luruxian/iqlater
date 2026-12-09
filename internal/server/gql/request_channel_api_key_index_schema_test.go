@@ -10,8 +10,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 // The request-log pages build their queries as strings in TypeScript, so
@@ -183,7 +183,7 @@ func requestExecutionSchemaSources() []*ast.Source {
 // channelAPIKeySuffix resolver test: the recorded position is only disclosed
 // when the caller may read the channel it belongs to.
 func TestRequestExecutionResolver_ChannelAPIKeyIndex(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:req_exec_api_key_index?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

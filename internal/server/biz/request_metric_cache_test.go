@@ -10,9 +10,9 @@ import (
 	sdk "go.opentelemetry.io/otel/sdk/metric"
 
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/metrics"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestRequestMetricsUseCachedChannel(t *testing.T) {
@@ -31,7 +31,7 @@ func TestRequestMetricsUseCachedChannel(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, disabled.Shutdown(ctx))
 	})
-	client := enttest.NewEntClient(t, "sqlite3", "file:request-metric-cache?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	channels := NewChannelServiceForTest(client)
 	t.Cleanup(channels.Stop)
 	channels.SetEnabledChannelsForTest([]*Channel{{Channel: &ent.Channel{ID: 7, Name: "cached-channel"}}})

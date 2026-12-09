@@ -6,7 +6,7 @@
 
 `TestRequestBodyPayloadReplayFile` replays ordered request/execution JSON pairs through `CreateRequest` and `CreateRequestExecution`. It reports per-turn byte reuse, new unique chunk payload, manifests, references, changed input items, and committed pair latency. Setup, reading the fixture, metric calculations, and roundtrip verification are outside the timer. Both commits and all chunking/hashing work are inside it. No upstream API is called.
 
-The default `TestRequestBodyPayloadReplayAppendOnly` uses 16 deterministic growing bodies and a temporary SQLite file. The private replay is opt-in:
+The default `TestRequestBodyPayloadReplayAppendOnly` uses 16 deterministic growing bodies on a temporary schema in the PostgreSQL test database (`internal/pkg/pgtest`). The private replay is opt-in:
 
 ```sh
 go test ./internal/server/biz -run '^TestRequestBodyPayloadReplay' -count=1 -v
@@ -15,7 +15,7 @@ AXONHUB_TEST_PAYLOAD_PG_DSN='postgres://postgres@127.0.0.1:5432/axonhub_payload_
 go test ./internal/server/biz -run '^TestRequestBodyPayloadReplayFile$' -count=3 -v
 ```
 
-Each JSONL line has exactly `request_body` and `execution_body`, each containing its original JSON object. Use one persisted execution per request in chronological order. Preserve the original bytes rather than parsing and serializing a capture again. The test logs metrics and the file SHA-256, never body text. The PostgreSQL fixture accepts only a loopback `axonhub_payload_test` database and creates and removes its own schema. Without a PostgreSQL DSN it uses a temporary, persistent SQLite database with `synchronous=FULL`.
+Each JSONL line has exactly `request_body` and `execution_body`, each containing its original JSON object. Use one persisted execution per request in chronological order. Preserve the original bytes rather than parsing and serializing a capture again. The test logs metrics and the file SHA-256, never body text. The PostgreSQL fixture accepts only a loopback `axonhub_payload_test` database and creates and removes its own schema. Without a dedicated payload DSN it uses a temporary schema in the PostgreSQL test database.
 
 For a comparison with the previous implementation, copy this test file to a detached checkout of `e24549302eee4efe25ba06092712ef023a032f24` and use the same fixture and database configuration. For the inline control, disable only the two `PrepareChunkedRequestBody` assignments inside `CreateRequest` and `CreateRequestExecution` in that disposable checkout; keep the existing inline persistence path. This is a measurement change, not a product setting. Run variants sequentially, with a fresh schema per run.
 

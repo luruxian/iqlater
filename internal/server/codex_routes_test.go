@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -20,8 +19,8 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/api"
 	"github.com/looplj/axonhub/internal/server/biz"
@@ -50,8 +49,7 @@ type codexRouteHarness struct {
 func newCodexRouteHarness(t *testing.T) *codexRouteHarness {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	dsn := "file:codex_routes_" + strings.NewReplacer("/", "_", " ", "_").Replace(t.Name()) + "?mode=memory&_fk=0"
-	db := enttest.NewEntClient(t, "sqlite3", dsn)
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	// Requests route only within the key's project company; the key owner belongs to it too.

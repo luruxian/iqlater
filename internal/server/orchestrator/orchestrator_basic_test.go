@@ -15,9 +15,9 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/pipeline"
@@ -32,7 +32,7 @@ func TestChatCompletionOrchestrator_Process_NonStreaming_PreservesGeminiGroundin
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -164,7 +164,7 @@ func TestChatCompletionOrchestrator_Process_NonStreaming_PreservesAnthropicCitat
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -277,7 +277,7 @@ func TestChatCompletionOrchestrator_Process_NonStreaming(t *testing.T) {
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -384,7 +384,7 @@ func TestChatCompletionOrchestrator_Process_NonStreamingRequireStreamCandidate(t
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -465,7 +465,7 @@ func TestChatCompletionOrchestrator_Process_NonStreamingRequireStreamCandidate_D
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -539,7 +539,7 @@ func TestChatCompletionOrchestrator_Process_WithModelMapping(t *testing.T) {
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -644,7 +644,7 @@ func TestChatCompletionOrchestrator_Process_WithOverrideParameters(t *testing.T)
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -738,7 +738,7 @@ func TestChatCompletionOrchestrator_Process_MultipleRequests(t *testing.T) {
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -855,7 +855,7 @@ func TestChatCompletionOrchestrator_Process_SameChannelRetryNextModel(t *testing
 	ctx := context.Background()
 	ctx = authz.WithTestBypass(ctx)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -990,7 +990,7 @@ func TestChatCompletionOrchestrator_Process_StickyChannelRetryBudget(t *testing.
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := authz.WithTestBypass(context.Background())
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			ctx = ent.NewContext(ctx, client)
 			project := createTestProject(t, ctx, client)

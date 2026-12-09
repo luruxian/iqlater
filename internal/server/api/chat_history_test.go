@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/chathistory"
 	"github.com/looplj/axonhub/internal/server/orchestrator"
@@ -25,7 +25,7 @@ func (*nopChatHistorySink) Enqueue(*chathistory.Event) {}
 func newChatHistoryTestOpenAIHandlers(t *testing.T, svc *chathistory.Service) *OpenAIHandlers {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 
 	channelService, requestService, systemService, usageLogService := setupSpeechAPITestServices(t, client)

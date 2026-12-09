@@ -18,14 +18,14 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/intercept"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestModelCacheReadsWithoutSQL(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-reads?mode=memory&cache=shared&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	ctx = withTestCompany(t, ctx, client)
@@ -67,7 +67,7 @@ func TestModelCacheReadsWithoutSQL(t *testing.T) {
 }
 
 func TestModelCacheMutationsAndTransactions(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-mutations?mode=memory&cache=shared&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	ctx = withTestCompany(t, ctx, client)
@@ -120,7 +120,7 @@ func TestModelCacheMutationsAndTransactions(t *testing.T) {
 }
 
 func TestModelCacheWatcherRefresh(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-watcher?mode=memory&cache=shared&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	ctx = withTestCompany(t, ctx, client)
@@ -143,7 +143,7 @@ func TestModelCacheWatcherRefresh(t *testing.T) {
 }
 
 func TestModelCacheIncrementalRenameAndDelete(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-incremental?mode=memory&cache=shared&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	ctx = withTestCompany(t, ctx, client)
@@ -178,7 +178,7 @@ func TestModelCacheIncrementalRenameAndDelete(t *testing.T) {
 }
 
 func TestModelCacheTTLAndLoadErrors(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:model-cache-ttl?mode=memory&cache=shared&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	ctx = withTestCompany(t, ctx, client)

@@ -9,14 +9,14 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
 func TestUpdateResponseHeadersMasksSensitiveValues(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:response-headers?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	system := NewSystemService(SystemServiceParams{Ent: client, CacheConfig: xcache.Config{Mode: xcache.ModeMemory}})
 	storage := NewDataStorageService(DataStorageServiceParams{Client: client, SystemService: system, CacheConfig: xcache.Config{Mode: xcache.ModeMemory}})

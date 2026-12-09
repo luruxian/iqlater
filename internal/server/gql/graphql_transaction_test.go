@@ -11,10 +11,10 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/hook"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
@@ -53,7 +53,7 @@ func TestBulkImportChannelsUsesPerRowTransactionsForAnyOperationName(t *testing.
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+			db := pgtest.NewClient(t)
 			defer db.Close()
 
 			ctx := authz.WithTestBypass(context.Background())

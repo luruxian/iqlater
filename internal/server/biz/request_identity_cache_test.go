@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"entgo.io/ent/dialect"
+
 	"entgo.io/ent/dialect/sql"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/stretchr/testify/require"
@@ -19,19 +21,16 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/thread"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/pkg/xredis"
 )
 
 func newRequestIOClient(t *testing.T) (*ent.Client, *requestIODriver) {
 	t.Helper()
-	dsn := "file:" + t.Name() + "?mode=memory&cache=shared&_fk=0"
-	schemaClient := enttest.NewEntClient(t, "sqlite3", dsn)
-	t.Cleanup(func() { schemaClient.Close() })
-	raw, err := sql.Open("sqlite3", dsn)
-	require.NoError(t, err)
+	_, db := pgtest.NewClientDB(t)
+	raw := sql.OpenDB(dialect.Postgres, db)
 	raw.DB().SetMaxOpenConns(1)
 	driver := &requestIODriver{Driver: raw}
 	client := ent.NewClient(ent.Driver(driver))

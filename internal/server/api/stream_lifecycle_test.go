@@ -13,10 +13,10 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/orchestrator"
@@ -146,7 +146,7 @@ func TestRawOpenAIChatStreamLifecyclePersistsAndWritesProtocolOutcomes(t *testin
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			baseCtx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 			project, err := client.Project.Create().SetName("stream-test").SetDescription("stream-test").Save(baseCtx)

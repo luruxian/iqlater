@@ -15,9 +15,9 @@ import (
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/company"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func setSystemRow(t *testing.T, ctx context.Context, client *ent.Client, key, value string) {
@@ -27,7 +27,7 @@ func setSystemRow(t *testing.T, ctx context.Context, client *ent.Client, key, va
 }
 
 func TestEnsureCompanyBootstrapBackfillsLegacyData(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:company_bootstrap_legacy?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(t.Context())
@@ -79,7 +79,7 @@ func TestEnsureCompanyBootstrapBackfillsLegacyData(t *testing.T) {
 }
 
 func TestEnsureCompanyBootstrapSkipsUninitialized(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:company_bootstrap_uninit?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	require.NoError(t, EnsureCompanyBootstrap(t.Context(), client))
@@ -91,7 +91,7 @@ func TestEnsureCompanyBootstrapSkipsUninitialized(t *testing.T) {
 // A restart must not promote customer-company admins: promotion only happens in the run that
 // creates the platform company (legacy upgrade).
 func TestEnsureCompanyBootstrapDoesNotPromoteCustomerAdminsOnRestart(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:company_bootstrap_restart?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(t.Context())

@@ -10,9 +10,9 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -53,7 +53,7 @@ func TestPersistentStreams_ResponsesTerminalSurvivesProtocolConversion(t *testin
 	for _, inbound := range inbounds {
 		for _, tt := range tests {
 			t.Run(inbound.name+"/"+tt.name, func(t *testing.T) {
-				client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+				client := pgtest.NewClient(t)
 				defer client.Close()
 				ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 				streamCtx, cancel := context.WithCancel(ctx)
@@ -213,7 +213,7 @@ func TestPersistentStreams_ProviderCompletionDoesNotHideDownstreamConversionErro
 }
 
 func TestPersistentStreams_ProviderCompletionPersistsExecutionButConversionFailureFailsRequest(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	project := createTestProject(t, ctx, client)
@@ -271,7 +271,7 @@ func TestInboundPersistentStream_SourceContextErrorsPersistRequestStatus(t *test
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 			project := createTestProject(t, ctx, client)
@@ -305,7 +305,7 @@ func TestOutboundPersistentStream_SourceContextErrorsPersistExecutionStatus(t *t
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 			project := createTestProject(t, ctx, client)

@@ -11,15 +11,15 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/migrate/datamigrate"
 	"github.com/looplj/axonhub/internal/ent/system"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
 func TestV0_4_0_CreatePrimaryDataStorage(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -51,7 +51,7 @@ func TestV0_4_0_CreatePrimaryDataStorage(t *testing.T) {
 }
 
 func TestV0_4_0_PrimaryDataStorageAlreadyExists(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -89,7 +89,7 @@ func TestV0_4_0_PrimaryDataStorageAlreadyExists(t *testing.T) {
 }
 
 func TestV0_4_0_Idempotency(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -125,7 +125,7 @@ func TestV0_4_0_Idempotency(t *testing.T) {
 }
 
 func TestV0_4_0_VerifyDataStorageFields(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -154,7 +154,7 @@ func TestV0_4_0_VerifyDataStorageFields(t *testing.T) {
 }
 
 func TestV0_4_0_DefaultDataStorageSystemSetting(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -179,7 +179,7 @@ func TestV0_4_0_DefaultDataStorageSystemSetting(t *testing.T) {
 }
 
 func TestV0_4_0_MultipleNonPrimaryDataStorages(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()

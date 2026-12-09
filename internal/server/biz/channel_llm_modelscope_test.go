@@ -7,8 +7,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/transformer/modelscope"
 )
@@ -19,7 +19,7 @@ import (
 func TestBuildChannelWithOutbounds_ModelScopeBindsImageEndpoint(t *testing.T) {
 	t.Parallel()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:modelscope_outbounds?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	svc := NewChannelServiceForTest(client)

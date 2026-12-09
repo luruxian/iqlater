@@ -2,7 +2,6 @@ package biz
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -10,8 +9,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -30,8 +29,8 @@ func TestResponsesEndpointLegacyNormalizationExplicitModelProtocolsUpdate(t *tes
 		{"omitted endpoints legacy settings", nil, []string{h}, []string{w}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			// Given: independent SQLite fixture with old WS-only H restriction.
-			client := enttest.NewEntClient(t, "sqlite3", "file:"+filepath.Join(t.TempDir(), "update.db")+"?_fk=0")
+			// Given: independent PostgreSQL fixture with old WS-only H restriction.
+			client := pgtest.NewClient(t)
 			t.Cleanup(func() { require.NoError(t, client.Close()) })
 			ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 			svc := NewChannelServiceForTest(client)

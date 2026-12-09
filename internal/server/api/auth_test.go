@@ -12,8 +12,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/user"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
@@ -32,7 +32,7 @@ func TestAuthHandlers_RefreshErrorClassification(t *testing.T) {
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			// Given
-			client := enttest.NewEntClient(t, "sqlite3", "file:auth-refresh?mode=memory&_fk=1")
+			client := pgtest.NewClient(t)
 			t.Cleanup(func() { _ = client.Close() })
 			ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 			_, err := client.System.Create().SetKey(biz.SystemKeySecretKey).SetValue("test-secret").Save(ctx)

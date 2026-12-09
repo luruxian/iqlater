@@ -10,8 +10,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 )
@@ -224,7 +224,7 @@ func TestSelectAPIFormat_DecisionsRequiresExplicitEndpoint(t *testing.T) {
 func TestSpecifiedChannelSelector_DecisionsWithoutEndpointReturnsNoCandidate(t *testing.T) {
 	// Given a specified channel with a model and only a Chat endpoint
 	ctx := authz.WithTestBypass(context.Background())
-	client := enttest.NewEntClient(t, "sqlite3", "file:specified-channel-decisions?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 
 	channelEntity, err := client.Channel.Create().

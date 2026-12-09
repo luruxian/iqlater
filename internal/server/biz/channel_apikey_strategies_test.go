@@ -10,8 +10,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 // newKeyChannel builds a channel snapshot with the given keys plus the keys that
@@ -647,7 +647,7 @@ func TestRoundRobinSuccessKeyProvider_ConcurrentGetAndSuccess(t *testing.T) {
 // --- E. RecordPerformance wiring ---
 
 func TestRecordPerformance_AdvancesRoundRobinSuccessCursor(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	svc := newTestChannelService(client)
@@ -674,7 +674,7 @@ func TestRecordPerformance_AdvancesRoundRobinSuccessCursor(t *testing.T) {
 }
 
 func TestRecordPerformance_FailedRequestDoesNotAdvanceRoundRobinSuccess(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	svc := newTestChannelService(client)
@@ -700,7 +700,7 @@ func TestRecordPerformance_FailedRequestDoesNotAdvanceRoundRobinSuccess(t *testi
 }
 
 func TestRecordPerformance_SuccessDoesNotTouchOtherStrategies(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	svc := newTestChannelService(client)

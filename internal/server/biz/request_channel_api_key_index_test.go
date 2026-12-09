@@ -10,9 +10,9 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	entrequest "github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -43,7 +43,7 @@ func newRequestServiceForAPIKeyIndex(t *testing.T, client *ent.Client) *RequestS
 }
 
 func TestRequestService_CreateRequestExecution_ChannelAPIKeyIndex(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:request_api_key_index?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	baseCtx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -146,7 +146,7 @@ func TestRequestService_CreateRequestExecution_ChannelAPIKeyIndex(t *testing.T) 
 // covers channels stored with the legacy single-value field, which
 // GetAllAPIKeys folds into the same positional list.
 func TestRequestService_CreateRequestExecution_ChannelAPIKeyIndex_LegacySingleKeyField(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:request_api_key_index_legacy?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	baseCtx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -199,7 +199,7 @@ func TestRequestService_CreateRequestExecution_ChannelAPIKeyIndex_LegacySingleKe
 // TestRequestService_CreateRequestExecution_ChannelAPIKeyIndex_OAuthChannel
 // asserts OAuth channels stay null: their credential list is not positional.
 func TestRequestService_CreateRequestExecution_ChannelAPIKeyIndex_OAuthChannel(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:request_api_key_index_oauth?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	baseCtx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -250,7 +250,7 @@ func TestRequestService_CreateRequestExecution_ChannelAPIKeyIndex_OAuthChannel(t
 // walks retries that fall over to another key and checks each execution keeps
 // its own position.
 func TestRequestService_CreateRequestExecution_ChannelAPIKeyIndex_RetryDifferentKeys(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:request_api_key_index_retry?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	baseCtx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

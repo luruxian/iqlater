@@ -12,10 +12,10 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
@@ -53,7 +53,7 @@ func TestTerminalWriteSurvivesChunkUploadDeadline(t *testing.T) {
 	for _, mode := range []string{"upload_timeout", "late_upload_database_failure"} {
 		for _, writer := range []string{"request_final", "execution_final", "request_failed", "execution_failed", "request_canceled", "execution_canceled"} {
 			t.Run(mode+"/"+writer, func(t *testing.T) {
-				client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+				client := pgtest.NewClient(t)
 				defer client.Close()
 				ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 				system := NewSystemService(SystemServiceParams{Ent: client, CacheConfig: xcache.Config{Mode: xcache.ModeMemory}})

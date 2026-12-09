@@ -24,9 +24,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz/provider_quota"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
@@ -104,7 +104,7 @@ func seedExhaustedCodexQuotaRow(t *testing.T, ctx context.Context, client *ent.C
 // demotes the previously exhausted row to unknown everywhere, drops the old
 // limits and reset, and does not report a quota recovery.
 func TestCheckChannelQuota_Codex401DemotesStaleExhaustedWithoutRecovery(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -148,7 +148,7 @@ func TestCheckChannelQuota_Codex401DemotesStaleExhaustedWithoutRecovery(t *testi
 // observation semantics: a 5xx probe failure is not a credential problem and
 // must not silently turn the channel back into an available or unknown quota.
 func TestCheckChannelQuota_CodexTransientFailureKeepsExhausted(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

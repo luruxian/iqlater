@@ -10,8 +10,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 )
@@ -159,7 +159,7 @@ func TestCheckApiKeyModelAccess(t *testing.T) {
 func TestAutoReasoningEffortRunsBeforeModelAccess(t *testing.T) {
 	ctx := authz.WithTestBypass(context.Background())
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)

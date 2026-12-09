@@ -18,12 +18,12 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/scopes"
 	"github.com/looplj/axonhub/internal/server/biz"
@@ -77,7 +77,7 @@ func setupE2E(t *testing.T) e2eEnv {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent_e2e?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 
 	// Seed with a privacy bypass; build all entities BEFORE the services so the

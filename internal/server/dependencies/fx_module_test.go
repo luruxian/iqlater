@@ -15,11 +15,11 @@ import (
 	"go.uber.org/fx/fxtest"
 
 	"github.com/looplj/axonhub/internal/authz"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestFinalStopRunsAfterLaterHooks(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:deps?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	provider := sdkmetric.NewMeterProvider(sdkmetric.WithReader(sdkmetric.NewManualReader()))
 
 	var (
@@ -55,7 +55,7 @@ func TestFinalStopRunsAfterLaterHooks(t *testing.T) {
 }
 
 func TestFinalStopWithoutMeterProvider(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:deps2?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 
 	app := fxtest.New(t,
 		fx.Supply(client),

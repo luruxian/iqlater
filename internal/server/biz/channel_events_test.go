@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"testing"
 	"time"
 
@@ -13,8 +12,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/events"
 )
 
@@ -89,7 +88,7 @@ func TestChannelCredentialDisabledEvent_SubscriberGetsFingerprint(t *testing.T) 
 
 func TestChannelCredentialDisabledEvent_OAuthDoesNotHashToken(t *testing.T) {
 	token := "super-secret-oauth-access-token"
-	client := enttest.NewEntClient(t, "sqlite3", channelEventDSN(t))
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	svc := newTestChannelService(client)
@@ -225,7 +224,7 @@ func TestChannelCredentialDisabledEvent_PluginOrigin(t *testing.T) {
 
 func setupChannelEventFixture(t *testing.T, keys []string) (*ChannelService, *ent.Client, context.Context, *ent.Channel) {
 	t.Helper()
-	client := enttest.NewEntClient(t, "sqlite3", channelEventDSN(t))
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	svc := newTestChannelService(client)
@@ -250,12 +249,6 @@ func reloadChannel(t *testing.T, ctx context.Context, client *ent.Client, channe
 	updated, err := client.Channel.Get(ctx, channelID)
 	require.NoError(t, err)
 	return updated
-}
-
-func channelEventDSN(t *testing.T) string {
-	t.Helper()
-	name := strings.NewReplacer("/", "_", " ", "_").Replace(t.Name())
-	return fmt.Sprintf("file:%s?mode=memory&cache=private&_fk=0", name)
 }
 
 func subscribeEvent(t *testing.T, bus *events.Bus, eventType string) <-chan events.Event {

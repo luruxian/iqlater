@@ -2,8 +2,6 @@ package biz
 
 import (
 	"context"
-	"database/sql"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -13,9 +11,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestAggregatedMetrics_Clone(t *testing.T) {
@@ -246,7 +244,7 @@ func TestChannelService_RecordPerformance_UnrecoverableError(t *testing.T) {
 	// Disabled the feature for now.
 	t.SkipNow()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -338,7 +336,7 @@ func TestChannelService_RecordPerformance_UnrecoverableError(t *testing.T) {
 }
 
 func TestChannelService_RecordPerformance(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -660,12 +658,10 @@ func TestChannelMetrics_SelectionCountExpiresFromSelectionTime(t *testing.T) {
 	require.Equal(t, int64(1), cm.aggregatedMetrics.SuccessCount)
 }
 
-// TestChannelMetrics_LoadAllFromExecutions_TimeFormatCompat covers SQLite
-// created_at stored as TEXT with formats from different driver generations.
-func TestChannelMetrics_LoadAllFromExecutions_TimeFormatCompat(t *testing.T) {
-	// Use a file database so legacy driver timestamp formats can be injected via raw SQL
-	dbPath := filepath.Join(t.TempDir(), "metrics.db")
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+dbPath+"?_fk=0")
+// TestChannelMetrics_LoadAllFromExecutions_LatestFailure covers picking the latest
+// failure per channel and a channel whose MAX(CASE ...) failure time is NULL.
+func TestChannelMetrics_LoadAllFromExecutions_LatestFailure(t *testing.T) {
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -675,7 +671,7 @@ func TestChannelMetrics_LoadAllFromExecutions_TimeFormatCompat(t *testing.T) {
 	now := time.Now().UTC()
 	svc := &ChannelService{}
 
-	// failed record 1: current driver format (written via ent)
+	// failed record 1: older failure
 	failed1 := client.RequestExecution.Create().
 		SetProjectID(1).
 		SetRequestID(1001).
@@ -687,9 +683,8 @@ func TestChannelMetrics_LoadAllFromExecutions_TimeFormatCompat(t *testing.T) {
 		SetUpdatedAt(now.Add(-2 * time.Hour)).
 		SaveX(ctx)
 
-	// failed record 2: created_at rewritten via raw SQL to the legacy .000000000 format
-	legacyAt := now.Add(-1 * time.Hour).Format("2006-01-02 15:04:05.000000000 -0700 MST")
-	failed2 := client.RequestExecution.Create().
+	// failed record 2: latest failure
+	client.RequestExecution.Create().
 		SetProjectID(1).
 		SetRequestID(1002).
 		SetChannelID(1).
@@ -699,13 +694,6 @@ func TestChannelMetrics_LoadAllFromExecutions_TimeFormatCompat(t *testing.T) {
 		SetCreatedAt(now.Add(-1 * time.Hour)).
 		SetUpdatedAt(now.Add(-1 * time.Hour)).
 		SaveX(ctx)
-
-	sqlDB, err := sql.Open("sqlite3", "file:"+dbPath+"?_fk=0")
-	require.NoError(t, err)
-	defer sqlDB.Close()
-
-	_, err = sqlDB.Exec("UPDATE request_executions SET created_at = ? WHERE id = ?", legacyAt, failed2.ID)
-	require.NoError(t, err)
 
 	// completed record: counts toward request_count but not last_failure_at
 	client.RequestExecution.Create().
@@ -755,7 +743,7 @@ func TestChannelMetrics_LoadAllFromExecutions_TimeFormatCompat(t *testing.T) {
 }
 
 func TestChannelMetrics_LoadAllFromExecutions_RebuildsExpiringWindow(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -911,7 +899,7 @@ func TestChannelMetrics_RecoveryUsesCompletionOrderWithinCreationWindow(t *testi
 			name = "last completion succeeded"
 		}
 		t.Run(name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:recovery-order?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 			now := time.Now().UTC().Truncate(time.Second)
@@ -943,10 +931,10 @@ func TestChannelMetrics_RecoveryUsesCompletionOrderWithinCreationWindow(t *testi
 			require.Equal(t, int64(5), loaded.RequestCount)
 			if latestSuccess {
 				require.Zero(t, loaded.ConsecutiveFailures)
-				require.Equal(t, now.Add(-time.Minute+time.Second), *loaded.LastFailureAt)
+				require.Equal(t, now.Add(-time.Minute+time.Second), loaded.LastFailureAt.UTC())
 			} else {
 				require.Equal(t, int64(1), loaded.ConsecutiveFailures)
-				require.Equal(t, now.Add(-time.Second), *loaded.LastFailureAt)
+				require.Equal(t, now.Add(-time.Second), loaded.LastFailureAt.UTC())
 			}
 			cm := newChannelMetrics(1)
 			(&ChannelService{}).populateChannelMetrics(cm, loaded)
@@ -966,7 +954,7 @@ func TestChannelMetrics_RecoveryUsesCompletionOrderWithinCreationWindow(t *testi
 }
 
 func TestChannelMetrics_RecoveryCompletionOrderAcrossBatches(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:recovery-batches?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	now := time.Now().UTC().Truncate(time.Second)

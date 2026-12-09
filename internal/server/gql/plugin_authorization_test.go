@@ -10,13 +10,13 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/privacy"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
 )
 
 func TestPluginBypassErrorPresentation(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	u := &ent.User{ID: 1, IsOwner: true}
 	parent := contexts.WithUser(authz.NewUserContext(t.Context(), u.ID), u)

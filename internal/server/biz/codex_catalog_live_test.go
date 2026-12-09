@@ -11,8 +11,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/transformer/openai/codex"
 )
 
@@ -33,7 +33,7 @@ func TestCodexCatalog_RealSources(t *testing.T) {
 	relayRaw, err := os.ReadFile(home + "krill.json")
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(relayRaw, &relay))
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	oauthSource := db.Channel.Create().SetName("live-oauth").SetType(channel.TypeCodex).SetStatus(channel.StatusDisabled).SetBaseURL("https://chatgpt.com/backend-api/codex").SetDefaultTestModel("gpt-5.5").SetSupportedModels([]string{"gpt-5.5"}).SetCredentials(objects.ChannelCredentials{OAuth: creds}).SaveX(ctx)

@@ -20,14 +20,13 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
-	"github.com/looplj/axonhub/internal/ent/migrate"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestbodychunkref"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/ent/trace"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
@@ -160,9 +159,7 @@ func chunkGCBody(text string) objects.JSONRawMessage {
 
 func setupChunkBodyCleanupWorker(t *testing.T) (*Worker, context.Context, *ent.Client, *ent.Project) {
 	t.Helper()
-	client := enttest.Open(t, "sqlite3", "file:"+strings.ReplaceAll(t.Name(), "/", "-")+"?mode=memory&cache=shared&_fk=0",
-		enttest.WithMigrateOptions(migrate.WithGlobalUniqueID(false), migrate.WithForeignKeys(false)))
-	t.Cleanup(func() { _ = client.Close() })
+	client := pgtest.NewClient(t)
 	ctx := schematype.SkipSoftDelete(authz.WithTestBypass(ent.NewContext(context.Background(), client)))
 	cache := xcache.Config{Mode: xcache.ModeMemory}
 	systemService := biz.NewSystemService(biz.SystemServiceParams{CacheConfig: cache})

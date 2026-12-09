@@ -15,10 +15,10 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	entrequest "github.com/looplj/axonhub/internal/ent/request"
 	entrequestexecution "github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/orchestrator"
@@ -131,7 +131,7 @@ func TestShouldUseBinarySpeechStream(t *testing.T) {
 }
 
 func TestOpenAIHandlers_CreateSpeech_AudioStreamEndToEnd(t *testing.T) {
-	ctx := ent.NewContext(authz.WithTestBypass(context.Background()), enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0"))
+	ctx := ent.NewContext(authz.WithTestBypass(context.Background()), pgtest.NewClient(t))
 	client := ent.FromContext(ctx)
 	t.Cleanup(func() {
 		_ = client.Close()
@@ -234,14 +234,19 @@ func TestOpenAIHandlers_CreateSpeech_AudioStreamEndToEnd(t *testing.T) {
 	require.Len(t, requests, 1)
 	require.Equal(t, entrequest.StatusCompleted, requests[0].Status)
 	require.True(t, requests[0].Stream)
-	require.Contains(t, string(requests[0].ResponseBody), `"object":"audio.speech.stream"`)
-	require.Contains(t, string(requests[0].ResponseBody), `"audio_bytes":3`)
+	// jsonb reformats stored JSON, so compare decoded fields.
+	var requestBody map[string]any
+	require.NoError(t, json.Unmarshal(requests[0].ResponseBody, &requestBody))
+	require.Equal(t, "audio.speech.stream", requestBody["object"])
+	require.EqualValues(t, 3, requestBody["audio_bytes"])
 
 	executions, err := client.RequestExecution.Query().All(ctx)
 	require.NoError(t, err)
 	require.Len(t, executions, 1)
 	require.Equal(t, entrequestexecution.StatusCompleted, executions[0].Status)
 	require.True(t, executions[0].Stream)
-	require.Contains(t, string(executions[0].ResponseBody), `"object":"audio.speech.stream"`)
-	require.Contains(t, string(executions[0].ResponseBody), `"audio_bytes":3`)
+	var executionBody map[string]any
+	require.NoError(t, json.Unmarshal(executions[0].ResponseBody, &executionBody))
+	require.Equal(t, "audio.speech.stream", executionBody["object"])
+	require.EqualValues(t, 3, executionBody["audio_bytes"])
 }

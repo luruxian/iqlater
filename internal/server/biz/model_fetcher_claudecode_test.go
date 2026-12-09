@@ -13,7 +13,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 
@@ -22,8 +21,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
 
@@ -111,7 +110,7 @@ func TestClaudeCodeCatalogFallback(t *testing.T) {
 
 func TestClaudeCodeCatalogChannelCredentials(t *testing.T) {
 	ctx := authz.WithSystemBypass(t.Context(), "test-claude-catalog")
-	db := enttest.NewEntClient(t, "sqlite3", "file:"+url.QueryEscape(t.Name())+"?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	stored := objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{AccessToken: "account-a"}}
 	ch := db.Channel.Create().SetName("saved").SetType(channel.TypeClaudecode).SetBaseURL(claudeCodeAPI).

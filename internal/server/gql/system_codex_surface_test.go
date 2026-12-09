@@ -16,14 +16,14 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
 func TestCodexGraphQLSurface(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	setup := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -79,7 +79,7 @@ func TestCodexGraphQLSurface(t *testing.T) {
 
 func TestCodexCompatibilityEnabledProjectUserSurface(t *testing.T) {
 	// Given a project user without read_settings and a persisted enabled setting.
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	setup := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	projectEntity := db.Project.Create().SetName("codex-project").SetStatus(project.StatusActive).SaveX(setup)

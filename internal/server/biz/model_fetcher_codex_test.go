@@ -4,7 +4,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -13,8 +12,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/transformer/openai/codex"
 )
@@ -263,7 +262,7 @@ func TestModelFetcher_CodexStoredCredentialReplacement(t *testing.T) {
 	for _, mode := range []string{"replace-oauth", "replace-api-key", "mismatch", "stored-api-key", "proxy"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := authz.WithSystemBypass(t.Context(), "test-model-fetch")
-			db := enttest.NewEntClient(t, "sqlite3", "file:"+url.QueryEscape(t.Name())+"?mode=memory&_fk=0")
+			db := pgtest.NewClient(t)
 			defer db.Close()
 			credentials := objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{
 				AccessToken: "stored-token", ExpiresAt: time.Date(2099, 1, 1, 0, 0, 0, 0, time.UTC),

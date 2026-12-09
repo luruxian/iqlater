@@ -10,8 +10,8 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
 
@@ -46,7 +46,7 @@ func setChannelStrategy(t *testing.T, ctx context.Context, client *ent.Client, i
 // one of them silently falls back to provider-local state and loses its place on
 // each channel reload.
 func TestKeySelectionState_AttachedByRealChannelBuild(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(context.Background(), client)
@@ -91,7 +91,7 @@ func TestKeySelectionState_AttachedByRealChannelBuild(t *testing.T) {
 // A real cache reload rebuilds every snapshot. The round-robin rotation must
 // carry on from where it was instead of restarting at the first key.
 func TestRoundRobinState_SurvivesRealCacheReload(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(context.Background(), client)
@@ -124,7 +124,7 @@ func TestRoundRobinState_SurvivesRealCacheReload(t *testing.T) {
 
 // The same reload must not move an ongoing sticky session onto another key.
 func TestStickyState_SurvivesRealCacheReload(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(context.Background(), client)
@@ -156,7 +156,7 @@ func TestStickyState_SurvivesRealCacheReload(t *testing.T) {
 // The fixed strategy remembers one key: disabling a different key must not move
 // it, disabling the remembered one must walk forward.
 func TestFixedState_SurvivesKeyDisableAndReload(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(context.Background(), client)
@@ -195,7 +195,7 @@ func TestFixedState_SurvivesKeyDisableAndReload(t *testing.T) {
 // The round_robin_success cursor must survive a reload too, and keep pointing at
 // the key the success report had advanced it to.
 func TestRoundRobinSuccessState_SurvivesRealCacheReload(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(context.Background(), client)

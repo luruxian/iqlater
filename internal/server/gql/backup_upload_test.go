@@ -21,8 +21,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/user"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/backup"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
@@ -46,7 +46,7 @@ const restoreUploadMutation = `mutation($file: Upload!) {
 func TestAdminGraphqlRestoreAcceptsLargeMultipartUpload(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&cache=shared&_fk=1")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = db.Close() })
 
 	// Every mutation runs inside an entgql transaction, and restore opens its own

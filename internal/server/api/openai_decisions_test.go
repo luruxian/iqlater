@@ -14,10 +14,10 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/middleware"
@@ -30,7 +30,7 @@ import (
 )
 
 func TestOpenAIHandlers_CreateDecisions_rejectsMalformedClientRequest(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := ent.NewContext(authz.WithTestBypass(context.Background()), client)
 	channelService, requestService, systemService, usageLogService := setupSpeechAPITestServices(t, client)
@@ -88,7 +88,7 @@ func (e *decisionsAPITestExecutor) DoStream(context.Context, *httpclient.Request
 
 func TestOpenAIHandlers_CreateDecisions_authenticatedRoutePersistsMetadata(t *testing.T) {
 	setupCtx := authz.WithTestBypass(context.Background())
-	client := enttest.NewEntClient(t, "sqlite3", "file:decisions-route?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	setupCtx = ent.NewContext(setupCtx, client)
 
@@ -193,7 +193,7 @@ func TestOpenAIHandlers_CreateDecisions_authenticatedRoutePersistsMetadata(t *te
 }
 
 func TestOpenAIHandlers_CreateDecisions_unauthenticatedRouteIsRejected(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:decisions-auth?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	apiKeyService := biz.NewAPIKeyService(biz.APIKeyServiceParams{
 		CacheConfig:    xcache.Config{Mode: xcache.ModeMemory},

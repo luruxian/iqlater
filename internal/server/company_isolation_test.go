@@ -32,7 +32,6 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/promptprotectionrule"
@@ -44,6 +43,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/userproject"
 	"github.com/looplj/axonhub/internal/ent/userrole"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/gql"
@@ -94,12 +94,7 @@ func newIsoHarness(t *testing.T) *isoHarness {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 
-	db := newPostgresClient(t)
-	if db == nil {
-		dsn := "file:company_isolation_" + strings.NewReplacer("/", "_", " ", "_").Replace(t.Name()) + "?mode=memory&_fk=0"
-		db = enttest.NewEntClient(t, "sqlite3", dsn)
-		t.Cleanup(func() { _ = db.Close() })
-	}
+	db := pgtest.NewClient(t)
 
 	seed := authz.WithTestBypass(ent.NewContext(context.Background(), db))
 
@@ -709,11 +704,7 @@ func TestDashboardAggregatesScopedToCompany(t *testing.T) {
 
 func TestRoutingNeverCrossesCompany(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	db := newPostgresClient(t)
-	if db == nil {
-		db = enttest.NewEntClient(t, "sqlite3", "file:company_isolation_routing?mode=memory&_fk=0")
-		t.Cleanup(func() { _ = db.Close() })
-	}
+	db := pgtest.NewClient(t)
 	seed := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 
 	calls := new(atomic.Int32)

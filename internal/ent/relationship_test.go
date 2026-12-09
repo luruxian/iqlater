@@ -8,12 +8,12 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestPromptProjectRelationship(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:prompt-project?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -37,7 +37,7 @@ func TestPromptProjectRelationship(t *testing.T) {
 }
 
 func TestSystemRoleUsesDefaultProjectID(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:system-role?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())

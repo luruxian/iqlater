@@ -11,8 +11,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/transformer/anthropic"
 	"github.com/looplj/axonhub/llm/transformer/gemini"
@@ -22,7 +22,7 @@ import (
 )
 
 func TestBuildChannelWithTransformer_ZenMuxUsesProtocolTransformerAndDefaultBaseURL(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:zenmux_transformer?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 	svc := NewChannelServiceForTest(client)
 
@@ -63,7 +63,7 @@ func TestBuildChannelWithTransformer_ZenMuxUsesProtocolTransformerAndDefaultBase
 }
 
 func TestBuildChannelWithOutbounds_ZenMuxNativeVideoSupportsAllZenMuxTypes(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:zenmux_video_outbounds?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 	svc := NewChannelServiceForTest(client)
 

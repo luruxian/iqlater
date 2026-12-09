@@ -21,8 +21,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	entplugin "github.com/looplj/axonhub/internal/ent/plugin"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/plugin"
 )
@@ -80,7 +80,7 @@ const updatePluginSettingsMutation = `mutation UpdatePluginSettings($id: ID!, $p
 }`
 
 func TestPluginGraphQL(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:plugin_graphql?mode=memory&cache=shared&_fk=0")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = db.Close() })
 	db.Driver().(*entsql.Driver).DB().SetMaxOpenConns(4)
 
@@ -397,7 +397,7 @@ const installPluginFromMarketMutation = `mutation InstallPluginFromMarket($plugi
 }`
 
 func TestPluginMarket(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:plugin_market_graphql?mode=memory&cache=shared&_fk=0")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = db.Close() })
 	db.Driver().(*entsql.Driver).DB().SetMaxOpenConns(4)
 

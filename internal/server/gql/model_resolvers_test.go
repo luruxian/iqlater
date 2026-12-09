@@ -11,16 +11,16 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
 func TestQueryModels_ProjectAPIKeyManagerCanReadModels(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:query-models-project-access?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	setupCtx := authz.WithTestBypass(context.Background())
@@ -104,7 +104,7 @@ func TestQueryModels_ProjectAPIKeyManagerCanReadModels(t *testing.T) {
 }
 
 func TestCreateModelReferencePricesGraphQL(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = db.Close() })
 	srv := NewGraphqlHandlers(Dependencies{Ent: db, ModelService: biz.NewModelService(biz.ModelServiceParams{Ent: db})})
 	api := client.New(srv.Graphql, func(r *client.Request) { r.HTTP = r.HTTP.WithContext(authz.WithTestBypass(r.HTTP.Context())) })

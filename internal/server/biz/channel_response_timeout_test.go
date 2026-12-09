@@ -10,8 +10,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestValidateResponseTimeout(t *testing.T) {
@@ -162,7 +162,7 @@ func TestNormalizeResponseTimeout(t *testing.T) {
 }
 
 func TestCreateChannel_PersistsResponseTimeoutOverride(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_response_timeout?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -197,7 +197,7 @@ func TestCreateChannel_PersistsResponseTimeoutOverride(t *testing.T) {
 }
 
 func TestCreateChannel_RejectsInvalidResponseTimeout(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_response_timeout_invalid?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -221,7 +221,7 @@ func TestCreateChannel_RejectsInvalidResponseTimeout(t *testing.T) {
 }
 
 func TestUpdateChannel_RejectsInvalidResponseTimeout(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_response_timeout_update?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -252,7 +252,7 @@ func TestUpdateChannel_RejectsInvalidResponseTimeout(t *testing.T) {
 // An out-of-range value stored in inherit mode is invisible to the service but
 // fatal to readers that schema-check the 0..600 bounds, such as the channel list.
 func TestCreateChannel_DropsInheritedResponseTimeoutValues(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_response_timeout_inherit?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -281,7 +281,7 @@ func TestCreateChannel_DropsInheritedResponseTimeoutValues(t *testing.T) {
 }
 
 func TestUpdateChannel_DropsInheritedResponseTimeoutValues(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_response_timeout_inherit_update?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

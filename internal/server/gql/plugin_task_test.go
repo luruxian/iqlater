@@ -36,7 +36,7 @@ func TestPluginTaskGraphqlFullSQLGrant(t *testing.T) {
 		"plugin.js": `export function onTask(ctx, run) {
   if (run.key !== "report" || run.trigger !== "manual") throw new Error("unexpected task");
   ctx.sql.exec("CREATE TABLE IF NOT EXISTS reports_test (id INTEGER)");
-  ctx.sql.exec("INSERT INTO reports_test (id) VALUES (?)", [42]);
+  ctx.sql.exec("INSERT INTO reports_test (id) VALUES ($1)", [42]);
 }`,
 	} {
 		entry, err := writer.Create(name)

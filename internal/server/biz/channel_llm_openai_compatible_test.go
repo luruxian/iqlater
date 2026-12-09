@@ -10,8 +10,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/pipeline"
@@ -23,7 +23,7 @@ import (
 )
 
 func TestOpenAICompatibleChannel_BuildChannelWithOutbounds(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -73,7 +73,7 @@ func TestOpenAICompatibleChannel_BuildChannelWithOutbounds(t *testing.T) {
 }
 
 func TestAtlasCloudChannel_BuildChannelWithOutbounds(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -111,7 +111,7 @@ func TestAtlasCloudChannel_BuildChannelWithOutbounds(t *testing.T) {
 }
 
 func TestOpenAIResponsesEndpoint_InheritsWebSocketTransportFromBaseURL(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -145,7 +145,7 @@ func TestOpenAIResponsesEndpoint_InheritsWebSocketTransportFromBaseURL(t *testin
 }
 
 func TestOpenAIResponsesCompactEndpoint_RejectsInheritedWebSocketTransport(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:compact_websocket?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -166,7 +166,7 @@ func TestOpenAIResponsesCompactEndpoint_RejectsInheritedWebSocketTransport(t *te
 }
 
 func TestCodexDualEndpointSharesCredentials(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -211,7 +211,7 @@ func TestCodexDualEndpointSharesCredentials(t *testing.T) {
 }
 
 func TestCodexDualEndpointBuildsActualProtocols(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:codex_dual_protocols?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -245,7 +245,7 @@ func TestCodexDualEndpointBuildsActualProtocols(t *testing.T) {
 }
 
 func TestCodexAlphaSearchEndpointPreservesCustomPath(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())

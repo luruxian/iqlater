@@ -20,7 +20,7 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/plugin"
@@ -258,7 +258,7 @@ func (fx pluginUIFixture) errorText(t *testing.T, result map[string]any) string 
 
 func newPluginUIFixture(t *testing.T, name string) *pluginUIFixture {
 	t.Helper()
-	db := enttest.NewEntClient(t, "sqlite3", "file:"+name+"?mode=memory&cache=shared&_fk=0")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = db.Close() })
 	db.Driver().(*entsql.Driver).DB().SetMaxOpenConns(4)
 

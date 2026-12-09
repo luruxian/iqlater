@@ -14,8 +14,8 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/oauth"
 )
@@ -26,7 +26,7 @@ func TestOAuthProvider_ReconcilesDatabaseThenPersistsNextRefresh(t *testing.T) {
 			for _, scenario := range []string{"oauth", "legacy", "api-key", "metadata", "expired"} {
 				t.Run(caller+"/"+scenario+map[bool]string{false: "/Get", true: "/EnsureFresh"}[detached], func(t *testing.T) {
 					// Given: a provider with an old snapshot and a newer database row.
-					db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+					db := pgtest.NewClient(t)
 					defer db.Close()
 					ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 					requestCtx := ctx

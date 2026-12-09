@@ -14,7 +14,6 @@ package schematype_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -23,10 +22,10 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 type companyFixture struct {
@@ -46,14 +45,8 @@ type companyFixture struct {
 
 func newCompanyClient(t *testing.T) *ent.Client {
 	t.Helper()
-	if client := newPostgresClient(t); client != nil {
-		return client
-	}
 
-	client := enttest.NewEntClient(t, "sqlite3", fmt.Sprintf("file:%s?mode=memory&_fk=0", t.Name()))
-	t.Cleanup(func() { _ = client.Close() })
-
-	return client
+	return pgtest.NewClient(t)
 }
 
 func seedCompany(t *testing.T, ctx context.Context, client *ent.Client, name string) *companyFixture {

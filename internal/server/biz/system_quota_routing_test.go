@@ -8,9 +8,9 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/system"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
@@ -29,7 +29,7 @@ func TestQuotaRoutingSettings_LegacyMapping(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 
 			ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -54,7 +54,7 @@ func TestQuotaRoutingSettings_LegacyMapping(t *testing.T) {
 }
 
 func TestQuotaRoutingSettings_SetGetRoundTrip(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	service := NewSystemService(SystemServiceParams{Ent: client, CacheConfig: xcache.Config{Mode: xcache.ModeMemory}})
@@ -67,7 +67,7 @@ func TestQuotaRoutingSettings_SetGetRoundTrip(t *testing.T) {
 }
 
 func TestQuotaRoutingSettings_InvalidModeRejected(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	service := NewSystemService(SystemServiceParams{Ent: client})

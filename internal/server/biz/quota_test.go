@@ -11,15 +11,15 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestQuotaService_AllTime_RequestCountExceeded(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -94,7 +94,7 @@ func TestQuotaService_AllTime_RequestCountExceeded(t *testing.T) {
 }
 
 func TestQuotaService_PastDuration_TotalTokensExceeded(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -184,7 +184,7 @@ func TestQuotaService_PastDuration_TotalTokensExceeded(t *testing.T) {
 }
 
 func TestQuotaService_PastDurationMinute_RequestCountExceeded(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -241,7 +241,7 @@ func TestQuotaService_PastDurationMinute_RequestCountExceeded(t *testing.T) {
 }
 
 func TestQuotaService_PastDurationMinute_IncludesUsageAtWindowEnd(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -368,7 +368,7 @@ func TestQuotaWindow_CalendarMonth_Timezone(t *testing.T) {
 }
 
 func TestQuotaService_CalendarDuration_ExcludesUsageAtWindowEnd(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -425,7 +425,7 @@ func TestQuotaService_CalendarDuration_ExcludesUsageAtWindowEnd(t *testing.T) {
 }
 
 func TestQuotaService_CalendarDay_CostExceeded(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()

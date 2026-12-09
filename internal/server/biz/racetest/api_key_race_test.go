@@ -32,12 +32,7 @@ const raceConcurrency = 50
 // Each subtest runs only when its DSN env var is set.
 //
 // PostgreSQL/MySQL/TiDB are multi-writer servers whose check-then-write race is
-// closed by the per-project row lock (SELECT ... FOR UPDATE). SQLite is included
-// even though the row lock is a NO-OP there (SQLite rejects SELECT ... FOR UPDATE):
-// it proves SQLite's own single-writer + WAL BUSY/BUSY_SNAPSHOT semantics make the
-// burst fail closed (loser gets DuplicateNameError or SQLITE_BUSY, never a
-// duplicate live row). SQLite needs no server — point AXONHUB_TEST_SQLITE_DSN at a
-// temp file, e.g. file:/tmp/race.db.
+// closed by the per-project row lock (SELECT ... FOR UPDATE).
 var raceDialects = []struct {
 	name    string
 	dialect string
@@ -46,12 +41,11 @@ var raceDialects = []struct {
 	{name: "postgres", dialect: "postgres", envVar: "AXONHUB_TEST_PG_DSN"},
 	{name: "mysql", dialect: "mysql", envVar: "AXONHUB_TEST_MYSQL_DSN"},
 	{name: "tidb", dialect: "tidb", envVar: "AXONHUB_TEST_TIDB_DSN"},
-	{name: "sqlite", dialect: "sqlite3", envVar: "AXONHUB_TEST_SQLITE_DSN"},
 }
 
 // TestAPIKeyNameRace proves same-creator API key name uniqueness is race-safe
 // without a DB unique constraint: the per-project row lock closes the race on
-// PostgreSQL/MySQL/TiDB, and SQLite's single-writer semantics close it on SQLite.
+// PostgreSQL/MySQL/TiDB.
 //
 // Many clients concurrently create an LLM API key with the same name and
 // creator in the same project. The lock ensures exactly one create succeeds,

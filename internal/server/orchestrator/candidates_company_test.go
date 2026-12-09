@@ -17,16 +17,16 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 )
 
 func TestCandidatesOnlyFromRequestCompany(t *testing.T) {
 	// No company in the seed context: setupTest's company would claim every row.
-	client := enttest.NewEntClient(t, "sqlite3", "file:candidates-company?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 	seed := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 

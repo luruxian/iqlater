@@ -23,8 +23,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/scheduler"
 )
 
@@ -398,7 +398,7 @@ func TestRunScheduledDisableSweepOppositeReenable(t *testing.T) {
 func withScheduledDisablePolicy(t *testing.T, name string, sd *objects.ChannelScheduledDisable) (*ent.Client, context.Context, *ChannelService, *ent.Channel) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	svc := newTestChannelService(client)
 	ch := createTestChannelWithAPIKeys(t, client, ctx, name, []string{"test-key"})
@@ -467,7 +467,7 @@ func TestRunScheduledDisableSweep(t *testing.T) {
 
 func TestRunScheduledDisableSweepReenable(t *testing.T) {
 	now := time.Now()
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	svc := newTestChannelService(client)
 	ch := createTestChannelWithAPIKeys(t, client, ctx, "reenable", []string{"test-key"})
@@ -546,7 +546,7 @@ func TestRunScheduledDisableSweepNoReenableStaysDisabled(t *testing.T) {
 }
 
 func TestRegisterScheduledTasksInclScheduledDisable(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	svc := newTestChannelService(client)
 
 	exec := executors.NewPoolScheduleExecutor()
@@ -652,7 +652,7 @@ func TestSweepScheduledReenableStaleRowNotOverwritten(t *testing.T) {
 func withScheduledDisabledChannel(t *testing.T, name string, sd *objects.ChannelScheduledDisable, expiresAt time.Time) (*ent.Client, context.Context, *ChannelService, *ent.Channel) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	svc := newTestChannelService(client)
 	ch := createTestChannelWithAPIKeys(t, client, ctx, name, []string{"test-key"})

@@ -11,8 +11,8 @@ import (
 	"github.com/looplj/axonhub/internal/build"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/migrate/datamigrate"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
@@ -33,7 +33,7 @@ func (m *mockMigrator) Migrate(ctx context.Context, client *ent.Client) error {
 }
 
 func TestMigrator_Run_SystemNotInitialized(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -53,7 +53,7 @@ func TestMigrator_Run_SystemNotInitialized(t *testing.T) {
 }
 
 func TestMigrator_Run_WithInitializedSystem(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -89,7 +89,7 @@ func TestMigrator_Run_WithInitializedSystem(t *testing.T) {
 }
 
 func TestMigrator_Run_WithEmptyVersionValue(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -128,7 +128,7 @@ func TestMigrator_Run_WithEmptyVersionValue(t *testing.T) {
 }
 
 func TestMigrator_Run_SkipNewerVersion(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -164,7 +164,7 @@ func TestMigrator_Run_SkipNewerVersion(t *testing.T) {
 }
 
 func TestMigrator_Run_SkipEqualVersion(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -200,7 +200,7 @@ func TestMigrator_Run_SkipEqualVersion(t *testing.T) {
 }
 
 func TestMigrator_Run_MultipleMigrations(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -240,7 +240,7 @@ func TestMigrator_Run_MultipleMigrations(t *testing.T) {
 }
 
 func TestMigrator_Run_PartialMigrations(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -280,7 +280,7 @@ func TestMigrator_Run_PartialMigrations(t *testing.T) {
 }
 
 func TestMigrator_Run_BetaMigration(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(context.Background(), client)
@@ -314,7 +314,7 @@ func TestMigrator_Run_BetaMigration(t *testing.T) {
 }
 
 func TestMigrator_Run_BetaMigrationAcrossTenBoundary(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(context.Background(), client)
@@ -358,7 +358,7 @@ func TestMigrator_Run_BetaMigrationAcrossTenBoundary(t *testing.T) {
 }
 
 func TestMigrator_Run_EmptySystemVersion(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -386,7 +386,7 @@ func TestMigrator_Run_EmptySystemVersion(t *testing.T) {
 }
 
 func TestMigrator_Register(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	// Create migrator
@@ -403,7 +403,7 @@ func TestMigrator_Register(t *testing.T) {
 }
 
 func TestMigrator_NewMigrator(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	// Create migrator with default registrations
@@ -414,7 +414,7 @@ func TestMigrator_NewMigrator(t *testing.T) {
 }
 
 func TestMigrator_IntegrationTest(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -448,7 +448,7 @@ func TestMigrator_IntegrationTest(t *testing.T) {
 }
 
 func TestMigrator_UpgradeFromV0_3_0(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()

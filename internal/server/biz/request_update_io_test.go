@@ -11,9 +11,9 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
@@ -49,11 +49,8 @@ type zeroAffectedResult struct{ sql.Result }
 func (zeroAffectedResult) RowsAffected() (int64, error) { return 0, nil }
 
 func TestRequestWritersAvoidReadback(t *testing.T) {
-	dsn := "file:request-update-io?mode=memory&cache=shared&_fk=0"
-	schemaClient := enttest.NewEntClient(t, "sqlite3", dsn)
-	defer schemaClient.Close()
-	raw, err := sql.Open("sqlite3", dsn)
-	require.NoError(t, err)
+	_, db := pgtest.NewClientDB(t)
+	raw := sql.OpenDB(dialect.Postgres, db)
 	raw.DB().SetMaxOpenConns(1)
 	driver := &requestIODriver{Driver: raw}
 	client := ent.NewClient(ent.Driver(driver))
@@ -63,7 +60,7 @@ func TestRequestWritersAvoidReadback(t *testing.T) {
 	storage := NewDataStorageService(DataStorageServiceParams{Client: client, SystemService: system, CacheConfig: system.CacheConfig})
 	svc := NewRequestService(client, system.CacheConfig, system, nil, storage, NewLiveStreamRegistry())
 	require.NoError(t, system.SetStoragePolicy(ctx, &defaultStoragePolicy))
-	_, err = system.StoragePolicy(ctx) // Warm the settings cache before counting SQL.
+	_, err := system.StoragePolicy(ctx) // Warm the settings cache before counting SQL.
 	require.NoError(t, err)
 	req := client.Request.Create().SetModelID("model").SetRequestBody([]byte(`{}`)).SetStatus(request.StatusProcessing).SaveX(ctx)
 	execution := client.RequestExecution.Create().SetRequestID(req.ID).SetModelID("model").SetRequestBody([]byte(`{}`)).SetStatus(requestexecution.StatusProcessing).SaveX(ctx)

@@ -1,7 +1,6 @@
 package biz
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -9,8 +8,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestRequestServiceLoadCompletedResponsesSessionCertification(t *testing.T) {
@@ -25,7 +24,7 @@ func TestRequestServiceLoadCompletedResponsesSessionCertification(t *testing.T) 
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			// Given
-			client := enttest.NewEntClient(t, "sqlite3", "file:"+filepath.Join(t.TempDir(), "session.db")+"?_fk=1")
+			client := pgtest.NewClient(t)
 			t.Cleanup(func() { require.NoError(t, client.Close()) })
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 			project, err := client.Project.Create().SetName("test").SetStatus("active").Save(ctx)
@@ -47,7 +46,7 @@ func TestRequestServiceLoadCompletedResponsesSessionCertification(t *testing.T) 
 			require.NoError(t, lookupErr)
 			require.True(t, known)
 			if found {
-				require.Equal(t, []byte(test.request), request)
+				require.JSONEq(t, test.request, string(request))
 			}
 		})
 	}

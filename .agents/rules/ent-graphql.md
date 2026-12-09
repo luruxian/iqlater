@@ -9,7 +9,7 @@ globs: "internal/ent/schema/**/*.go, internal/server/gql/**/*.go, internal/serve
 
 1. If you change any Ent schema or GraphQL schema, run `make generate`.
 2. If you add or update a struct used by GraphQL objects, update the mapping in `gqlgen.yml`.
-3. Use `enttest.NewEntClient(t, \"sqlite3\", \"file:ent?mode=memory&_fk=0\")` for Ent tests.
+3. Use `pgtest.NewClient(t)` (`internal/pkg/pgtest`) for Ent tests: each test gets its own PostgreSQL schema in the test database (`AXONHUB_TEST_PG_DSN`, default local `iqlater_chat_test`). Never use SQLite in tests. Inside `internal/scopes` tests, use `internal/pkg/pgtest/pgdb` to avoid an import cycle.
 4. Do not edit `ent.graphql` directly; add GraphQL schema in the appropriate non-generated schema file.
 
 ## GraphQL

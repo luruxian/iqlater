@@ -9,7 +9,7 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/scheduler"
@@ -20,7 +20,7 @@ import (
 // reads the configured timezone through the system bypass, instead of falling
 // back to UTC when the ent privacy policy denies the read.
 func TestBackupService_RegisterScheduledTasks_TimezoneFromSettings(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(context.Background(), client)

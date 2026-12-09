@@ -6,7 +6,7 @@
 
 `TestRequestBodyPayloadReplayFile` 将按顺序记录的 request/execution JSON 对送入 `CreateRequest` 和 `CreateRequestExecution`，报告逐轮字节复用率、新增唯一块正文、清单、引用、input 消息变化和持久化耗时。计时包含两次提交及分块、哈希工作，不包含初始化、读取输入文件、指标计算和往返校验；不会调用上游 API。
 
-默认 `TestRequestBodyPayloadReplayAppendOnly` 使用 16 轮确定性的增长正文和临时 SQLite 文件。私有回放需要显式指定：
+默认 `TestRequestBodyPayloadReplayAppendOnly` 使用 16 轮确定性的增长正文，在 PostgreSQL 测试库的临时 schema 上运行（`internal/pkg/pgtest`）。私有回放需要显式指定：
 
 ```sh
 go test ./internal/server/biz -run '^TestRequestBodyPayloadReplay' -count=1 -v
@@ -15,7 +15,7 @@ AXONHUB_TEST_PAYLOAD_PG_DSN='postgres://postgres@127.0.0.1:5432/axonhub_payload_
 go test ./internal/server/biz -run '^TestRequestBodyPayloadReplayFile$' -count=3 -v
 ```
 
-JSONL 每行只有 `request_body` 和 `execution_body`，值均为原始 JSON 对象。按时间顺序为每个请求选择一次已保存的执行，保留原始字节，不要解析后重新序列化采集内容。测试仅输出指标和文件 SHA-256，不输出正文。PostgreSQL 仅允许回环地址上的专用 `axonhub_payload_test` 数据库，并创建、删除独立 schema。未指定 PostgreSQL DSN 时，使用 `synchronous=FULL` 的临时持久化 SQLite 库。
+JSONL 每行只有 `request_body` 和 `execution_body`，值均为原始 JSON 对象。按时间顺序为每个请求选择一次已保存的执行，保留原始字节，不要解析后重新序列化采集内容。测试仅输出指标和文件 SHA-256，不输出正文。PostgreSQL 仅允许回环地址上的专用 `axonhub_payload_test` 数据库，并创建、删除独立 schema。未指定专用 DSN 时，使用 PostgreSQL 测试库中的临时 schema。
 
 与原实现比较时，将本测试复制到 `e24549302eee4efe25ba06092712ef023a032f24` 的独立 detached checkout，使用相同输入和数据库配置。完整正文对照组仅在该临时 checkout 中关闭 `CreateRequest`、`CreateRequestExecution` 的两处 `PrepareChunkedRequestBody` 赋值，继续走原有内联持久化路径。这只是测量改动，不新增产品开关。各方案顺序运行，每次使用新 schema。
 

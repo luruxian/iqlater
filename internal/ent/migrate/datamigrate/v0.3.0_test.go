@@ -9,14 +9,14 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/migrate/datamigrate"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/role"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestV0_3_0_NoOwnerUser(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -33,7 +33,7 @@ func TestV0_3_0_NoOwnerUser(t *testing.T) {
 }
 
 func TestV0_3_0_MultipleProjectsExist(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -62,7 +62,7 @@ func TestV0_3_0_MultipleProjectsExist(t *testing.T) {
 }
 
 func TestV0_3_0_WithOwnerUser(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -121,7 +121,7 @@ func TestV0_3_0_WithOwnerUser(t *testing.T) {
 }
 
 func TestV0_3_0_ProjectAlreadyExists(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -170,7 +170,7 @@ func TestV0_3_0_ProjectAlreadyExists(t *testing.T) {
 }
 
 func TestV0_3_0_MultipleOwnerUsers(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -229,7 +229,7 @@ func TestV0_3_0_MultipleOwnerUsers(t *testing.T) {
 }
 
 func TestV0_3_0_Idempotency(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -272,7 +272,7 @@ func TestV0_3_0_Idempotency(t *testing.T) {
 }
 
 func TestV0_3_0_OwnerWithoutIsOwnerFlag(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -301,7 +301,7 @@ func TestV0_3_0_OwnerWithoutIsOwnerFlag(t *testing.T) {
 }
 
 func TestV0_3_0_VerifyRoleScopes(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -360,7 +360,7 @@ func TestV0_3_0_VerifyRoleScopes(t *testing.T) {
 }
 
 func TestV0_3_0_AssignUsersToDefaultProject(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -446,7 +446,7 @@ func TestV0_3_0_AssignUsersToDefaultProject(t *testing.T) {
 }
 
 func TestV0_3_0_AssignUsersToDefaultProject_ConstraintError(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()

@@ -5,17 +5,16 @@ import (
 	"errors"
 	"testing"
 
-	"entgo.io/ent/dialect"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestAbstractService_RunInTransaction(t *testing.T) {
 	newSvc := func(t *testing.T) (*ent.Client, *AbstractService, context.Context) {
-		client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		svc := &AbstractService{db: client}
 		ctx := authz.WithTestBypass(context.Background())
 
@@ -178,7 +177,7 @@ func TestRunAfterCommit(t *testing.T) {
 	})
 
 	t.Run("after commit", func(t *testing.T) {
-		client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		tx, err := client.Tx(t.Context())
@@ -195,7 +194,7 @@ func TestRunAfterCommit(t *testing.T) {
 	})
 
 	t.Run("not after rollback", func(t *testing.T) {
-		client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		tx, err := client.Tx(t.Context())

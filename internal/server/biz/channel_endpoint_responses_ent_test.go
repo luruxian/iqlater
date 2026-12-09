@@ -2,8 +2,6 @@ package biz
 
 import (
 	"context"
-	"database/sql"
-	"path/filepath"
 	"testing"
 
 	"github.com/samber/lo"
@@ -12,14 +10,14 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 )
 
 func TestResponsesEndpointLegacyNormalizationEnt(t *testing.T) {
-	// Given: a real isolated SQLite Ent driver and legacy persisted configuration.
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+filepath.Join(t.TempDir(), "endpoints.db")+"?_fk=0")
+	// Given: a real isolated PostgreSQL Ent driver and legacy persisted configuration.
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	svc := NewChannelServiceForTest(client)
@@ -121,12 +119,7 @@ func TestResponsesEndpointLegacyNormalizationEnt(t *testing.T) {
 
 func TestResponsesEndpointLegacyNormalizationStoredJSON(t *testing.T) {
 	// Given
-	dsn := "file:" + filepath.Join(t.TempDir(), "stored.db") + "?_fk=0"
-	client := enttest.NewEntClient(t, "sqlite3", dsn)
-	t.Cleanup(func() { require.NoError(t, client.Close()) })
-	db, err := sql.Open("sqlite3", dsn)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, db.Close()) })
+	client, db := pgtest.NewClientDB(t)
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	h, w := llm.APIFormatOpenAIResponse.String(), llm.APIFormatOpenAIResponseWebSocket.String()
 	created, err := client.Channel.Create().SetType(channel.TypeCodex).SetName("synthetic-json").
@@ -136,14 +129,14 @@ func TestResponsesEndpointLegacyNormalizationStoredJSON(t *testing.T) {
 		SetSettings(&objects.ChannelSettings{ModelProtocols: []objects.ModelProtocol{{Model: "test-model", APIFormats: []string{h}}}}).Save(ctx)
 	require.NoError(t, err)
 	var beforeEndpoints, beforeSettings string
-	require.NoError(t, db.QueryRowContext(ctx, "SELECT endpoints, settings FROM channels WHERE id = ?", created.ID).Scan(&beforeEndpoints, &beforeSettings))
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT endpoints, settings FROM channels WHERE id = $1", created.ID).Scan(&beforeEndpoints, &beforeSettings))
 	// When
 	read, err := client.Channel.Get(ctx, created.ID)
 	require.NoError(t, err)
 	require.Equal(t, w, (&Channel{Channel: read}).ResolveEndpoints()[0].APIFormat)
 	require.Equal(t, []string{w}, (&Channel{Channel: read}).ForcedAPIFormats("test-model"))
 	var afterEndpoints, afterSettings string
-	require.NoError(t, db.QueryRowContext(ctx, "SELECT endpoints, settings FROM channels WHERE id = ?", created.ID).Scan(&afterEndpoints, &afterSettings))
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT endpoints, settings FROM channels WHERE id = $1", created.ID).Scan(&afterEndpoints, &afterSettings))
 	// Then
 	require.Equal(t, beforeEndpoints, afterEndpoints)
 	require.Equal(t, beforeSettings, afterSettings)

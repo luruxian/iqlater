@@ -10,16 +10,16 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	entrequest "github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
 
 func TestRequestService_CreateRequestExecution_ChannelAPIKeySuffix(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:request_channel_api_key_suffix?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	baseCtx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -144,7 +144,7 @@ func TestRequestService_CreateRequestExecution_ChannelAPIKeySuffix(t *testing.T)
 }
 
 func TestRequestService_CreateRequestExecution_ChannelAPIKeySuffix_RetryDifferentKeys(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:request_channel_api_key_suffix_retry?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	baseCtx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

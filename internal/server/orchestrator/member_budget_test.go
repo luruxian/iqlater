@@ -18,7 +18,7 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -62,7 +62,7 @@ func TestMemberBudgetSubject(t *testing.T) {
 func TestChatCompletionOrchestrator_Process_MemberOverBudget(t *testing.T) {
 	ctx := authz.WithTestBypass(context.Background())
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:member_budget?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)

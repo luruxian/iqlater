@@ -2,7 +2,6 @@ package gc
 
 import (
 	"context"
-	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -18,13 +17,13 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/ent/trace"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
@@ -204,7 +203,7 @@ func TestPreviewBodyCleanup_CountsWindowRowsWithoutReadingPayloads(t *testing.T)
 func setupBodyCleanupWorker(t *testing.T) (*Worker, context.Context, *ent.Client, *ent.Project) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() {
 		client.Close()
 	})
@@ -541,13 +540,7 @@ func TestCleanupRequestBodies_SkipsFailedDeleteAndContinues(t *testing.T) {
 }
 
 func TestCleanupRequestBodies_PostgresImmutableJSON(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
-	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set; skipping real-Postgres request_body strip")
-	}
-
-	client := newPostgresBodyCleanupClient(t, dsn)
-	t.Cleanup(func() { _ = client.Close() })
+	client := pgtest.NewClient(t)
 
 	ctx := authz.WithTestBypass(context.Background())
 	ctx = ent.NewContext(ctx, client)
@@ -606,15 +599,4 @@ func newBodyTestRequestService(worker *Worker) *biz.RequestService {
 		worker.DataStorageService,
 		nil,
 	)
-}
-
-func newPostgresBodyCleanupClient(t *testing.T, dsn string) *ent.Client {
-	t.Helper()
-
-	sqlDB, err := sql.Open("pgx", dsn)
-	require.NoError(t, err)
-	require.NoError(t, sqlDB.PingContext(context.Background()))
-	t.Cleanup(func() { _ = sqlDB.Close() })
-
-	return enttest.NewClient(t, enttest.WithOptions(ent.Driver(entsql.OpenDB(dialect.Postgres, sqlDB))))
 }

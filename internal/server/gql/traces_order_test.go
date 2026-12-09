@@ -10,12 +10,12 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestTracesResolverOrdersByLastRequestAt(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:traces_order?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

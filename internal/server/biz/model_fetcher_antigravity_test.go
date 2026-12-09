@@ -15,8 +15,8 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/transformer/antigravity"
 )
@@ -39,7 +39,7 @@ func TestFetchModelsAntigravityOAuthOnlyChannel(t *testing.T) {
 		{"expired saved OAuth", "saved-refresh", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:antigravity_catalog_oauth_only?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			ctx := authz.WithSystemBypass(t.Context(), "test")
 			expiresAt := time.Now().Add(time.Hour).UTC()
@@ -93,7 +93,7 @@ func TestFetchModelsAntigravityOAuthOnlyChannel(t *testing.T) {
 func TestFetchModelsAntigravitySavedCredentialsAndRefreshPersistence(t *testing.T) {
 	for _, caller := range []string{"system", "plugin"} {
 		t.Run(caller, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:antigravity_catalog_persistence?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			ctx := authz.WithSystemBypass(context.Background(), "test")
 			requestCtx := ctx
@@ -259,7 +259,7 @@ func TestFetchModelsAntigravityMismatchedSavedOAuth(t *testing.T) {
 		{"unverifiable saved token", "", time.Now().Add(time.Hour).UTC()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:antigravity_catalog_mismatch?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			ctx := authz.WithSystemBypass(t.Context(), "test")
 			original := objects.ChannelCredentials{

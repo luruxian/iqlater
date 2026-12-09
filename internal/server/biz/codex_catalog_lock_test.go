@@ -12,8 +12,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestCodexCatalog_HTTPRequest_when_WebSocketBase(t *testing.T) {
@@ -30,7 +30,7 @@ func TestCodexCatalog_HTTPRequest_when_WebSocketBase(t *testing.T) {
 				upstream.Start()
 			}
 			defer upstream.Close()
-			db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			db := pgtest.NewClient(t)
 			defer db.Close()
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 			source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetBaseURL("ws" + strings.TrimPrefix(upstream.URL, "http")).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetCredentials(objects.ChannelCredentials{APIKey: "synthetic"}).SaveX(ctx)
@@ -61,7 +61,7 @@ func TestCodexCatalog_Cancelled_whenWaitingForFetch(t *testing.T) {
 		}
 	}))
 	defer upstream.Close()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetBaseURL(upstream.URL).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetCredentials(objects.ChannelCredentials{APIKey: "synthetic"}).SaveX(ctx)

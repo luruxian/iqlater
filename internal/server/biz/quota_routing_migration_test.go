@@ -12,9 +12,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/system"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
@@ -156,7 +156,7 @@ type quotaRoutingMigrationFixture struct {
 
 func newQuotaRoutingMigrationFixture(t *testing.T) *quotaRoutingMigrationFixture {
 	t.Helper()
-	client := enttest.NewEntClient(t, "sqlite3", "file:quota-routing-migration-"+t.Name()+"?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	return newQuotaRoutingMigrationFixtureWithClient(t, client)
 }

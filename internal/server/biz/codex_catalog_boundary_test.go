@@ -12,8 +12,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/oauth"
 )
@@ -27,7 +27,7 @@ func TestCodexCatalog_TransportTimeout(t *testing.T) {
 		}
 	}))
 	defer upstream.Close()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetBaseURL(upstream.URL).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetCredentials(objects.ChannelCredentials{APIKey: "source-key"}).SaveX(ctx)
@@ -49,7 +49,7 @@ func TestCodexCatalog_UsesRuntimeProviderOnCacheHit(t *testing.T) {
 		_, _ = w.Write([]byte(`{"models":[]}`))
 	}))
 	defer upstream.Close()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetBaseURL(upstream.URL).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetCredentials(objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{AccessToken: "runtime-token", ExpiresAt: time.Now().Add(time.Hour)}}).SaveX(ctx)
@@ -64,7 +64,7 @@ func TestCodexCatalog_UsesRuntimeProviderOnCacheHit(t *testing.T) {
 }
 
 func TestCodexCatalog_ReusesOAuthProviderForDisabledChannel(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetBaseURL("https://example.com/codex").SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetStatus(channel.StatusDisabled).SetCredentials(objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{
@@ -89,7 +89,7 @@ func TestCodexCatalog_ReusesOAuthProviderForDisabledChannel(t *testing.T) {
 }
 
 func TestCodexCatalog_DoesNotOverwriteRotatedCredentials(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetBaseURL("https://example.com/codex").SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetCredentials(objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{
@@ -121,7 +121,7 @@ func TestCodexCatalog_DoesNotOverwriteRotatedCredentials(t *testing.T) {
 }
 
 func TestCodexCatalog_CredentialConflictReconcilesLegacyOAuthJSON(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	legacy, err := (&oauth.OAuthCredentials{
@@ -152,7 +152,7 @@ func TestCodexCatalog_CredentialConflictReconcilesLegacyOAuthJSON(t *testing.T) 
 }
 
 func TestCodexCatalog_CredentialConflictWithAPIKeySwitchClearsOAuthWinner(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetBaseURL("https://example.com/codex").SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetCredentials(objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{

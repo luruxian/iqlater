@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"os"
 	"reflect"
 	"slices"
 	"strconv"
@@ -16,6 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/require"
+
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 // This file contains the real-PostgreSQL parity tests for the DISTINCT ON
@@ -44,8 +45,7 @@ import (
 // per-day limit cutoff) are proven by the fixture itself,
 // independent of which implementation the parity check compares.
 //
-// The PostgreSQL parity test is gated on AXONHUB_TEST_PG_DSN and skips cleanly
-// when unset. It creates a unique temporary schema pinned via search_path
+// The PostgreSQL parity test connects via pgtest.DSN(). It creates a unique temporary schema pinned via search_path
 // and drops it in t.Cleanup, matching the repo convention (see
 // internal/server/biz/quota_routing_migration_postgres_test.go).
 
@@ -496,13 +496,8 @@ func assertPGParity(t *testing.T, db *sql.DB, label, baselineSQL, candidateSQL s
 // (ROW_NUMBER baseline vs DISTINCT ON candidate) for every targeted dashboard
 // shape against a real PostgreSQL server with an adversarial fixture, plus
 // hand-computed expected values that prove the fixture drives the edge cases.
-//
-// Gated on AXONHUB_TEST_PG_DSN; skips cleanly when unset.
 func TestThroughputQueryDistinctOnParity_Postgres(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
-	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set; skipping real-Postgres DISTINCT ON parity test")
-	}
+	dsn := pgtest.DSN()
 
 	db := newParitySchema(t, dsn)
 

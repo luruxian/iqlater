@@ -5,7 +5,7 @@
 //	internal/ent/schema/request_body_chunk.go
 //	internal/ent/schema/request_body_chunk_ref.go
 //
-// 注意事项: 默认不建外键，回收逻辑不能依赖级联；另外验证启用外键的附加保护。
+// 注意事项: 与生产一致不建外键，回收逻辑不能依赖级联。
 
 package biz
 
@@ -26,13 +26,12 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
-	"github.com/looplj/axonhub/internal/ent/migrate"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestbodychunk"
 	"github.com/looplj/axonhub/internal/ent/requestbodychunkref"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/log"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func chunkTestBody() []byte {
@@ -45,14 +44,8 @@ func chunkTestBody() []byte {
 }
 
 func newChunkTestClient(t *testing.T) (*ent.Client, context.Context, int) {
-	return newChunkTestClientWithForeignKeys(t, false)
-}
-
-func newChunkTestClientWithForeignKeys(t *testing.T, foreignKeys bool) (*ent.Client, context.Context, int) {
 	t.Helper()
-	client := enttest.Open(t, dialect.SQLite, "file:"+strings.ReplaceAll(t.Name(), "/", "-")+"?mode=memory&cache=shared&_fk=1", enttest.WithMigrateOptions(migrate.WithForeignKeys(foreignKeys)))
-	client.Driver().(*entsql.Driver).DB().SetMaxOpenConns(1)
-	t.Cleanup(func() { _ = client.Close() })
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(t.Context())
 	project, err := client.Project.Create().SetName("chunks").Save(ctx)
 	require.NoError(t, err)
@@ -210,6 +203,15 @@ func TestChunkedRequestBodySaveAvoidsOwnerAndPayloadReadback(t *testing.T) {
 	}))
 	chunkReads := 0
 	for _, query := range driver.queries {
+		if strings.HasPrefix(query, "INSERT ") && strings.Contains(query, requestbodychunk.Table) {
+			// PostgreSQL resolves chunk IDs from the upsert's RETURNING clause.
+			chunkReads++
+			_, returning, found := strings.Cut(query, " RETURNING ")
+			require.True(t, found)
+			require.Contains(t, returning, requestbodychunk.FieldID)
+			require.NotContains(t, returning, requestbodychunk.FieldData)
+			continue
+		}
 		if !strings.HasPrefix(query, "SELECT ") {
 			continue
 		}
@@ -319,18 +321,6 @@ func TestChunkedRequestBodyRollbackAndSharedBlockCleanup(t *testing.T) {
 	require.Zero(t, count)
 }
 
-func TestChunkedRequestBodyForeignKeysAddDeletionProtection(t *testing.T) {
-	client, ctx, projectID := newChunkTestClientWithForeignKeys(t, true)
-	owner := saveChunkTestRequest(t, client, ctx, projectID, chunkTestBody())
-	chunk, err := client.RequestBodyChunk.Query().First(ctx)
-	require.NoError(t, err)
-	require.Error(t, client.RequestBodyChunk.DeleteOne(chunk).Exec(ctx))
-	require.NoError(t, client.Request.DeleteOne(owner).Exec(ctx))
-	count, err := client.RequestBodyChunkRef.Query().Count(ctx)
-	require.NoError(t, err)
-	require.Zero(t, count)
-}
-
 type chunkCleanupZeroAffectedDriver struct {
 	dialect.Driver
 
@@ -387,7 +377,7 @@ func TestChunkedRequestBodyConcurrentSaveAndCleanupPreservesLiveOwner(t *testing
 	body := chunkTestBody()
 	owner := saveChunkTestRequest(t, client, ctx, projectID, body)
 	plan := PrepareChunkedRequestBody(body)
-	// SQLite serializes writers; all operations still use the real transaction and FK path.
+	// Cleanup, reads and new owners run concurrently on separate pooled connections.
 	var wg sync.WaitGroup
 	errors := make(chan error, 18)
 	reportPanic := func() {

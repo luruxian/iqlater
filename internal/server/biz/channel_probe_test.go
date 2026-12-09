@@ -10,16 +10,16 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 // TestTPSCalculation_RetryScenario tests that only successful executions are counted
 func TestTPSCalculation_RetryScenario(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -143,7 +143,7 @@ func TestTPSCalculation_RetryScenario(t *testing.T) {
 
 // TestTPSCalculation_AllTokenTypes tests that all token types are included
 func TestTPSCalculation_AllTokenTypes(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -221,7 +221,7 @@ func TestTPSCalculation_AllTokenTypes(t *testing.T) {
 
 // TestTPSCalculation_StreamingVsNonStreaming tests streaming vs non-streaming formulas
 func TestTPSCalculation_StreamingVsNonStreaming(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -333,7 +333,7 @@ func TestTPSCalculation_StreamingVsNonStreaming(t *testing.T) {
 
 // TestTPSCalculation_EdgeCases tests edge cases
 func TestTPSCalculation_EdgeCases(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -400,7 +400,7 @@ func TestTPSCalculation_EdgeCases(t *testing.T) {
 
 // TestTPSCalculation_EmptyResults tests empty results
 func TestTPSCalculation_EmptyResults(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -435,7 +435,7 @@ func TestTPSCalculation_EmptyResults(t *testing.T) {
 // TestComputeAllChannelProbeStats_Integration tests the actual computeAllChannelProbeStats function
 // with real database query and result scanning.
 func TestComputeAllChannelProbeStats_Integration(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -530,7 +530,7 @@ func TestComputeAllChannelProbeStats_Integration(t *testing.T) {
 
 // TestComputeAllChannelProbeStats_MultipleRequests tests with multiple requests
 func TestComputeAllChannelProbeStats_MultipleRequests(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -634,7 +634,7 @@ func TestComputeAllChannelProbeStats_MultipleRequests(t *testing.T) {
 }
 
 func TestComputeAllChannelProbeStats_StrictFailureRateExcludesCanceledAndProcessing(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -729,7 +729,7 @@ func TestComputeAllChannelProbeStats_StrictFailureRateExcludesCanceledAndProcess
 
 // TestComputeAllChannelProbeStats_EmptyChannel tests with a channel that has no data
 func TestComputeAllChannelProbeStats_EmptyChannel(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -762,7 +762,7 @@ func TestComputeAllChannelProbeStats_EmptyChannel(t *testing.T) {
 
 // TestComputeAllChannelProbeStats_MultipleChannels tests with multiple channels
 func TestComputeAllChannelProbeStats_MultipleChannels(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -905,7 +905,7 @@ func TestComputeAllChannelProbeStats_MultipleChannels(t *testing.T) {
 }
 
 func TestComputeAllChannelProbeStats_CrossChannelRetryCountsFailedOriginalChannel(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)
@@ -1010,7 +1010,7 @@ func TestComputeAllChannelProbeStats_CrossChannelRetryCountsFailedOriginalChanne
 // TestComputeAllChannelProbeStats_FailedExecutionsCountTowardTotalOnly tests that failed executions
 // count toward health totals, but not success counts or throughput metrics.
 func TestComputeAllChannelProbeStats_FailedExecutionsCountTowardTotalOnly(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := ent.NewContext(t.Context(), client)

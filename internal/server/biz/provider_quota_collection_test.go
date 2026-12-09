@@ -14,9 +14,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz/provider_quota"
 )
@@ -139,7 +139,7 @@ func (c *countingQuotaResetter) Reset(context.Context, *ent.Channel) error {
 func setupProviderQuotaCollectionService(t *testing.T) (*ProviderQuotaService, *SystemService, context.Context, *ent.Client) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	systemService := NewSystemService(SystemServiceParams{
 		Ent:         client,
 		CacheConfig: xcache.Config{Mode: xcache.ModeMemory},
@@ -510,7 +510,7 @@ func (c *resettingQuotaResetter) Reset(ctx context.Context, ch *ent.Channel) err
 // last-known status is still delivered (see
 // quotaCheckGroup.suppressWebhooks).
 func TestProviderQuotaService_ResetChannelQuotaNow_SucceedsWhenReloadFails(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -740,7 +740,7 @@ func (c *stagedSavingQuotaResetter) Reset(ctx context.Context, ch *ent.Channel) 
 // over the stale edge: same status → silent, a genuine change against the
 // newest known status → emitted exactly once.
 func TestProviderQuotaService_ResetChannelQuotaNow_FailedReloadPrefersCacheOverStaleEdge(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -838,7 +838,7 @@ func TestProviderQuotaService_ResetChannelQuotaNow_FailedReloadPrefersCacheOverS
 // silent (no replayed recovery), and one reporting `exhausted` fires the
 // genuine `available → exhausted` transition against the fresh carry.
 func TestProviderQuotaService_ResetChannelQuotaNow_FailedReloadUnknownCacheUsesFreshCarry(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
@@ -956,7 +956,7 @@ func TestProviderQuotaService_ResetChannelQuotaNow_FailedReloadUnknownCacheUsesF
 // post-reset channel reload succeeds, suppression is off and the exhausted →
 // available recovery must be delivered.
 func TestProviderQuotaService_ResetChannelQuotaNow_EmitsRecoveryWhenReloadSucceeds(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

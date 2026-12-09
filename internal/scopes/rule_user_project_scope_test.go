@@ -2,17 +2,16 @@ package scopes
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"slices"
 	"testing"
 
 	"entgo.io/ent/dialect"
-	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/entql"
 	"github.com/samber/lo"
 
 	entsql "entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/schema"
 
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
@@ -20,7 +19,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/migrate/schemahook"
 	"github.com/looplj/axonhub/internal/ent/privacy"
 	"github.com/looplj/axonhub/internal/ent/user"
-	_ "github.com/looplj/axonhub/internal/pkg/sqlite"
+	"github.com/looplj/axonhub/internal/pkg/pgtest/pgdb"
 )
 
 // Mock implementations for testing.
@@ -933,15 +932,12 @@ func TestProjectMemberReadUsersRule(t *testing.T) {
 	}
 }
 
+// openScopesTestClient migrates a fresh PostgreSQL schema without enttest, which would import this package.
 func openScopesTestClient(t *testing.T) *ent.Client {
 	t.Helper()
 
-	db, err := sql.Open("sqlite3", "file:scopes_mem?mode=memory&cache=shared")
-	if err != nil {
-		t.Fatalf("open sqlite: %v", err)
-	}
-
-	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, db)))
+	db, _ := pgdb.Open(t)
+	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
 
 	if err := client.Schema.Create(
 		context.Background(),
@@ -954,10 +950,7 @@ func openScopesTestClient(t *testing.T) *ent.Client {
 		t.Fatalf("migrate schema: %v", err)
 	}
 
-	t.Cleanup(func() {
-		_ = client.Close()
-		_ = db.Close()
-	})
+	t.Cleanup(func() { _ = client.Close() })
 
 	return client
 }

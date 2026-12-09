@@ -20,11 +20,11 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/orchestrator"
@@ -132,8 +132,7 @@ type streamDeliveryE2EFixture struct {
 
 func newStreamDeliveryE2EFixture(t *testing.T, format llm.APIFormat, payload string, heartbeat bool) *streamDeliveryE2EFixture {
 	t.Helper()
-	dbName := strings.ReplaceAll(t.Name(), "/", "_")
-	client := enttest.NewEntClient(t, "sqlite3", "file:stream-delivery-e2e-"+dbName+"?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	project, err := client.Project.Create().SetName("stream-delivery-e2e").Save(ctx)

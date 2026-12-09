@@ -11,8 +11,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/pipeline"
 	"github.com/looplj/axonhub/llm/transformer"
@@ -26,7 +26,7 @@ import (
 // normalization produces broken URLs for those providers. It also asserts the
 // family transformer strips metadata (GLM coding plan rejects it with 1210).
 func TestBuildChannelWithOutbounds_FamilyRoutingOnCustomChatEndpoints(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:channel_endpoint_routing?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	svc := NewChannelServiceForTest(client)
@@ -127,7 +127,7 @@ func TestBuildChannelWithOutbounds_FamilyRoutingOnCustomChatEndpoints(t *testing
 }
 
 func TestBuildChannelWithOutbounds_OpenCodeCustomEndpointsCarrySessionHeader(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:opencode_endpoint_session?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	svc := NewChannelServiceForTest(client)

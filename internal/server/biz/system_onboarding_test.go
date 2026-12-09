@@ -8,11 +8,11 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestSystemService_OnboardingInfo_NotSet(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -27,7 +27,7 @@ func TestSystemService_OnboardingInfo_NotSet(t *testing.T) {
 }
 
 func TestSystemService_OnboardingInfo_InvalidJSON(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -49,7 +49,7 @@ func TestSystemService_OnboardingInfo_InvalidJSON(t *testing.T) {
 }
 
 func TestSystemService_SetOnboardingInfo(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -73,7 +73,7 @@ func TestSystemService_SetOnboardingInfo(t *testing.T) {
 }
 
 func TestSystemService_CompleteOnboarding_FirstTime(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -99,7 +99,7 @@ func TestSystemService_CompleteOnboarding_FirstTime(t *testing.T) {
 }
 
 func TestSystemService_CompleteOnboarding_PreservesExistingModules(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -127,7 +127,7 @@ func TestSystemService_CompleteOnboarding_PreservesExistingModules(t *testing.T)
 }
 
 func TestSystemService_CompleteOnboarding_DoesNotOverwriteAutoDisableChannel(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -156,7 +156,7 @@ func TestSystemService_CompleteOnboarding_DoesNotOverwriteAutoDisableChannel(t *
 }
 
 func TestSystemService_CompleteSystemModelSettingOnboarding_FirstTime(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -178,7 +178,7 @@ func TestSystemService_CompleteSystemModelSettingOnboarding_FirstTime(t *testing
 }
 
 func TestSystemService_CompleteSystemModelSettingOnboarding_PreservesOtherFields(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -205,7 +205,7 @@ func TestSystemService_CompleteSystemModelSettingOnboarding_PreservesOtherFields
 }
 
 func TestSystemService_CompleteAutoDisableChannelOnboarding_FirstTime(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -227,7 +227,7 @@ func TestSystemService_CompleteAutoDisableChannelOnboarding_FirstTime(t *testing
 }
 
 func TestSystemService_CompleteAutoDisableChannelOnboarding_PreservesOtherFields(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -260,7 +260,7 @@ func TestSystemService_CompleteAutoDisableChannelOnboarding_PreservesOtherFields
 }
 
 func TestSystemService_OnboardingInfo_FullWorkflow(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})
@@ -311,7 +311,7 @@ func TestSystemService_OnboardingInfo_FullWorkflow(t *testing.T) {
 }
 
 func TestSystemService_OnboardingInfo_JSONSerialization(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	service := NewSystemService(SystemServiceParams{})

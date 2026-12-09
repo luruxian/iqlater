@@ -243,7 +243,8 @@ func TestInvokeKV(t *testing.T) {
 	}))
 
 	listed := kvPageOp(t, manager, id, map[string]any{"namespace": "custom"})
-	require.Equal(t, []string{"a.b", "a.b.c", "a_b", "ab", "axb", "c"}, keysOfPage(listed))
+	// Key order follows the database collation, so only the key set is fixed.
+	require.ElementsMatch(t, []string{"a.b", "a.b.c", "a_b", "ab", "axb", "c"}, keysOfPage(listed))
 	require.Nil(t, listed.NextCursor)
 	require.Nil(t, listed.Entries[0].ExpiresAt)
 	require.NotEmpty(t, listed.Entries[0].UpdatedAt)
@@ -255,14 +256,26 @@ func TestInvokeKV(t *testing.T) {
 	literal := kvPageOp(t, manager, id, map[string]any{"namespace": "custom", "prefix": "a_"})
 	require.Equal(t, []string{"a_b"}, keysOfPage(literal))
 
-	page := kvPageOp(t, manager, id, map[string]any{"namespace": "custom", "first": 2})
-	require.Equal(t, []string{"a.b", "a.b.c"}, keysOfPage(page))
-	require.Equal(t, "a.b.c", *page.NextCursor)
-	next := kvPageOp(t, manager, id, map[string]any{"namespace": "custom", "first": 2, "after": *page.NextCursor})
-	require.Equal(t, []string{"a_b", "ab"}, keysOfPage(next))
-	rest := kvPageOp(t, manager, id, map[string]any{"namespace": "custom", "first": 2, "after": *next.NextCursor})
-	require.Equal(t, []string{"axb", "c"}, keysOfPage(rest))
-	require.Nil(t, rest.NextCursor)
+	// Pages of two walk the full listing in the same order, without gaps or repeats.
+	var walked []string
+	after := ""
+	for pages := 0; ; pages++ {
+		require.Less(t, pages, 3, "six keys must fit in three pages of two")
+		opts := map[string]any{"namespace": "custom", "first": 2}
+		if after != "" {
+			opts["after"] = after
+		}
+		page := kvPageOp(t, manager, id, opts)
+		keys := keysOfPage(page)
+		require.Len(t, keys, 2)
+		walked = append(walked, keys...)
+		if page.NextCursor == nil {
+			break
+		}
+		require.Equal(t, keys[len(keys)-1], *page.NextCursor)
+		after = *page.NextCursor
+	}
+	require.Equal(t, keysOfPage(listed), walked)
 
 	empty := kvPageOp(t, manager, id, map[string]any{"namespace": "custom", "prefix": "missing"})
 	require.Empty(t, empty.Entries)

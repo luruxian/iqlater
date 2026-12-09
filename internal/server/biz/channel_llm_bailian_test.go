@@ -11,8 +11,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/streams"
@@ -22,7 +22,7 @@ import (
 )
 
 func TestBailianResponsesChannel_RegistrationAndRequest(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := authz.WithTestBypass(context.Background())
 	entity := client.Channel.Create().
@@ -146,7 +146,7 @@ func TestBailianResponsesChannel_StreamingResponse(t *testing.T) {
 }
 
 func TestBailianChannel_ExistingProtocolsUnchanged(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := authz.WithTestBypass(context.Background())
 

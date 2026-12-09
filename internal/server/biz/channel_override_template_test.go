@@ -9,13 +9,13 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
 )
 
 func TestChannelOverrideTemplateService_CreateTemplate(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -172,7 +172,7 @@ func TestChannelOverrideTemplateService_CreateTemplate(t *testing.T) {
 }
 
 func TestChannelOverrideTemplateService_UpdateTemplate(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -260,7 +260,7 @@ func TestChannelOverrideTemplateService_UpdateTemplate(t *testing.T) {
 }
 
 func TestChannelOverrideTemplateService_ApplyTemplate(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -471,7 +471,7 @@ func TestChannelOverrideTemplateService_ApplyTemplate(t *testing.T) {
 }
 
 func TestChannelOverrideTemplateService_ClearTemplates(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -558,7 +558,7 @@ func TestChannelOverrideTemplateService_ClearTemplates(t *testing.T) {
 }
 
 func TestChannelOverrideTemplateService_DeleteTemplate(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -587,7 +587,7 @@ func TestChannelOverrideTemplateService_DeleteTemplate(t *testing.T) {
 }
 
 func TestChannelOverrideTemplateService_QueryTemplates(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())

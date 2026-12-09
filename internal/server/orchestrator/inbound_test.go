@@ -12,9 +12,9 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
@@ -119,7 +119,7 @@ func newInboundPersistentStreamHelper(
 ) (*InboundPersistentStream, *ent.Client, context.Context, *PersistenceState) {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	ctx := context.Background()
 	ctx = ent.NewContext(ctx, client)
 
@@ -232,7 +232,7 @@ func TestInboundPersistentStream_Close_WithTerminalEvent(t *testing.T) {
 }
 
 func TestInboundPersistentStream_Close_ErrorAfterTerminalKeepsRequestCompleted(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -287,7 +287,7 @@ func TestInboundPersistentStream_Close_ErrorAfterTerminalKeepsRequestCompleted(t
 }
 
 func TestInboundPersistentStream_Close_CompleteAggregateAfterStreamErrorCompletesRequest(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -342,7 +342,7 @@ func TestInboundPersistentStream_Close_CompleteAggregateAfterStreamErrorComplete
 }
 
 func TestInboundPersistentStream_Close_UsageWithoutCompletionAfterStreamErrorFailsRequest(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -398,7 +398,7 @@ func TestInboundPersistentStream_Close_UsageWithoutCompletionAfterStreamErrorFai
 }
 
 func TestInboundPersistentStream_Close_AnthropicStopReasonAfterStreamErrorCompletesRequest(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -483,7 +483,7 @@ func TestInboundPersistentStream_Close_ResponsesFailureTerminalPersistsOutcome(t
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 
 			ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -604,7 +604,7 @@ func TestIsTerminalStreamEvent_AudioDoneEvents(t *testing.T) {
 // upstream EOF without terminal/completion still saves buffered chunks when
 // store_chunks is on — without marking the request completed.
 func TestInboundPersistentStream_Close_IncompleteStillPersistsChunks(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -765,7 +765,7 @@ func TestPersistentStreams_StandaloneErrorPersistsFailure(t *testing.T) {
 					name = "aggregation_fails"
 				}
 				t.Run(name, func(t *testing.T) {
-					client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+					client := pgtest.NewClient(t)
 					defer client.Close()
 					ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 					project := createTestProject(t, ctx, client)

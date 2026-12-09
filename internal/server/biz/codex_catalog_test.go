@@ -10,8 +10,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestCodexCatalog_RawMetadata(t *testing.T) {
@@ -42,7 +42,7 @@ func TestCodexCatalog_ErrorMapping(t *testing.T) {
 				_, _ = w.Write([]byte("private-secret"))
 			}))
 			defer upstream.Close()
-			db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			db := pgtest.NewClient(t)
 			defer db.Close()
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 			source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetBaseURL(upstream.URL).SetCredentials(objects.ChannelCredentials{APIKey: "source-key"}).SaveX(ctx)
@@ -64,7 +64,7 @@ func TestCodexCatalog_ClientVersionPrecedence(t *testing.T) {
 		_, _ = w.Write([]byte(`{"models":[]}`))
 	}))
 	defer upstream.Close()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	const channelUA = "codex_cli_rs/0.171.0-alpha.12 (test)"
@@ -112,7 +112,7 @@ func TestCodexCatalog_RedirectCredentials(t *testing.T) {
 	defer target.Close()
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, target.URL, http.StatusFound) }))
 	defer origin.Close()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	source := db.Channel.Create().SetName("catalog").SetType(channel.TypeCodex).SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SetBaseURL(origin.URL).SetCredentials(objects.ChannelCredentials{APIKey: "source-key"}).SaveX(ctx)

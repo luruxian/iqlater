@@ -13,12 +13,12 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestForeignCompanyReadOnlyHook(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:foreign_company_readonly_hook?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	client.Use(ForeignCompanyReadOnlyHook())
 

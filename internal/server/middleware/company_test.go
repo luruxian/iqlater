@@ -21,9 +21,9 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/company"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/user"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
@@ -128,7 +128,7 @@ func TestWithCompanyAPIKeyPrincipalKeepsKeyCompany(t *testing.T) {
 func TestWithProjectIDRejectsForeignProject(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:project_company?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 
 	seed := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -182,7 +182,7 @@ type companyAuthFixture struct {
 func setupCompanyAuthFixture(t *testing.T, allowNoAuth bool) companyAuthFixture {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 
 	seed := authz.WithTestBypass(ent.NewContext(context.Background(), client))

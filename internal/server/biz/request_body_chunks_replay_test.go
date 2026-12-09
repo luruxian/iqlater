@@ -23,7 +23,6 @@ import (
 	"math/rand"
 	"net/url"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -40,9 +39,9 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/migrate"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
@@ -251,7 +250,7 @@ func runPayloadReplay(t *testing.T, input io.Reader, source, pgDSN string) paylo
 	require.NoError(t, err)
 	_, err = storage.GetDataStorageByID(ctx, storageRow.ID)
 	require.NoError(t, err)
-	before := payloadReplayAllocatedBytes(t, ctx, db, backend)
+	before := payloadReplayAllocatedBytes(t, ctx, db)
 	metrics := payloadReplayMetrics{seen: make(map[string]struct{})}
 	sourceHash := sha256.New()
 	reader := bufio.NewReader(io.TeeReader(input, sourceHash))
@@ -306,14 +305,9 @@ func runPayloadReplay(t *testing.T, input io.Reader, source, pgDSN string) paylo
 			body := payloadReplayExpectedBody(raw, chunked)
 			metrics.sanitized += int64(len(raw) - len(body))
 			if !chunked && !bytes.Equal(body, loaded) {
-				if backend == dialect.Postgres {
-					var equivalent bool
-					err := db.QueryRowContext(ctx, "SELECT $1::jsonb = $2::jsonb", string(body), string(loaded)).Scan(&equivalent)
-					require.True(t, err == nil && equivalent, "inline jsonb roundtrip mismatch turn=%d lane=%d", turn, lane)
-				} else {
-					serialized, err := json.Marshal(body)
-					require.True(t, err == nil && bytes.Equal(serialized, loaded), "inline JSON serialization mismatch turn=%d lane=%d", turn, lane)
-				}
+				var equivalent bool
+				err := db.QueryRowContext(ctx, "SELECT $1::jsonb = $2::jsonb", string(body), string(loaded)).Scan(&equivalent)
+				require.True(t, err == nil && equivalent, "inline jsonb roundtrip mismatch turn=%d lane=%d", turn, lane)
 				metrics.normalized++
 			} else {
 				require.True(t, bytes.Equal(body, loaded), "exact byte roundtrip mismatch turn=%d lane=%d", turn, lane)
@@ -344,15 +338,11 @@ func runPayloadReplay(t *testing.T, input io.Reader, source, pgDSN string) paylo
 	}
 	require.NotEmpty(t, durations, "replay requires at least one pair")
 	var storedUnique, storedReferences int64
-	lengthFunction := "length"
-	if backend == dialect.Postgres {
-		lengthFunction = "octet_length"
-	}
-	require.NoError(t, db.QueryRowContext(ctx, "SELECT coalesce(sum("+lengthFunction+"(data)), 0) FROM request_body_chunks").Scan(&storedUnique))
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT coalesce(sum(octet_length(data)), 0) FROM request_body_chunks").Scan(&storedUnique))
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM request_body_chunk_refs").Scan(&storedReferences))
 	require.Equal(t, metrics.unique, storedUnique, "logical unique payload must match committed chunk data")
 	require.Equal(t, metrics.references, storedReferences, "reference count must match committed rows")
-	after := payloadReplayAllocatedBytes(t, ctx, db, backend)
+	after := payloadReplayAllocatedBytes(t, ctx, db)
 	slices.Sort(durations)
 	percentile := func(percent int) float64 {
 		return float64(durations[(percent*len(durations)+99)/100-1]) / float64(time.Millisecond)
@@ -373,13 +363,9 @@ func runPayloadReplay(t *testing.T, input io.Reader, source, pgDSN string) paylo
 func newPayloadReplayDatabase(t *testing.T, pgDSN string) (*ent.Client, *sql.DB, string) {
 	t.Helper()
 	if pgDSN == "" {
-		client := enttest.Open(t, dialect.SQLite, "file:"+filepath.Join(t.TempDir(), "replay.sqlite")+"?_fk=0&_journal_mode=DELETE&_synchronous=FULL",
-			enttest.WithMigrateOptions(migrate.WithForeignKeys(false)))
-		t.Cleanup(func() { _ = client.Close() })
-		db := client.Driver().(*entsql.Driver).DB()
-		db.SetMaxOpenConns(1)
-		t.Log("database=persistent_temporary_SQLite journal=DELETE synchronous=FULL allocation_scope=whole_database_with_indexes")
-		return client, db, dialect.SQLite
+		client, db := pgtest.NewClientDB(t)
+		t.Log("database=pgtest_PostgreSQL_schema allocation_scope=requests_executions_chunks_refs_with_indexes_and_TOAST")
+		return client, db, dialect.Postgres
 	}
 	endpoint, err := url.Parse(pgDSN)
 	require.True(t, err == nil, "invalid test PostgreSQL DSN")
@@ -413,17 +399,11 @@ func newPayloadReplayDatabase(t *testing.T, pgDSN string) (*ent.Client, *sql.DB,
 	return client, db, dialect.Postgres
 }
 
-func payloadReplayAllocatedBytes(t *testing.T, ctx context.Context, db *sql.DB, backend string) int64 {
+func payloadReplayAllocatedBytes(t *testing.T, ctx context.Context, db *sql.DB) int64 {
 	t.Helper()
-	if backend == dialect.Postgres {
-		var allocated int64
-		require.NoError(t, db.QueryRowContext(ctx, `SELECT pg_total_relation_size('requests') + pg_total_relation_size('request_executions') + pg_total_relation_size('request_body_chunks') + pg_total_relation_size('request_body_chunk_refs')`).Scan(&allocated))
-		return allocated
-	}
-	var pages, size int64
-	require.NoError(t, db.QueryRowContext(ctx, "PRAGMA page_count").Scan(&pages))
-	require.NoError(t, db.QueryRowContext(ctx, "PRAGMA page_size").Scan(&size))
-	return pages * size
+	var allocated int64
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT pg_total_relation_size('requests') + pg_total_relation_size('request_executions') + pg_total_relation_size('request_body_chunks') + pg_total_relation_size('request_body_chunk_refs')`).Scan(&allocated))
+	return allocated
 }
 
 // payloadReplayExpectedBody mirrors how one lane stores its copy: CDC chunks

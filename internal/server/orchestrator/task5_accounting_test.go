@@ -13,11 +13,11 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -61,7 +61,7 @@ func configureTask5Price(t *testing.T, ctx context.Context, client *ent.Client, 
 
 func TestStreamDeliveryAccounting_PersistsAuthoritativeUsageOnce(t *testing.T) {
 	// Given
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	_, requestService, _, usageService := setupTestServices(t, client)
@@ -116,7 +116,7 @@ func TestStreamDeliveryAccounting_PersistsAuthoritativeUsageOnce(t *testing.T) {
 
 func TestStreamDeliveryAccounting_ResponseFailedTerminalRetainsUsage(t *testing.T) {
 	// Given
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	_, requestService, _, usageService := setupTestServices(t, client)
@@ -161,7 +161,7 @@ func TestStreamDeliveryAccounting_UnsuccessfulResponsesPersistUsageMatrix(t *tes
 			{name: "explicit zero"},
 		} {
 			t.Run(terminal.name+"/"+usage.name, func(t *testing.T) {
-				client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+				client := pgtest.NewClient(t)
 				t.Cleanup(func() { require.NoError(t, client.Close()) })
 				ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 				_, requestService, _, usageService := setupTestServices(t, client)
@@ -223,7 +223,7 @@ func TestStreamDeliveryAccounting_ExplicitZeroAndAmbiguousUsage(t *testing.T) {
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			// Given
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			t.Cleanup(func() { require.NoError(t, client.Close()) })
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 			_, requestService, _, usageService := setupTestServices(t, client)
@@ -307,7 +307,7 @@ func TestStreamDeliveryAccounting_RealAggregatorsPersistTerminalUsage(t *testing
 			input, output int64
 		}{{name: "nonzero", input: 12, output: 34}, {name: "zero"}} {
 			t.Run(tt.name+"/"+usage.name, func(t *testing.T) {
-				client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+				client := pgtest.NewClient(t)
 				t.Cleanup(func() { require.NoError(t, client.Close()) })
 				ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 				_, requestService, _, usageService := setupTestServices(t, client)
@@ -374,7 +374,7 @@ func TestStreamDeliveryAccounting_ChatCleanEOFAndAmbiguousPlaceholders(t *testin
 		},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			t.Cleanup(func() { require.NoError(t, client.Close()) })
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 			_, requestService, _, usageService := setupTestServices(t, client)
@@ -431,7 +431,7 @@ func (s *task5ErrorStream) Close() error { return nil }
 
 func TestStreamDeliveryAccounting_AttributionAndQuota(t *testing.T) {
 	// Given: two independently attributed executions in the same database.
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	_, requestService, systemService, usageService := setupTestServices(t, client)
@@ -518,7 +518,7 @@ func TestStreamDeliveryAccounting_AttributionAndQuota(t *testing.T) {
 }
 
 func TestStreamDeliveryAccounting_PersistenceErrorIsReturned(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	_, requestService, _, usageService := setupTestServices(t, client)
 	requestRow, execution, state := newTask5Execution(t, ctx, client, llm.APIFormatOpenAIChatCompletion.String())
@@ -582,7 +582,7 @@ func mustExecution(t *testing.T, ctx context.Context, client *ent.Client, id int
 }
 
 func TestStreamDeliveryAccounting_CloseCollectsUnreadUsage(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	base := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	owner, ctx := newStreamLifecycle(base)

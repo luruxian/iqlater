@@ -5,7 +5,6 @@ import (
 	"slices"
 	"testing"
 
-	"entgo.io/ent/dialect"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 
@@ -13,9 +12,9 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
@@ -34,7 +33,7 @@ func TestValidateModelSettingsRoutingPolicy(t *testing.T) {
 }
 
 func TestModelService_QueryModelChannelConnections(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -455,7 +454,7 @@ func TestModelService_QueryModelChannelConnections(t *testing.T) {
 }
 
 func TestModelService_ListEnabledModels(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()

@@ -33,9 +33,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/providerquotastatus"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz/provider_quota"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
@@ -125,7 +125,7 @@ func (s *quotaKeyTestServer) client() *httpclient.HttpClient {
 	})
 }
 
-// quotaKeyTestEnv is the production wiring of both services over one SQLite
+// quotaKeyTestEnv is the production wiring of both services over one PostgreSQL
 // fixture: the channel service owns the reconciler the quota service calls.
 type quotaKeyTestEnv struct {
 	client   *ent.Client
@@ -138,7 +138,7 @@ type quotaKeyTestEnv struct {
 func setupQuotaKeyTestEnv(t *testing.T) *quotaKeyTestEnv {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))

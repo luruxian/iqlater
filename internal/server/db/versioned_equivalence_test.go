@@ -4,7 +4,7 @@
 //   internal/ent/migrate/versioned/postgres/atlas.sum
 //   cmd/migrate-diff/main.go
 // 注意事项:
-//   需要 AXONHUB_TEST_PG_DSN 指向可建删 schema 的 PostgreSQL，未设置时跳过。
+//   连接 pgtest.DSN()（默认本机 iqlater_chat_test），需要建删 schema 的权限。
 //   两个 schema 名不同，比较前需把名称对齐，否则 atlas SchemaDiff 直接报错。
 
 package db
@@ -13,7 +13,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"os"
 	"testing"
 
 	atlasmigrate "ariga.io/atlas/sql/migrate"
@@ -27,6 +26,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 const versionedPostgresDir = "../../ent/migrate/versioned/postgres"
@@ -38,10 +38,7 @@ const versionedPostgresDir = "../../ent/migrate/versioned/postgres"
 //	AXONHUB_TEST_PG_DSN="postgres://postgres:pass@127.0.0.1:55432/postgres?sslmode=disable" \
 //	  go test ./internal/server/db -run TestVersionedMigrationsMatchAutoMigrate -v -count=1
 func TestVersionedMigrationsMatchAutoMigrate(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
-	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set; skipping versioned/auto migration equivalence")
-	}
+	dsn := pgtest.DSN()
 
 	ctx := context.Background()
 
@@ -134,7 +131,16 @@ func describeChange(c aschema.Change) string {
 	case *aschema.ModifyTable:
 		inner := make([]string, 0, len(v.Changes))
 		for _, ic := range v.Changes {
-			inner = append(inner, fmt.Sprintf("%T", ic))
+			switch c := ic.(type) {
+			case *aschema.ModifyColumn:
+				inner = append(inner, fmt.Sprintf("%T %s (change %v; versioned %+v, auto %+v)", c, c.To.Name, c.Change, c.From.Type, c.To.Type))
+			case *aschema.AddColumn:
+				inner = append(inner, fmt.Sprintf("%T %s", c, c.C.Name))
+			case *aschema.DropColumn:
+				inner = append(inner, fmt.Sprintf("%T %s", c, c.C.Name))
+			default:
+				inner = append(inner, fmt.Sprintf("%T", ic))
+			}
 		}
 
 		return fmt.Sprintf("%T %s %v", v, v.T.Name, inner)

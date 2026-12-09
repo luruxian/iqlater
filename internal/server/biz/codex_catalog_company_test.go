@@ -17,8 +17,8 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestCodexCatalogSourceReadForCustomerCompany(t *testing.T) {
@@ -27,7 +27,7 @@ func TestCodexCatalogSourceReadForCustomerCompany(t *testing.T) {
 	}))
 	defer upstream.Close()
 
-	db := enttest.NewEntClient(t, "sqlite3", "file:codex-catalog-company?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	defer db.Close()
 
 	seed := authz.WithTestBypass(ent.NewContext(t.Context(), db))

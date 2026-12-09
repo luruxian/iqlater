@@ -18,11 +18,11 @@ import (
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/scopes"
 	"github.com/looplj/axonhub/internal/server/biz"
@@ -34,7 +34,7 @@ import (
 func TestAdminGraphqlServiceAccount(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = db.Close() })
 
 	setupCtx := ent.NewContext(context.Background(), db)

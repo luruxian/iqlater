@@ -2,15 +2,14 @@ package main
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/ent/userproject"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
@@ -24,9 +23,7 @@ type accountHarness struct {
 
 func newAccountHarness(t *testing.T) accountHarness {
 	t.Helper()
-	dsn := "file:desktop_account_" + strings.NewReplacer("/", "_", " ", "_").Replace(t.Name()) + "?mode=memory&_fk=1"
-	db := enttest.NewEntClient(t, "sqlite3", dsn)
-	t.Cleanup(func() { _ = db.Close() })
+	db := pgtest.NewClient(t)
 	cache := xcache.Config{Mode: xcache.ModeMemory}
 	return accountHarness{
 		ctx:     authz.WithTestBypass(ent.NewContext(t.Context(), db)),

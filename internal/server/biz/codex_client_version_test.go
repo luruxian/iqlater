@@ -25,9 +25,9 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/system"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/transformer/openai/codex"
 )
@@ -60,7 +60,7 @@ func TestCodexVersionFromUserAgent(t *testing.T) {
 }
 
 func TestCodexClientRelease_ContinuesAfterConcurrentFirstInsert(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { db.Close() })
 	svc := &ChannelService{AbstractService: &AbstractService{db: db}}
 	candidate := codexRelease{Version: "0.200.0", LastChecked: time.Now().UTC()}
@@ -97,7 +97,7 @@ func TestCodexClientRelease_ContinuesAfterConcurrentFirstInsert(t *testing.T) {
 }
 
 func TestCodexClientRelease_StopsAfterFiveAttemptsWithSoftDeletedKey(t *testing.T) {
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { db.Close() })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), db))
 	row := db.System.Create().SetKey(codexReleaseKey).SetValue(`{"version":"0.199.0"}`).SaveX(ctx)
@@ -218,7 +218,7 @@ func TestCodexClientRelease_PersistsAfterModelSyncTransaction(t *testing.T) {
 			require.NoError(t, err)
 			defer tx.Rollback()
 			txCtx := ent.NewContext(ent.NewTxContext(ctx, tx), tx.Client())
-			// Hold a SQLite write lock before model sync, as an earlier mutation can.
+			// Open a pending write in the transaction before model sync, as an earlier mutation can.
 			require.NoError(t, tx.System.Create().SetKey("other-mutation").SetValue("pending").Exec(txCtx))
 			result, err := svc.SyncChannelModels(txCtx, ch.ID, nil)
 			require.NoError(t, err)
@@ -244,7 +244,7 @@ func TestCodexClientRelease_PersistsAfterModelSyncTransaction(t *testing.T) {
 
 func TestCodexClientRelease_PersistsLatestStableVersion(t *testing.T) {
 	ctx := t.Context()
-	db := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { db.Close() })
 
 	var latest atomic.Value

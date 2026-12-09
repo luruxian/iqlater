@@ -8,8 +8,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/transformer/anthropic"
 	"github.com/looplj/axonhub/llm/transformer/ollama"
@@ -19,7 +19,7 @@ import (
 // configured with an API key builds an Anthropic OutboundTransformer (not the native
 // Ollama transformer) and exposes the anthropic/messages API format as its default endpoint.
 func TestOllamaAnthropicChannel_WithAPIKey(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -54,7 +54,7 @@ func TestOllamaAnthropicChannel_WithAPIKey(t *testing.T) {
 // APIKeyProvider, which the Anthropic transformer treats as no credentials.
 // Calling getAPIKeyProvider instead would return an error and reject the channel.
 func TestOllamaAnthropicChannel_BuildsWithoutAPIKey(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -85,7 +85,7 @@ func TestOllamaAnthropicChannel_BuildsWithoutAPIKey(t *testing.T) {
 // resolved default endpoints for ollama_anthropic include only the anthropic/messages
 // API format, matching the defaultEndpointsForChannelType mapping.
 func TestOllamaAnthropicChannel_DefaultEndpointIsAnthropicMessages(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -129,7 +129,7 @@ func TestOllamaAnthropicChannel_DefaultEndpointIsAnthropicMessages(t *testing.T)
 // channel type still builds the native Ollama transformer (not Anthropic), ensuring
 // the new ollama_anthropic type did not alter the existing ollama behavior.
 func TestOllamaChannel_NativeTransformerUnaffected(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -161,7 +161,7 @@ func TestOllamaChannel_NativeTransformerUnaffected(t *testing.T) {
 // channel has no stored enabled keys. Without the override-aware guard this would
 // drop the override and send unauthenticated requests to the upstream.
 func TestOllamaAnthropicChannel_APIKeyOverrideWithoutStoredKeys(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())

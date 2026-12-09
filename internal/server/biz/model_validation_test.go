@@ -4,15 +4,14 @@ import (
 	"context"
 	"testing"
 
-	"entgo.io/ent/dialect"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/model"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestValidateModelAssociationWhen_ReasoningEffort(t *testing.T) {
@@ -55,7 +54,7 @@ func TestValidateModelAssociationWhen_ReasoningEffort(t *testing.T) {
 }
 
 func TestModelService_ValidateModelSettings(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -980,7 +979,7 @@ func TestModelService_ValidateModelSettings(t *testing.T) {
 }
 
 func TestModelService_CreateModel_WithRegexValidation(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -1048,7 +1047,7 @@ func TestModelService_CreateModel_WithRegexValidation(t *testing.T) {
 }
 
 func TestModelService_CreateModel_DefaultsTypeToChat(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -1075,7 +1074,7 @@ func TestModelService_CreateModel_DefaultsTypeToChat(t *testing.T) {
 }
 
 func TestModelService_BulkCreateModels_DefaultsTypeToChat(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -1114,7 +1113,7 @@ func TestModelService_BulkCreateModels_DefaultsTypeToChat(t *testing.T) {
 }
 
 func TestModelService_UpdateModel_WithRegexValidation(t *testing.T) {
-	client := enttest.Open(t, dialect.SQLite, "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := context.Background()

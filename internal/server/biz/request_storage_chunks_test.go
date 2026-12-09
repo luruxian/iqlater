@@ -21,9 +21,9 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
@@ -80,7 +80,7 @@ func TestRequestServiceChunkedBodies(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, found)
 	require.Equal(t, body, sessionBody)
-	require.Equal(t, response, sessionResponse)
+	require.JSONEq(t, string(response), string(sessionResponse))
 
 	policy := defaultStoragePolicy
 	policy.StoreRequestBody = false
@@ -126,7 +126,7 @@ func TestRequestServiceChunkWriteFailureRollsBackOwner(t *testing.T) {
 }
 
 func TestRequestServiceChunkedBodiesWithoutProjectStayInline(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	system := NewSystemService(SystemServiceParams{Ent: client})

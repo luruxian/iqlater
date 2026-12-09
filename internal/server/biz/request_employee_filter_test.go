@@ -17,12 +17,12 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestRequestWhereInputFiltersByEmployee(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:request-employee-filter?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 
 	alice := client.User.Create().SetEmail("alice@example.com").SetPassword("x").SaveX(ctx)

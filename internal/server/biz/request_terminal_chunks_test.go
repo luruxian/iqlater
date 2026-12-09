@@ -12,10 +12,10 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/llm/httpclient"
 )
@@ -24,7 +24,7 @@ func TestTerminalUpdatesIncludeChunks(t *testing.T) {
 	for _, mode := range []string{"database", "disabled", "external", "storage_failure", "update_failure"} {
 		for _, writer := range []string{"request_final", "execution_final", "request_error", "execution_error"} {
 			t.Run(mode+"/"+writer, func(t *testing.T) {
-				client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+				client := pgtest.NewClient(t)
 				ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 				system := NewSystemService(SystemServiceParams{Ent: client, CacheConfig: xcache.Config{Mode: xcache.ModeMemory}})
 				storage := NewDataStorageService(DataStorageServiceParams{Client: client, SystemService: system, CacheConfig: system.CacheConfig})
@@ -122,7 +122,7 @@ func TestTerminalUpdatesIncludeChunks(t *testing.T) {
 					require.Len(t, stored, 1)
 					require.JSONEq(t, `{"event":"message","data":{"delta":"hello"}}`, string(stored[0]))
 				case "external":
-					require.Equal(t, ExternalResponseChunksMarker, stored)
+					require.True(t, isExternalResponseChunksMarker(stored), "stored chunks = %s", stored)
 					payload, err := storage.LoadData(ctx, ds, key)
 					require.NoError(t, err)
 					require.JSONEq(t, `[{"event":"message","data":{"delta":"hello"}}]`, string(payload))

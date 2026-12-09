@@ -10,8 +10,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestNextAPIKeyRuleCronOccurrence(t *testing.T) {
@@ -119,7 +119,7 @@ func createTestOAuthChannel(t *testing.T, client *ent.Client, ctx context.Contex
 // An OAuth channel holds exactly one credential, so disabling it must take the
 // channel down too, and the scheduled cleanup must bring both back together.
 func TestChannelService_OAuthCredentialDisableAndCronRecovery(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -199,7 +199,7 @@ func TestChannelService_OAuthCredentialDisableAndCronRecovery(t *testing.T) {
 // degrade to a plain permanent disable and still report success, rather than
 // failing and retrying forever, and must leave the real credentials untouched.
 func TestChannelService_OAuthPermanentRuleDegradesToDisable(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -241,7 +241,7 @@ func TestChannelService_OAuthPermanentRuleDegradesToDisable(t *testing.T) {
 // permanent_disable keeps the credential on the channel with no expiry, so the
 // cleanup task must never revive it and the key list must be left alone.
 func TestChannelService_PermanentDisableKeepsCredential(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

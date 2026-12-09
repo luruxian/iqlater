@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/require"
+
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 // Live-server tests for cleanupRemovedProviderQuotaTypes. The SQLite coverage
@@ -185,10 +187,7 @@ const legacyQuotaPurgeTableDDLPostgres = `CREATE TABLE provider_quota_status (
 // schema — so the existence check's current_schemas(false) scoping is
 // genuinely exercised.
 func TestCleanupRemovedProviderQuotaTypes_Postgres(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
-	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set; skipping real-Postgres quota purge")
-	}
+	dsn := pgtest.DSN()
 	runQuotaPurgePostgres(t, dsn)
 }
 

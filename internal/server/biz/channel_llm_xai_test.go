@@ -9,8 +9,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/transformer/openai/responses"
 	"github.com/looplj/axonhub/llm/transformer/xai"
@@ -18,7 +18,7 @@ import (
 )
 
 func TestXaiChannel_TypeXaiKeepsChatCompletionsTransformer(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -44,7 +44,7 @@ func TestXaiChannel_TypeXaiKeepsChatCompletionsTransformer(t *testing.T) {
 }
 
 func TestXaiChannel_CreateResponsesTransformer(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -70,7 +70,7 @@ func TestXaiChannel_CreateResponsesTransformer(t *testing.T) {
 }
 
 func TestXaiChannel_VerifyAPIFormat(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -95,7 +95,7 @@ func TestXaiChannel_VerifyAPIFormat(t *testing.T) {
 
 func TestXaiChannel_APIKeyBuildsDistinctResponsesPeerOutbound(t *testing.T) {
 	// Given
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := authz.WithTestBypass(context.Background())
 	entity := client.Channel.Create().
@@ -120,7 +120,7 @@ func TestXaiChannel_APIKeyBuildsDistinctResponsesPeerOutbound(t *testing.T) {
 
 func TestXaiSubscriptionChannel_BuildsOfficialResponsesOutbound(t *testing.T) {
 	// Given
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := authz.WithTestBypass(context.Background())
 	entity := client.Channel.Create().
@@ -151,7 +151,7 @@ func TestXaiSubscriptionChannel_BuildsOfficialResponsesOutbound(t *testing.T) {
 
 func TestXaiSubscriptionChannel_EmptyOAuthObjectFallsBackToLegacyJSON(t *testing.T) {
 	// Given
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := authz.WithTestBypass(context.Background())
 	entity := client.Channel.Create().
@@ -178,7 +178,7 @@ func TestXaiSubscriptionChannel_EmptyOAuthObjectFallsBackToLegacyJSON(t *testing
 
 func TestXaiSubscriptionChannel_RejectsPlainAPIKeyCredentials(t *testing.T) {
 	// Given
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := authz.WithTestBypass(context.Background())
 	entity := client.Channel.Create().

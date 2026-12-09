@@ -14,14 +14,14 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/pkg/xredis"
 )
 
 func setupDataStorageTest(t *testing.T) (*ent.Client, *DataStorageService, context.Context) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 
 	// Setup cache config for testing
 	cacheConfig := xcache.Config{
@@ -56,7 +56,7 @@ func setupDataStorageTest(t *testing.T) (*ent.Client, *DataStorageService, conte
 }
 
 func setupDataStorageTestWithRedis(t *testing.T) (*ent.Client, *DataStorageService, context.Context, *miniredis.Miniredis) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 
 	// Setup miniredis for testing
 	mr := miniredis.RunT(t)
@@ -693,7 +693,7 @@ func TestDataStorageService_LoadData(t *testing.T) {
 }
 
 func TestDataStorageService_CacheExpiration(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	// Setup cache with very short expiration for testing

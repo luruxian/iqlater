@@ -1,16 +1,16 @@
 package db
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestPing(t *testing.T) {
-	dsn := "file:" + filepath.ToSlash(filepath.Join(t.TempDir(), "ping.db")) + "?_fk=1"
-	require.NoError(t, Ping(t.Context(), "sqlite3", dsn))
+	require.NoError(t, Ping(t.Context(), "postgres", pgtest.DSN()))
 
-	require.ErrorContains(t, Ping(t.Context(), "oracle", dsn), "invalid dialect")
-	require.Error(t, Ping(t.Context(), "sqlite3", "file:"+filepath.ToSlash(filepath.Join(t.TempDir(), "missing", "dir", "x.db"))))
+	require.ErrorContains(t, Ping(t.Context(), "oracle", pgtest.DSN()), "invalid dialect")
+	require.Error(t, Ping(t.Context(), "postgres", "postgres://localhost:5432/iqlater_ping_missing_db?sslmode=disable&connect_timeout=5"))
 }

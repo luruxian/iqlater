@@ -17,13 +17,13 @@ import (
 	"github.com/looplj/axonhub/internal/ent/apikey"
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/datastorage"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/promptprotectionrule"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/middleware"
@@ -54,7 +54,7 @@ func TestOpenAIHandlers_CreateDecisions_usesOfflineUpstreamAndPreservesClientSha
 	}))
 	defer upstream.Close()
 
-	setupCtx := ent.NewContext(authz.WithTestBypass(context.Background()), enttest.NewEntClient(t, "sqlite3", "file:decisions-offline-route?mode=memory&_fk=0"))
+	setupCtx := ent.NewContext(authz.WithTestBypass(context.Background()), pgtest.NewClient(t))
 	client := ent.FromContext(setupCtx)
 	require.NotNil(t, client)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
@@ -115,7 +115,7 @@ func newDecisionsOfflineHarness(t *testing.T, upstreamBody string, withTrace boo
 	}))
 	t.Cleanup(upstream.Close)
 
-	ctx := ent.NewContext(authz.WithTestBypass(context.Background()), enttest.NewEntClient(t, "sqlite3", "file:decisions-offline-route-extension?mode=memory&_fk=0"))
+	ctx := ent.NewContext(authz.WithTestBypass(context.Background()), pgtest.NewClient(t))
 	client := ent.FromContext(ctx)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 

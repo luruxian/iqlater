@@ -12,7 +12,7 @@
 //
 //	CDC 分块归档必须与热会话字节一致，surrogate 不能因 jsonb 修复被改写。
 //	外置 chunks 保持 marshal 原始字节；只有 DB 的 jsonb 列需要净化。
-//	只使用 SQLite 与内存 fs，不连接外部服务。
+//	只使用 pgtest 的 PostgreSQL schema 与内存 fs，不连接其他外部服务。
 
 package biz
 

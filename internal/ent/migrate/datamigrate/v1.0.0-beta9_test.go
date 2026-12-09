@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -15,17 +16,30 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/migrate/datamigrate"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
-func extractSettingsJSONField(t *testing.T, driver *entsql.Driver, id int, path string) []byte {
+// settingsHasKey reports whether the top-level key exists in channels.settings,
+// including keys whose value is JSON null.
+func settingsHasKey(t *testing.T, driver *entsql.Driver, id int, key string) bool {
+	t.Helper()
+	var exists bool
+	err := driver.DB().QueryRowContext(context.Background(),
+		"SELECT jsonb_exists(settings::jsonb, $1) FROM channels WHERE id = $2",
+		key, id).Scan(&exists)
+	require.NoError(t, err)
+	return exists
+}
+
+// settingsField returns channels.settings->key as JSON text, or nil when absent.
+func settingsField(t *testing.T, driver *entsql.Driver, id int, key string) []byte {
 	t.Helper()
 	var null sql.NullString
 	err := driver.DB().QueryRowContext(context.Background(),
-		"SELECT json_extract(settings, ?) FROM channels WHERE id = ?",
-		path, id).Scan(&null)
+		"SELECT (settings::jsonb -> $1)::text FROM channels WHERE id = $2",
+		key, id).Scan(&null)
 	require.NoError(t, err)
 	if !null.Valid {
 		return nil
@@ -34,7 +48,7 @@ func extractSettingsJSONField(t *testing.T, driver *entsql.Driver, id int, path 
 }
 
 func TestV1_0_0_Beta9_StripsProviderQuotaFromSettings(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:beta9-providerquota?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -52,17 +66,17 @@ func TestV1_0_0_Beta9_StripsProviderQuotaFromSettings(t *testing.T) {
 	driver := client.Driver().(*entsql.Driver)
 	legacySettings := `{"rateLimit":{"rpm":10},"providerQuota":{"opencodeGo":{"workspaceId":"wk_1","authCookie":"auth=live-session-cookie"}}}`
 	_, err := driver.ExecContext(ctx,
-		"UPDATE channels SET settings = ? WHERE id = ?", legacySettings, ch.ID)
+		"UPDATE channels SET settings = $1 WHERE id = $2", legacySettings, ch.ID)
 	require.NoError(t, err)
 
 	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
 
-	require.Nil(t, extractSettingsJSONField(t, driver, ch.ID, "$.providerQuota"))
-	require.JSONEq(t, `{"rpm":10}`, string(extractSettingsJSONField(t, driver, ch.ID, "$.rateLimit")))
+	require.False(t, settingsHasKey(t, driver, ch.ID, "providerQuota"))
+	require.JSONEq(t, `{"rpm":10}`, string(settingsField(t, driver, ch.ID, "rateLimit")))
 }
 
 func TestV1_0_0_Beta9_IsIdempotent(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:beta9-idempotent?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -76,18 +90,18 @@ func TestV1_0_0_Beta9_IsIdempotent(t *testing.T) {
 
 	driver := client.Driver().(*entsql.Driver)
 	_, err := driver.ExecContext(ctx,
-		"UPDATE channels SET settings = ? WHERE id = ?",
+		"UPDATE channels SET settings = $1 WHERE id = $2",
 		`{"providerQuota":{"opencodeGo":{"workspaceId":"wk_2"}}}`, ch.ID)
 	require.NoError(t, err)
 
 	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
 	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
 
-	require.Nil(t, extractSettingsJSONField(t, driver, ch.ID, "$.providerQuota"))
+	require.False(t, settingsHasKey(t, driver, ch.ID, "providerQuota"))
 }
 
 func TestV1_0_0_Beta9_StripsJsonNullProviderQuota(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:beta9-jsonnull?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -102,19 +116,19 @@ func TestV1_0_0_Beta9_StripsJsonNullProviderQuota(t *testing.T) {
 		SaveX(ctx)
 
 	driver := client.Driver().(*entsql.Driver)
-	// JSON-null providerQuota is a present key that json_extract maps to SQL NULL.
+	// JSON-null providerQuota is still a present key and must be purged too.
 	_, err := driver.ExecContext(ctx,
-		"UPDATE channels SET settings = ? WHERE id = ?",
+		"UPDATE channels SET settings = $1 WHERE id = $2",
 		`{"providerQuota":null}`, ch.ID)
 	require.NoError(t, err)
 
 	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
 
-	require.Nil(t, extractSettingsJSONField(t, driver, ch.ID, "$.providerQuota"))
+	require.False(t, settingsHasKey(t, driver, ch.ID, "providerQuota"))
 }
 
 func TestV1_0_0_Beta9_LeavesUntouchedChannelsAlone(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:beta9-untouched?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -131,115 +145,48 @@ func TestV1_0_0_Beta9_LeavesUntouchedChannelsAlone(t *testing.T) {
 	driver := client.Driver().(*entsql.Driver)
 	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
 
-	require.JSONEq(t, `{"rpm":10}`, string(extractSettingsJSONField(t, driver, ch.ID, "$.rateLimit")))
-	require.Nil(t, extractSettingsJSONField(t, driver, ch.ID, "$.providerQuota"))
+	require.JSONEq(t, `{"rpm":10}`, string(settingsField(t, driver, ch.ID, "rateLimit")))
+	require.False(t, settingsHasKey(t, driver, ch.ID, "providerQuota"))
 }
 
 func int64Ptr(v int64) *int64 { return &v }
 
-// dirtyUpdatedAt mimics the corrupted value channel_price.go used to persist:
-// time.Now() (monotonic suffix "m=+..." plus local timezone) serialized by the
-// SQLite driver via time.Time.String().
-const dirtyUpdatedAt = "2026-08-18 00:13:11.396794292 +0800 CST m=+0.000011483"
+// On PostgreSQL updated_at is a typed timestamptz, so the SQLite-only
+// monotonic-suffix cleanup is skipped; the migration (including the
+// providerQuota purge) must leave updated_at untouched.
+func TestV1_0_0_Beta9_PreservesUpdatedAtOnPostgres(t *testing.T) {
+	client := pgtest.NewClient(t)
+	defer client.Close()
 
-// cleanedUpdatedAt is dirtyUpdatedAt with the monotonic suffix stripped, i.e.
-// the exact string the driver produces after a scan round-trip. The optimistic
-// lock in UpdateChannel compares against this value via updated_at = ?.
-const cleanedUpdatedAt = "2026-08-18 00:13:11.396794292 +0800 CST"
+	ctx := authz.WithTestBypass(context.Background())
 
-// updatedAtMatches simulates the optimistic-lock comparison UpdateChannel
-// performs: WHERE updated_at = <snapshot>. Returns how many rows match.
-func updatedAtMatches(t *testing.T, driver *entsql.Driver, id int, updatedAt string) int {
-	t.Helper()
+	ch := client.Channel.Create().
+		SetName("pg-updated-at").
+		SetType(channel.TypeOpencodeGo).
+		SetCredentials(objects.ChannelCredentials{APIKey: "sk-test"}).
+		SetSupportedModels([]string{"test-model"}).
+		SetDefaultTestModel("test-model").
+		SetSettings(&objects.ChannelSettings{}).
+		SaveX(ctx)
+
+	driver := client.Driver().(*entsql.Driver)
+	fixed := time.Date(2026, 8, 18, 0, 13, 11, 396794000, time.UTC)
+	_, err := driver.ExecContext(ctx,
+		"UPDATE channels SET updated_at = $1, settings = $2 WHERE id = $3",
+		fixed, `{"providerQuota":{"opencodeGo":{"workspaceId":"wk_3"}}}`, ch.ID)
+	require.NoError(t, err)
+
+	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
+
+	require.False(t, settingsHasKey(t, driver, ch.ID, "providerQuota"))
+	got := client.Channel.GetX(ctx, ch.ID)
+	require.True(t, fixed.Equal(got.UpdatedAt), "updated_at changed: %v", got.UpdatedAt)
+
+	// The optimistic lock in UpdateChannel compares updated_at = <snapshot>.
 	var n int
 	require.NoError(t, driver.DB().QueryRowContext(context.Background(),
-		"SELECT count(*) FROM channels WHERE id = ? AND updated_at = ?", id, updatedAt).Scan(&n))
-	return n
-}
-
-func TestV1_0_0_Beta9_StripsMonotonicSuffixFromUpdatedAt(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:beta9-updated-at?mode=memory&_fk=1")
-	defer client.Close()
-
-	ctx := authz.WithTestBypass(context.Background())
-
-	ch := client.Channel.Create().
-		SetName("dirty-updated-at").
-		SetType(channel.TypeOpenai).
-		SetCredentials(objects.ChannelCredentials{APIKey: "sk-test"}).
-		SetSupportedModels([]string{"test-model"}).
-		SetDefaultTestModel("test-model").
-		SaveX(ctx)
-
-	driver := client.Driver().(*entsql.Driver)
-	_, err := driver.ExecContext(ctx,
-		"UPDATE channels SET updated_at = ? WHERE id = ?", dirtyUpdatedAt, ch.ID)
-	require.NoError(t, err)
-
-	// Before migration the optimistic lock can never match: the stored value
-	// still carries the "m=+..." suffix.
-	require.Equal(t, 0, updatedAtMatches(t, driver, ch.ID, cleanedUpdatedAt))
-
-	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
-
-	// After migration the cleaned snapshot matches, so UpdateChannel recovers.
-	require.Equal(t, 1, updatedAtMatches(t, driver, ch.ID, cleanedUpdatedAt))
-	// The raw dirty value is gone.
-	require.Equal(t, 0, updatedAtMatches(t, driver, ch.ID, dirtyUpdatedAt))
-}
-
-func TestV1_0_0_Beta9_PreservesCleanUpdatedAt(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:beta9-clean-updated-at?mode=memory&_fk=1")
-	defer client.Close()
-
-	ctx := authz.WithTestBypass(context.Background())
-
-	ch := client.Channel.Create().
-		SetName("clean-updated-at").
-		SetType(channel.TypeOpenai).
-		SetCredentials(objects.ChannelCredentials{APIKey: "sk-test"}).
-		SetSupportedModels([]string{"test-model"}).
-		SetDefaultTestModel("test-model").
-		SaveX(ctx)
-
-	clean := "2026-08-18 00:13:11.396794292 +0000 UTC"
-	driver := client.Driver().(*entsql.Driver)
-	_, err := driver.ExecContext(ctx,
-		"UPDATE channels SET updated_at = ? WHERE id = ?", clean, ch.ID)
-	require.NoError(t, err)
-
-	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
-
-	// Unaffected rows still satisfy the optimistic lock.
-	require.Equal(t, 1, updatedAtMatches(t, driver, ch.ID, clean))
-}
-
-func TestV1_0_0_Beta9_StripsMonotonicSuffixIsIdempotent(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:beta9-updated-at-idem?mode=memory&_fk=1")
-	defer client.Close()
-
-	ctx := authz.WithTestBypass(context.Background())
-
-	ch := client.Channel.Create().
-		SetName("dirty-updated-at-idem").
-		SetType(channel.TypeOpenai).
-		SetCredentials(objects.ChannelCredentials{APIKey: "sk-test"}).
-		SetSupportedModels([]string{"test-model"}).
-		SetDefaultTestModel("test-model").
-		SaveX(ctx)
-
-	driver := client.Driver().(*entsql.Driver)
-	_, err := driver.ExecContext(ctx,
-		"UPDATE channels SET updated_at = ? WHERE id = ?", dirtyUpdatedAt, ch.ID)
-	require.NoError(t, err)
-
-	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
-	require.Equal(t, 1, updatedAtMatches(t, driver, ch.ID, cleanedUpdatedAt))
-
-	// Running again must not corrupt anything further.
-	require.NoError(t, datamigrate.NewV1_0_0_Beta9().Migrate(ctx, client))
-	require.Equal(t, 1, updatedAtMatches(t, driver, ch.ID, cleanedUpdatedAt))
-	require.Equal(t, 0, updatedAtMatches(t, driver, ch.ID, dirtyUpdatedAt))
+		"SELECT count(*) FROM channels WHERE id = $1 AND updated_at = $2", ch.ID, got.UpdatedAt).Scan(&n))
+	require.Equal(t, 1, n)
 }
 
 type recordingDriver struct {

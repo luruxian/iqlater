@@ -16,11 +16,11 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/ent/userproject"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
 )
 
@@ -41,7 +41,7 @@ type playgroundFixture struct {
 func setupPlaygroundFixture(t *testing.T) *playgroundFixture {
 	t.Helper()
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:playground_access?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = client.Close() })
 
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))

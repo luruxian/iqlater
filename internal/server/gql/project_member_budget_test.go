@@ -98,11 +98,20 @@ func TestProjectMemberBudgets_NonOwnerForbidden(t *testing.T) {
 	}
 	for who, token := range callers {
 		for name, query := range memberBudgetOps(target) {
+			if who == "member" && name == "list" {
+				continue // members may list their own row; covered below
+			}
 			payload, raw := postAs(t, fx, token, org.project.ID, query)
 			require.Equal(t, "FORBIDDEN", graphqlErrorCode(t, payload), "%s %s: %s", who, name, raw)
 			require.Contains(t, raw, "permission denied", "%s %s: %s", who, name, raw)
 		}
 	}
+
+	// A plain member's list returns only their own row.
+	_, raw := postAs(t, fx, org.employeeJWT, org.project.ID, `{ projectMemberBudgets { userID } }`)
+	require.NotContains(t, raw, `"errors"`, raw)
+	require.Contains(t, raw, fmt.Sprintf(`"userID":%q`, target), raw)
+	require.NotContains(t, raw, gid("User", org.owner.ID), raw)
 
 	requireBudgetUnchanged(t, fx, org)
 }

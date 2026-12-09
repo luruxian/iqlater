@@ -25,8 +25,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
@@ -36,7 +36,7 @@ import (
 func TestGraphQLChunkedRequestBodyFieldSelection(t *testing.T) {
 	for _, mode := range []string{"database", "external"} {
 		t.Run(mode, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:"+t.Name()+"?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			t.Cleanup(func() { _ = client.Close() })
 			ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 			project := client.Project.Create().SetName("chunked-body").SaveX(ctx)

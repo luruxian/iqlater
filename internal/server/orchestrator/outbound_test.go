@@ -17,10 +17,10 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
 	entchannel "github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -1051,7 +1051,7 @@ func TestOutboundPersistentStream_Close_AggregatedResponsesCompletionHandling(t 
 	ctx = authz.WithTestBypass(ctx)
 
 	t.Run("response in_progress without terminal event is not completed", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := ent.NewContext(ctx, client)
@@ -1116,7 +1116,7 @@ func TestOutboundPersistentStream_Close_AggregatedResponsesCompletionHandling(t 
 		require.Len(t, dbExec.ResponseChunks, 1, "failed execution should keep response_chunks in DB")
 	})
 	t.Run("response failure terminal is not completed", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := ent.NewContext(ctx, client)
@@ -1174,7 +1174,7 @@ func TestOutboundPersistentStream_Close_AggregatedResponsesCompletionHandling(t 
 	})
 
 	t.Run("aggregated completed response without terminal event is completed", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		ctx := ent.NewContext(ctx, client)
@@ -1237,7 +1237,7 @@ func TestOutboundPersistentStream_Close_AggregatedResponsesCompletionHandling(t 
 	})
 
 	t.Run("canceled client with aggregated response remains canceled", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		baseCtx := ent.NewContext(ctx, client)
@@ -1302,7 +1302,7 @@ func TestOutboundPersistentStream_Close_AggregatedResponsesCompletionHandling(t 
 	})
 
 	t.Run("canceled client after finish reason remains completed from terminal evidence", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		baseCtx := ent.NewContext(ctx, client)
@@ -1364,7 +1364,7 @@ func TestOutboundPersistentStream_Close_AggregatedResponsesCompletionHandling(t 
 
 func TestOutboundPersistentStream_Close_AnthropicStopReasonAfterStreamErrorCompletesExecution(t *testing.T) {
 	ctx := authz.WithTestBypass(context.Background())
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -1511,7 +1511,7 @@ func TestOutboundPersistentStream_Close_ResponsesTerminalPersistsOutcome(t *test
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 
 			ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
@@ -1621,7 +1621,7 @@ func TestOutboundPersistentStream_Close_AggregationErrorPreservesTerminal(t *tes
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 			streamCtx, cancel := context.WithCancel(ctx)
@@ -2078,7 +2078,7 @@ func TestPersistentOutboundTransformer_CanRetry_402_WithMultipleModels(t *testin
 func TestOutboundPersistentStream_Close_TransportErrorKeepsMetricsAndClassifiesError(t *testing.T) {
 	ctx := authz.WithTestBypass(context.Background())
 
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx = ent.NewContext(ctx, client)
@@ -2139,7 +2139,7 @@ func TestOutboundPersistentStream_Close_TransportErrorKeepsMetricsAndClassifiesE
 }
 
 func TestPersistentOutboundTransformer_RetrySelectionCounts(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:retry-counts?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := context.Background()
 	service := biz.NewChannelServiceForTest(client)

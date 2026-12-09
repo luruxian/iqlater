@@ -13,9 +13,9 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
 	"github.com/looplj/axonhub/llm/transformer/openai"
@@ -97,7 +97,7 @@ func driveSyntheticChain(t *testing.T, client *ent.Client, ctx context.Context,
 // "data: [DONE]" and the persisted request body is empty. It asserts the
 // client stream ends with data: [DONE] and the request persists as completed.
 func TestSyntheticChain_UnterminatedFinalLineCompletesWithEmptyRequestBody(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	project := createTestProject(t, ctx, client)
@@ -120,7 +120,7 @@ func TestSyntheticChain_UnterminatedFinalLineCompletesWithEmptyRequestBody(t *te
 // the real decoder and real openai outbound transformer (outbound direction)
 // with the captured bytes: the execution must persist completed, not canceled.
 func TestOutboundPersistentStream_UnterminatedFinalLineCompletesExecution(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	project := createTestProject(t, ctx, client)

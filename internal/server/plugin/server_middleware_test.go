@@ -20,7 +20,7 @@ import (
 
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -313,7 +313,7 @@ func BenchmarkServerMiddleware(b *testing.B) {
 		{"three", []string{"first", "trace", "last"}},
 	} {
 		b.Run(test.name, func(b *testing.B) {
-			db := enttest.NewEntClient(b, "sqlite3", "file:server_middleware_bench_"+test.name+"?mode=memory&cache=shared&_fk=0")
+			db := pgtest.NewClient(b)
 			b.Cleanup(func() { require.NoError(b, db.Close()) })
 			m, err := newManager(ManagerParams{Client: db, Cache: xcache.Config{Mode: xcache.ModeMemory}},
 				managerConfig{refreshInterval: time.Hour, debounce: time.Hour})

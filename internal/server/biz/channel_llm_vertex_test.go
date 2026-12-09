@@ -8,8 +8,8 @@ import (
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent/channel"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -32,7 +32,7 @@ func vertexChatRequest(model string) *llm.Request {
 }
 
 func TestVertexChannelURLBindsSelectedKeyProjectAndRegion(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := contexts.EnsureContainer(authz.WithTestBypass(t.Context()))
@@ -96,7 +96,7 @@ func TestVertexChannelURLBindsSelectedKeyProjectAndRegion(t *testing.T) {
 }
 
 func TestVertexChannelEmbeddingURLCarriesProjectAndRegion(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := contexts.EnsureContainer(authz.WithTestBypass(t.Context()))
@@ -141,7 +141,7 @@ func TestVertexChannelEmbeddingURLCarriesProjectAndRegion(t *testing.T) {
 // rather than silently defaulted, so a malformed credential surfaces as a channel
 // error instead of a request to an unintended endpoint.
 func TestVertexChannelEmptyRegionIsRejected(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := contexts.EnsureContainer(authz.WithTestBypass(t.Context()))
@@ -168,7 +168,7 @@ func TestVertexChannelEmptyRegionIsRejected(t *testing.T) {
 // Channels configured before per-key projects stored the project path in the Base URL.
 // The per-key project replaces it, so the resulting URL must not carry two projects.
 func TestVertexChannelLegacyBaseURLDoesNotDuplicateProject(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := contexts.EnsureContainer(authz.WithTestBypass(t.Context()))
@@ -207,7 +207,7 @@ func TestVertexChannelLegacyBaseURLDoesNotDuplicateProject(t *testing.T) {
 // Ordinary key-based channels keep the flat apiKeys credential path: the Vertex
 // fields must not leak into their credentials or their request URL.
 func TestOrdinaryChannelIgnoresVertexCredentials(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := contexts.EnsureContainer(authz.WithTestBypass(t.Context()))

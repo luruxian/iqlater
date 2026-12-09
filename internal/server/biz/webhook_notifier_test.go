@@ -17,8 +17,8 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/events"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -42,7 +42,7 @@ func newTestSystemServiceWithWebhookConfig(t *testing.T, client *ent.Client, cfg
 }
 
 func TestWebhookNotifier_NotifyChannelAutoDisabled(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	var (
@@ -138,7 +138,7 @@ func TestWebhookNotifier_OccurredAtUsesSystemTimezone(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 
 			var receivedBody string
@@ -190,7 +190,7 @@ func TestWebhookNotifier_OccurredAtUsesSystemTimezone(t *testing.T) {
 }
 
 func TestWebhookNotifier_SkipWhenTemplateInvalid(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	called := false
@@ -292,7 +292,7 @@ func TestWebhookNotifier_QuotaEvents(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+			client := pgtest.NewClient(t)
 			defer client.Close()
 
 			var receivedBody string
@@ -346,7 +346,7 @@ func TestWebhookNotifier_QuotaEvents(t *testing.T) {
 
 	// Negative ratio renders usage_percent 0.
 	t.Run("usage_percent_is_zero_for_negative_ratio", func(t *testing.T) {
-		client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+		client := pgtest.NewClient(t)
 		defer client.Close()
 
 		var receivedBody string
@@ -463,7 +463,7 @@ func decodedLimits(t *testing.T, values []any) []string {
 }
 
 func TestWebhookNotifier_SendToTarget(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent-send-target?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 
 	var hits atomic.Int32
@@ -537,7 +537,7 @@ func TestWebhookNotifier_SendToTarget(t *testing.T) {
 }
 
 func TestWebhookNotifier_AutoDisabledTriggerType(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	var bodies []string

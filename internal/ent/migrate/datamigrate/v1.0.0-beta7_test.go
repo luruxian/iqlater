@@ -8,17 +8,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/looplj/axonhub/internal/authz"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/invitation"
 	"github.com/looplj/axonhub/internal/ent/migrate/datamigrate"
 	"github.com/looplj/axonhub/internal/ent/role"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/ent/user"
 	"github.com/looplj/axonhub/internal/ent/userrole"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func TestV1_0_0_Beta7_BackfillsLegacyInvitationRoles(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:legacy-invitation-role?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -50,7 +50,7 @@ func TestV1_0_0_Beta7_BackfillsLegacyInvitationRoles(t *testing.T) {
 }
 
 func TestV1_0_0_Beta7_CreatesMissingDefaultDeveloperRole(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:missing-default-developer-role?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -67,7 +67,7 @@ func TestV1_0_0_Beta7_CreatesMissingDefaultDeveloperRole(t *testing.T) {
 }
 
 func TestV1_0_0_Beta7_SkipsRevokedLegacyInvitations(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:revoked-legacy-invitation?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -82,7 +82,7 @@ func TestV1_0_0_Beta7_SkipsRevokedLegacyInvitations(t *testing.T) {
 }
 
 func TestV1_0_0_Beta7_PreservesUnrelatedSoftDeletedDeveloper(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:unrelated-soft-deleted-developer?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -109,7 +109,7 @@ func TestV1_0_0_Beta7_PreservesUnrelatedSoftDeletedDeveloper(t *testing.T) {
 }
 
 func TestV1_0_0_Beta7_CleansSoftDeletedDeveloperAndRecreates(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:soft-deleted-developer-cleanup?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())
@@ -191,7 +191,7 @@ func TestV1_0_0_Beta7_CleansSoftDeletedDeveloperAndRecreates(t *testing.T) {
 }
 
 func TestV1_0_0_Beta7_SkipsExpiredAndExhaustedInvitations(t *testing.T) {
-	client := enttest.NewEntClient(t, "sqlite3", "file:invalid-legacy-invitations?mode=memory&_fk=1")
+	client := pgtest.NewClient(t)
 	defer client.Close()
 
 	ctx := authz.WithTestBypass(context.Background())

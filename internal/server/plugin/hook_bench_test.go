@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/looplj/axonhub/internal/ent/enttest"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
@@ -19,7 +19,7 @@ import (
 // request. Setup, compilation, and the first VM load stay outside the timer.
 // The timed call is Manager.Invoke: JSON parse, the script, and JSON return.
 func BenchmarkHook(b *testing.B) {
-	client := enttest.NewEntClient(b, "sqlite3", "file:hook_bench?mode=memory&cache=shared&_fk=0")
+	client := pgtest.NewClient(b)
 	b.Cleanup(func() {
 		require.NoError(b, client.Close())
 	})

@@ -22,9 +22,9 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/user"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/internal/server/gql"
@@ -34,7 +34,7 @@ import (
 func TestForeignCompanyViewRejectsMutationsAtBoundary(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	db := enttest.NewEntClient(t, "sqlite3", "file:foreign_company_readonly?mode=memory&_fk=1")
+	db := pgtest.NewClient(t)
 	t.Cleanup(func() { _ = db.Close() })
 
 	seed := authz.WithTestBypass(ent.NewContext(context.Background(), db))

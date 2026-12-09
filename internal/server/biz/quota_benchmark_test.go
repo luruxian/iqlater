@@ -10,15 +10,15 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 )
 
 func BenchmarkQuotaService_CheckAPIKeyQuota_PastDurationMinute_RequestsOnly(b *testing.B) {
-	client := enttest.NewEntClient(b, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(b)
 	defer client.Close()
 
 	ctx := context.Background()
@@ -93,7 +93,7 @@ func BenchmarkQuotaService_CheckAPIKeyQuota_PastDurationMinute_RequestsOnly(b *t
 }
 
 func BenchmarkQuotaService_CheckAPIKeyQuota_PastDurationMinute_TokensAndCost(b *testing.B) {
-	client := enttest.NewEntClient(b, "sqlite3", "file:ent?mode=memory&_fk=0")
+	client := pgtest.NewClient(b)
 	defer client.Close()
 
 	ctx := context.Background()

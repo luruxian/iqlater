@@ -16,9 +16,9 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
-	"github.com/looplj/axonhub/internal/ent/enttest"
 	entplugin "github.com/looplj/axonhub/internal/ent/plugin"
 	"github.com/looplj/axonhub/internal/ent/schema/schematype"
+	"github.com/looplj/axonhub/internal/pkg/pgtest"
 	"github.com/looplj/axonhub/internal/pkg/xcache"
 )
 
@@ -828,13 +828,7 @@ func TestManagerJSCompileFailure(t *testing.T) {
 
 func newPluginDB(t *testing.T) *ent.Client {
 	t.Helper()
-	name := strings.ReplaceAll(t.Name(), "/", "_")
-	dsn := "file:" + name + "?mode=memory&cache=shared&_fk=0"
-	client := enttest.NewEntClient(t, "sqlite3", dsn)
-	t.Cleanup(func() {
-		require.NoError(t, client.Close())
-	})
-	return client
+	return pgtest.NewClient(t)
 }
 
 func newTestManager(t *testing.T, client *ent.Client) *Manager {
