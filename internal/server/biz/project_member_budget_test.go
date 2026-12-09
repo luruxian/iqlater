@@ -55,6 +55,13 @@ func setupMemberBudgetFixture(t *testing.T) *memberBudgetFixture {
 	svc, client := setupTestUserService(t)
 	t.Cleanup(func() { _ = client.Close() })
 
+	return setupMemberBudgetFixtureOn(t, svc, client)
+}
+
+// setupMemberBudgetFixtureOn seeds the member-budget fixture on the given client.
+func setupMemberBudgetFixtureOn(t *testing.T, svc *UserService, client *ent.Client) *memberBudgetFixture {
+	t.Helper()
+
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
 	svc.AbstractService = &AbstractService{db: client}
 

@@ -281,7 +281,10 @@ func (s *UserService) listProjectMemberBudgetsAt(ctx context.Context, projectID 
 			// keys.C must be called after the join, which assigns the table alias.
 			owner := fmt.Sprintf("COALESCE(%s, %s)", sel.C(usagelog.FieldUserID), keys.C(apikey.FieldUserID))
 			if onlyUserID != 0 {
-				sel.Where(sql.ExprP(owner+" = ?", onlyUserID))
+				// sql.P lets the builder number the placeholder; a literal "?" in ExprP stays raw on PostgreSQL.
+				sel.Where(sql.P(func(b *sql.Builder) {
+					b.WriteString(owner).WriteOp(sql.OpEQ).Arg(onlyUserID)
+				}))
 			}
 
 			sel.Select(
