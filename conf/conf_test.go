@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -406,5 +407,31 @@ func TestServerBasePathConfig(t *testing.T) {
 	t.Setenv("AXONHUB_SERVER_BASE_PATH", "https://example.com")
 	if _, _, err = loadConfig(configFile); err == nil {
 		t.Fatal("invalid base_path was accepted")
+	}
+}
+
+func TestDBDefaultsToPostgres(t *testing.T) {
+	t.Setenv("AXONHUB_DB_DIALECT", "")
+	t.Setenv("AXONHUB_DB_DSN", "")
+	os.Unsetenv("AXONHUB_DB_DIALECT")
+	os.Unsetenv("AXONHUB_DB_DSN")
+
+	cfg, _, err := loadConfig(writeTestConfig(t, ""))
+	if err != nil {
+		t.Fatalf("loadConfig() error = %v", err)
+	}
+	if cfg.DB.Dialect != "postgres" {
+		t.Fatalf("db.dialect = %q, want postgres", cfg.DB.Dialect)
+	}
+	if !strings.HasPrefix(cfg.DB.DSN, "postgres://") {
+		t.Fatalf("db.dsn = %q, want a postgres:// DSN", cfg.DB.DSN)
+	}
+
+	example, _, err := loadConfig("../config.example.yml")
+	if err != nil {
+		t.Fatalf("loadConfig(example) error = %v", err)
+	}
+	if example.DB.Dialect != cfg.DB.Dialect || example.DB.DSN != cfg.DB.DSN {
+		t.Fatalf("config.example.yml db = %q %q, want defaults %q %q", example.DB.Dialect, example.DB.DSN, cfg.DB.Dialect, cfg.DB.DSN)
 	}
 }

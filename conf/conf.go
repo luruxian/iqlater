@@ -328,8 +328,9 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.api.auth.key_prefix", "ah")
 
 	// Database defaults
-	v.SetDefault("db.dialect", "sqlite3")
-	v.SetDefault("db.dsn", "file:axonhub.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)")
+	// iqlater runs on PostgreSQL only; SQLite stays reachable by setting db.dialect explicitly.
+	v.SetDefault("db.dialect", "postgres")
+	v.SetDefault("db.dsn", "postgres://localhost:5432/iqlater?sslmode=disable")
 	v.SetDefault("db.disable_auto_migration", false)
 	v.SetDefault("db.migration_mode", "auto")
 	v.SetDefault("db.disable_sqlite_auto_wal", false)

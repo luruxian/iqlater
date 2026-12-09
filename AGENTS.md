@@ -47,7 +47,7 @@ This file provides guidance to AI coding assistants when working with code in th
 ## Configuration
 
 - Backend API: port 8090, Frontend dev server: port 5173 (proxies to backend).
-- Configuration: `conf/conf.go` (YAML + env var), SQLite by default.
+- Configuration: `conf/conf.go` (YAML + env var), PostgreSQL by default.
 
 ## Project Overview
 

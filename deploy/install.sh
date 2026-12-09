@@ -89,6 +89,10 @@ Notes:
   - By default, beta/rc versions are filtered out and the latest stable release is used.
   - If a version is provided (e.g., v1.2.3), flags are ignored and that version is used.
   - If both --beta and --rc are provided, the newest matching pre-release is selected.
+  - The generated config uses PostgreSQL. Pass the connection string with
+    AXONHUB_DB_DSN (sudo drops env vars, so put it after sudo):
+      sudo AXONHUB_DB_DSN='postgres://user:pass@host:5432/iqlater?sslmode=disable' ./install.sh
+    Without it, the config points at postgres://localhost:5432/iqlater?sslmode=disable.
 EOF
 }
 
@@ -386,6 +390,11 @@ create_default_config() {
     
     if [[ ! -f "$config_file" ]]; then
         print_info "Creating default configuration..."
+
+        local db_dsn="${AXONHUB_DB_DSN:-postgres://localhost:5432/iqlater?sslmode=disable}"
+        if [[ -z "$AXONHUB_DB_DSN" ]]; then
+            print_warning "AXONHUB_DB_DSN not set; edit db.dsn in $config_file before starting"
+        fi
         
         cat > "$config_file" << EOF
 server:
@@ -394,8 +403,8 @@ server:
   debug: false
 
 db:
-  dialect: "sqlite3"
-  dsn: "${BASE_DIR}/axonhub.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
+  dialect: "postgres"
+  dsn: "${db_dsn}"
 
 cache:
   mode: "memory"
@@ -419,7 +428,8 @@ EOF
         local target_group
         target_group="$(id -gn "$target_user" 2>/dev/null || echo "$target_user")"
         chown "$target_user:$target_group" "$config_file" 2>/dev/null || true
-        chmod 644 "$config_file"
+        # db.dsn may carry a password.
+        chmod 600 "$config_file"
         
         print_success "Default configuration created at $config_file"
     else

@@ -31,6 +31,11 @@ Options:
   -r, --rc         Consider release-candidate pre-releases
   -v, --verbose    Print extra debug logs
   -h, --help       Show this help and exit
+
+Notes:
+  The generated config uses PostgreSQL. Set AXONHUB_DB_DSN before running:
+    set "AXONHUB_DB_DSN=postgres://user:pass@host:5432/iqlater?sslmode=disable"
+  Without it, the config points at postgres://localhost:5432/iqlater?sslmode=disable.
 '@
 }
 
@@ -181,6 +186,11 @@ $ConfigFile = Join-Path $BaseDir 'config.yml'
 if(-not (Test-Path $ConfigFile)){
   Write-Info 'Creating default configuration...'
   $baseForDSN = ($BaseDir -replace '\\','/')
+  $dbDSN = $env:AXONHUB_DB_DSN
+  if(-not $dbDSN){
+    $dbDSN = 'postgres://localhost:5432/iqlater?sslmode=disable'
+    Write-Warn "AXONHUB_DB_DSN not set; edit db.dsn in $ConfigFile before starting"
+  }
   @"
 server:
   port: 8090
@@ -188,8 +198,8 @@ server:
   debug: false
 
 db:
-  dialect: "sqlite3"
-  dsn: "$baseForDSN/axonhub.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
+  dialect: "postgres"
+  dsn: "$dbDSN"
 
 cache:
   mode: "memory"
