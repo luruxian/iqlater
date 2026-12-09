@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -229,6 +230,12 @@ func (_c *TraceCreate) check() error {
 	if v, ok := _c.mutation.Status(); ok {
 		if err := trace.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Trace.status": %w`, err)}
+		}
+	}
+	switch _c.driver.Dialect() {
+	case dialect.SQLite:
+		if _, ok := _c.mutation.LastRequestAt(); !ok {
+			return &ValidationError{Name: "last_request_at", err: errors.New(`ent: missing required field "Trace.last_request_at"`)}
 		}
 	}
 	if _, ok := _c.mutation.Kind(); !ok {

@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/contrib/entgql"
 	"entgo.io/ent"
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -70,8 +71,14 @@ func (Trace) Fields() []ent.Field {
 				// oldest instead of looking recently active until they receive a
 				// new request. It is a day past the epoch because MySQL/TiDB map
 				// this field to TIMESTAMP, which cannot represent 1970-01-01
-				// 00:00:00 once the session time zone is applied.
-				entsql.DefaultExpr("'1970-01-02 00:00:00'"),
+				// 00:00:00 once the session time zone is applied. PostgreSQL gets an
+				// explicit UTC offset: without it the literal is read in the server
+				// time zone, so the sentinel would drift from the versioned migration.
+				entsql.DefaultExprs(map[string]string{
+					dialect.Postgres: "'1970-01-02 00:00:00+00'",
+					dialect.MySQL:    "'1970-01-02 00:00:00'",
+					dialect.SQLite:   "'1970-01-02 00:00:00'",
+				}),
 			),
 		field.Enum("kind").
 			Values("user", "auxiliary").

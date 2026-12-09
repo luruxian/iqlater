@@ -1616,7 +1616,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "trace_id", Type: field.TypeString, Unique: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "archived", "retained"}, Default: "active"},
-		{Name: "last_request_at", Type: field.TypeTime, Default: schema.Expr("'1970-01-02 00:00:00'")},
+		{Name: "last_request_at", Type: field.TypeTime, Default: map[string]schema.Expr{"mysql": "'1970-01-02 00:00:00'", "postgres": "'1970-01-02 00:00:00+00'", "sqlite3": "'1970-01-02 00:00:00'"}},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"user", "auxiliary"}, Default: "user"},
 		{Name: "project_id", Type: field.TypeInt},
 		{Name: "thread_id", Type: field.TypeInt, Nullable: true},
