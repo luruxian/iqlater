@@ -96,10 +96,11 @@ func TestOutboundTransformer_InputAudioContentPart(t *testing.T) {
 }
 
 // input_audio is not the only part type without an Anthropic representation.
-// A document part (produced e.g. by the Responses API input_file item) or a
-// video_url part is dropped by convertMultiplePartContent just the same, so a
-// message made up only of such parts would be sent as "content": null. The
-// request must fail instead of losing the content silently.
+// A document part that only carries a provider file id (e.g. a Responses API
+// input_file with file_id) or a video_url part is dropped by
+// convertMultiplePartContent just the same, so a message made up only of such
+// parts would be sent as "content": null. The request must fail instead of
+// losing the content silently.
 func TestOutboundTransformer_AllPartsDropped(t *testing.T) {
 	tests := []struct {
 		name string
@@ -110,9 +111,8 @@ func TestOutboundTransformer_AllPartsDropped(t *testing.T) {
 			part: llm.MessageContentPart{
 				Type: "document",
 				Document: &llm.DocumentURL{
-					URL:      "data:application/pdf;base64,JVBERi0=",
+					FileID:   "file-abc123",
 					Filename: "report.pdf",
-					MIMEType: "application/pdf",
 				},
 			},
 		},

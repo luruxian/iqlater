@@ -1,6 +1,7 @@
 package anthropic
 
 import (
+	"encoding/base64"
 	"encoding/json"
 
 	"github.com/samber/lo"
@@ -46,6 +47,55 @@ func convertImageSourceToLLMImageURLPart(source *ImageSource, cacheControl *Cach
 	part.ImageURL = &llm.ImageURL{URL: source.URL}
 
 	return part, true
+}
+
+// convertDocumentBlockToLLMPart converts an Anthropic document block (base64, text
+// or url source) into a unified document part. A text source (plain-text files such
+// as .txt or .json) carries raw text, so it is base64-encoded into a text/plain data
+// URL. Other source types (content, file) are not supported and are skipped.
+func convertDocumentBlockToLLMPart(block MessageContentBlock) (llm.MessageContentPart, bool) {
+	source := block.Source
+	if source == nil {
+		return llm.MessageContentPart{}, false
+	}
+
+	doc := &llm.DocumentURL{Filename: block.Title}
+
+	switch source.Type {
+	case "base64":
+		if source.Data == "" {
+			return llm.MessageContentPart{}, false
+		}
+
+		doc.MIMEType = source.MediaType
+		if doc.MIMEType == "" {
+			doc.MIMEType = "application/pdf"
+		}
+
+		doc.URL = xurl.BuildDataURL(doc.MIMEType, source.Data, true)
+	case "text":
+		if source.Data == "" {
+			return llm.MessageContentPart{}, false
+		}
+
+		doc.MIMEType = "text/plain"
+		doc.URL = xurl.BuildDataURL(doc.MIMEType, base64.StdEncoding.EncodeToString([]byte(source.Data)), true)
+	case "url":
+		if source.URL == "" {
+			return llm.MessageContentPart{}, false
+		}
+
+		doc.URL = source.URL
+		doc.MIMEType = source.MediaType
+	default:
+		return llm.MessageContentPart{}, false
+	}
+
+	return llm.MessageContentPart{
+		Type:         "document",
+		Document:     doc,
+		CacheControl: convertToLLMCacheControl(block.CacheControl),
+	}, true
 }
 
 // convertToLLMRequest converts Anthropic MessageRequest to ChatCompletionRequest.
@@ -159,6 +209,12 @@ func convertToLLMRequest(anthropicReq *MessageRequest) (*llm.Request, error) {
 						contentParts = append(contentParts, part)
 						hasContent = true
 					}
+				case "document":
+					if part, ok := convertDocumentBlockToLLMPart(block); ok {
+						setAnthropicBlockIndex(&part.TransformerMetadata, blockIdx)
+						contentParts = append(contentParts, part)
+						hasContent = true
+					}
 				case "tool_result":
 					hasToolResult = true
 					// TODO: support other result types
@@ -189,6 +245,10 @@ func convertToLLMRequest(anthropicReq *MessageRequest) (*llm.Request, error) {
 									})
 								case "image":
 									if part, ok := convertImageSourceToLLMImageURLPart(contentBlock.Source, contentBlock.CacheControl); ok {
+										toolContentParts = append(toolContentParts, part)
+									}
+								case "document":
+									if part, ok := convertDocumentBlockToLLMPart(contentBlock); ok {
 										toolContentParts = append(toolContentParts, part)
 									}
 								}

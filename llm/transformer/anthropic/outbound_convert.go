@@ -2,8 +2,10 @@ package anthropic
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	neturl "net/url"
 	"strings"
 
 	"github.com/samber/lo"
@@ -428,8 +430,8 @@ func validateUnsupportedContentParts(messages []llm.Message) error {
 
 // validateDroppedContentParts rejects user messages whose content parts are all
 // dropped by the conversion to the Anthropic format. convertMultiplePartContent
-// only understands text and image_url, so a message made up of other parts
-// (document, video_url, ...) would be sent as "content": null, and Anthropic
+// only understands text, image_url and document, so a message made up of other
+// parts (video_url, ...) would be sent as "content": null, and Anthropic
 // rejects that with an error that never names the offending part.
 //
 // Messages without content parts (e.g. tool_result turns) are left alone: they
@@ -448,7 +450,7 @@ func validateDroppedContentParts(messages []llm.Message) error {
 
 		dropped := make([]string, 0, len(msg.Content.MultipleContent))
 		for _, part := range msg.Content.MultipleContent {
-			if part.Type == "text" || part.Type == "image_url" {
+			if part.Type == "text" || part.Type == "image_url" || part.Type == "document" {
 				dropped = append(dropped, part.Type+" without payload")
 				continue
 			}
@@ -457,7 +459,7 @@ func validateDroppedContentParts(messages []llm.Message) error {
 		}
 
 		return fmt.Errorf(
-			"%w: message %d (role %q) cannot be represented in the Anthropic Messages API: only text and image_url content parts are supported, %s would be dropped",
+			"%w: message %d (role %q) cannot be represented in the Anthropic Messages API: only text, image_url and document content parts are supported, %s would be dropped",
 			transformer.ErrInvalidRequest, i, msg.Role, strings.Join(lo.Uniq(dropped), ", "),
 		)
 	}
@@ -899,6 +901,63 @@ func convertImageURLToAnthropicBlock(part llm.MessageContentPart) (MessageConten
 	}, true
 }
 
+// convertDocumentToAnthropicBlock converts a document part to an Anthropic document
+// block. A text/* data URL becomes a text source (Anthropic only accepts PDF in a
+// base64 source), any other data URL a base64 source and an http(s) URL a url
+// source; a document carrying only a provider file id has no Anthropic equivalent.
+func convertDocumentToAnthropicBlock(part llm.MessageContentPart) (MessageContentBlock, bool) {
+	if part.Document == nil || part.Document.URL == "" {
+		return MessageContentBlock{}, false
+	}
+
+	block := MessageContentBlock{
+		Type:         "document",
+		Title:        part.Document.Filename,
+		CacheControl: convertToAnthropicCacheControl(part.CacheControl),
+	}
+
+	if parsed := xurl.ParseDataURL(part.Document.URL); parsed != nil {
+		if strings.HasPrefix(parsed.MediaType, "text/") {
+			text, ok := decodeDataURLText(parsed)
+			if !ok {
+				return MessageContentBlock{}, false
+			}
+
+			block.Source = &ImageSource{Type: "text", MediaType: "text/plain", Data: text}
+
+			return block, true
+		}
+
+		block.Source = &ImageSource{Type: "base64", MediaType: parsed.MediaType, Data: parsed.Data}
+
+		return block, true
+	}
+
+	block.Source = &ImageSource{Type: "url", URL: part.Document.URL}
+
+	return block, true
+}
+
+// decodeDataURLText returns the raw text carried by a data URL, decoding base64
+// or percent-encoding as indicated by the URL.
+func decodeDataURLText(parsed *xurl.DataURL) (string, bool) {
+	if parsed.IsBase64 {
+		decoded, err := base64.StdEncoding.DecodeString(parsed.Data)
+		if err != nil {
+			return "", false
+		}
+
+		return string(decoded), true
+	}
+
+	text, err := neturl.PathUnescape(parsed.Data)
+	if err != nil {
+		return "", false
+	}
+
+	return text, true
+}
+
 // convertToAnthropicTrivialContent converts llm.MessageContent to Anthropic MessageContent format.
 func convertToAnthropicTrivialContent(content llm.MessageContent) *MessageContent {
 	if content.Content != nil {
@@ -920,6 +979,10 @@ func convertToAnthropicTrivialContent(content llm.MessageContent) *MessageConten
 				}
 			case "image_url":
 				if block, ok := convertImageURLToAnthropicBlock(part); ok {
+					blocks = append(blocks, block)
+				}
+			case "document":
+				if block, ok := convertDocumentToAnthropicBlock(part); ok {
 					blocks = append(blocks, block)
 				}
 			}
@@ -1057,6 +1120,10 @@ func convertMultiplePartContent(msg llm.Message) (MessageContent, bool) {
 						CacheControl: convertToAnthropicCacheControl(part.CacheControl),
 					})
 				}
+			}
+		case "document":
+			if block, ok := convertDocumentToAnthropicBlock(part); ok {
+				appendOrdered(part.TransformerMetadata, block)
 			}
 		}
 	}
