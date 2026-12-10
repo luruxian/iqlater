@@ -205,6 +205,60 @@ func TestConvertToLLMRequestComprehensive_UserMessage(t *testing.T) {
 		assert.Equal(t, "https://example.com/image.jpg", imagePart.ImageURL.URL)
 	})
 
+	// The playground attaches PDFs as file parts; they must reach the upstream as
+	// document parts instead of being dropped.
+	t.Run("user message with pdf file", func(t *testing.T) {
+		req := &Request{
+			Model: "gpt-4",
+			Messages: []UIMessage{
+				{
+					Role: "user",
+					Parts: []UIMessagePart{
+						{Type: "text", Text: "summarize"},
+						{
+							Type:      "file",
+							MediaType: "application/pdf",
+							URL:       "data:application/pdf;base64,JVBERi0xLjQK",
+							Filename:  "report.pdf",
+						},
+					},
+				},
+			},
+		}
+
+		result, err := convertToLLMRequest(req)
+		require.NoError(t, err)
+		require.Len(t, result.Messages, 1)
+		require.Len(t, result.Messages[0].Content.MultipleContent, 2)
+
+		docPart := result.Messages[0].Content.MultipleContent[1]
+		assert.Equal(t, "document", docPart.Type)
+		require.NotNil(t, docPart.Document)
+		assert.Equal(t, "data:application/pdf;base64,JVBERi0xLjQK", docPart.Document.URL)
+		assert.Equal(t, "report.pdf", docPart.Document.Filename)
+		assert.Equal(t, "application/pdf", docPart.Document.MIMEType)
+	})
+
+	t.Run("user message with unsupported file type is skipped", func(t *testing.T) {
+		req := &Request{
+			Model: "gpt-4",
+			Messages: []UIMessage{
+				{
+					Role: "user",
+					Parts: []UIMessagePart{
+						{Type: "text", Text: "hi"},
+						{Type: "file", MediaType: "application/zip", URL: "data:application/zip;base64,UEs="},
+					},
+				},
+			},
+		}
+
+		result, err := convertToLLMRequest(req)
+		require.NoError(t, err)
+		require.Len(t, result.Messages[0].Content.MultipleContent, 1)
+		assert.Equal(t, "text", result.Messages[0].Content.MultipleContent[0].Type)
+	})
+
 	t.Run("user message from content string", func(t *testing.T) {
 		req := &Request{
 			Model: "gpt-4",

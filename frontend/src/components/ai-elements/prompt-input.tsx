@@ -380,11 +380,22 @@ export const PromptInput = ({
       if (!accept || accept.trim() === '') {
         return true;
       }
-      if (accept.includes('image/*')) {
-        return f.type.startsWith('image/');
-      }
-      // NOTE: keep simple; expand as needed
-      return true;
+      // Same token rules as <input accept>: comma separated MIME types, type/* wildcards and .ext suffixes.
+      const fileType = f.type.toLowerCase();
+      const fileName = f.name.toLowerCase();
+      return accept
+        .split(',')
+        .map((token) => token.trim().toLowerCase())
+        .filter(Boolean)
+        .some((token) => {
+          if (token.startsWith('.')) {
+            return fileName.endsWith(token);
+          }
+          if (token.endsWith('/*')) {
+            return fileType.startsWith(token.slice(0, -1));
+          }
+          return fileType === token;
+        });
     },
     [accept]
   );

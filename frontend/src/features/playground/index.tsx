@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { IconTrash, IconRefresh } from '@tabler/icons-react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type ChatStatus, type FileUIPart } from 'ai';
-import { ImagePlus, MessageSquare, RefreshCcw, Copy } from 'lucide-react';
+import { Paperclip, FileText, MessageSquare, RefreshCcw, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
@@ -42,18 +42,18 @@ import { useQueryModels } from '@/features/models/data/models';
 import { readSelection, resolveSelection, writeSelection, type PlaygroundModelSource } from './selection';
 import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
-function PlaygroundImageButton() {
+function PlaygroundAttachButton() {
   const { t } = useTranslation();
   const attachments = usePromptInputAttachments();
 
   return (
     <PromptInputButton
-      aria-label={t('playground.chat.addImage')}
+      aria-label={t('playground.chat.addAttachment')}
       className='absolute bottom-3 left-3 z-10'
-      title={t('playground.chat.addImage')}
+      title={t('playground.chat.addAttachment')}
       onClick={() => attachments.openFileDialog()}
     >
-      <ImagePlus className='size-4' />
+      <Paperclip className='size-4' />
     </PromptInputButton>
   );
 }
@@ -631,9 +631,11 @@ export default function Playground() {
                                     src={part.url}
                                   />
                                 ) : (
-                                  <a key={index} className='text-primary underline' href={part.url} rel='noreferrer' target='_blank'>
-                                    {part.filename || 'attachment'}
-                                  </a>
+                                  // Browsers block top-level navigation to data: URLs, so non-image files are shown as a label only.
+                                  <div key={index} className='bg-muted flex w-fit max-w-full items-center gap-2 rounded-md border px-3 py-2 text-sm'>
+                                    <FileText className='text-muted-foreground size-4 shrink-0' />
+                                    <span className='truncate'>{part.filename || t('playground.chat.attachment')}</span>
+                                  </div>
                                 );
                               }
                               return null;
@@ -670,7 +672,7 @@ export default function Playground() {
 
             <PromptInput
               onSubmit={handleSubmit}
-              accept='image/*'
+              accept='image/*,application/pdf'
               multiple
               className='relative mt-4 w-full'
               onError={({ code, message }) => toast.error(message)}
@@ -682,7 +684,7 @@ export default function Playground() {
                 onChange={(e) => setInput(e.currentTarget.value)}
                 className='pr-16 pl-12'
               />
-              <PlaygroundImageButton />
+              <PlaygroundAttachButton />
               <PlaygroundSubmit input={input} status={status} onStop={stop} />
             </PromptInput>
           </div>

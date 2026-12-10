@@ -75,16 +75,29 @@ func convertToLLMRequestWithAPIFormat(req *Request, options *ConvertToLLMRequest
 		}
 	}
 
-	// Helper: map file part to LLM content part (image only for now)
+	// Helper: map file part to LLM content part. Images become image_url parts and
+	// PDFs document parts; other file types are not supported and are skipped.
 	toContentPartFromFile := func(p UIMessagePart) *llm.MessageContentPart {
 		if p.URL == "" {
 			return nil
 		}
-		// Support images via image_url
-		if strings.HasPrefix(strings.ToLower(p.MediaType), "image/") {
+
+		mediaType := strings.ToLower(p.MediaType)
+
+		switch {
+		case strings.HasPrefix(mediaType, "image/"):
 			return &llm.MessageContentPart{
 				Type:     "image_url",
 				ImageURL: &llm.ImageURL{URL: p.URL},
+			}
+		case mediaType == "application/pdf":
+			return &llm.MessageContentPart{
+				Type: "document",
+				Document: &llm.DocumentURL{
+					URL:      p.URL,
+					Filename: p.Filename,
+					MIMEType: mediaType,
+				},
 			}
 		}
 
