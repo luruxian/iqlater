@@ -1,4 +1,13 @@
 {$DOMAIN} {
+	# 前端静态资源文件名带内容哈希：长期缓存并压缩。
+	# 只匹配 /assets/*，API（含 SSE 流式响应）不经过 encode，避免压缩缓冲打断逐块转发。
+	@assets path /assets/*
+	header @assets {
+		Cache-Control "public, max-age=31536000, immutable"
+		defer
+	}
+	encode @assets zstd gzip
+
 	reverse_proxy axonhub:8090 {
 		# 流式响应（SSE）逐块转发
 		flush_interval -1

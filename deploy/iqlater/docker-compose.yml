@@ -39,6 +39,8 @@ services:
       AXONHUB_CHAT_HISTORY_OBJECT_STORE_ACCESS_KEY: axonhub
       AXONHUB_CHAT_HISTORY_OBJECT_STORE_SECRET_KEY: ${CHAT_HISTORY_S3_SECRET_KEY:?set CHAT_HISTORY_S3_SECRET_KEY in .env}
       AXONHUB_CHAT_HISTORY_OBJECT_STORE_USE_TLS: "false"
+      # Claude Code、Codex、OpenCode 不发送 AH-Thread-Id，按客户端会话信息生成 thread 和 trace
+      AXONHUB_SERVER_TRACE_CLIENT_SESSION_THREADS: "true"
       TZ: Asia/Shanghai
     user: "65532:65532"
     init: true
