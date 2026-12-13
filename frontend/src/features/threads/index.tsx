@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { useSelectedProjectId } from '@/stores/projectStore';
 import { buildDateRangeWhereClause, type DateTimeRangeValue } from '@/utils/date-range';
 import { useAutoRefreshInterval } from '@/hooks/use-auto-refresh-interval';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -8,9 +9,10 @@ import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import useInterval from '@/hooks/useInterval';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
+import { CodexImportDialog } from './components/codex-import-dialog';
 import { ThreadsTable } from './components/threads-table';
-import type { Thread } from './data/schema';
 import { highConsumptionWhere, sortingToThreadOrder } from './data/consumption';
+import type { Thread } from './data/schema';
 import { useCurrentThreadConsumptionRule, useThreads } from './data/threads';
 
 function ThreadsContent() {
@@ -178,13 +180,18 @@ function ThreadsContent() {
 
 export default function ThreadsManagement() {
   const { t } = useTranslation();
+  const selectedProjectId = useSelectedProjectId();
 
   return (
     <>
-      <PageHeader title={t('threads.title')} description={t('threads.description')} />
+      <PageHeader
+        title={t('threads.title')}
+        description={t('threads.description')}
+        actions={<CodexImportDialog key={selectedProjectId} />}
+      />
 
       <Main fixed>
-        <ThreadsContent />
+        <ThreadsContent key={selectedProjectId} />
       </Main>
     </>
   );

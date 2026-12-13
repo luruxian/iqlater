@@ -9,12 +9,12 @@
 // 注意事项:
 //   company_suspended 的 403 只有带凭证的请求才退出登录；登录、OIDC exchange 等未登录请求只换成本地化提示。
 import { abandonSessionForSuspendedCompany } from '@/gql/graphql';
+import type { AuthUser } from '@/stores/authStore';
+import { getCompanyRequestHeaders } from '@/stores/companyStore';
 import { isCompanySuspendedResponse } from '@/lib/api-error-code';
 import { appPath } from '@/lib/app-path';
 import { ensureFreshAccessToken } from '@/lib/auth-session';
 import i18n from '@/lib/i18n';
-import type { AuthUser } from '@/stores/authStore';
-import { getCompanyRequestHeaders } from '@/stores/companyStore';
 
 type ErrorResponseBody = {
   message?: string;
@@ -45,6 +45,7 @@ interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   headers?: Record<string, string>;
   body?: any;
+  rawBody?: string;
   requireAuth?: boolean;
 }
 
@@ -60,7 +61,7 @@ class ApiError extends Error {
 }
 
 export async function apiRequest<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { method = 'GET', headers = {}, body, requireAuth = false } = options;
+  const { method = 'GET', headers = {}, body, rawBody, requireAuth = false } = options;
 
   const url = appPath(endpoint);
 
@@ -84,7 +85,9 @@ export async function apiRequest<T>(endpoint: string, options: ApiRequestOptions
     headers: requestHeaders,
   };
 
-  if (body && method !== 'GET') {
+  if (method !== 'GET' && rawBody !== undefined) {
+    requestOptions.body = rawBody;
+  } else if (body && method !== 'GET') {
     requestOptions.body = JSON.stringify(body);
   }
 
@@ -167,7 +170,9 @@ export const authApi = {
       body: data,
     }),
 
-  getInvitation: (token: string): Promise<{
+  getInvitation: (
+    token: string
+  ): Promise<{
     projectName: string;
     companyName: string;
     expiresAt: string | null;
@@ -206,11 +211,13 @@ export const authApi = {
   getOIDCLinkAuthorizeURL: (provider: string): Promise<{ data: { url: string; state: string } }> =>
     apiRequest(`/admin/oidc/link/${provider}`, { requireAuth: true }),
 
-  exchangeOIDCCode: (code: string): Promise<{
+  exchangeOIDCCode: (
+    code: string
+  ): Promise<{
     data: {
       user: AuthUser;
       token: string;
-    }
+    };
   }> =>
     apiRequest('/oauth/oidc/exchange', {
       method: 'POST',

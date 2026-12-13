@@ -25,6 +25,7 @@ var Module = fx.Module("biz",
 	fx.Provide(NewProjectService),
 	fx.Provide(NewRoleService),
 	fx.Provide(NewThreadService),
+	fx.Provide(NewCodexSessionImportService),
 	fx.Provide(NewTraceService),
 	fx.Invoke(func(lc fx.Lifecycle, svc *TraceService) {
 		lc.Append(fx.Hook{OnStop: func(context.Context) error { svc.identities.stop(); return nil }})

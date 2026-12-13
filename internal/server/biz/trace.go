@@ -301,7 +301,9 @@ func (s *Segment) FirstUserQuery() *string {
 	// Search in request spans first
 	for _, span := range s.RequestSpans {
 		if span.Type == "user_query" && span.Value != nil && span.Value.UserQuery != nil {
-			return lo.ToPtr(span.Value.UserQuery.Text)
+			if text := conversationUserText(span.Value.UserQuery.Text); text != "" {
+				return lo.ToPtr(text)
+			}
 		}
 	}
 

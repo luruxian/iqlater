@@ -40,6 +40,7 @@ type Handlers struct {
 	Jina               *api.JinaHandlers
 	TypeSafe           *api.TypeSafeHandlers
 	Codex              *api.CodexHandlers
+	CodexSessionImport *api.CodexSessionImportHandlers
 	CodexCompatibility *api.CodexCompatibilityHandlers
 	XAI                *api.XAIHandlers
 	ClaudeCode         *api.ClaudeCodeHandlers
@@ -139,6 +140,10 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 			gin.WrapH(playground.Handler("IQLater", server.Config.BasePath+adminGroupPath+"/graphql")),
 		)
 		adminGroup.POST("/invitations", handlers.Invitation.Create)
+		adminGroup.POST("/codex/session-preview", middleware.WithTimeout(server.Config.RequestTimeout), handlers.CodexSessionImport.Preview)
+		adminGroup.POST("/codex/session-import", middleware.WithTimeout(server.Config.RequestTimeout), handlers.CodexSessionImport.Import)
+		adminGroup.GET("/codex/imported-sessions", handlers.CodexSessionImport.List)
+		adminGroup.GET("/codex/imported-sessions/:conversation_id/messages", handlers.CodexSessionImport.Messages)
 
 		adminGroup.POST("/codex/oauth/start", handlers.Codex.StartOAuth)
 		adminGroup.POST("/codex/oauth/exchange", handlers.Codex.Exchange)
