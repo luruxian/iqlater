@@ -1,0 +1,176 @@
+# Round insights: which rounds (one human turn = one Trace) are slow, token-heavy or failing, and why.
+# Read-only, derived from requests / request_executions / usage_logs / traces; no message content is returned.
+
+input RoundInsightsInput {
+  startTime: Time!
+  endTime: Time!
+  """Only rounds whose requests belong to this member."""
+  userID: ID
+  """Only rounds that used this model at least once."""
+  modelID: String
+  """duration | tokens | anomalies | started_at. Defaults to duration."""
+  sort: String
+  """Number of rounds returned, 1..200. Defaults to 50."""
+  limit: Int
+}
+
+type RoundInsightFailureCount {
+  """upstream | output | tool"""
+  layer: String!
+  """upstream: auth, rate_limit, unavailable, timeout, canceled, context_length, invalid_request, other.
+  output: incomplete.
+  tool: exit_code, error_flag, error_text."""
+  class: String!
+  """certain | inferred. Only tool failures can be inferred."""
+  confidence: String!
+  count: Int!
+}
+
+type RoundInsightCoverage {
+  callCount: Int!
+  callsWithUsage: Int!
+  callsWithLatency: Int!
+  """True when the time window held more calls than the analysis limit and was cut."""
+  truncated: Boolean!
+}
+
+type RoundInsightSummary {
+  roundCount: Int!
+  callCount: Int!
+  durationP50Ms: Int!
+  durationP95Ms: Int!
+  """Total time inside model calls."""
+  modelMs: Int!
+  """Total time between the end of a call and the start of the next one in the same round."""
+  gapMs: Int!
+  """Part of gapMs made of single gaps of at least 60 seconds."""
+  longGapMs: Int!
+  inputTokens: Int!
+  cachedTokens: Int!
+  outputTokens: Int!
+  """Median of input+output tokens per round, over rounds with known usage."""
+  tokensPerRoundMedian: Int!
+  anomalyRoundCount: Int!
+  failures: [RoundInsightFailureCount!]!
+  coverage: RoundInsightCoverage!
+}
+
+type RoundInsight {
+  """Trace id."""
+  id: ID!
+  traceID: String!
+  threadID: ID
+  userID: ID
+  startedAt: Time!
+  endedAt: Time!
+  durationMs: Int!
+  callCount: Int!
+  modelMs: Int!
+  """Sum of first-token waits of streaming calls."""
+  firstTokenMs: Int!
+  gapMs: Int!
+  longGapMs: Int!
+  """Calls that ended failed or canceled."""
+  failedCalls: Int!
+  """Upstream attempts beyond the first one of each call (retries and channel switches)."""
+  retryCount: Int!
+  inputTokens: Int!
+  cachedTokens: Int!
+  outputTokens: Int!
+  """Calls without a usage record; their tokens are unknown, not zero."""
+  unknownUsageCalls: Int!
+  totalCost: Float
+  models: [String!]!
+  failures: [RoundInsightFailureCount!]!
+  """Wall time of failed attempts inside this round."""
+  failedMs: Int!
+  """First human message of the round. Loaded on demand because it reads one stored request body."""
+  firstUserQuery: String @goField(forceResolver: true)
+}
+
+type RoundInsightsResult {
+  summary: RoundInsightSummary!
+  rounds: [RoundInsight!]!
+}
+
+type RoundFailure {
+  layer: String!
+  class: String!
+  statusCode: Int
+  """Sanitized, truncated upstream error text."""
+  message: String
+}
+
+type RoundAttempt {
+  number: Int!
+  status: String!
+  channelID: ID
+  statusCode: Int
+  durationMs: Int
+  firstTokenMs: Int
+  failure: RoundFailure
+}
+
+type RoundToolCall {
+  name: String!
+  """success | failure | running | unknown"""
+  outcome: String!
+  """certain | inferred | none"""
+  confidence: String!
+  exitCode: Int
+  """Real tool wall time when the client reports it in the tool result (for example Codex); otherwise null."""
+  wallTimeMs: Int
+  resultChars: Int!
+  failureClass: String
+}
+
+type RoundCall {
+  requestID: ID!
+  seq: Int!
+  startedAt: Time!
+  endedAt: Time!
+  durationMs: Int
+  firstTokenMs: Int
+  """Time since the previous call of the round ended."""
+  gapBeforeMs: Int
+  status: String!
+  modelID: String!
+  stream: Boolean!
+  inputTokens: Int
+  cachedTokens: Int
+  outputTokens: Int
+  reasoningTokens: Int
+  cost: Float
+  attempts: [RoundAttempt!]!
+  failure: RoundFailure
+  """Tools this call asked the client to run. Empty when the attribution is unavailable."""
+  tools: [RoundToolCall!]!
+}
+
+type RoundToolStat {
+  name: String!
+  calls: Int!
+  certainFailures: Int!
+  inferredFailures: Int!
+  unknown: Int!
+  running: Int!
+  """Sum of reported wall times; null when no result reported one."""
+  wallTimeMs: Int
+}
+
+type RoundInsightDetail {
+  round: RoundInsight!
+  calls: [RoundCall!]!
+  toolStats: [RoundToolStat!]!
+  """False when tool calls could not be matched to individual calls; toolStats is still valid."""
+  toolAttribution: Boolean!
+  """False when the request body is no longer stored, so tools are unknown."""
+  toolsAvailable: Boolean!
+}
+
+extend type Query {
+  """Round insights of the current department (X-Project-ID). Requires read_requests; members see only their own rounds."""
+  roundInsights(input: RoundInsightsInput!): RoundInsightsResult!
+  """One round in detail, including per-call timing, attempts and tool results."""
+  roundInsight(traceID: ID!): RoundInsightDetail
+}

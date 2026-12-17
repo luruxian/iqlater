@@ -52,6 +52,8 @@ import { Route as AuthenticatedProjectPromptsIndexRouteImport } from './routes/_
 import { Route as AuthenticatedProjectRequestsIndexRouteImport } from './routes/_authenticated/project/requests/index'
 import { Route as AuthenticatedProjectRequestsRequestIdRouteImport } from './routes/_authenticated/project/requests/$requestId'
 import { Route as AuthenticatedProjectRolesIndexRouteImport } from './routes/_authenticated/project/roles/index'
+import { Route as AuthenticatedProjectRoundInsightsIndexRouteImport } from './routes/_authenticated/project/round-insights/index'
+import { Route as AuthenticatedProjectRoundInsightsTraceIdRouteImport } from './routes/_authenticated/project/round-insights/$traceId'
 import { Route as AuthenticatedProjectThreadsIndexRouteImport } from './routes/_authenticated/project/threads/index'
 import { Route as AuthenticatedProjectThreadsThreadIdRouteImport } from './routes/_authenticated/project/threads/$threadId'
 import { Route as AuthenticatedProjectTracesIndexRouteImport } from './routes/_authenticated/project/traces/index'
@@ -301,6 +303,18 @@ const AuthenticatedProjectRolesIndexRoute =
     path: '/project/roles/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedProjectRoundInsightsIndexRoute =
+  AuthenticatedProjectRoundInsightsIndexRouteImport.update({
+    id: '/project/round-insights/',
+    path: '/project/round-insights/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedProjectRoundInsightsTraceIdRoute =
+  AuthenticatedProjectRoundInsightsTraceIdRouteImport.update({
+    id: '/project/round-insights/$traceId',
+    path: '/project/round-insights/$traceId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProjectThreadsIndexRoute =
   AuthenticatedProjectThreadsIndexRouteImport.update({
     id: '/project/threads/',
@@ -382,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/system/': typeof AuthenticatedSystemIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/project/requests/$requestId': typeof AuthenticatedProjectRequestsRequestIdRoute
+  '/project/round-insights/$traceId': typeof AuthenticatedProjectRoundInsightsTraceIdRoute
   '/project/threads/$threadId': typeof AuthenticatedProjectThreadsThreadIdRoute
   '/project/traces/$traceId': typeof AuthenticatedProjectTracesTraceIdRoute
   '/project/api-keys/': typeof AuthenticatedProjectApiKeysIndexRoute
@@ -389,6 +404,7 @@ export interface FileRoutesByFullPath {
   '/project/prompts/': typeof AuthenticatedProjectPromptsIndexRoute
   '/project/requests/': typeof AuthenticatedProjectRequestsIndexRoute
   '/project/roles/': typeof AuthenticatedProjectRolesIndexRoute
+  '/project/round-insights/': typeof AuthenticatedProjectRoundInsightsIndexRoute
   '/project/threads/': typeof AuthenticatedProjectThreadsIndexRoute
   '/project/traces/': typeof AuthenticatedProjectTracesIndexRoute
   '/project/usage-stats/': typeof AuthenticatedProjectUsageStatsIndexRoute
@@ -432,6 +448,7 @@ export interface FileRoutesByTo {
   '/system': typeof AuthenticatedSystemIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/project/requests/$requestId': typeof AuthenticatedProjectRequestsRequestIdRoute
+  '/project/round-insights/$traceId': typeof AuthenticatedProjectRoundInsightsTraceIdRoute
   '/project/threads/$threadId': typeof AuthenticatedProjectThreadsThreadIdRoute
   '/project/traces/$traceId': typeof AuthenticatedProjectTracesTraceIdRoute
   '/project/api-keys': typeof AuthenticatedProjectApiKeysIndexRoute
@@ -439,6 +456,7 @@ export interface FileRoutesByTo {
   '/project/prompts': typeof AuthenticatedProjectPromptsIndexRoute
   '/project/requests': typeof AuthenticatedProjectRequestsIndexRoute
   '/project/roles': typeof AuthenticatedProjectRolesIndexRoute
+  '/project/round-insights': typeof AuthenticatedProjectRoundInsightsIndexRoute
   '/project/threads': typeof AuthenticatedProjectThreadsIndexRoute
   '/project/traces': typeof AuthenticatedProjectTracesIndexRoute
   '/project/usage-stats': typeof AuthenticatedProjectUsageStatsIndexRoute
@@ -485,6 +503,7 @@ export interface FileRoutesById {
   '/_authenticated/system/': typeof AuthenticatedSystemIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/project/requests/$requestId': typeof AuthenticatedProjectRequestsRequestIdRoute
+  '/_authenticated/project/round-insights/$traceId': typeof AuthenticatedProjectRoundInsightsTraceIdRoute
   '/_authenticated/project/threads/$threadId': typeof AuthenticatedProjectThreadsThreadIdRoute
   '/_authenticated/project/traces/$traceId': typeof AuthenticatedProjectTracesTraceIdRoute
   '/_authenticated/project/api-keys/': typeof AuthenticatedProjectApiKeysIndexRoute
@@ -492,6 +511,7 @@ export interface FileRoutesById {
   '/_authenticated/project/prompts/': typeof AuthenticatedProjectPromptsIndexRoute
   '/_authenticated/project/requests/': typeof AuthenticatedProjectRequestsIndexRoute
   '/_authenticated/project/roles/': typeof AuthenticatedProjectRolesIndexRoute
+  '/_authenticated/project/round-insights/': typeof AuthenticatedProjectRoundInsightsIndexRoute
   '/_authenticated/project/threads/': typeof AuthenticatedProjectThreadsIndexRoute
   '/_authenticated/project/traces/': typeof AuthenticatedProjectTracesIndexRoute
   '/_authenticated/project/usage-stats/': typeof AuthenticatedProjectUsageStatsIndexRoute
@@ -538,6 +558,7 @@ export interface FileRouteTypes {
     | '/system/'
     | '/users/'
     | '/project/requests/$requestId'
+    | '/project/round-insights/$traceId'
     | '/project/threads/$threadId'
     | '/project/traces/$traceId'
     | '/project/api-keys/'
@@ -545,6 +566,7 @@ export interface FileRouteTypes {
     | '/project/prompts/'
     | '/project/requests/'
     | '/project/roles/'
+    | '/project/round-insights/'
     | '/project/threads/'
     | '/project/traces/'
     | '/project/usage-stats/'
@@ -588,6 +610,7 @@ export interface FileRouteTypes {
     | '/system'
     | '/users'
     | '/project/requests/$requestId'
+    | '/project/round-insights/$traceId'
     | '/project/threads/$threadId'
     | '/project/traces/$traceId'
     | '/project/api-keys'
@@ -595,6 +618,7 @@ export interface FileRouteTypes {
     | '/project/prompts'
     | '/project/requests'
     | '/project/roles'
+    | '/project/round-insights'
     | '/project/threads'
     | '/project/traces'
     | '/project/usage-stats'
@@ -640,6 +664,7 @@ export interface FileRouteTypes {
     | '/_authenticated/system/'
     | '/_authenticated/users/'
     | '/_authenticated/project/requests/$requestId'
+    | '/_authenticated/project/round-insights/$traceId'
     | '/_authenticated/project/threads/$threadId'
     | '/_authenticated/project/traces/$traceId'
     | '/_authenticated/project/api-keys/'
@@ -647,6 +672,7 @@ export interface FileRouteTypes {
     | '/_authenticated/project/prompts/'
     | '/_authenticated/project/requests/'
     | '/_authenticated/project/roles/'
+    | '/_authenticated/project/round-insights/'
     | '/_authenticated/project/threads/'
     | '/_authenticated/project/traces/'
     | '/_authenticated/project/usage-stats/'
@@ -971,6 +997,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectRolesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/project/round-insights/': {
+      id: '/_authenticated/project/round-insights/'
+      path: '/project/round-insights'
+      fullPath: '/project/round-insights/'
+      preLoaderRoute: typeof AuthenticatedProjectRoundInsightsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/project/round-insights/$traceId': {
+      id: '/_authenticated/project/round-insights/$traceId'
+      path: '/project/round-insights/$traceId'
+      fullPath: '/project/round-insights/$traceId'
+      preLoaderRoute: typeof AuthenticatedProjectRoundInsightsTraceIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/project/threads/': {
       id: '/_authenticated/project/threads/'
       path: '/project/threads'
@@ -1069,6 +1109,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSystemIndexRoute: typeof AuthenticatedSystemIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedProjectRequestsRequestIdRoute: typeof AuthenticatedProjectRequestsRequestIdRoute
+  AuthenticatedProjectRoundInsightsTraceIdRoute: typeof AuthenticatedProjectRoundInsightsTraceIdRoute
   AuthenticatedProjectThreadsThreadIdRoute: typeof AuthenticatedProjectThreadsThreadIdRoute
   AuthenticatedProjectTracesTraceIdRoute: typeof AuthenticatedProjectTracesTraceIdRoute
   AuthenticatedProjectApiKeysIndexRoute: typeof AuthenticatedProjectApiKeysIndexRoute
@@ -1076,6 +1117,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProjectPromptsIndexRoute: typeof AuthenticatedProjectPromptsIndexRoute
   AuthenticatedProjectRequestsIndexRoute: typeof AuthenticatedProjectRequestsIndexRoute
   AuthenticatedProjectRolesIndexRoute: typeof AuthenticatedProjectRolesIndexRoute
+  AuthenticatedProjectRoundInsightsIndexRoute: typeof AuthenticatedProjectRoundInsightsIndexRoute
   AuthenticatedProjectThreadsIndexRoute: typeof AuthenticatedProjectThreadsIndexRoute
   AuthenticatedProjectTracesIndexRoute: typeof AuthenticatedProjectTracesIndexRoute
   AuthenticatedProjectUsageStatsIndexRoute: typeof AuthenticatedProjectUsageStatsIndexRoute
@@ -1109,6 +1151,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedProjectRequestsRequestIdRoute:
     AuthenticatedProjectRequestsRequestIdRoute,
+  AuthenticatedProjectRoundInsightsTraceIdRoute:
+    AuthenticatedProjectRoundInsightsTraceIdRoute,
   AuthenticatedProjectThreadsThreadIdRoute:
     AuthenticatedProjectThreadsThreadIdRoute,
   AuthenticatedProjectTracesTraceIdRoute:
@@ -1120,6 +1164,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProjectRequestsIndexRoute:
     AuthenticatedProjectRequestsIndexRoute,
   AuthenticatedProjectRolesIndexRoute: AuthenticatedProjectRolesIndexRoute,
+  AuthenticatedProjectRoundInsightsIndexRoute:
+    AuthenticatedProjectRoundInsightsIndexRoute,
   AuthenticatedProjectThreadsIndexRoute: AuthenticatedProjectThreadsIndexRoute,
   AuthenticatedProjectTracesIndexRoute: AuthenticatedProjectTracesIndexRoute,
   AuthenticatedProjectUsageStatsIndexRoute:

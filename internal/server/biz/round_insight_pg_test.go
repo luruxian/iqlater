@@ -1,0 +1,308 @@
+// 职责: 在真实 PostgreSQL 上验证轮次诊断的聚合与查看路径：时间窗、项目隔离、辅助轮次排除、筛选、排序、工具解析。
+// 关联文件:
+//   internal/server/biz/round_insight.go
+//   internal/server/biz/trace_test.go
+//   internal/pkg/pgtest/pgtest.go
+// 注意事项:
+//   连不上 AXONHUB_TEST_PG_DSN 指定的库时失败，不会跳过。
+//   请求体用真实的 Chat Completions JSON，经过和生产相同的解析路径取出工具调用和结果。
+
+package biz
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/looplj/axonhub/internal/authz"
+	"github.com/looplj/axonhub/internal/contexts"
+	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/project"
+	"github.com/looplj/axonhub/internal/ent/request"
+	"github.com/looplj/axonhub/internal/ent/requestexecution"
+	"github.com/looplj/axonhub/internal/ent/trace"
+	"github.com/looplj/axonhub/internal/objects"
+)
+
+type roundFixture struct {
+	t      *testing.T
+	svc    *RoundInsightService
+	client *ent.Client
+	ctx    context.Context
+	projA  int
+	projB  int
+	t0     time.Time
+}
+
+func newRoundFixture(t *testing.T) *roundFixture {
+	t.Helper()
+
+	traceService, client := setupTestTraceService(t, nil)
+	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), client))
+
+	a := client.Project.Create().SetName("dept-a").SetStatus(project.StatusActive).SaveX(ctx)
+	b := client.Project.Create().SetName("dept-b").SetStatus(project.StatusActive).SaveX(ctx)
+
+	return &roundFixture{
+		t:      t,
+		svc:    NewRoundInsightService(client, traceService.requestService),
+		client: client,
+		ctx:    contexts.WithProjectID(ctx, a.ID),
+		projA:  a.ID,
+		projB:  b.ID,
+		t0:     time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC),
+	}
+}
+
+func (f *roundFixture) trace(proj int, id string, kind trace.Kind) *ent.Trace {
+	return f.client.Trace.Create().SetProjectID(proj).SetTraceID(id).SetKind(kind).SaveX(f.ctx)
+}
+
+type callSpec struct {
+	at      time.Duration
+	latency int64
+	status  request.Status
+	model   string
+	userID  int
+	body    string
+	usage   *[2]int64 // prompt, completion
+	execs   []execSpec
+}
+
+type execSpec struct {
+	status requestexecution.Status
+	code   int
+	msg    string
+	ms     int64
+}
+
+func (f *roundFixture) call(proj int, tr *ent.Trace, c callSpec) *ent.Request {
+	body := c.body
+	if body == "" {
+		body = `{"model":"m","messages":[{"role":"user","content":"hi"}]}`
+	}
+
+	model := c.model
+	if model == "" {
+		model = "gpt-x"
+	}
+
+	at := f.t0.Add(c.at)
+
+	cr := f.client.Request.Create().SetProjectID(proj).SetTraceID(tr.ID).SetModelID(model).
+		SetFormat("openai/chat_completions").SetRequestBody(objects.JSONRawMessage(body)).
+		SetStatus(c.status).SetStream(true).SetMetricsLatencyMs(c.latency).SetMetricsFirstTokenLatencyMs(c.latency / 4).
+		SetCreatedAt(at).SetUpdatedAt(at.Add(time.Duration(c.latency) * time.Millisecond))
+	if c.userID != 0 {
+		cr.SetUserID(c.userID)
+	}
+
+	req := cr.SaveX(f.ctx)
+
+	for _, e := range c.execs {
+		ec := f.client.RequestExecution.Create().SetProjectID(proj).SetRequestID(req.ID).SetModelID(model).
+			SetFormat("openai/chat_completions").SetRequestBody(objects.JSONRawMessage(`{}`)).
+			SetStatus(e.status).SetMetricsLatencyMs(e.ms)
+		if e.code != 0 {
+			ec.SetResponseStatusCode(e.code)
+		}
+
+		if e.msg != "" {
+			ec.SetErrorMessage(e.msg)
+		}
+
+		ec.SaveX(f.ctx)
+	}
+
+	if c.usage != nil {
+		f.client.UsageLog.Create().SetRequestID(req.ID).SetProjectID(proj).SetModelID(model).
+			SetPromptTokens(c.usage[0]).SetCompletionTokens(c.usage[1]).SetTotalTokens(c.usage[0] + c.usage[1]).
+			SetPromptCachedTokens(c.usage[0] / 2).SaveX(f.ctx)
+	}
+
+	return req
+}
+
+func (f *roundFixture) window() RoundInsightsInput {
+	return RoundInsightsInput{StartTime: f.t0.Add(-time.Hour), EndTime: f.t0.Add(2 * time.Hour)}
+}
+
+func ok(execMs int64) []execSpec {
+	return []execSpec{{status: requestexecution.StatusCompleted, ms: execMs}}
+}
+
+func tokens(in, out int64) *[2]int64 { return &[2]int64{in, out} }
+
+const (
+	toolFirstBody = `{"model":"m","messages":[{"role":"user","content":"do it"}]}`
+	toolLastBody  = `{"model":"m","messages":[
+	  {"role":"user","content":"do it"},
+	  {"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"bash","arguments":"{\"cmd\":\"ls\"}"}}]},
+	  {"role":"tool","tool_call_id":"c1","content":"Exit code: 1\nWall time: 2.5 seconds\nOutput:\nfail"},
+	  {"role":"assistant","content":null,"tool_calls":[{"id":"c2","type":"function","function":{"name":"read_file","arguments":"{}"}}]},
+	  {"role":"tool","tool_call_id":"c2","content":"file contents"}]}`
+)
+
+func TestRoundInsight_ListAggregatesScopesAndFilters(t *testing.T) {
+	f := newRoundFixture(t)
+
+	// Round 1: three calls, a retried one and a failed one.
+	r1 := f.trace(f.projA, "round-1", trace.KindUser)
+	f.call(f.projA, r1, callSpec{at: 0, latency: 2000, status: request.StatusCompleted, userID: 7, usage: tokens(100, 10), execs: ok(2000)})
+	f.call(f.projA, r1, callSpec{at: 5 * time.Second, latency: 1000, status: request.StatusCompleted, userID: 7, usage: tokens(300, 20), execs: []execSpec{
+		{status: requestexecution.StatusFailed, code: 503, msg: "No available accounts", ms: 400},
+		{status: requestexecution.StatusCompleted, ms: 600},
+	}})
+	f.call(f.projA, r1, callSpec{at: 70 * time.Second, latency: 500, status: request.StatusFailed, userID: 7})
+
+	// Round 2: one quick call without usage, another model, another user.
+	r2 := f.trace(f.projA, "round-2", trace.KindUser)
+	f.call(f.projA, r2, callSpec{at: time.Minute, latency: 800, status: request.StatusCompleted, model: "claude-x", userID: 8, execs: ok(800)})
+
+	// Excluded: auxiliary round, other project, and a request outside the window.
+	aux := f.trace(f.projA, "aux-1", trace.KindAuxiliary)
+	f.call(f.projA, aux, callSpec{at: 0, latency: 300, status: request.StatusCompleted, usage: tokens(1, 1), execs: ok(300)})
+
+	other := f.trace(f.projB, "other-project", trace.KindUser)
+	f.call(f.projB, other, callSpec{at: 0, latency: 300, status: request.StatusCompleted, usage: tokens(1, 1), execs: ok(300)})
+
+	old := f.trace(f.projA, "too-old", trace.KindUser)
+	f.call(f.projA, old, callSpec{at: -48 * time.Hour, latency: 300, status: request.StatusCompleted, usage: tokens(1, 1), execs: ok(300)})
+
+	res, err := f.svc.ListRounds(f.ctx, f.window())
+	require.NoError(t, err)
+
+	require.Equal(t, 2, res.Summary.RoundCount, "auxiliary, foreign project and out-of-window rounds are excluded")
+	require.Equal(t, 4, res.Summary.CallCount)
+	require.Len(t, res.Rounds, 2)
+	require.Equal(t, "round-1", res.Rounds[0].TraceID, "default order is by duration, longest first")
+	require.Equal(t, 70500, res.Rounds[0].DurationMs)
+	require.Equal(t, 67000, res.Rounds[0].GapMs)
+	require.Equal(t, 64000, res.Rounds[0].LongGapMs)
+	require.Equal(t, 400, res.Rounds[0].InputTokens)
+	require.Equal(t, 30, res.Rounds[0].OutputTokens)
+	require.Equal(t, 1, res.Rounds[0].RetryCount)
+	require.Equal(t, 1, res.Rounds[0].FailedCalls)
+	require.Equal(t, 1, res.Rounds[1].UnknownUsageCalls)
+	require.Equal(t, 1, res.Summary.AnomalyRoundCount, "round 1 has an upstream failure; round 2 has none")
+
+	require.Equal(t, 4, res.Summary.Coverage.CallCount)
+	require.Equal(t, 2, res.Summary.Coverage.CallsWithUsage)
+	require.Equal(t, 4, res.Summary.Coverage.CallsWithLatency)
+	require.False(t, res.Summary.Coverage.Truncated)
+
+	byTokens := f.window()
+	sortBy := "tokens"
+	byTokens.Sort = &sortBy
+	res, err = f.svc.ListRounds(f.ctx, byTokens)
+	require.NoError(t, err)
+	require.Equal(t, "round-1", res.Rounds[0].TraceID)
+
+	model := "claude-x"
+	byModel := f.window()
+	byModel.ModelID = &model
+	res, err = f.svc.ListRounds(f.ctx, byModel)
+	require.NoError(t, err)
+	require.Equal(t, 1, res.Summary.RoundCount)
+	require.Equal(t, "round-2", res.Rounds[0].TraceID)
+
+	byUser := f.window()
+	byUser.UserID = &objects.GUID{Type: ent.TypeUser, ID: 7}
+	res, err = f.svc.ListRounds(f.ctx, byUser)
+	require.NoError(t, err)
+	require.Equal(t, 1, res.Summary.RoundCount)
+	require.Equal(t, "round-1", res.Rounds[0].TraceID)
+
+	limited := f.window()
+	one := 1
+	limited.Limit = &one
+	res, err = f.svc.ListRounds(f.ctx, limited)
+	require.NoError(t, err)
+	require.Len(t, res.Rounds, 1)
+	require.Equal(t, 2, res.Summary.RoundCount, "the summary covers every round, not only the returned ones")
+
+	bad := f.window()
+	bad.EndTime = bad.StartTime
+	_, err = f.svc.ListRounds(f.ctx, bad)
+	require.Error(t, err)
+
+	_, err = f.svc.ListRounds(ent.NewContext(authz.WithTestBypass(context.Background()), f.client), f.window())
+	require.Error(t, err, "a project is required")
+}
+
+func TestRoundInsight_DetailTimelineAttemptsAndTools(t *testing.T) {
+	f := newRoundFixture(t)
+
+	tr := f.trace(f.projA, "round-tools", trace.KindUser)
+	f.call(f.projA, tr, callSpec{at: 0, latency: 2000, status: request.StatusCompleted, body: toolFirstBody, usage: tokens(100, 10), execs: ok(2000)})
+	f.call(f.projA, tr, callSpec{at: 10 * time.Second, latency: 1000, status: request.StatusCompleted, body: toolLastBody, usage: tokens(200, 20), execs: []execSpec{
+		{status: requestexecution.StatusFailed, code: 502, msg: "gipchat: Upstream service temporarily unavailable", ms: 300},
+		{status: requestexecution.StatusCompleted, ms: 700},
+	}})
+	f.call(f.projA, tr, callSpec{at: 20 * time.Second, latency: 1500, status: request.StatusCompleted, body: toolLastBody, usage: tokens(300, 30), execs: ok(1500)})
+
+	detail, err := f.svc.RoundDetail(f.ctx, tr.ID)
+	require.NoError(t, err)
+	require.NotNil(t, detail)
+
+	require.Len(t, detail.Calls, 3)
+	require.Equal(t, 8000, *detail.Calls[1].GapBeforeMs)
+	require.Len(t, detail.Calls[1].Attempts, 2)
+	require.Equal(t, "failed", detail.Calls[1].Attempts[0].Status)
+	require.Equal(t, RoundClassUnavailable, detail.Calls[1].Attempts[0].Failure.Class)
+	require.Equal(t, 502, *detail.Calls[1].Attempts[0].StatusCode)
+	require.Nil(t, detail.Calls[1].Failure)
+
+	require.True(t, detail.ToolsAvailable)
+	require.True(t, detail.ToolAttribution, "two tool turns line up with the first two of three completed calls")
+	require.Len(t, detail.Calls[0].Tools, 1)
+	require.Equal(t, "bash", detail.Calls[0].Tools[0].Name)
+	require.Equal(t, RoundOutcomeFailure, detail.Calls[0].Tools[0].Outcome)
+	require.Equal(t, RoundConfidenceCertain, detail.Calls[0].Tools[0].Confidence)
+	require.Equal(t, 1, *detail.Calls[0].Tools[0].ExitCode)
+	require.Equal(t, 2500, *detail.Calls[0].Tools[0].WallTimeMs)
+	require.Len(t, detail.Calls[1].Tools, 1)
+	require.Equal(t, "read_file", detail.Calls[1].Tools[0].Name)
+	require.Equal(t, RoundOutcomeUnknown, detail.Calls[1].Tools[0].Outcome)
+	require.Empty(t, detail.Calls[2].Tools)
+
+	stats := map[string]*RoundToolStat{}
+	for _, s := range detail.ToolStats {
+		stats[s.Name] = s
+	}
+
+	require.Equal(t, 1, stats["bash"].CertainFailures)
+	require.Equal(t, 2500, *stats["bash"].WallTimeMs)
+	require.Nil(t, stats["read_file"].WallTimeMs)
+
+	toolFailures := 0
+
+	for _, fc := range detail.Round.Failures {
+		if fc.Layer == RoundLayerTool {
+			toolFailures += fc.Count
+		}
+	}
+
+	require.Equal(t, 1, toolFailures)
+
+	missing, err := f.svc.RoundDetail(f.ctx, tr.ID+9999)
+	require.NoError(t, err)
+	require.Nil(t, missing)
+}
+
+func TestRoundInsight_DetailWithoutStoredBodiesStillShowsTiming(t *testing.T) {
+	f := newRoundFixture(t)
+
+	tr := f.trace(f.projA, "no-bodies", trace.KindUser)
+	f.call(f.projA, tr, callSpec{at: 0, latency: 1000, status: request.StatusCompleted, body: `{}`, usage: tokens(10, 1), execs: ok(1000)})
+	f.call(f.projA, tr, callSpec{at: 4 * time.Second, latency: 1000, status: request.StatusCompleted, body: `{}`, usage: tokens(20, 2), execs: ok(1000)})
+
+	detail, err := f.svc.RoundDetail(f.ctx, tr.ID)
+	require.NoError(t, err)
+	require.NotNil(t, detail)
+	require.False(t, detail.ToolsAvailable, "cleaned request bodies mean tools are unknown, not empty")
+	require.Equal(t, 3000, detail.Round.GapMs)
+	require.Empty(t, detail.ToolStats)
+}

@@ -144,6 +144,11 @@ export const routeConfigs: RouteGroup[] = [
         mode: 'hidden',
       },
       {
+        path: '/project/round-insights',
+        requiredScopes: ['read_requests'],
+        mode: 'hidden',
+      },
+      {
         path: '/project/users',
         requiredScopes: ['read_users'],
         mode: 'hidden',

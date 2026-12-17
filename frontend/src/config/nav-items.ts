@@ -19,6 +19,7 @@ import {
   IconRobot,
   IconSettings,
   IconShield,
+  IconStethoscope,
   IconUserShield,
   IconUsers,
 } from '@tabler/icons-react';
@@ -125,6 +126,7 @@ export const NAV_MODULE_DEFS: NavModuleDef[] = [
           { titleKey: 'sidebar.items.requests', url: '/project/requests', icon: IconActivity },
           { titleKey: 'sidebar.items.traces', url: '/project/traces', icon: IconAB2 },
           { titleKey: 'sidebar.items.threads', url: '/project/threads', icon: IconBaselineDensityMedium },
+          { titleKey: 'sidebar.items.roundInsights', url: '/project/round-insights', icon: IconStethoscope },
           { titleKey: 'sidebar.items.usageStats', url: '/project/usage-stats', icon: IconChartBar },
         ],
       },

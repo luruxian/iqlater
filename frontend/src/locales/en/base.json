@@ -19,6 +19,7 @@
   "sidebar.items.requests": "Requests",
   "sidebar.items.traces": "Traces",
   "sidebar.items.threads": "Threads",
+  "sidebar.items.roundInsights": "Round Insights",
   "sidebar.items.usageLogs": "Usage Logs",
   "sidebar.items.apiKeys": "API Keys",
   "sidebar.items.usageStats": "Usage Statistics",

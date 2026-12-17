@@ -1,0 +1,364 @@
+// 职责: 验证轮次诊断的纯逻辑：失败归类、工具结果判断、轮次聚合口径、工具分组与分位数。
+// 关联文件:
+//   internal/server/biz/round_insight.go
+//   internal/server/biz/round_insight_classify.go
+// 注意事项:
+//   不依赖数据库；需要数据库的聚合路径见 round_insight_pg_test.go。
+//   错误文本样例取自线上真实记录（已去掉请求号和密钥）。
+
+package biz
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/request"
+	"github.com/looplj/axonhub/internal/ent/requestexecution"
+)
+
+func intp(v int) *int { return &v }
+
+func strp(v string) *string { return &v }
+
+func TestClassifyExecutionFailure(t *testing.T) {
+	cases := []struct {
+		name   string
+		status string
+		code   *int
+		msg    string
+		layer  string
+		class  string
+	}{
+		{"disabled gateway key", "failed", intp(401), "the API key ending in -000 is not an enabled magpie gateway key: it is disabled, removed or mistyped", RoundLayerUpstream, RoundClassAuth},
+		{"context canceled", "canceled", nil, "failed to stream request: HTTP stream request failed: context canceled", RoundLayerUpstream, RoundClassCanceled},
+		{"cancel with failed status but context canceled text", "failed", nil, "context canceled", RoundLayerUpstream, RoundClassCanceled},
+		{"first event timeout", "failed", nil, "failed to stream request: stream first event timeout", RoundLayerUpstream, RoundClassTimeout},
+		{"bad json", "failed", intp(400), "invalid input: unexpected end of JSON input", RoundLayerUpstream, RoundClassInvalidRequest},
+		{"upstream 502", "failed", intp(502), "gipchat: Upstream service temporarily unavailable (HTTP 502, upstream_error)", RoundLayerUpstream, RoundClassUnavailable},
+		{"no available accounts", "failed", intp(503), "No available accounts: no available accounts", RoundLayerUpstream, RoundClassUnavailable},
+		{"max tokens too large", "failed", nil, "gipchat: max_tokens: 64000 > 32000, which is the maximum allowed number of output tokens for claude-opus-4-5", RoundLayerUpstream, RoundClassContextLength},
+		{"rate limit", "failed", intp(429), "too many requests", RoundLayerUpstream, RoundClassRateLimit},
+		{"stream without terminal", "failed", nil, "stream ended without terminal event or completed response", RoundLayerOutput, RoundClassIncomplete},
+		{"content filter", "failed", nil, "response.incomplete: content_filter", RoundLayerOutput, RoundClassIncomplete},
+		{"unknown", "failed", nil, "something odd", RoundLayerUpstream, RoundClassOther},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			layer, class := classifyExecutionFailure(tc.status, tc.code, tc.msg)
+			require.Equal(t, tc.layer, layer)
+			require.Equal(t, tc.class, class)
+		})
+	}
+}
+
+func TestSanitizeRoundMessage(t *testing.T) {
+	got := sanitizeRoundMessage("call failed with key sk-c13cc974915b4096e32bcb34d9bdd7ad and Bearer abcdefghijklmnop\n  at   line")
+	require.NotContains(t, got, "c13cc974915b")
+	require.NotContains(t, got, "abcdefghijklmnop")
+	require.Contains(t, got, "line")
+	require.NotContains(t, got, "\n")
+
+	long := sanitizeRoundMessage(string(make([]rune, 0)) + repeat("x", 500))
+	require.LessOrEqual(t, len([]rune(long)), roundFailureMessageMax+1)
+}
+
+func repeat(s string, n int) string {
+	out := ""
+	for range n {
+		out += s
+	}
+
+	return out
+}
+
+func TestAnalyzeToolResult(t *testing.T) {
+	t.Run("no result stays unknown", func(t *testing.T) {
+		got := analyzeToolResult("bash", nil, false, false)
+		require.Equal(t, RoundOutcomeUnknown, got.Outcome)
+		require.Equal(t, RoundConfidenceNone, got.Confidence)
+	})
+
+	t.Run("error flag is certain", func(t *testing.T) {
+		got := analyzeToolResult("read_file", strp("whatever"), true, true)
+		require.Equal(t, RoundOutcomeFailure, got.Outcome)
+		require.Equal(t, RoundConfidenceCertain, got.Confidence)
+		require.Equal(t, RoundClassErrorFlag, got.FailureClass)
+	})
+
+	t.Run("codex shell with exit code and wall time", func(t *testing.T) {
+		got := analyzeToolResult("shell", strp("Exit code: 1\nWall time: 4.4571 seconds\nOutput:\nboom"), false, true)
+		require.Equal(t, RoundOutcomeFailure, got.Outcome)
+		require.Equal(t, RoundConfidenceCertain, got.Confidence)
+		require.Equal(t, RoundClassExitCode, got.FailureClass)
+		require.Equal(t, 1, *got.ExitCode)
+		require.Equal(t, 4457, *got.WallTimeMs)
+	})
+
+	t.Run("exit code zero is a certain success", func(t *testing.T) {
+		got := analyzeToolResult("bash", strp("Process exited with code 0\nok"), false, true)
+		require.Equal(t, RoundOutcomeSuccess, got.Outcome)
+		require.Equal(t, RoundConfidenceCertain, got.Confidence)
+		require.Equal(t, 0, *got.ExitCode)
+	})
+
+	t.Run("wall time without exit code stays unknown but keeps the time", func(t *testing.T) {
+		got := analyzeToolResult("js", strp("Wall time: 0.2575 seconds\nOutput:\nBrowser rejected"), false, true)
+		require.Equal(t, RoundOutcomeUnknown, got.Outcome)
+		require.Equal(t, 257, *got.WallTimeMs)
+	})
+
+	t.Run("background poll is running", func(t *testing.T) {
+		got := analyzeToolResult("bash_poll", strp("status: running"), false, true)
+		require.Equal(t, RoundOutcomeRunning, got.Outcome)
+		started := analyzeToolResult("bash_start", strp("Started background job bg-3. Collect output with fetch_output"), false, true)
+		require.Equal(t, RoundOutcomeRunning, started.Outcome)
+	})
+
+	t.Run("text rules apply to exec tools only and are inferred", func(t *testing.T) {
+		text := strp("bash: foo: command not found")
+		exec := analyzeToolResult("bash", text, false, true)
+		require.Equal(t, RoundOutcomeFailure, exec.Outcome)
+		require.Equal(t, RoundConfidenceInferred, exec.Confidence)
+		require.Equal(t, RoundClassErrorText, exec.FailureClass)
+
+		read := analyzeToolResult("read_file", text, false, true)
+		require.Equal(t, RoundOutcomeUnknown, read.Outcome, "file contents mentioning errors must not count as failures")
+	})
+
+	t.Run("a result that starts with Error is inferred for any tool", func(t *testing.T) {
+		got := analyzeToolResult("read_file", strp("Error: file not found: a.txt"), false, true)
+		require.Equal(t, RoundOutcomeFailure, got.Outcome)
+		require.Equal(t, RoundConfidenceInferred, got.Confidence)
+	})
+
+	t.Run("long file content with error words is not a failure", func(t *testing.T) {
+		body := "package main\n// error: handled below\nfunc main() {}\n"
+		got := analyzeToolResult("read_file", &body, false, true)
+		require.Equal(t, RoundOutcomeUnknown, got.Outcome)
+	})
+
+	t.Run("plain successful output without evidence is unknown", func(t *testing.T) {
+		got := analyzeToolResult("bash", strp("total 8\ndrwxr-xr-x 2 root root 4096 a"), false, true)
+		require.Equal(t, RoundOutcomeUnknown, got.Outcome)
+		require.Equal(t, RoundConfidenceNone, got.Confidence)
+		require.Positive(t, got.ResultChars)
+	})
+}
+
+func TestParseWallTimeMs(t *testing.T) {
+	ms, ok := parseWallTimeMs("Wall time: 120 ms")
+	require.True(t, ok)
+	require.Equal(t, 120, ms)
+
+	ms, ok = parseWallTimeMs("wall_time 2 seconds")
+	require.True(t, ok)
+	require.Equal(t, 2000, ms)
+
+	_, ok = parseWallTimeMs("nothing here")
+	require.False(t, ok)
+}
+
+func TestPercentileInt(t *testing.T) {
+	require.Equal(t, 0, percentileInt(nil, 0.5))
+	require.Equal(t, 7, percentileInt([]int{7}, 0.95))
+
+	data := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	require.Equal(t, 5, percentileInt(data, 0.5))
+	require.Equal(t, 10, percentileInt(data, 0.95))
+}
+
+func rc(id int, start time.Time, latencyMs *int64, status request.Status, execs ...*ent.RequestExecution) *riCall {
+	r := &ent.Request{
+		ID:               id,
+		CreatedAt:        start,
+		UpdatedAt:        start,
+		ModelID:          "gpt-x",
+		Status:           status,
+		MetricsLatencyMs: latencyMs,
+		TraceID:          1,
+	}
+	c := newRiCall(r)
+	c.execs = execs
+
+	return c
+}
+
+func exec(status requestexecution.Status, code *int, msg string, latencyMs int64) *ent.RequestExecution {
+	return &ent.RequestExecution{Status: status, ResponseStatusCode: code, ErrorMessage: msg, MetricsLatencyMs: &latencyMs}
+}
+
+func ms(v int64) *int64 { return &v }
+
+func TestBuildRound(t *testing.T) {
+	t0 := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
+
+	c1 := rc(1, t0, ms(2000), request.StatusCompleted, exec(requestexecution.StatusCompleted, nil, "", 2000))
+	c1.usage = &ent.UsageLog{PromptTokens: 100, PromptCachedTokens: 40, CompletionTokens: 10}
+	c1.req.Stream = true
+	c1.req.MetricsFirstTokenLatencyMs = ms(300)
+
+	// Succeeded after one failed upstream attempt; ends at t0+6s, 3s after c1 ended.
+	c2 := rc(2, t0.Add(5*time.Second), ms(1000), request.StatusCompleted,
+		exec(requestexecution.StatusFailed, intp(503), "No available accounts", 400),
+		exec(requestexecution.StatusCompleted, nil, "", 600))
+
+	// Starts 64s after c2 ended and failed without ever reaching an upstream.
+	c3 := rc(3, t0.Add(70*time.Second), ms(500), request.StatusFailed)
+
+	round, calls := buildRound(riTrace{id: 9, traceID: "t-1", threadID: 4}, []*riCall{c3, c1, c2})
+
+	require.Equal(t, 3, round.CallCount)
+	require.Equal(t, t0, round.StartedAt)
+	require.Equal(t, 70500, round.DurationMs)
+	require.Equal(t, 3500, round.ModelMs)
+	require.Equal(t, 300, round.FirstTokenMs)
+	require.Equal(t, 67000, round.GapMs)
+	require.Equal(t, 64000, round.LongGapMs, "only gaps of at least 60s are long")
+	require.Equal(t, 1, round.FailedCalls)
+	require.Equal(t, 1, round.RetryCount)
+	require.Equal(t, 400, round.FailedMs)
+	require.Equal(t, 100, round.InputTokens)
+	require.Equal(t, 40, round.CachedTokens)
+	require.Equal(t, 10, round.OutputTokens)
+	require.Equal(t, 1, round.UnknownUsageCalls, "c2 completed without usage; c3 failed and is not counted as unknown")
+	require.Nil(t, round.TotalCost)
+	require.Equal(t, []string{"gpt-x"}, round.Models)
+	require.NotNil(t, round.ThreadID)
+
+	require.True(t, roundIsAnomalous(round))
+	require.Equal(t, 2, roundFailureTotal(round))
+
+	classes := map[string]int{}
+	for _, f := range round.Failures {
+		classes[f.Layer+"/"+f.Class] += f.Count
+	}
+
+	require.Equal(t, map[string]int{"upstream/unavailable": 1, "upstream/other": 1}, classes)
+
+	require.Len(t, calls, 3)
+	require.Equal(t, []int{1, 2, 3}, []int{calls[0].Seq, calls[1].Seq, calls[2].Seq}, "calls are ordered by time, not input order")
+	require.Nil(t, calls[0].GapBeforeMs)
+	require.Equal(t, 3000, *calls[1].GapBeforeMs)
+	require.Equal(t, 100, *calls[0].InputTokens)
+	require.Nil(t, calls[1].InputTokens, "a call without usage keeps unknown tokens instead of zero")
+	require.NotNil(t, calls[2].Failure)
+	require.Equal(t, RoundClassOther, calls[2].Failure.Class)
+	require.Len(t, calls[1].Attempts, 2)
+	require.Equal(t, RoundClassUnavailable, calls[1].Attempts[0].Failure.Class)
+	require.Nil(t, calls[1].Failure, "a call that finally succeeded has no call-level failure")
+}
+
+func TestBuildRoundIgnoresNegativeGapsAndCancels(t *testing.T) {
+	t0 := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
+
+	// Parallel calls overlap, which must not create a negative gap.
+	a := rc(1, t0, ms(10000), request.StatusCompleted)
+	b := rc(2, t0.Add(2*time.Second), ms(1000), request.StatusCanceled,
+		exec(requestexecution.StatusCanceled, nil, "context canceled", 1000))
+
+	round, _ := buildRound(riTrace{id: 1, traceID: "t"}, []*riCall{a, b})
+
+	require.Equal(t, 0, round.GapMs)
+	require.Equal(t, 10000, round.DurationMs)
+	require.False(t, roundIsAnomalous(round), "a client cancel alone is not an anomaly")
+}
+
+func TestSummarizeAndSortRounds(t *testing.T) {
+	mk := func(id, dur, in, out, fails int) *RoundInsight {
+		r := &RoundInsight{DurationMs: dur, InputTokens: in, OutputTokens: out, CallCount: 2, ModelMs: dur / 2, GapMs: dur / 2}
+		if fails > 0 {
+			r.Failures = []*RoundInsightFailureCount{{Layer: RoundLayerUpstream, Class: RoundClassUnavailable, Confidence: RoundConfidenceCertain, Count: fails}}
+		}
+
+		_ = id
+
+		return r
+	}
+
+	rounds := []*RoundInsight{mk(1, 1000, 10, 1, 0), mk(2, 9000, 5, 5, 2), mk(3, 5000, 100, 20, 1)}
+
+	sum := summarizeRounds(rounds)
+	require.Equal(t, 3, sum.RoundCount)
+	require.Equal(t, 6, sum.CallCount)
+	require.Equal(t, 5000, sum.DurationP50Ms)
+	require.Equal(t, 9000, sum.DurationP95Ms)
+	require.Equal(t, 2, sum.AnomalyRoundCount)
+	require.Len(t, sum.Failures, 1)
+	require.Equal(t, 3, sum.Failures[0].Count)
+	require.Equal(t, 11, sum.TokensPerRoundMedian)
+
+	sortRounds(rounds, "tokens")
+	require.Equal(t, 120, rounds[0].InputTokens+rounds[0].OutputTokens)
+
+	sortRounds(rounds, "anomalies")
+	require.Equal(t, 9000, rounds[0].DurationMs)
+
+	sortRounds(rounds, "")
+	require.Equal(t, 9000, rounds[0].DurationMs)
+	require.Equal(t, 1000, rounds[2].DurationMs)
+}
+
+func use(id, name string) Span {
+	return Span{Type: "tool_use", Value: &SpanValue{ToolUse: &SpanToolUse{ID: id, Name: name}}}
+}
+
+func res(id, text string, isErr bool) Span {
+	return Span{Type: "tool_result", Value: &SpanValue{ToolResult: &SpanToolResult{ToolCallID: id, IsError: isErr, Text: &text}}}
+}
+
+func query(text string) Span {
+	return Span{Type: "user_query", Value: &SpanValue{UserQuery: &SpanUserQuery{Text: text}}}
+}
+
+func TestRoundSpansAndToolGroups(t *testing.T) {
+	history := []Span{{Type: "system_instruction", Value: &SpanValue{SystemInstruction: &SpanSystemInstruction{Instruction: "sys"}}}, query("earlier"), query("do it")}
+
+	last := append(append([]Span{}, history...),
+		use("a", "bash"), res("a", "Exit code: 2\nboom", false),
+		use("b", "read_file"), res("b", "contents", false),
+		// Parallel calls in one turn, one of them without a result yet.
+		use("c", "grep"), use("d", "bash"), res("c", "hit", false),
+	)
+
+	added := roundSpans(history, last)
+	require.Len(t, added, 7)
+
+	groups := toolGroups(added)
+	require.Len(t, groups, 3, "a tool call after a tool result starts the next assistant turn")
+	require.Equal(t, "bash", groups[0][0].name)
+	require.Equal(t, RoundOutcomeFailure, groups[0][0].result.Outcome)
+	require.Equal(t, "read_file", groups[1][0].name)
+	require.Len(t, groups[2], 2)
+	require.Equal(t, RoundOutcomeUnknown, groups[2][1].result.Outcome, "d never got a result")
+
+	stats := aggregateToolStats(groups)
+	byName := map[string]*RoundToolStat{}
+
+	for _, s := range stats {
+		byName[s.Name] = s
+	}
+
+	require.Equal(t, 2, byName["bash"].Calls)
+	require.Equal(t, 1, byName["bash"].CertainFailures)
+	require.Equal(t, 1, byName["bash"].Unknown)
+
+	round := &RoundInsight{}
+	addToolFailures(round, groups)
+	require.Len(t, round.Failures, 1)
+	require.Equal(t, RoundLayerTool, round.Failures[0].Layer)
+	require.Equal(t, RoundClassExitCode, round.Failures[0].Class)
+}
+
+func TestRoundSpansFallsBackAfterLastUserQueryWhenHistoryWasRewritten(t *testing.T) {
+	first := []Span{query("old"), query("ask")}
+	// The history was compacted, so the first request is no longer a prefix of the last one.
+	last := []Span{{Type: "compaction", Value: &SpanValue{Compaction: &SpanCompaction{Summary: "s"}}}, query("ask"), use("a", "bash"), res("a", "ok", false)}
+
+	added := roundSpans(first, last)
+	require.Len(t, added, 2)
+	require.Equal(t, "tool_use", added[0].Type)
+}

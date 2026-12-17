@@ -65,6 +65,7 @@ test('flattened nav urls keep the full set of sidebar routes', () => {
       '/project/prompts',
       '/project/requests',
       '/project/roles',
+      '/project/round-insights',
       '/project/threads',
       '/project/traces',
       '/project/usage-stats',

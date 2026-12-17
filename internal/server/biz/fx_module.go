@@ -38,6 +38,7 @@ var Module = fx.Module("biz",
 	}),
 	fx.Provide(NewChannelProbeService),
 	fx.Provide(NewThreadConsumptionService),
+	fx.Provide(NewRoundInsightService),
 	fx.Invoke(func(lc fx.Lifecycle, svc *ThreadConsumptionService, s *scheduler.Scheduler) {
 		lc.Append(fx.Hook{
 			OnStart: func(ctx context.Context) error {

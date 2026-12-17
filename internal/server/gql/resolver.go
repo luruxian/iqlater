@@ -58,6 +58,7 @@ type Resolver struct {
 	pluginManager                  *plugin.Manager
 	companyService                 *biz.CompanyService
 	threadConsumptionService       *biz.ThreadConsumptionService
+	roundInsightService            *biz.RoundInsightService
 }
 
 // NewSchema creates a graphql executable schema.
@@ -95,6 +96,7 @@ func NewSchema(
 	pluginManager *plugin.Manager,
 	companyService *biz.CompanyService,
 	threadConsumptionService *biz.ThreadConsumptionService,
+	roundInsightService *biz.RoundInsightService,
 ) graphql.ExecutableSchema {
 	modelFetcher := biz.NewModelFetcher(httpClient, channelService)
 
@@ -133,6 +135,7 @@ func NewSchema(
 			pluginManager:                  pluginManager,
 			companyService:                 companyService,
 			threadConsumptionService:       threadConsumptionService,
+			roundInsightService:            roundInsightService,
 		},
 	})
 }
