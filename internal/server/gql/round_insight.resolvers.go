@@ -8,7 +8,6 @@ package gql
 import (
 	"context"
 
-	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
@@ -27,13 +26,7 @@ func (r *queryResolver) RoundInsight(ctx context.Context, traceID objects.GUID) 
 
 // FirstUserQuery is the resolver for the firstUserQuery field.
 func (r *roundInsightResolver) FirstUserQuery(ctx context.Context, obj *biz.RoundInsight) (*string, error) {
-	// Only the first round of a trace starts at the trace's first human message. A later round of a long-running
-	// trace is identified by a request, and showing the trace's first query there would be wrong.
-	if obj.ID.Type != ent.TypeTrace {
-		return nil, nil
-	}
-
-	return r.traceService.FirstUserQuery(ctx, obj.ID.ID)
+	return r.roundInsightService.FirstUserQuery(ctx, obj.ID)
 }
 
 // RoundInsight returns RoundInsightResolver implementation.

@@ -269,7 +269,7 @@ func TestBuildRoundIgnoresNegativeGapsAndCancels(t *testing.T) {
 
 func TestSummarizeAndSortRounds(t *testing.T) {
 	mk := func(id, dur, in, out, fails int) *RoundInsight {
-		r := &RoundInsight{DurationMs: dur, InputTokens: in, OutputTokens: out, CallCount: 2, ModelMs: dur / 2, GapMs: dur / 2}
+		r := &RoundInsight{DurationMs: dur, InputTokens: in, OutputTokens: out, CallCount: 2, ModelMs: dur / 2, GapMs: dur / 2, usageCalls: 2}
 		if fails > 0 {
 			r.Failures = []*RoundInsightFailureCount{{Layer: RoundLayerUpstream, Class: RoundClassUnavailable, Confidence: RoundConfidenceCertain, Count: fails}}
 		}
@@ -280,11 +280,13 @@ func TestSummarizeAndSortRounds(t *testing.T) {
 	}
 
 	rounds := []*RoundInsight{mk(1, 1000, 10, 1, 0), mk(2, 9000, 5, 5, 2), mk(3, 5000, 100, 20, 1)}
+	// A failed round has no usage at all; it must not drag the token median down to zero.
+	rounds = append(rounds, &RoundInsight{DurationMs: 300, CallCount: 1, FailedCalls: 1})
 
 	sum := summarizeRounds(rounds)
-	require.Equal(t, 3, sum.RoundCount)
-	require.Equal(t, 6, sum.CallCount)
-	require.Equal(t, 5000, sum.DurationP50Ms)
+	require.Equal(t, 4, sum.RoundCount)
+	require.Equal(t, 7, sum.CallCount)
+	require.Equal(t, 1000, sum.DurationP50Ms, "nearest-rank median of 300, 1000, 5000, 9000")
 	require.Equal(t, 9000, sum.DurationP95Ms)
 	require.Equal(t, 2, sum.AnomalyRoundCount)
 	require.Len(t, sum.Failures, 1)

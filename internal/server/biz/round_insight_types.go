@@ -121,6 +121,8 @@ type RoundInsight struct {
 	FailedMs          int
 
 	traceDBID int
+	// usageCalls counts calls that have a usage record; rounds without any are left out of token statistics.
+	usageCalls int
 }
 
 // RoundInsightsResult is the answer of the roundInsights query.

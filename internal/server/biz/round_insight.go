@@ -45,6 +45,7 @@ const (
 	// roundInsightIdleSplit is the gap after which two calls of one trace are different rounds. Some clients use one
 	// trace for a whole session; the time a person spent away is not part of any round.
 	roundInsightIdleSplit    = 30 * time.Minute
+	roundQueryMaxRunes      = 300
 	roundInsightDefaultLimit = 50
 	roundInsightMaxLimit     = 200
 )
@@ -513,6 +514,7 @@ func buildRound(tr riTrace, calls []*riCall, segment int) (*RoundInsight, []*Rou
 
 		if c.usage != nil {
 			in, cached, out, reasoning := int(c.usage.PromptTokens), int(c.usage.PromptCachedTokens), int(c.usage.CompletionTokens), int(c.usage.CompletionReasoningTokens)
+			round.usageCalls++
 			call.InputTokens, call.CachedTokens, call.OutputTokens, call.ReasoningTokens = &in, &cached, &out, &reasoning
 			round.InputTokens += in
 			round.CachedTokens += cached
@@ -671,7 +673,7 @@ func summarizeRounds(rounds []*RoundInsight) *RoundInsightSummary {
 		s.CachedTokens += r.CachedTokens
 		s.OutputTokens += r.OutputTokens
 
-		if r.UnknownUsageCalls < r.CallCount {
+		if r.usageCalls > 0 {
 			tokens = append(tokens, r.InputTokens+r.OutputTokens)
 		}
 
@@ -789,6 +791,55 @@ func (s *RoundInsightService) RoundDetail(ctx context.Context, id objects.GUID) 
 	s.attachTools(ctx, client, calls, detail)
 
 	return detail, nil
+}
+
+// FirstUserQuery returns the human message that opened the round: the last user message of the round's first request,
+// because every request carries the whole conversation and the new message is always the last one. id is a round id.
+func (s *RoundInsightService) FirstUserQuery(ctx context.Context, id objects.GUID) (*string, error) {
+	client := s.entFromContext(ctx)
+	if client == nil {
+		return nil, fmt.Errorf("ent client not found in context")
+	}
+
+	firstRequestID := id.ID
+
+	if id.Type == ent.TypeTrace {
+		q := client.Request.Query().Where(request.TraceIDEQ(id.ID))
+		q.Select(request.FieldID)
+
+		first, err := q.Order(ent.Asc(request.FieldCreatedAt), ent.Asc(request.FieldID)).First(ctx)
+		if err != nil {
+			if ent.IsNotFound(err) {
+				return nil, nil
+			}
+
+			return nil, fmt.Errorf("failed to find the first request of the round: %w", err)
+		}
+
+		firstRequestID = first.ID
+	}
+
+	spans, ok := s.requestSpans(ctx, client, firstRequestID)
+	if !ok {
+		return nil, nil
+	}
+
+	for i := len(spans) - 1; i >= 0; i-- {
+		if spans[i].Type == "user_query" && spans[i].Value != nil && spans[i].Value.UserQuery != nil {
+			text := strings.TrimSpace(spans[i].Value.UserQuery.Text)
+			if text == "" {
+				return nil, nil
+			}
+
+			if runes := []rune(text); len(runes) > roundQueryMaxRunes {
+				text = string(runes[:roundQueryMaxRunes]) + "…"
+			}
+
+			return &text, nil
+		}
+	}
+
+	return nil, nil
 }
 
 // toolItem is one tool call found in the conversation history together with its result, when it came back.

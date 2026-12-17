@@ -289,6 +289,11 @@ func TestRoundInsight_DetailTimelineAttemptsAndTools(t *testing.T) {
 
 	require.Equal(t, 1, toolFailures)
 
+	query, err := f.svc.FirstUserQuery(f.ctx, traceGUID(tr.ID))
+	require.NoError(t, err)
+	require.NotNil(t, query)
+	require.Equal(t, "do it", *query)
+
 	missing, err := f.svc.RoundDetail(f.ctx, traceGUID(tr.ID+9999))
 	require.NoError(t, err)
 	require.Nil(t, missing)
@@ -364,4 +369,39 @@ func TestRoundInsight_LongRunningTraceIsSplitAtIdleGaps(t *testing.T) {
 	whole, err := f.svc.RoundDetail(f.ctx, traceGUID(tr.ID))
 	require.NoError(t, err)
 	require.Len(t, whole.Calls, 2, "the trace id opens the first round only")
+}
+
+func TestRoundInsight_FirstUserQueryIsTheNewestHumanMessageOfTheRound(t *testing.T) {
+	f := newRoundFixture(t)
+
+	// The second round of a conversation: every request carries the whole history and the new message is the last one.
+	body := `{"model":"m","messages":[
+	  {"role":"user","content":"first question"},
+	  {"role":"assistant","content":"first answer"},
+	  {"role":"user","content":"second question"}]}`
+
+	tr := f.trace(f.projA, "second-round", trace.KindUser)
+	f.call(f.projA, tr, callSpec{at: 0, latency: 1000, status: request.StatusCompleted, body: body, usage: tokens(10, 1), execs: ok(1000)})
+
+	query, err := f.svc.FirstUserQuery(f.ctx, traceGUID(tr.ID))
+	require.NoError(t, err)
+	require.NotNil(t, query)
+	require.Equal(t, "second question", *query, "not the first message of the whole conversation")
+
+	// A later round of a long trace is opened by its first request.
+	later := f.call(f.projA, tr, callSpec{at: 3 * time.Hour, latency: 1000, status: request.StatusCompleted, usage: tokens(10, 1), execs: ok(1000),
+		body: `{"model":"m","messages":[{"role":"user","content":"after a long break"}]}`})
+
+	query, err = f.svc.FirstUserQuery(f.ctx, objects.GUID{Type: ent.TypeRequest, ID: later.ID})
+	require.NoError(t, err)
+	require.NotNil(t, query)
+	require.Equal(t, "after a long break", *query)
+
+	// No stored body means no query, not an error.
+	empty := f.trace(f.projA, "no-body", trace.KindUser)
+	f.call(f.projA, empty, callSpec{at: 0, latency: 1000, status: request.StatusCompleted, body: `{}`, execs: ok(1000)})
+
+	query, err = f.svc.FirstUserQuery(f.ctx, traceGUID(empty.ID))
+	require.NoError(t, err)
+	require.Nil(t, query)
 }
