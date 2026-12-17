@@ -209,7 +209,7 @@ func TestBuildRound(t *testing.T) {
 	// Starts 64s after c2 ended and failed without ever reaching an upstream.
 	c3 := rc(3, t0.Add(70*time.Second), ms(500), request.StatusFailed)
 
-	round, calls := buildRound(riTrace{id: 9, traceID: "t-1", threadID: 4}, []*riCall{c3, c1, c2})
+	round, calls := buildRound(riTrace{id: 9, traceID: "t-1", threadID: 4}, []*riCall{c3, c1, c2}, 0)
 
 	require.Equal(t, 3, round.CallCount)
 	require.Equal(t, t0, round.StartedAt)
@@ -260,7 +260,7 @@ func TestBuildRoundIgnoresNegativeGapsAndCancels(t *testing.T) {
 	b := rc(2, t0.Add(2*time.Second), ms(1000), request.StatusCanceled,
 		exec(requestexecution.StatusCanceled, nil, "context canceled", 1000))
 
-	round, _ := buildRound(riTrace{id: 1, traceID: "t"}, []*riCall{a, b})
+	round, _ := buildRound(riTrace{id: 1, traceID: "t"}, []*riCall{a, b}, 0)
 
 	require.Equal(t, 0, round.GapMs)
 	require.Equal(t, 10000, round.DurationMs)

@@ -133,6 +133,8 @@ func ok(execMs int64) []execSpec {
 	return []execSpec{{status: requestexecution.StatusCompleted, ms: execMs}}
 }
 
+func traceGUID(id int) objects.GUID { return objects.GUID{Type: ent.TypeTrace, ID: id} }
+
 func tokens(in, out int64) *[2]int64 { return &[2]int64{in, out} }
 
 const (
@@ -243,7 +245,7 @@ func TestRoundInsight_DetailTimelineAttemptsAndTools(t *testing.T) {
 	}})
 	f.call(f.projA, tr, callSpec{at: 20 * time.Second, latency: 1500, status: request.StatusCompleted, body: toolLastBody, usage: tokens(300, 30), execs: ok(1500)})
 
-	detail, err := f.svc.RoundDetail(f.ctx, tr.ID)
+	detail, err := f.svc.RoundDetail(f.ctx, traceGUID(tr.ID))
 	require.NoError(t, err)
 	require.NotNil(t, detail)
 
@@ -287,7 +289,7 @@ func TestRoundInsight_DetailTimelineAttemptsAndTools(t *testing.T) {
 
 	require.Equal(t, 1, toolFailures)
 
-	missing, err := f.svc.RoundDetail(f.ctx, tr.ID+9999)
+	missing, err := f.svc.RoundDetail(f.ctx, traceGUID(tr.ID+9999))
 	require.NoError(t, err)
 	require.Nil(t, missing)
 }
@@ -299,10 +301,67 @@ func TestRoundInsight_DetailWithoutStoredBodiesStillShowsTiming(t *testing.T) {
 	f.call(f.projA, tr, callSpec{at: 0, latency: 1000, status: request.StatusCompleted, body: `{}`, usage: tokens(10, 1), execs: ok(1000)})
 	f.call(f.projA, tr, callSpec{at: 4 * time.Second, latency: 1000, status: request.StatusCompleted, body: `{}`, usage: tokens(20, 2), execs: ok(1000)})
 
-	detail, err := f.svc.RoundDetail(f.ctx, tr.ID)
+	detail, err := f.svc.RoundDetail(f.ctx, traceGUID(tr.ID))
 	require.NoError(t, err)
 	require.NotNil(t, detail)
 	require.False(t, detail.ToolsAvailable, "cleaned request bodies mean tools are unknown, not empty")
 	require.Equal(t, 3000, detail.Round.GapMs)
 	require.Empty(t, detail.ToolStats)
+}
+
+func TestRoundInsight_LongRunningTraceIsSplitAtIdleGaps(t *testing.T) {
+	f := newRoundFixture(t)
+
+	// One trace that stays open for hours: three bursts of work separated by long idle periods.
+	tr := f.trace(f.projA, "session-long", trace.KindUser)
+	first := f.call(f.projA, tr, callSpec{at: 0, latency: 2000, status: request.StatusCompleted, usage: tokens(10, 1), execs: ok(2000)})
+	f.call(f.projA, tr, callSpec{at: 10 * time.Second, latency: 2000, status: request.StatusCompleted, usage: tokens(20, 2), execs: ok(2000)})
+	secondStart := f.call(f.projA, tr, callSpec{at: 3 * time.Hour, latency: 1000, status: request.StatusCompleted, usage: tokens(30, 3), execs: ok(1000)})
+	f.call(f.projA, tr, callSpec{at: 3*time.Hour + 5*time.Second, latency: 1000, status: request.StatusCompleted, usage: tokens(40, 4), execs: ok(1000)})
+	thirdStart := f.call(f.projA, tr, callSpec{at: 20 * time.Hour, latency: 500, status: request.StatusCompleted, usage: tokens(50, 5), execs: ok(500)})
+
+	in := f.window()
+	in.EndTime = f.t0.Add(30 * time.Hour)
+
+	res, err := f.svc.ListRounds(f.ctx, in)
+	require.NoError(t, err)
+	require.Equal(t, 3, res.Summary.RoundCount, "idle time of 30 minutes or more splits a trace into rounds")
+	require.Equal(t, 5, res.Summary.CallCount)
+	require.Less(t, res.Summary.GapMs, 60000, "hours of idle time must not be counted as gap")
+	require.Zero(t, res.Summary.LongGapMs)
+
+	byFirstCall := map[int]*RoundInsight{}
+
+	for _, r := range res.Rounds {
+		require.Less(t, r.DurationMs, 20000)
+
+		if r.ID.Type == ent.TypeTrace {
+			byFirstCall[first.ID] = r
+		} else {
+			require.Equal(t, ent.TypeRequest, r.ID.Type)
+			byFirstCall[r.ID.ID] = r
+		}
+	}
+
+	require.Len(t, byFirstCall, 3)
+	require.Equal(t, 2, byFirstCall[first.ID].CallCount)
+	require.Equal(t, traceGUID(tr.ID), byFirstCall[first.ID].ID, "the first round keeps the trace id")
+	require.Equal(t, 2, byFirstCall[secondStart.ID].CallCount)
+	require.Equal(t, 1, byFirstCall[thirdStart.ID].CallCount)
+
+	// A later round opens by the id of its first request and only contains its own calls.
+	detail, err := f.svc.RoundDetail(f.ctx, objects.GUID{Type: ent.TypeRequest, ID: secondStart.ID})
+	require.NoError(t, err)
+	require.NotNil(t, detail)
+	require.Len(t, detail.Calls, 2)
+	require.Equal(t, secondStart.ID, detail.Calls[0].RequestID.ID)
+
+	// A request that does not start a round is not a round id.
+	notStart, err := f.svc.RoundDetail(f.ctx, objects.GUID{Type: ent.TypeRequest, ID: secondStart.ID + 1})
+	require.NoError(t, err)
+	require.Nil(t, notStart)
+
+	whole, err := f.svc.RoundDetail(f.ctx, traceGUID(tr.ID))
+	require.NoError(t, err)
+	require.Len(t, whole.Calls, 2, "the trace id opens the first round only")
 }

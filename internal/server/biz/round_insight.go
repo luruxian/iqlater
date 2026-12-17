@@ -42,6 +42,9 @@ const (
 	roundInsightMaxCalls     = 20000
 	roundInsightChunk        = 1000
 	roundInsightLongGap      = 60 * time.Second
+	// roundInsightIdleSplit is the gap after which two calls of one trace are different rounds. Some clients use one
+	// trace for a whole session; the time a person spent away is not part of any round.
+	roundInsightIdleSplit    = 30 * time.Minute
 	roundInsightDefaultLimit = 50
 	roundInsightMaxLimit     = 200
 )
@@ -118,29 +121,26 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	coverage := &RoundInsightCoverage{Truncated: truncated}
 
 	for _, id := range traceIDs {
-		calls := callsByTrace[id]
-		if len(calls) == 0 {
-			continue
-		}
-
-		round, _ := buildRound(traces[id], calls)
-		if input.UserID != nil && (round.UserID == nil || round.UserID.ID != input.UserID.ID) {
-			continue
-		}
-
-		for _, c := range calls {
-			coverage.CallCount++
-
-			if c.usage != nil {
-				coverage.CallsWithUsage++
+		for idx, calls := range splitSegments(callsByTrace[id]) {
+			round, _ := buildRound(traces[id], calls, idx)
+			if input.UserID != nil && (round.UserID == nil || round.UserID.ID != input.UserID.ID) {
+				continue
 			}
 
-			if c.latencyMs != nil {
-				coverage.CallsWithLatency++
-			}
-		}
+			for _, c := range calls {
+				coverage.CallCount++
 
-		rounds = append(rounds, round)
+				if c.usage != nil {
+					coverage.CallsWithUsage++
+				}
+
+				if c.latencyMs != nil {
+					coverage.CallsWithLatency++
+				}
+			}
+
+			rounds = append(rounds, round)
+		}
 	}
 
 	summary := summarizeRounds(rounds)
@@ -374,8 +374,8 @@ func toIntPtr(v *int64) *int {
 	return &i
 }
 
-// buildRound turns the calls of one trace into the round row and the per-call rows.
-func buildRound(tr riTrace, calls []*riCall) (*RoundInsight, []*RoundCall) {
+// sortCalls orders calls by start time, then by request id.
+func sortCalls(calls []*riCall) {
 	sort.SliceStable(calls, func(i, j int) bool {
 		if calls[i].start.Equal(calls[j].start) {
 			return calls[i].req.ID < calls[j].req.ID
@@ -383,9 +383,51 @@ func buildRound(tr riTrace, calls []*riCall) (*RoundInsight, []*RoundCall) {
 
 		return calls[i].start.Before(calls[j].start)
 	})
+}
+
+// splitSegments sorts the calls of one trace and cuts them wherever a gap reaches roundInsightIdleSplit.
+func splitSegments(calls []*riCall) [][]*riCall {
+	if len(calls) == 0 {
+		return nil
+	}
+
+	sortCalls(calls)
+
+	var (
+		segments [][]*riCall
+		current  []*riCall
+		prevEnd  time.Time
+	)
+
+	for _, c := range calls {
+		if len(current) > 0 && c.start.Sub(prevEnd) >= roundInsightIdleSplit {
+			segments = append(segments, current)
+			current = nil
+		}
+
+		current = append(current, c)
+
+		if c.end.After(prevEnd) {
+			prevEnd = c.end
+		}
+	}
+
+	return append(segments, current)
+}
+
+// buildRound turns the calls of one round into the round row and the per-call rows.
+// The first segment of a trace is identified by the trace; later segments are identified by their first request,
+// because they have no id of their own.
+func buildRound(tr riTrace, calls []*riCall, segment int) (*RoundInsight, []*RoundCall) {
+	sortCalls(calls)
+
+	id := objects.GUID{Type: ent.TypeTrace, ID: tr.id}
+	if segment > 0 {
+		id = objects.GUID{Type: ent.TypeRequest, ID: calls[0].req.ID}
+	}
 
 	round := &RoundInsight{
-		ID:        objects.GUID{Type: ent.TypeTrace, ID: tr.id},
+		ID:        id,
 		TraceID:   tr.traceID,
 		CallCount: len(calls),
 		StartedAt: calls[0].start,
@@ -677,11 +719,30 @@ func sortRounds(rounds []*RoundInsight, by string) {
 	sort.SliceStable(rounds, less)
 }
 
-// RoundDetail returns one round with per-call timing, attempts and tool results. It returns nil when the trace is not visible.
-func (s *RoundInsightService) RoundDetail(ctx context.Context, traceDBID int) (*RoundInsightDetail, error) {
+// RoundDetail returns one round with per-call timing, attempts and tool results. The id is a round id: a trace id for the
+// first (or only) round of a trace, or a request id for a later round. It returns nil when the round is not visible.
+func (s *RoundInsightService) RoundDetail(ctx context.Context, id objects.GUID) (*RoundInsightDetail, error) {
 	client := s.entFromContext(ctx)
 	if client == nil {
 		return nil, fmt.Errorf("ent client not found in context")
+	}
+
+	traceDBID, wantRequest := id.ID, 0
+
+	if id.Type == ent.TypeRequest {
+		q := client.Request.Query().Where(request.IDEQ(id.ID))
+		q.Select(request.FieldID, request.FieldTraceID)
+
+		r, err := q.Only(ctx)
+		if err != nil {
+			if ent.IsNotFound(err) {
+				return nil, nil
+			}
+
+			return nil, fmt.Errorf("failed to resolve round request: %w", err)
+		}
+
+		traceDBID, wantRequest = r.TraceID, r.ID
 	}
 
 	traces, err := s.loadTraces(ctx, client, []int{traceDBID})
@@ -699,12 +760,30 @@ func (s *RoundInsightService) RoundDetail(ctx context.Context, traceDBID int) (*
 		return nil, err
 	}
 
-	calls := callsByTrace[traceDBID]
-	if len(calls) == 0 {
+	segments := splitSegments(callsByTrace[traceDBID])
+	if len(segments) == 0 {
 		return nil, nil
 	}
 
-	round, roundCalls := buildRound(tr, calls)
+	segment := 0
+
+	if wantRequest != 0 {
+		segment = -1
+
+		for i, seg := range segments {
+			if seg[0].req.ID == wantRequest {
+				segment = i
+				break
+			}
+		}
+
+		if segment < 0 {
+			return nil, nil
+		}
+	}
+
+	calls := segments[segment]
+	round, roundCalls := buildRound(tr, calls, segment)
 	detail := &RoundInsightDetail{Round: round, Calls: roundCalls, ToolStats: []*RoundToolStat{}}
 
 	s.attachTools(ctx, client, calls, detail)

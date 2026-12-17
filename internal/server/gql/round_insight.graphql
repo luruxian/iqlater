@@ -56,7 +56,7 @@ type RoundInsightSummary {
 }
 
 type RoundInsight {
-  """Trace id."""
+  """Round id. A trace id for the first round of a trace, or a request id (the round's first call) for a later round of a trace that was idle for 30 minutes or more."""
   id: ID!
   traceID: String!
   threadID: ID
@@ -171,6 +171,6 @@ type RoundInsightDetail {
 extend type Query {
   """Round insights of the current department (X-Project-ID). Requires read_requests; members see only their own rounds."""
   roundInsights(input: RoundInsightsInput!): RoundInsightsResult!
-  """One round in detail, including per-call timing, attempts and tool results."""
+  """One round in detail, including per-call timing, attempts and tool results. Takes a RoundInsight.id."""
   roundInsight(traceID: ID!): RoundInsightDetail
 }
