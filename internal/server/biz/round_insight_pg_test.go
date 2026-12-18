@@ -405,3 +405,23 @@ func TestRoundInsight_FirstUserQueryIsTheNewestHumanMessageOfTheRound(t *testing
 	require.NoError(t, err)
 	require.Nil(t, query)
 }
+func TestRoundInsight_FirstUserQueryUnwrapsClientContext(t *testing.T) {
+	f := newRoundFixture(t)
+
+	// Shape taken from a real WorkBuddy request: content is an array of text parts, the person's words sit inside
+	// <user_query> after a system reminder, and earlier messages are only injected context.
+	body := `{"model":"m","messages":[
+	  {"role":"system","content":"sys"},
+	  {"role":"user","content":[{"type":"text","text":"<system-reminder data-role=\"compact-summary\">This session continues a previous conversation</system-reminder>"}]},
+	  {"role":"user","content":[{"type":"text","text":"<system-reminder data-role=\"user-context\"><user_info>OS Version: win32</user_info></system-reminder>"}]},
+	  {"role":"assistant","content":"ok"},
+	  {"role":"user","content":[{"type":"text","text":"<system-reminder data-role=\"additional-data\"><current_time>Thursday</current_time></system-reminder>\n<user_query>我的管理员账号密码是多少</user_query>"}]}]}`
+
+	tr := f.trace(f.projA, "workbuddy", trace.KindUser)
+	f.call(f.projA, tr, callSpec{at: 0, latency: 1000, status: request.StatusCompleted, body: body, usage: tokens(10, 1), execs: ok(1000)})
+
+	query, err := f.svc.FirstUserQuery(f.ctx, traceGUID(tr.ID))
+	require.NoError(t, err)
+	require.NotNil(t, query)
+	require.Equal(t, "我的管理员账号密码是多少", *query)
+}

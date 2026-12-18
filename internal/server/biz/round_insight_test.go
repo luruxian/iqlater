@@ -364,3 +364,34 @@ func TestRoundSpansFallsBackAfterLastUserQueryWhenHistoryWasRewritten(t *testing
 	require.Len(t, added, 2)
 	require.Equal(t, "tool_use", added[0].Type)
 }
+
+func TestRoundHumanQuery(t *testing.T) {
+	uq := func(text string) Span { return query(text) }
+
+	// A WorkBuddy style first request: injected context messages first, then the person's message wrapped in context.
+	spans := []Span{
+		{Type: "system_instruction", Value: &SpanValue{SystemInstruction: &SpanSystemInstruction{Instruction: "sys"}}},
+		uq("<system-reminder data-role=\"compact-summary\">This session continues a previous conversation</system-reminder>"),
+		uq("<system-reminder data-role=\"user-context\"><user_info>OS Version: win32</user_info></system-reminder>"),
+		uq("<system-reminder data-role=\"additional-data\"><current_time>Thursday</current_time></system-reminder>\n<user_query>我的管理员账号密码是多少</user_query>"),
+	}
+
+	got := roundHumanQuery(spans)
+	require.NotNil(t, got)
+	require.Equal(t, "我的管理员账号密码是多少", *got)
+
+	// The newest message is only context: fall back to the previous message a person wrote.
+	spans = append(spans, uq("<system-reminder data-role=\"additional-data\"><current_time>Friday</current_time></system-reminder>"))
+	got = roundHumanQuery(spans)
+	require.NotNil(t, got)
+	require.Equal(t, "我的管理员账号密码是多少", *got)
+
+	// Nothing a person wrote at all.
+	require.Nil(t, roundHumanQuery([]Span{uq("<system-reminder>ctx</system-reminder>")}))
+	require.Nil(t, roundHumanQuery(nil))
+
+	// Long text is cut.
+	long := roundHumanQuery([]Span{uq(repeat("字", 500))})
+	require.NotNil(t, long)
+	require.Equal(t, roundQueryMaxRunes+1, len([]rune(*long)))
+}

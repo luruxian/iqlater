@@ -36,6 +36,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/pkg/xerrors"
+	"github.com/looplj/axonhub/internal/tracing/clientsession"
 )
 
 const (
@@ -824,22 +825,30 @@ func (s *RoundInsightService) FirstUserQuery(ctx context.Context, id objects.GUI
 		return nil, nil
 	}
 
+	return roundHumanQuery(spans), nil
+}
+
+// roundHumanQuery picks the newest message a person wrote. Clients wrap or prepend their own context to user
+// messages (system reminders, environment info), so those are removed and messages that were only context are skipped.
+func roundHumanQuery(spans []Span) *string {
 	for i := len(spans) - 1; i >= 0; i-- {
-		if spans[i].Type == "user_query" && spans[i].Value != nil && spans[i].Value.UserQuery != nil {
-			text := strings.TrimSpace(spans[i].Value.UserQuery.Text)
-			if text == "" {
-				return nil, nil
-			}
-
-			if runes := []rune(text); len(runes) > roundQueryMaxRunes {
-				text = string(runes[:roundQueryMaxRunes]) + "…"
-			}
-
-			return &text, nil
+		if spans[i].Type != "user_query" || spans[i].Value == nil || spans[i].Value.UserQuery == nil {
+			continue
 		}
+
+		text, ok := clientsession.HumanText(spans[i].Value.UserQuery.Text)
+		if !ok {
+			continue
+		}
+
+		if runes := []rune(text); len(runes) > roundQueryMaxRunes {
+			text = string(runes[:roundQueryMaxRunes]) + "…"
+		}
+
+		return &text
 	}
 
-	return nil, nil
+	return nil
 }
 
 // toolItem is one tool call found in the conversation history together with its result, when it came back.
