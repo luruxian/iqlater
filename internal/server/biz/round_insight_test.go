@@ -455,3 +455,18 @@ func TestRoundHumanQuerySkipsCodexEnvironmentContext(t *testing.T) {
 	require.NotNil(t, got)
 	require.Equal(t, "请依次执行：1) 用 shell 运行 echo codex-round-ok", *got)
 }
+func TestAnalyzeCodexScriptFailed(t *testing.T) {
+	// Real result of a command Codex's sandbox refused: a failed marker, a timing line and an error body, no exit code.
+	text := "Script failed\nWall time 0.1 seconds\nOutput:\n\nScript error:\nexec_command failed: CreateProcess { message: \"Rejected(\\\"approval request failed\\\")\" }"
+	got := analyzeToolResult("exec", &text, false, true)
+
+	require.Equal(t, RoundOutcomeFailure, got.Outcome)
+	require.Equal(t, RoundConfidenceCertain, got.Confidence, "the client states the failure itself")
+	require.Equal(t, RoundClassErrorFlag, got.FailureClass)
+	require.Nil(t, got.ExitCode)
+	require.Equal(t, 100, *got.WallTimeMs)
+
+	// A completed script is not a failure unless its exit code says so.
+	done := "Script completed\nWall time 0.1 seconds\nOutput:\nhello"
+	require.Equal(t, RoundOutcomeUnknown, analyzeToolResult("exec", &done, false, true).Outcome)
+}

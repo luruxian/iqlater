@@ -156,6 +156,13 @@ func analyzeToolResult(name string, text *string, isError, hasResult bool) toolR
 		return res
 	}
 
+	// Some clients state the verdict themselves. Codex starts a failed script's result with "Script failed", for example
+	// when its sandbox rejected the command, and there is no exit code in that case.
+	if strings.HasPrefix(lowerTrim, "script failed") {
+		res.Outcome, res.Confidence, res.FailureClass = RoundOutcomeFailure, RoundConfidenceCertain, RoundClassErrorFlag
+		return res
+	}
+
 	if code, ok := parseExitCode(head); ok {
 		res.ExitCode = &code
 
