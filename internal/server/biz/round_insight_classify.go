@@ -102,6 +102,8 @@ var (
 		regexp.MustCompile(`(?i)\[exit\s+(-?\d+)\]`),
 	}
 	wallTimePattern = regexp.MustCompile(`(?i)wall[ _]time[:\s]+([0-9]+(?:\.[0-9]+)?)\s*(ms|milliseconds?|s|secs?|seconds?)?`)
+	// wallTimeJSONPattern reads the time of the command itself from a JSON result, e.g. Codex's "wall_time_seconds":0.04.
+	wallTimeJSONPattern = regexp.MustCompile(`(?i)"wall_time_seconds"\s*:\s*([0-9]+(?:\.[0-9]+)?)`)
 	// execToolPattern marks tools whose output is the output of a program, where error text is meaningful.
 	execToolPattern = regexp.MustCompile(`(?i)(bash|shell|exec|command|terminal|powershell|pwsh|cmd|python|^js$|run)`)
 	errorTextRules  = []*regexp.Regexp{
@@ -201,10 +203,17 @@ func parseExitCode(text string) (int, bool) {
 	return 0, false
 }
 
-// parseWallTimeMs reads a "Wall time: 4.45 seconds" style duration reported by the client.
+// parseWallTimeMs reads a "Wall time: 4.45 seconds" style duration reported by the client. The whole-call figure wins
+// over the JSON figure of the command inside it, because the whole call is what the person waited for.
 func parseWallTimeMs(text string) (int, bool) {
 	m := wallTimePattern.FindStringSubmatch(text)
 	if m == nil {
+		if j := wallTimeJSONPattern.FindStringSubmatch(text); j != nil {
+			if v, err := strconv.ParseFloat(j[1], 64); err == nil && v >= 0 {
+				return int(v * 1000), true
+			}
+		}
+
 		return 0, false
 	}
 

@@ -395,3 +395,63 @@ func TestRoundHumanQuery(t *testing.T) {
 	require.NotNil(t, long)
 	require.Equal(t, roundQueryMaxRunes+1, len([]rune(*long)))
 }
+// Real output of the Codex CLI (0.178) tool "exec": two text parts per call, a timing line and a JSON body.
+const (
+	codexTimingPart  = "Script completed\nWall time 0.5 seconds\nOutput:\n"
+	codexFailedBody  = `{"chunk_id":"09c864","wall_time_seconds":0.0143125,"exit_code":1,"original_token_count":0,"output":""}`
+	codexSuccessBody = `{"chunk_id":"d84875","wall_time_seconds":0.0186757,"exit_code":0,"original_token_count":8,"output":"round insights codex test file\r\n"}`
+)
+
+func TestAnalyzeCodexToolResult(t *testing.T) {
+	failed := analyzeToolResult("exec", strp(codexTimingPart+"\n"+codexFailedBody), false, true)
+	require.Equal(t, RoundOutcomeFailure, failed.Outcome)
+	require.Equal(t, RoundConfidenceCertain, failed.Confidence)
+	require.Equal(t, 1, *failed.ExitCode)
+	require.Equal(t, 500, *failed.WallTimeMs, "the whole-call time is preferred over the command's own time")
+
+	ok := analyzeToolResult("exec", strp(codexTimingPart+"\n"+codexSuccessBody), false, true)
+	require.Equal(t, RoundOutcomeSuccess, ok.Outcome)
+	require.Equal(t, 0, *ok.ExitCode)
+
+	// When only the JSON part is present, the command's own time is used.
+	only := analyzeToolResult("exec", strp(codexSuccessBody), false, true)
+	require.Equal(t, RoundOutcomeSuccess, only.Outcome)
+	require.Equal(t, 18, *only.WallTimeMs)
+
+	// "wall_time_seconds" must not be mistaken for the "Wall time N" line.
+	ms, found := parseWallTimeMs(`{"wall_time_seconds":2}`)
+	require.True(t, found)
+	require.Equal(t, 2000, ms)
+}
+
+func TestToolGroupsJoinsPartsOfOneResult(t *testing.T) {
+	spans := []Span{
+		query("run it"),
+		use("c1", "exec"), res("c1", codexTimingPart, false), res("c1", codexFailedBody, false),
+		use("c2", "exec"), res("c2", codexTimingPart, false), res("c2", codexSuccessBody, false),
+	}
+
+	groups := toolGroups(spans)
+	require.Len(t, groups, 2)
+	require.Equal(t, RoundOutcomeFailure, groups[0][0].result.Outcome)
+	require.Equal(t, 500, *groups[0][0].result.WallTimeMs, "the timing part must not be dropped")
+	require.Equal(t, RoundOutcomeSuccess, groups[1][0].result.Outcome)
+
+	stats := aggregateToolStats(groups)
+	require.Len(t, stats, 1)
+	require.Equal(t, 2, stats[0].Calls)
+	require.Equal(t, 1, stats[0].CertainFailures)
+	require.Equal(t, 1000, *stats[0].WallTimeMs)
+}
+
+func TestRoundHumanQuerySkipsCodexEnvironmentContext(t *testing.T) {
+	// Codex sends its environment as a user message before the person's message.
+	spans := []Span{
+		query("<environment_context>\n  <cwd>C:\\work</cwd>\n  <shell>powershell</shell>\n</environment_context>"),
+		query("请依次执行：1) 用 shell 运行 echo codex-round-ok"),
+	}
+
+	got := roundHumanQuery(spans)
+	require.NotNil(t, got)
+	require.Equal(t, "请依次执行：1) 用 shell 运行 echo codex-round-ok", *got)
+}

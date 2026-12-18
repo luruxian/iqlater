@@ -962,11 +962,39 @@ func roundSpans(first, last []Span) []Span {
 
 // toolGroups splits the spans into the tool calls of each assistant turn, matched with their results.
 func toolGroups(spans []Span) [][]toolItem {
-	results := map[string]Span{}
+	// A client may return one result as several parts (Codex sends a timing line and a JSON body), and the
+	// conversion turns each part into its own span with the same call id, so the parts are joined before judging.
+	type joinedResult struct {
+		text    strings.Builder
+		hasText bool
+		isError bool
+	}
+
+	results := map[string]*joinedResult{}
 
 	for _, sp := range spans {
-		if sp.Type == "tool_result" && sp.Value != nil && sp.Value.ToolResult != nil {
-			results[sp.Value.ToolResult.ToolCallID] = sp
+		if sp.Type != "tool_result" || sp.Value == nil || sp.Value.ToolResult == nil {
+			continue
+		}
+
+		tr := sp.Value.ToolResult
+
+		jr := results[tr.ToolCallID]
+		if jr == nil {
+			jr = &joinedResult{}
+			results[tr.ToolCallID] = jr
+		}
+
+		jr.isError = jr.isError || tr.IsError
+
+		if tr.Text != nil {
+			if jr.hasText {
+				jr.text.WriteString("\n")
+			}
+
+			jr.text.WriteString(*tr.Text)
+
+			jr.hasText = true
 		}
 	}
 
@@ -1009,7 +1037,14 @@ func toolGroups(spans []Span) [][]toolItem {
 
 		var analysis toolResultAnalysis
 		if res, found := results[use.ID]; found {
-			analysis = analyzeToolResult(use.Name, res.Value.ToolResult.Text, res.Value.ToolResult.IsError, true)
+			var text *string
+
+			if res.hasText {
+				joined := res.text.String()
+				text = &joined
+			}
+
+			analysis = analyzeToolResult(use.Name, text, res.isError, true)
 		} else {
 			analysis = analyzeToolResult(use.Name, nil, false, false)
 		}
