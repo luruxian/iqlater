@@ -470,3 +470,12 @@ func TestAnalyzeCodexScriptFailed(t *testing.T) {
 	done := "Script completed\nWall time 0.1 seconds\nOutput:\nhello"
 	require.Equal(t, RoundOutcomeUnknown, analyzeToolResult("exec", &done, false, true).Outcome)
 }
+func TestAnalyzeCodexCompletedScriptWithInnerFailure(t *testing.T) {
+	// The model wrapped the commands in try/catch: the script completed, but the JSON body carries the command error.
+	text := "Script completed\nWall time 0.0 seconds\nOutput:\n\n{\"cmd\":\"cmd /c exit 7\",\"error\":\"exec_command failed: CreateProcess { message: \\\"Rejected\\\" }\"}"
+	got := analyzeToolResult("exec", &text, false, true)
+
+	require.Equal(t, RoundOutcomeFailure, got.Outcome)
+	require.Equal(t, RoundConfidenceInferred, got.Confidence, "the script itself said it completed, so this is a judgement, not a certainty")
+	require.Equal(t, RoundClassErrorText, got.FailureClass)
+}

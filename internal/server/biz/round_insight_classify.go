@@ -114,6 +114,8 @@ var (
 		regexp.MustCompile(`(?i)\bsyntaxerror\b`),
 		regexp.MustCompile(`(?m)^\s*(fatal|error)\s*[:：]`),
 		regexp.MustCompile(`命令执行失败|执行失败`),
+		// Codex: a script that completed but whose inner exec_command call failed reports it in its JSON body.
+		regexp.MustCompile(`(?i)exec_command failed`),
 	}
 	errorLeadPattern = regexp.MustCompile(`(?i)^\s*(error|failed|exception)\b`)
 )
