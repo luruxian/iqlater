@@ -2,7 +2,8 @@
 // 关联文件:
 //   frontend/src/features/round-insights/data/schema.ts
 //   frontend/src/features/round-insights/data/failures.ts
-//   frontend/src/features/round-insights/components/tool-outcome-badge.tsx
+//   frontend/src/features/round-insights/components/tool-cards.tsx
+//   frontend/src/locales/zh-CN/roundInsights.json
 //   frontend/src/features/round-insights/hooks/use-format-cost.ts
 //   frontend/src/locales/en/roundInsights.json
 // 遵循的 Rules:
@@ -18,11 +19,12 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { failureClassLabelKey, toolOutcomeTone } from '../data/failures';
+import { failureClassLabelKey } from '../data/failures';
 import { formatClockTime, formatDurationMs, formatTokenCount } from '../data/format';
 import type { RoundAttempt, RoundCall, RoundFailure } from '../data/schema';
+import { failedExecution } from '../data/outcomes';
 import { useFormatCost } from '../hooks/use-format-cost';
-import { ToolOutcomeBadge } from './tool-outcome-badge';
+import { ToolCards } from './tool-cards';
 
 const KNOWN_STATUSES = ['completed', 'failed', 'canceled', 'processing', 'pending'];
 
@@ -76,7 +78,7 @@ function OverviewTab({ call }: { call: RoundCall }) {
       <Field label={t('roundInsights.panel.reasoningTokens')}>{formatTokenCount(call.reasoningTokens)}</Field>
       <Field label={t('roundInsights.panel.cost')}>{formatCost(call.cost)}</Field>
       <Field label={t('roundInsights.panel.gapBefore')}>{formatDurationMs(call.gapBeforeMs)}</Field>
-      {call.failure && (
+      {failedExecution(call) && call.failure && (
         <Field label={t('roundInsights.panel.failure')}>
           <FailureText failure={call.failure} />
         </Field>
@@ -107,7 +109,7 @@ function AttemptsTab({ attempts }: { attempts: RoundAttempt[] }) {
       </TableHeader>
       <TableBody>
         {attempts.map((attempt) => {
-          const failedAttempt = attempt.status !== 'completed';
+          const failedAttempt = failedExecution(attempt);
           return (
             <TableRow key={attempt.number}>
               <TableCell>{attempt.number}</TableCell>
@@ -115,7 +117,7 @@ function AttemptsTab({ attempts }: { attempts: RoundAttempt[] }) {
               <TableCell className='font-mono text-xs'>{attempt.statusCode ?? '-'}</TableCell>
               <TableCell className='text-right font-mono text-xs'>{formatDurationMs(attempt.durationMs)}</TableCell>
               <TableCell className='max-w-[12rem] whitespace-normal'>
-                {attempt.failure ? <FailureText failure={attempt.failure} /> : <span className='text-muted-foreground'>-</span>}
+                {failedAttempt && attempt.failure ? <FailureText failure={attempt.failure} /> : <span className='text-muted-foreground'>-</span>}
               </TableCell>
             </TableRow>
           );
@@ -125,47 +127,7 @@ function AttemptsTab({ attempts }: { attempts: RoundAttempt[] }) {
   );
 }
 
-function ToolsTab({ tools }: { tools: RoundCall['tools'] }) {
-  const { t } = useTranslation();
-
-  if (tools.length === 0) {
-    return <p className='text-muted-foreground py-4 text-center text-sm'>{t('roundInsights.tools.empty')}</p>;
-  }
-
-  const confidenceLabel = (confidence: string) =>
-    confidence === 'certain' || confidence === 'inferred' ? t(`roundInsights.tools.confidence.${confidence}`) : t('roundInsights.tools.confidence.none');
-
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t('roundInsights.tools.name')}</TableHead>
-          <TableHead>{t('roundInsights.tools.outcomeColumn')}</TableHead>
-          <TableHead>{t('roundInsights.tools.confidenceColumn')}</TableHead>
-          <TableHead>{t('roundInsights.tools.exitCode')}</TableHead>
-          <TableHead className='text-right'>{t('roundInsights.tools.wallTime')}</TableHead>
-          <TableHead className='text-right'>{t('roundInsights.tools.resultSize')}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {tools.map((tool, index) => (
-          <TableRow key={`${tool.name}-${index}`}>
-            <TableCell className='font-mono text-xs'>{tool.name}</TableCell>
-            <TableCell>
-              <ToolOutcomeBadge tone={toolOutcomeTone(tool.outcome, tool.confidence)} />
-            </TableCell>
-            <TableCell>{confidenceLabel(tool.confidence)}</TableCell>
-            <TableCell className='font-mono text-xs'>{tool.exitCode ?? '-'}</TableCell>
-            <TableCell className='text-right font-mono text-xs'>{formatDurationMs(tool.wallTimeMs)}</TableCell>
-            <TableCell className='text-right text-xs'>{t('roundInsights.tools.resultChars', { count: tool.resultChars })}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
-}
-
-export function CallDetailPanel({ call }: { call: RoundCall | null }) {
+export function CallDetailPanel({ roundId, call }: { roundId: string; call: RoundCall | null }) {
   const { t } = useTranslation();
 
   if (!call) {
@@ -180,12 +142,12 @@ export function CallDetailPanel({ call }: { call: RoundCall | null }) {
 
   return (
     // 切换调用时重置页签，避免停留在上一次调用的页签上。
-    <Card key={call.requestID}>
+    <Card key={`${roundId}:${call.requestID}`} className='min-w-0 xl:sticky xl:top-0 xl:max-h-[78vh] xl:overflow-y-auto'>
       <CardHeader>
         <CardTitle className='text-base'>{t('roundInsights.panel.title', { seq: call.seq })}</CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue='overview'>
+        <Tabs defaultValue={call.tools.some((tool) => tool.outcome === 'failure') ? 'tools' : 'overview'}>
           <TabsList>
             <TabsTrigger value='overview'>{t('roundInsights.panel.tabOverview')}</TabsTrigger>
             <TabsTrigger value='attempts'>{t('roundInsights.panel.tabAttempts', { count: call.attempts.length })}</TabsTrigger>
@@ -200,9 +162,7 @@ export function CallDetailPanel({ call }: { call: RoundCall | null }) {
             </div>
           </TabsContent>
           <TabsContent value='tools'>
-            <div className='overflow-x-auto'>
-              <ToolsTab tools={call.tools} />
-            </div>
+            <ToolCards roundId={roundId} call={call} />
           </TabsContent>
         </Tabs>
       </CardContent>

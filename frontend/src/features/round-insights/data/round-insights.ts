@@ -8,14 +8,16 @@
 //   .agents/rules/frontend-general.md
 // 注意事项:
 //   项目级页面，请求必须带 X-Project-ID。
-//   roundInsight 的参数使用 RoundInsight.id（Trace 的 GUID），与 /project/traces/$traceId 的路由参数一致。
-//   查询只取后端已给出的字段，不请求任何消息正文。
+//   roundInsight 的参数使用 RoundInsight.id，可为 Trace 或分段首个请求的 GUID。
+//   首页只读取会话摘要；仅选中会话与全局排行请求轮次。禁止请求原始消息正文。
 
-import { useQuery } from '@tanstack/react-query';
+import { hashKey, useQuery } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import {
   roundInsightDetailSchema,
+  roundSnapshotIndexSchema,
+  roundToolDiagnosticSchema,
   roundInsightsResultSchema,
   type RoundInsightDetail,
   type RoundInsightsResult,
@@ -31,6 +33,10 @@ const FAILURE_COUNT_FIELDS = `
 
 const ROUND_FIELDS = `
   id
+  status
+  canceledCalls
+  estimated
+  traceGUID
   traceID
   threadID
   userID
@@ -62,10 +68,7 @@ const FAILURE_FIELDS = `
   message
 `;
 
-const ROUND_INSIGHTS_QUERY = `
-  query GetRoundInsights($input: RoundInsightsInput!) {
-    roundInsights(input: $input) {
-      summary {
+const SUMMARY_FIELDS = `
         roundCount
         callCount
         durationP50Ms
@@ -78,6 +81,14 @@ const ROUND_INSIGHTS_QUERY = `
         outputTokens
         tokensPerRoundMedian
         anomalyRoundCount
+        anomalyEventCount
+        canceledCalls
+        completedRounds
+        runningRounds
+        recoveredRounds
+        partialRounds
+        failedRounds
+        canceledRounds
         failures {${FAILURE_COUNT_FIELDS}}
         coverage {
           callCount
@@ -85,11 +96,28 @@ const ROUND_INSIGHTS_QUERY = `
           callsWithLatency
           truncated
         }
-      }
-      rounds {${ROUND_FIELDS}}
-    }
-  }
 `;
+
+// Keep the homepage selection free of both root and nested rounds even for
+// servers which inspect the selection set before applying GraphQL directives.
+function listQuery(sessions: boolean, selected: boolean) {
+  const fields = sessions
+    ? `sessionsTruncated
+       sessions {
+         key client auxiliary parentKey parentRoundID taskName
+         startedAt endedAt durationMs userID firstUserQuery
+         summary {${SUMMARY_FIELDS}}
+         ${selected ? `rounds {${ROUND_FIELDS}}` : ''}
+       }`
+    : `rounds {${ROUND_FIELDS}}`;
+  return `query GetRoundInsights($input: RoundInsightsInput!) {
+    roundInsights(input: $input) {
+      summary {${SUMMARY_FIELDS}}
+      ${fields}
+      modelOptions { modelID callCount }
+    }
+  }`;
+}
 
 const ROUND_INSIGHT_QUERY = `
   query GetRoundInsight($traceID: ID!) {
@@ -123,6 +151,7 @@ const ROUND_INSIGHT_QUERY = `
         failure {${FAILURE_FIELDS}}
         tools {
           name
+          category
           outcome
           confidence
           exitCode
@@ -146,11 +175,30 @@ const ROUND_INSIGHT_QUERY = `
   }
 `;
 
+// The redacted diagnostic is not part of the query cache. Only a mounted disclosure requests it.
+export async function fetchToolDiagnostic(projectID: string, traceID: string, requestID: string, toolIndex: number, signal: AbortSignal) {
+  const data = await graphqlRequest<{ roundToolDiagnostic: unknown }>(
+    `query GetRoundToolDiagnostic($traceID: ID!, $requestID: ID!, $toolIndex: Int!) {
+       roundToolDiagnostic(traceID: $traceID, requestID: $requestID, toolIndex: $toolIndex) {
+         description command errorExcerpt output truncated
+       }
+     }`,
+    { traceID, requestID, toolIndex },
+    { 'X-Project-ID': projectID, 'Cache-Control': 'no-store' },
+    { signal }
+  );
+  return data?.roundToolDiagnostic ? roundToolDiagnosticSchema.parse(data.roundToolDiagnostic) : null;
+}
+
 export interface RoundInsightsFilters {
+  sessions: boolean;
+  sessionKey?: string;
   startTime: string;
   endTime: string;
   userID?: string;
   modelID?: string;
+  modelIDs?: string[];
+  client?: string;
   sort: RoundInsightsSort;
   limit?: number;
 }
@@ -160,32 +208,70 @@ export function useRoundInsights(filters: RoundInsightsFilters) {
 
   return useQuery<RoundInsightsResult>({
     queryKey: ['round-insights', selectedProjectId, filters],
-    queryFn: async () => {
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    // While drilling into a row, keep its totals visible. Never carry data across
+    // a project/filter change or display a sibling session's rounds.
+    placeholderData: (previous, query) => {
+      if (!filters.sessions || !filters.sessionKey || !previous || !query) return undefined;
+      const [, project, scope] = query.queryKey as [string, string, RoundInsightsFilters];
+      if (project !== selectedProjectId || hashKey([{ ...scope, sessionKey: undefined }]) !== hashKey([{ ...filters, sessionKey: undefined }]))
+        return undefined;
+      if (!previous.sessions.some((session) => session.key === filters.sessionKey)) return undefined;
+      return { ...previous, sessions: previous.sessions.map((session) => ({ ...session, rounds: [] })) };
+    },
+    queryFn: async ({ signal }) => {
       const headers = selectedProjectId ? { 'X-Project-ID': selectedProjectId } : undefined;
+      const sessionKey = filters.sessions ? filters.sessionKey : undefined;
       const input = {
         startTime: filters.startTime,
         endTime: filters.endTime,
         sort: filters.sort,
         limit: filters.limit,
+        ...(sessionKey ? { sessionKey } : {}),
         ...(filters.userID ? { userID: filters.userID } : {}),
-        ...(filters.modelID ? { modelID: filters.modelID } : {}),
+        ...(filters.client ? { client: filters.client } : {}),
+        ...(filters.modelIDs?.length ? { modelIDs: filters.modelIDs } : filters.modelID ? { modelID: filters.modelID } : {}),
       };
-      const data = await graphqlRequest<{ roundInsights: unknown }>(ROUND_INSIGHTS_QUERY, { input }, headers);
+      const data = await graphqlRequest<{ roundInsights: unknown }>(listQuery(filters.sessions, !!sessionKey), { input }, headers, { signal });
       return roundInsightsResultSchema.parse(data?.roundInsights);
     },
     enabled: !!selectedProjectId,
   });
 }
 
-export function useRoundInsight(traceID: string) {
+export function useSessionSnapshots(roundID: string) {
+  const project = useSelectedProjectId();
+  return useQuery({
+    queryKey: ['round-snapshots', project, roundID],
+    enabled: !!project && !!roundID,
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
+      const result = await graphqlRequest<{ roundSessionSnapshots: unknown }>(
+        `query RoundSessionSnapshots($roundID: ID!) {
+          roundSessionSnapshots(roundID: $roundID) { truncated rounds { roundID requestID startedAt stepCount } }
+        }`,
+        { roundID },
+        { 'X-Project-ID': project!, 'Cache-Control': 'no-store' },
+        { signal }
+      );
+      return roundSnapshotIndexSchema.nullable().parse(result?.roundSessionSnapshots);
+    },
+  });
+}
+
+export function useRoundInsight(traceID: string, snapshotRequest?: string) {
   const selectedProjectId = useSelectedProjectId();
 
   // 返回 null 表示后端找不到这一轮（不是错误），页面显示“未找到”。
   return useQuery<RoundInsightDetail | null>({
-    queryKey: ['round-insight', selectedProjectId, traceID],
-    queryFn: async () => {
+    queryKey: snapshotRequest ? ['round-insight', selectedProjectId, traceID, snapshotRequest] : ['round-insight', selectedProjectId, traceID],
+    staleTime: snapshotRequest ? 0 : 15_000,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
       const headers = selectedProjectId ? { 'X-Project-ID': selectedProjectId } : undefined;
-      const data = await graphqlRequest<{ roundInsight: unknown }>(ROUND_INSIGHT_QUERY, { traceID }, headers);
+      const data = await graphqlRequest<{ roundInsight: unknown }>(ROUND_INSIGHT_QUERY, { traceID }, headers, { signal });
       return data?.roundInsight ? roundInsightDetailSchema.parse(data.roundInsight) : null;
     },
     enabled: !!selectedProjectId && !!traceID,

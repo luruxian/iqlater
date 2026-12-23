@@ -444,6 +444,17 @@ func TestToolGroupsJoinsPartsOfOneResult(t *testing.T) {
 	require.Equal(t, 1000, *stats[0].WallTimeMs)
 }
 
+func TestRoundHumanQueryHarnessTitle(t *testing.T) {
+	const prefix = "Generate the session title from this JSON array of human messages:\n"
+	const titleWithoutTags = prefix + `[{"seq":8,"text":"检查网络"}]`
+	require.Equal(t, strp("检查网络"), roundHumanQuery([]Span{query(titleWithoutTags)}))
+	title := prefix + `[{"seq":12,"text":"后续问题"},{"seq":8,"text":"<user_query>检查\n网络</user_query><system-reminder>context</system-reminder>"}]`
+	require.Equal(t, strp("检查\n网络"), roundHumanQuery([]Span{query(title)}))
+	require.Equal(t, strp("正式请求"), roundHumanQuery([]Span{query(title), query("正式请求")}))
+	require.Equal(t, strp(prefix+"not JSON"), roundHumanQuery([]Span{query(prefix + "not JSON")}))
+	require.Equal(t, strp("解释 "+titleWithoutTags), roundHumanQuery([]Span{query("解释 " + titleWithoutTags)}))
+}
+
 func TestRoundHumanQuerySkipsCodexEnvironmentContext(t *testing.T) {
 	// Codex sends its environment as a user message before the person's message.
 	spans := []Span{

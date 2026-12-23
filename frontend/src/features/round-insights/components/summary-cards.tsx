@@ -11,7 +11,6 @@
 // 注意事项:
 //   后端的 Int 汇总值在没有数据时是 0，这里按 roundCount / callsWithUsage 判断后显示 '-'，避免把“没有数据”显示成 0。
 //   缓存命中率 = cachedTokens / inputTokens，输入为 0 时未知。
-
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -19,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDurationMs, formatPercent, formatTokenCount, ratioOf } from '../data/format';
 import type { RoundInsightSummary } from '../data/schema';
+import { OutcomeSummary } from './round-outcomes';
 
 function Kpi({ label, value, hint, isLoading }: { label: string; value: ReactNode; hint?: ReactNode; isLoading: boolean }) {
   return (
@@ -60,61 +60,67 @@ export function SummaryCards({ summary, isLoading }: { summary?: RoundInsightSum
   const anomalyShare = ratioOf(summary?.anomalyRoundCount, summary?.roundCount);
 
   return (
-    <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5'>
-      <Kpi
-        label={t('roundInsights.kpi.rounds')}
-        value={(summary?.roundCount ?? 0).toLocaleString()}
-        hint={t('roundInsights.kpi.roundsHint', { count: summary?.callCount ?? 0 })}
-        isLoading={loading}
-      />
-      <Kpi
-        label={t('roundInsights.kpi.duration')}
-        value={
-          hasRounds ? (
-            <>
-              {formatDurationMs(p50)} <span className='text-lg font-semibold text-amber-600 dark:text-amber-400'>/ {formatDurationMs(p95)}</span>
-            </>
-          ) : (
-            '-'
-          )
-        }
-        hint={hasRounds && multiple ? t('roundInsights.kpi.durationHint', { multiple }) : undefined}
-        isLoading={loading}
-      />
-      <Kpi
-        label={t('roundInsights.kpi.timeSplit')}
-        value={modelShare == null ? '-' : t('roundInsights.kpi.timeSplitValue', { percent: formatPercent(modelShare) })}
-        hint={
-          gapShare == null
-            ? undefined
-            : t('roundInsights.kpi.timeSplitHint', { percent: formatPercent(gapShare), long: formatDurationMs(summary?.longGapMs) })
-        }
-        isLoading={loading}
-      />
-      <Kpi
-        label={t('roundInsights.kpi.tokens')}
-        value={hasUsage ? formatTokenCount(summary?.tokensPerRoundMedian) : '-'}
-        hint={
-          hasUsage
-            ? cacheRate == null
-              ? t('roundInsights.kpi.tokensHintUnknown')
-              : t('roundInsights.kpi.tokensHint', { rate: formatPercent(cacheRate) })
-            : undefined
-        }
-        isLoading={loading}
-      />
-      <Kpi
-        label={t('roundInsights.kpi.anomalies')}
-        value={
-          <span className={cn((summary?.anomalyRoundCount ?? 0) > 0 && 'text-red-600 dark:text-red-400')}>{formatPercent(anomalyShare)}</span>
-        }
-        hint={
-          hasRounds
-            ? t('roundInsights.kpi.anomaliesHint', { count: summary?.anomalyRoundCount ?? 0, total: summary?.roundCount ?? 0 })
-            : undefined
-        }
-        isLoading={loading}
-      />
-    </div>
+    <>
+      <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5'>
+        <Kpi
+          label={t('roundInsights.kpi.rounds')}
+          value={(summary?.roundCount ?? 0).toLocaleString()}
+          hint={t('roundInsights.kpi.roundsHint', { count: summary?.callCount ?? 0 })}
+          isLoading={loading}
+        />
+        <Kpi
+          label={t('roundInsights.kpi.duration')}
+          value={
+            hasRounds ? (
+              <>
+                {formatDurationMs(p50)}{' '}
+                <span className='text-lg font-semibold text-amber-600 dark:text-amber-400'>/ {formatDurationMs(p95)}</span>
+              </>
+            ) : (
+              '-'
+            )
+          }
+          hint={hasRounds && multiple ? t('roundInsights.kpi.durationHint', { multiple }) : undefined}
+          isLoading={loading}
+        />
+        <Kpi
+          label={t('roundInsights.kpi.timeSplit')}
+          value={modelShare == null ? '-' : t('roundInsights.kpi.timeSplitValue', { percent: formatPercent(modelShare) })}
+          hint={
+            gapShare == null
+              ? undefined
+              : t('roundInsights.kpi.timeSplitHint', { percent: formatPercent(gapShare), long: formatDurationMs(summary?.longGapMs) })
+          }
+          isLoading={loading}
+        />
+        <Kpi
+          label={t('roundInsights.kpi.tokens')}
+          value={hasUsage ? formatTokenCount(summary?.tokensPerRoundMedian) : '-'}
+          hint={
+            hasUsage
+              ? cacheRate == null
+                ? t('roundInsights.kpi.tokensHintUnknown')
+                : t('roundInsights.kpi.tokensHint', { rate: formatPercent(cacheRate) })
+              : undefined
+          }
+          isLoading={loading}
+        />
+        <Kpi
+          label={t('roundInsights.kpi.anomalies')}
+          value={
+            <span className={cn((summary?.anomalyRoundCount ?? 0) > 0 && 'text-amber-600 dark:text-amber-400')}>
+              {formatPercent(anomalyShare)}
+            </span>
+          }
+          hint={
+            hasRounds
+              ? t('roundInsights.kpi.anomaliesHint', { count: summary?.anomalyRoundCount ?? 0, total: summary?.roundCount ?? 0 })
+              : undefined
+          }
+          isLoading={loading}
+        />
+      </div>
+      {!loading && <OutcomeSummary summaries={[summary]} />}
+    </>
   );
 }

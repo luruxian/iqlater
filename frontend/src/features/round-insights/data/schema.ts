@@ -7,8 +7,19 @@
 // 注意事项:
 //   可空数字（durationMs、firstTokenMs、各类 Token、cost、wallTimeMs 等）为 null 表示“未知”，必须原样保留，不能在 schema 层默认成 0。
 //   时间字段保持 ISO 字符串，由展示层格式化。
-
 import { z } from 'zod';
+
+// Keep only navigation and filter IDs in the URL, never the user's search text or prompt.
+export const insightSearch = z.object({
+  session: z.string().optional().catch(undefined),
+  group: z.enum(['user', 'agent']).optional().catch(undefined),
+  ranking: z.boolean().optional().catch(undefined),
+  range: z.enum(['last24h', 'last7d', 'last30d']).optional().catch(undefined),
+  member: z.string().optional().catch(undefined),
+  client: z.enum(['codex', 'harness', 'claude-code', 'opencode', 'other']).optional().catch(undefined),
+  models: z.array(z.string()).optional().catch(undefined),
+  rankBy: z.enum(['duration', 'tokens', 'anomalies']).optional().catch(undefined),
+});
 
 export const failureCountSchema = z.object({
   layer: z.string(),
@@ -37,12 +48,24 @@ export const summarySchema = z.object({
   outputTokens: z.number(),
   tokensPerRoundMedian: z.number(),
   anomalyRoundCount: z.number(),
+  anomalyEventCount: z.number(),
+  canceledCalls: z.number(),
+  completedRounds: z.number(),
+  runningRounds: z.number(),
+  recoveredRounds: z.number(),
+  partialRounds: z.number(),
+  failedRounds: z.number(),
+  canceledRounds: z.number(),
   failures: z.array(failureCountSchema),
   coverage: coverageSchema,
 });
 
 export const roundInsightSchema = z.object({
   id: z.string(),
+  status: z.enum(['completed', 'running', 'recovered', 'partial', 'failed', 'canceled']),
+  canceledCalls: z.number(),
+  estimated: z.boolean(),
+  traceGUID: z.string(),
   traceID: z.string(),
   threadID: z.string().nullable(),
   userID: z.string().nullable(),
@@ -67,9 +90,40 @@ export const roundInsightSchema = z.object({
   firstUserQuery: z.string().nullable(),
 });
 
+export const roundSnapshotIndexSchema = z.object({
+  rounds: z.array(
+    z.object({
+      roundID: z.string(),
+      requestID: z.string(),
+      startedAt: z.string(),
+      stepCount: z.number().int().positive(),
+    })
+  ),
+  truncated: z.boolean(),
+});
+
+export const roundSessionSchema = z.object({
+  key: z.string(),
+  client: z.string(),
+  auxiliary: z.boolean(),
+  parentKey: z.string().nullable(),
+  parentRoundID: z.string().nullable(),
+  taskName: z.string().nullable(),
+  startedAt: z.string(),
+  endedAt: z.string(),
+  durationMs: z.number(),
+  userID: z.string().nullable(),
+  firstUserQuery: z.string().nullable(),
+  summary: summarySchema,
+  rounds: z.array(roundInsightSchema).default([]),
+});
+
 export const roundInsightsResultSchema = z.object({
   summary: summarySchema,
-  rounds: z.array(roundInsightSchema),
+  rounds: z.array(roundInsightSchema).default([]),
+  sessions: z.array(roundSessionSchema).default([]),
+  sessionsTruncated: z.boolean().default(false),
+  modelOptions: z.array(z.object({ modelID: z.string(), callCount: z.number().int().nonnegative() })),
 });
 
 export const roundFailureSchema = z.object({
@@ -91,6 +145,7 @@ export const roundAttemptSchema = z.object({
 
 export const roundToolCallSchema = z.object({
   name: z.string(),
+  category: z.string().nullable(),
   outcome: z.string(),
   confidence: z.string(),
   exitCode: z.number().nullable(),
@@ -98,6 +153,16 @@ export const roundToolCallSchema = z.object({
   resultChars: z.number(),
   failureClass: z.string().nullable(),
 });
+
+export const roundToolDiagnosticSchema = z.object({
+  description: z.string().nullable(),
+  command: z.string().nullable(),
+  errorExcerpt: z.string().nullable(),
+  output: z.string().nullable(),
+  truncated: z.boolean(),
+});
+
+export type RoundToolDiagnostic = z.infer<typeof roundToolDiagnosticSchema>;
 
 export const roundCallSchema = z.object({
   requestID: z.string(),
@@ -141,6 +206,7 @@ export const roundInsightDetailSchema = z.object({
 export type RoundFailureCount = z.infer<typeof failureCountSchema>;
 export type RoundInsightSummary = z.infer<typeof summarySchema>;
 export type RoundInsight = z.infer<typeof roundInsightSchema>;
+export type RoundSession = z.infer<typeof roundSessionSchema>;
 export type RoundInsightsResult = z.infer<typeof roundInsightsResultSchema>;
 export type RoundFailure = z.infer<typeof roundFailureSchema>;
 export type RoundAttempt = z.infer<typeof roundAttemptSchema>;

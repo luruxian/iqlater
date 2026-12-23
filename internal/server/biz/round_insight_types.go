@@ -7,7 +7,7 @@
 //   .agents/rules/go-general.md
 // 注意事项:
 //   所有 Token、耗时字段里“未知”必须用 nil 或单独计数表示，不能写成 0。
-//   这里只放派生指标，不能放任何消息正文；FirstUserQuery 由 GraphQL 解析器按需单独取。
+//   只保留提取后的短首问，禁止保存完整请求体；FirstUserQuery 由 GraphQL 解析器按需单独取。
 
 package biz
 
@@ -53,12 +53,15 @@ const (
 
 // RoundInsightsInput selects the rounds to analyze.
 type RoundInsightsInput struct {
-	StartTime time.Time
-	EndTime   time.Time
-	UserID    *objects.GUID
-	ModelID   *string
-	Sort      *string
-	Limit     *int
+	SessionKey *string
+	StartTime  time.Time
+	EndTime    time.Time
+	UserID     *objects.GUID
+	ModelID    *string
+	ModelIDs   []string
+	Client     *string
+	Sort       *string
+	Limit      *int
 }
 
 // RoundInsightFailureCount counts failures of one layer, class and confidence.
@@ -79,6 +82,14 @@ type RoundInsightCoverage struct {
 
 // RoundInsightSummary aggregates all rounds of the window, not only the returned ones.
 type RoundInsightSummary struct {
+	CompletedRounds      int
+	RunningRounds        int
+	RecoveredRounds      int
+	PartialRounds        int
+	FailedRounds         int
+	CanceledRounds       int
+	CanceledCalls        int
+	AnomalyEventCount    int
 	RoundCount           int
 	CallCount            int
 	DurationP50Ms        int
@@ -95,8 +106,13 @@ type RoundInsightSummary struct {
 	Coverage             *RoundInsightCoverage
 }
 
-// RoundInsight is one round (one human turn, one Trace).
+// RoundInsight represents one turn within a trace.
 type RoundInsight struct {
+	Status            string
+	CanceledCalls     int
+	TraceGUID         objects.GUID
+	Estimated         bool
+	OpeningPreview    *string
 	ID                objects.GUID
 	TraceID           string
 	ThreadID          *objects.GUID
@@ -125,10 +141,37 @@ type RoundInsight struct {
 	usageCalls int
 }
 
+// RoundModelOption counts calls before applying the model selection.
+type RoundModelOption struct {
+	ModelID   string
+	CallCount int
+}
+
+type RoundSession struct {
+	StartedAt      time.Time
+	EndedAt        time.Time
+	DurationMs     int
+	UserID         *objects.GUID
+	FirstUserQuery *string
+	OpeningID      objects.GUID
+	ParentKey      *string
+	ParentRoundID  *objects.GUID
+	TaskName       *string
+	TestKind       *string // Legacy nullable field for cached clients; never inferred from message content.
+	Key            string
+	Client         string
+	Auxiliary      bool
+	Summary        *RoundInsightSummary
+	Rounds         []*RoundInsight
+}
+
 // RoundInsightsResult is the answer of the roundInsights query.
 type RoundInsightsResult struct {
-	Summary *RoundInsightSummary
-	Rounds  []*RoundInsight
+	Sessions          []*RoundSession
+	SessionsTruncated bool
+	Summary           *RoundInsightSummary
+	Rounds            []*RoundInsight
+	ModelOptions      []*RoundModelOption
 }
 
 // RoundFailure describes why one call or attempt failed.
@@ -152,6 +195,7 @@ type RoundAttempt struct {
 
 // RoundToolCall is one tool call asked of the client and what came back.
 type RoundToolCall struct {
+	Category     *string
 	Name         string
 	Outcome      string
 	Confidence   string
@@ -159,6 +203,15 @@ type RoundToolCall struct {
 	WallTimeMs   *int
 	ResultChars  int
 	FailureClass *string
+}
+
+// RoundToolDiagnostic is produced only for the selected tool, never embedded in a round.
+type RoundToolDiagnostic struct {
+	Description  *string
+	Command      *string
+	ErrorExcerpt *string
+	Output       *string
+	Truncated    bool
 }
 
 // RoundCall is one model call inside a round.

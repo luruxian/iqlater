@@ -442,6 +442,12 @@ models:
   UsageMetadata:
     model:
       - github.com/looplj/axonhub/internal/server/biz.UsageMetadata
+  RoundSnapshot:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.RoundSnapshot
+  RoundSnapshotIndex:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.RoundSnapshotIndex
   ThreadContextCall:
     model:
       - github.com/looplj/axonhub/internal/server/biz.ThreadContextCall

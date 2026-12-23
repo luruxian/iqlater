@@ -101,6 +101,7 @@ var (
 		regexp.MustCompile(`(?i)\bprocess exited with code\s+(-?\d+)`),
 		regexp.MustCompile(`(?i)\[exit\s+(-?\d+)\]`),
 	}
+	pwshExitFooter = regexp.MustCompile(`(?i)(?:^|\n)\[exit code: -?\d+\]$`)
 	wallTimePattern = regexp.MustCompile(`(?i)wall[ _]time[:\s]+([0-9]+(?:\.[0-9]+)?)\s*(ms|milliseconds?|s|secs?|seconds?)?`)
 	// wallTimeJSONPattern reads the time of the command itself from a JSON result, e.g. Codex's "wall_time_seconds":0.04.
 	wallTimeJSONPattern = regexp.MustCompile(`(?i)"wall_time_seconds"\s*:\s*([0-9]+(?:\.[0-9]+)?)`)
@@ -165,7 +166,15 @@ func analyzeToolResult(name string, text *string, isError, hasResult bool) toolR
 		return res
 	}
 
-	if code, ok := parseExitCode(head); ok {
+	// A long PowerShell log may quote other commands' exit codes. Prefer the
+	// harness footer, which is outside the scanned prefix for large results.
+	exitText := head
+	if strings.EqualFold(name, "pwsh") {
+		if footer := pwshExitFooter.FindString(strings.TrimSpace(body[max(0, len(body)-128):])); footer != "" {
+			exitText = footer
+		}
+	}
+	if code, ok := parseExitCode(exitText); ok {
 		res.ExitCode = &code
 
 		res.Confidence = RoundConfidenceCertain

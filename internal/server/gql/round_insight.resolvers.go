@@ -12,6 +12,24 @@ import (
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
+// RoundSessionSnapshots is the resolver for the roundSessionSnapshots field.
+func (r *queryResolver) RoundSessionSnapshots(ctx context.Context, roundID objects.GUID) (*biz.RoundSnapshotIndex, error) {
+	return r.roundInsightService.SessionSnapshots(ctx, roundID)
+}
+
+// RoundContext is the resolver for the roundContext field.
+func (r *queryResolver) RoundContext(ctx context.Context, roundID objects.GUID, start *int) (*biz.RoundContext, error) {
+	if start != nil {
+		return r.roundInsightService.ContextPage(ctx, roundID, *start)
+	}
+	return r.roundInsightService.ContextOverview(ctx, roundID)
+}
+
+// RoundContextContent is the resolver for the roundContextContent field.
+func (r *queryResolver) RoundContextContent(ctx context.Context, roundID objects.GUID, requestID objects.GUID, view string, blockID string) (*biz.RoundContextContent, error) {
+	return r.roundInsightService.ContextContent(ctx, roundID, requestID, view, blockID)
+}
+
 // RoundInsights is the resolver for the roundInsights field.
 // Access control is enforced by the ent privacy policies of requests, executions, usage logs and traces,
 // so members only see their own rounds.
@@ -24,12 +42,32 @@ func (r *queryResolver) RoundInsight(ctx context.Context, traceID objects.GUID) 
 	return r.roundInsightService.RoundDetail(ctx, traceID)
 }
 
+// RoundToolDiagnostic is the resolver for the roundToolDiagnostic field.
+func (r *queryResolver) RoundToolDiagnostic(ctx context.Context, traceID objects.GUID, requestID objects.GUID, toolIndex int) (*biz.RoundToolDiagnostic, error) {
+	return r.roundInsightService.ToolDiagnostic(ctx, traceID, requestID, toolIndex)
+}
+
 // FirstUserQuery is the resolver for the firstUserQuery field.
 func (r *roundInsightResolver) FirstUserQuery(ctx context.Context, obj *biz.RoundInsight) (*string, error) {
+	if obj.OpeningPreview != nil {
+		return obj.OpeningPreview, nil
+	}
 	return r.roundInsightService.FirstUserQuery(ctx, obj.ID)
+}
+
+// FirstUserQuery is the resolver for the firstUserQuery field.
+func (r *roundSessionResolver) FirstUserQuery(ctx context.Context, obj *biz.RoundSession) (*string, error) {
+	if obj.Auxiliary || obj.FirstUserQuery != nil {
+		return obj.FirstUserQuery, nil
+	}
+	return r.roundInsightService.FirstUserQuery(ctx, obj.OpeningID)
 }
 
 // RoundInsight returns RoundInsightResolver implementation.
 func (r *Resolver) RoundInsight() RoundInsightResolver { return &roundInsightResolver{r} }
 
+// RoundSession returns RoundSessionResolver implementation.
+func (r *Resolver) RoundSession() RoundSessionResolver { return &roundSessionResolver{r} }
+
 type roundInsightResolver struct{ *Resolver }
+type roundSessionResolver struct{ *Resolver }

@@ -80,9 +80,23 @@ func dshTitleOpening(body []byte) (string, bool) {
 		return "", false
 	}
 
-	text := cleanText(contentText(items[0].Get("content")))
+	text, ok := HarnessTitleOpeningText(cleanText(contentText(items[0].Get("content"))))
+	if !ok {
+		return "", false
+	}
 
-	rest, found := strings.CutPrefix(text, dshTitlePrefix)
+	raw, err := json.Marshal(map[string]string{"role": "user", "content": text})
+	if err != nil {
+		return "", false
+	}
+
+	return digestOpening([]string{string(raw)}), true
+}
+
+// HarnessTitleOpeningText extracts the earliest human message from a Harness title prompt.
+// Responses and Messages share the prompt but not the request envelope.
+func HarnessTitleOpeningText(text string) (string, bool) {
+	rest, found := strings.CutPrefix(strings.TrimSpace(text), dshTitlePrefix)
 	if !found {
 		return "", false
 	}
@@ -110,12 +124,7 @@ func dshTitleOpening(body []byte) (string, bool) {
 		return "", false
 	}
 
-	raw, err := json.Marshal(map[string]string{"role": "user", "content": *humans[first].Text})
-	if err != nil {
-		return "", false
-	}
-
-	return digestOpening([]string{string(raw)}), true
+	return *humans[first].Text, true
 }
 
 // openingMessages 返回构成开场的消息原文（JSON）。

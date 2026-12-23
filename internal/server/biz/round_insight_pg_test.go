@@ -11,6 +11,7 @@ package biz
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -67,6 +68,8 @@ type callSpec struct {
 	model   string
 	userID  int
 	body    string
+	format  string
+	agent   string
 	usage   *[2]int64 // prompt, completion
 	execs   []execSpec
 }
@@ -95,6 +98,12 @@ func (f *roundFixture) call(proj int, tr *ent.Trace, c callSpec) *ent.Request {
 		SetFormat("openai/chat_completions").SetRequestBody(objects.JSONRawMessage(body)).
 		SetStatus(c.status).SetStream(true).SetMetricsLatencyMs(c.latency).SetMetricsFirstTokenLatencyMs(c.latency / 4).
 		SetCreatedAt(at).SetUpdatedAt(at.Add(time.Duration(c.latency) * time.Millisecond))
+	if c.agent != "" {
+		cr.SetUserAgent(c.agent)
+	}
+	if c.format != "" {
+		cr.SetFormat(c.format)
+	}
 	if c.userID != 0 {
 		cr.SetUserID(c.userID)
 	}
@@ -146,6 +155,172 @@ const (
 	  {"role":"assistant","content":null,"tool_calls":[{"id":"c2","type":"function","function":{"name":"read_file","arguments":"{}"}}]},
 	  {"role":"tool","tool_call_id":"c2","content":"file contents"}]}`
 )
+
+func TestRoundInsight_ToolDiagnostic(t *testing.T) {
+	f := newRoundFixture(t)
+	tr := f.trace(f.projA, "tool-diagnostic", trace.KindUser)
+	first := f.call(f.projA, tr, callSpec{status: request.StatusCompleted, body: toolFirstBody, latency: 50})
+	last := `{"model":"m","messages":[{"role":"user","content":"do it"},{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"pwsh","arguments":"{\"description\":\"运行轮次状态边界单测并核对失败分类\",\"command\":\"go test ./...\"}"}}]},{"role":"tool","tool_call_id":"c1","content":"--- FAIL: TestRoundOutcomeBoundaries/stream_interrupted\nprivate@example.test\nexpected: \"failed\"\nactual: \"canceled\"\n[exit code: 1]"}]}`
+	second := f.call(f.projA, tr, callSpec{status: request.StatusCompleted, body: last, latency: 50, at: time.Second})
+	id := traceGUID(tr.ID)
+	req := objects.GUID{Type: ent.TypeRequest, ID: first.ID}
+	detail, err := f.svc.RoundDetail(f.ctx, id)
+	require.NoError(t, err)
+	require.True(t, detail.ToolAttribution)
+	require.Len(t, detail.Calls[0].Tools, 1)
+	require.Equal(t, strp("test_failed"), detail.Calls[0].Tools[0].Category)
+	require.Equal(t, "completed", detail.Round.Status)
+	d, err := f.svc.ToolDiagnostic(f.ctx, id, req, 0)
+	require.NoError(t, err)
+	require.NotNil(t, d)
+	require.Equal(t, strp("运行轮次状态边界单测并核对失败分类"), d.Description)
+	require.Equal(t, strp("go test ./..."), d.Command)
+	require.Contains(t, *d.ErrorExcerpt, `expected: "failed"`)
+	require.Contains(t, *d.ErrorExcerpt, `actual: "canceled"`)
+	require.NotContains(t, *d.Output, "private@example.test")
+	for _, bad := range []struct {
+		ctx     context.Context
+		request objects.GUID
+		index   int
+	}{
+		{f.ctx, req, -1}, {f.ctx, req, 1}, {f.ctx, id, 0}, {f.ctx, objects.GUID{Type: ent.TypeRequest, ID: second.ID}, 0}, {contexts.WithProjectID(f.ctx, f.projB), req, 0},
+	} {
+		got, err := f.svc.ToolDiagnostic(bad.ctx, id, bad.request, bad.index)
+		require.NoError(t, err)
+		require.Nil(t, got)
+	}
+	log := "exit code: 0\n" + strings.Repeat("x", 5000) + "\n[exit code: 1]\n"
+	require.Equal(t, RoundOutcomeFailure, analyzeToolResult("pwsh", &log, false, true).Outcome)
+}
+
+func TestRoundInsight_DelegationAndEnglishUserSessions(t *testing.T) {
+	f := newRoundFixture(t)
+	add := func(id, body string, user int, at time.Duration) *ent.Trace {
+		tr := f.trace(f.projA, id, trace.KindUser)
+		f.call(f.projA, tr, callSpec{agent: "deepseek-harness", format: "openai/responses", body: body, userID: user, at: at, status: request.StatusCompleted, latency: 500, usage: tokens(10, 2)})
+		return tr
+	}
+	parent := `{"input":[{"role":"user","content":"Write a report"},{"type":"function_call","call_id":"call_1","name":"subagent_fork","arguments":"{\"description\":\"数据核对\",\"prompt\":\"check data\"}"}]}`
+	child := `{"input":[{"role":"user","content":[{"type":"input_text","text":"Agent lead sent a message: "},{"type":"input_text","text":"check data"},{"type":"input_text","text":"Your final answer is delivered automatically if your parent is still online."}]}]}`
+	main := add("main", parent, 7, 0)
+	add("worker", child, 7, time.Second)
+	add("another-user", child, 8, 2*time.Second)
+	add("probe", `{"input":"Connectivity test. Do not use tools. Reply with exactly RELAY_OK and nothing else."}`, 7, 3*time.Second)
+	add("file", `{"input":"Read the file probe.txt in the current directory with your file reading tool and reply with only its first word."}`, 7, 4*time.Second)
+	res, err := f.svc.ListRounds(f.ctx, f.window())
+	require.NoError(t, err)
+	require.Len(t, res.Sessions, 5)
+	require.Equal(t, 50, res.Summary.InputTokens)
+	for _, g := range res.Sessions[:2] {
+		require.Nil(t, g.TestKind)
+		require.False(t, g.Auxiliary)
+		require.NotEmpty(t, *g.Rounds[0].OpeningPreview)
+	}
+	require.Nil(t, res.Sessions[2].ParentKey)
+	worker := res.Sessions[3]
+	require.True(t, worker.Auxiliary)
+	require.Equal(t, &res.Sessions[4].Key, worker.ParentKey)
+	require.Equal(t, traceGUID(main.ID), *worker.ParentRoundID)
+	require.Equal(t, strp("数据核对"), worker.TaskName)
+	require.Nil(t, res.Sessions[4].TestKind)
+	add("duplicate", parent, 7, 5*time.Second)
+	res, err = f.svc.ListRounds(f.ctx, f.window())
+	require.NoError(t, err)
+	for _, g := range res.Sessions {
+		require.Nil(t, g.ParentKey)
+	}
+}
+
+func TestRoundInsight_ChunkedSessions(t *testing.T) {
+	f := newRoundFixture(t)
+	tr := f.trace(f.projA, "session-chunk", trace.KindUser)
+	for i, suffix := range []string{"", `,{"role":"user","content":"second"}`} {
+		body := `{"input":[{"role":"developer","content":"` + strings.Repeat("a", 50000) + `"},{"role":"user","content":"first"}` + suffix + `]}`
+		plan := PrepareChunkedRequestBody([]byte(body))
+		require.NotNil(t, plan)
+		err := f.svc.RunInTransaction(f.ctx, func(ctx context.Context) error {
+			tx := ent.FromContext(ctx)
+			at := f.t0.Add(time.Duration(i) * time.Minute)
+			r := tx.Request.Create().SetProjectID(f.projA).SetTraceID(tr.ID).SetModelID("m").SetUserAgent("DeepSeek-Harness").SetCreatedAt(at).SetUpdatedAt(at).SetRequestBodyChunked(true).SetRequestBody(plan.Manifest).SetStatus(request.StatusCompleted).SaveX(ctx)
+			return plan.Save(ctx, tx, f.projA, r.ID, 0)
+		})
+		require.NoError(t, err)
+	}
+	res, err := f.svc.ListRounds(f.ctx, f.window())
+	require.NoError(t, err)
+	require.Len(t, res.Sessions, 1)
+	require.Len(t, res.Sessions[0].Rounds, 2)
+	require.Equal(t, strp("second"), res.Sessions[0].Rounds[1].OpeningPreview)
+}
+
+func TestRoundInsight_SessionsAndDetails(t *testing.T) {
+	f := newRoundFixture(t)
+	tr := f.trace(f.projA, "session-1", trace.KindUser)
+	first := `{"model":"m","input":[{"role":"user","content":"first"}]}`
+	second := `{"model":"m","input":[{"role":"user","content":"first"},{"role":"assistant","content":"ok"},{"role":"user","content":"next"}]}`
+	for i, body := range []string{first, first, second} {
+		f.call(f.projA, tr, callSpec{agent: "DeepSeek-Harness", format: "openai/responses", body: body, at: time.Duration(i) * time.Minute, status: request.StatusCompleted, latency: 500, usage: tokens(20, 5)})
+	}
+	thread := f.client.Thread.Create().SetThreadID("thread-a").SetProjectID(f.projA).SaveX(f.ctx)
+	for i, id := range []string{"cx-first", "cx-second"} {
+		traceRow := f.client.Trace.Create().SetProjectID(f.projA).SetThreadID(thread.ID).SetTraceID(id).SetKind(trace.KindUser).SaveX(f.ctx)
+		f.call(f.projA, traceRow, callSpec{at: time.Duration(i) * time.Hour, status: request.StatusCompleted, latency: 1000})
+	}
+	in := f.window()
+	limit := 1
+	in.Limit = &limit
+	res, err := f.svc.ListRounds(f.ctx, in)
+	require.NoError(t, err)
+	require.Len(t, res.Rounds, 1)
+	require.Equal(t, 4, res.Summary.RoundCount)
+	require.Len(t, res.Sessions, 2)
+	require.Equal(t, "codex", res.Sessions[0].Client)
+	require.Equal(t, 2, res.Sessions[0].Summary.RoundCount)
+	g := res.Sessions[1]
+	require.Equal(t, 2, g.Summary.RoundCount)
+	require.Equal(t, 3, g.Summary.Coverage.CallsWithUsage)
+	require.Equal(t, 60, g.Summary.InputTokens)
+	require.Equal(t, 15, g.Summary.OutputTokens)
+	require.Equal(t, 60500, g.Rounds[0].DurationMs)
+	require.Equal(t, 500, g.Rounds[1].DurationMs)
+	require.Equal(t, strp("next"), g.Rounds[1].OpeningPreview)
+	for _, round := range g.Rounds {
+		detail, err := f.svc.RoundDetail(f.ctx, round.ID)
+		require.NoError(t, err)
+		require.NotNil(t, detail)
+		require.Len(t, detail.Calls, round.CallCount)
+		require.Equal(t, round.OpeningPreview, detail.Round.OpeningPreview)
+	}
+}
+
+func TestRoundInsight_ClientAndModelOptions(t *testing.T) {
+	f := newRoundFixture(t)
+	tr := f.trace(f.projA, "session-example", trace.KindUser)
+	for i, model := range []string{"retired", "a", "a", "b"} {
+		f.call(f.projA, tr, callSpec{at: time.Duration(i) * time.Minute, agent: "DeepSeek-Harness/1", userID: 7, model: model, status: request.StatusCompleted})
+	}
+	f.call(f.projA, tr, callSpec{at: time.Hour, agent: "codex_cli_rs/1", userID: 7, model: "c", status: request.StatusCompleted})
+	in := f.window()
+	in.Client = strp("harness")
+	in.ModelIDs = []string{"retired", "b"}
+	res, err := f.svc.ListRounds(f.ctx, in)
+	require.NoError(t, err)
+	require.Equal(t, 1, res.Summary.RoundCount)
+	require.Equal(t, 4, res.Summary.CallCount)
+	require.Equal(t, []*RoundModelOption{{"a", 2}, {"b", 1}, {"retired", 1}}, res.ModelOptions)
+	in.Client = strp("codex")
+	res, err = f.svc.ListRounds(f.ctx, in)
+	require.NoError(t, err)
+	require.Empty(t, res.Rounds)
+	require.Equal(t, []*RoundModelOption{{"c", 1}}, res.ModelOptions)
+	in.ModelIDs = []string{"missing", "c"}
+	res, err = f.svc.ListRounds(f.ctx, in)
+	require.NoError(t, err)
+	require.Equal(t, 1, res.Summary.CallCount)
+	in.Client = strp("invalid")
+	_, err = f.svc.ListRounds(f.ctx, in)
+	require.Error(t, err)
+}
 
 func TestRoundInsight_ListAggregatesScopesAndFilters(t *testing.T) {
 	f := newRoundFixture(t)
@@ -217,6 +392,7 @@ func TestRoundInsight_ListAggregatesScopesAndFilters(t *testing.T) {
 	require.Equal(t, 1, res.Summary.RoundCount)
 	require.Equal(t, "round-1", res.Rounds[0].TraceID)
 
+	require.Equal(t, []*RoundModelOption{{"gpt-x", 3}}, res.ModelOptions)
 	limited := f.window()
 	one := 1
 	limited.Limit = &one
@@ -405,6 +581,19 @@ func TestRoundInsight_FirstUserQueryIsTheNewestHumanMessageOfTheRound(t *testing
 	require.NoError(t, err)
 	require.Nil(t, query)
 }
+
+func TestRoundInsight_FirstUserQueryHarnessResponses(t *testing.T) {
+	f := newRoundFixture(t)
+	tr := f.trace(f.projA, "harness", trace.KindUser)
+	body := `{"model":"m","input":[{"role":"developer","content":"title"},{"role":"user","content":[{"type":"input_text","text":"Generate the session title from this JSON array of human messages:\n[{\"seq\":8,\"text\":\"检查网络\"}]"}]}]}`
+	f.call(f.projA, tr, callSpec{status: request.StatusCompleted, format: "openai/responses", body: body, execs: ok(100)})
+	f.call(f.projA, tr, callSpec{at: time.Second, status: request.StatusCompleted, execs: ok(100)})
+
+	got, err := f.svc.FirstUserQuery(f.ctx, traceGUID(tr.ID))
+	require.NoError(t, err)
+	require.Equal(t, strp("检查网络"), got)
+}
+
 func TestRoundInsight_FirstUserQueryUnwrapsClientContext(t *testing.T) {
 	f := newRoundFixture(t)
 

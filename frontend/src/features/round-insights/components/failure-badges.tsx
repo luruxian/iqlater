@@ -1,4 +1,4 @@
-// 职责: 展示轮次异常徽章（上游/输出/工具）；推测的异常用虚线边框与确定的区分开。
+// 职责: 展示上游和输出异常徽章；工具统计单独展示，取消不算异常。
 // 关联文件:
 //   frontend/src/features/round-insights/data/failures.ts
 //   frontend/src/features/round-insights/components/segment-styles.ts
@@ -60,7 +60,7 @@ function LayerBadge({ group, inferred }: { group: FailureLayerGroup; inferred: b
 
 export function FailureBadges({ failures }: { failures: readonly FailureCountInput[] }) {
   const { t } = useTranslation();
-  const groups = groupFailuresByLayer(failures);
+  const groups = groupFailuresByLayer(failures.filter((f) => f.layer !== 'tool' && f.class !== 'canceled'));
 
   if (groups.length === 0) {
     return <span className='text-muted-foreground text-xs'>{t('roundInsights.table.noAnomaly')}</span>;

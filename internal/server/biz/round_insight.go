@@ -9,7 +9,7 @@
 //   .agents/rules/biz-services.md
 // 注意事项:
 //   只读 requests / request_executions / usage_logs / traces，不写库；全部走 ent 查询，权限与公司隔离由 ent 策略负责，不用原生 SQL。
-//   列表只查需要的列，绝不加载 request_body；请求体只在单个轮次详情里加载首尾两条。
+//   仅在需要识别 Harness 会话内的轮次时额外读取已授权请求，列表和详情必须使用相同的分段规则。
 //   没有用量记录的调用不计入 Token（未知不是 0）；失败调用没有用量是常态。
 //   “间隔”是上一次调用结束到下一次开始，包含工具执行、客户端排队和用户确认，不是工具耗时；并行调用造成的负间隔按 0 处理。
 //   时间窗内调用数超过 roundInsightMaxCalls 时只分析最新的部分并在 Coverage.Truncated 标出。
@@ -25,6 +25,7 @@ import (
 	"strings"
 	"time"
 
+	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/samber/lo"
 
 	"github.com/looplj/axonhub/internal/contexts"
@@ -40,13 +41,13 @@ import (
 )
 
 const (
-	roundInsightMaxCalls     = 20000
-	roundInsightChunk        = 1000
-	roundInsightLongGap      = 60 * time.Second
+	roundInsightMaxCalls = 20000
+	roundInsightChunk    = 1000
+	roundInsightLongGap  = 60 * time.Second
 	// roundInsightIdleSplit is the gap after which two calls of one trace are different rounds. Some clients use one
 	// trace for a whole session; the time a person spent away is not part of any round.
 	roundInsightIdleSplit    = 30 * time.Minute
-	roundQueryMaxRunes      = 300
+	roundQueryMaxRunes       = 300
 	roundInsightDefaultLimit = 50
 	roundInsightMaxLimit     = 200
 )
@@ -56,14 +57,27 @@ type RoundInsightService struct {
 	*AbstractService
 
 	requestService *RequestService
+	magpie riMagpieCatalog
+	turns          *lru.Cache[turnCacheKey, cachedTurn]
+	directory      *lru.Cache[riIndexKey, riIndexEntry]
+	index          *riDiskIndex
+	parsers        *lru.Cache[riCacheRound, *riParseCache]
 }
 
 // NewRoundInsightService creates a RoundInsightService.
 func NewRoundInsightService(client *ent.Client, requestService *RequestService) *RoundInsightService {
-	return &RoundInsightService{
+	turns, _ := lru.New[turnCacheKey, cachedTurn](4096)
+	directory, _ := lru.New[riIndexKey, riIndexEntry](128)
+	parsers, _ := lru.New[riCacheRound, *riParseCache](4)
+	s := &RoundInsightService{
+		parsers:         parsers,
+		directory:       directory,
+		turns:           turns,
 		AbstractService: &AbstractService{db: client},
 		requestService:  requestService,
 	}
+	s.configureIndex()
+	return s
 }
 
 // riCall is one request with everything needed to analyze it.
@@ -104,6 +118,23 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 		limit = min(max(*input.Limit, 1), roundInsightMaxLimit)
 	}
 
+	clientFilter := lo.FromPtr(input.Client)
+	switch clientFilter {
+	case "", "codex", "harness", "claude-code", "opencode", "other":
+	default:
+		return nil, xerrors.ValidationError("unknown round client")
+	}
+	models := make(map[string]bool)
+	for _, model := range input.ModelIDs {
+		if model != "" {
+			models[model] = true
+		}
+	}
+	if model := lo.FromPtr(input.ModelID); model != "" {
+		models[model] = true
+	}
+	counts := make(map[string]int)
+
 	traceIDs, truncated, err := s.windowTraceIDs(ctx, client, projectID, input)
 	if err != nil {
 		return nil, err
@@ -122,21 +153,55 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	rounds := make([]*RoundInsight, 0, len(traceIDs))
 	coverage := &RoundInsightCoverage{Truncated: truncated}
 
+	groups := make(map[string]*RoundSession)
+	links := newSessionLinks()
 	for _, id := range traceIDs {
-		for idx, calls := range splitSegments(callsByTrace[id]) {
+		segments, err := s.sessionSegments(ctx, client, callsByTrace[id])
+		if err != nil {
+			return nil, err
+		}
+		for idx, seg := range segments {
+			calls := seg.calls
 			round, _ := buildRound(traces[id], calls, idx)
 			if input.UserID != nil && (round.UserID == nil || round.UserID.ID != input.UserID.ID) {
 				continue
 			}
 
+			// Match inside this segment, not a sibling round of a long-lived trace.
+			// Count options before model filtering and retain the whole matching round.
+			matched := false
 			for _, c := range calls {
+				r := c.req
+				if r.CreatedAt.Before(input.StartTime) || !r.CreatedAt.Before(input.EndTime) {
+					continue
+				}
+				if clientFilter != "" && roundClient(r.UserAgent, traces[id].traceID) != clientFilter {
+					continue
+				}
+				if r.ModelID != "" {
+					counts[r.ModelID]++
+				}
+				matched = matched || len(models) == 0 || models[r.ModelID]
+			}
+			if !matched {
+				continue
+			}
+
+			setTurnPreview(round, seg)
+			group := sessionFor(groups, traces[id], calls[0], seg.auxiliary)
+			group.Rounds = append(group.Rounds, round)
+			links.observe(group, round, seg)
+			for _, c := range calls {
+				group.Summary.Coverage.CallCount++
 				coverage.CallCount++
 
 				if c.usage != nil {
+					group.Summary.Coverage.CallsWithUsage++
 					coverage.CallsWithUsage++
 				}
 
 				if c.latencyMs != nil {
+					group.Summary.Coverage.CallsWithLatency++
 					coverage.CallsWithLatency++
 				}
 			}
@@ -149,12 +214,73 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	summary.Coverage = coverage
 
 	sortRounds(rounds, lo.FromPtr(input.Sort))
+	// The anomaly leaderboard is a subset, not a filter on summary or sessions.
+	if strings.EqualFold(lo.FromPtr(input.Sort), "anomalies") {
+		for len(rounds) > 0 && !roundIsAnomalous(rounds[len(rounds)-1]) {
+			rounds = rounds[:len(rounds)-1]
+		}
+	}
 
 	if len(rounds) > limit {
 		rounds = rounds[:limit]
 	}
 
-	return &RoundInsightsResult{Summary: summary, Rounds: rounds}, nil
+	options := make([]*RoundModelOption, 0, len(counts))
+	for model, count := range counts {
+		options = append(options, &RoundModelOption{ModelID: model, CallCount: count})
+	}
+	sort.Slice(options, func(i, j int) bool {
+		if options[i].CallCount == options[j].CallCount {
+			return options[i].ModelID < options[j].ModelID
+		}
+		return options[i].CallCount > options[j].CallCount
+	})
+
+	sessions, cut := orderedSessions(groups, truncated)
+	links.resolve(sessions)
+	for _, group := range sessions {
+		first := group.Rounds[0]
+		group.UserID, group.StartedAt, group.EndedAt, group.OpeningID = first.UserID, first.StartedAt, first.EndedAt, first.ID
+		for _, r := range group.Rounds {
+			if r.EndedAt.After(group.EndedAt) {
+				group.EndedAt = r.EndedAt
+			}
+			group.DurationMs += r.DurationMs
+			if group.FirstUserQuery == nil && r.OpeningPreview != nil && *r.OpeningPreview != "" {
+				group.FirstUserQuery = r.OpeningPreview
+			}
+		}
+		if input.SessionKey != nil && group.Key != *input.SessionKey && lo.FromPtr(group.ParentKey) != *input.SessionKey {
+			selected := groups[*input.SessionKey]
+			if selected == nil || lo.FromPtr(selected.ParentKey) != group.Key {
+				group.Rounds = nil
+			}
+		}
+	}
+	return &RoundInsightsResult{Summary: summary, Rounds: rounds, ModelOptions: options, Sessions: sessions, SessionsTruncated: cut}, nil
+}
+
+// Shared Responses session headers do not distinguish Harness from Codex.
+func roundClient(agent, traceID string) string {
+	ua := strings.ToLower(strings.TrimSpace(agent))
+	switch {
+	case strings.HasPrefix(ua, "deepseek-harness"):
+		return "harness"
+	case strings.HasPrefix(ua, "codex"):
+		return "codex"
+	case strings.HasPrefix(ua, "claude-cli"), strings.HasPrefix(ua, "claude-code"):
+		return "claude-code"
+	case strings.HasPrefix(ua, "opencode"):
+		return "opencode"
+	case strings.HasPrefix(traceID, "cx-"):
+		return "codex"
+	case strings.HasPrefix(traceID, "cc-"):
+		return "claude-code"
+	case strings.HasPrefix(traceID, "oc-"):
+		return "opencode"
+	default:
+		return "other"
+	}
 }
 
 // windowTraceIDs finds the user traces that had a request in the window. The newest calls win when the window is too big.
@@ -166,9 +292,6 @@ func (s *RoundInsightService) windowTraceIDs(ctx context.Context, client *ent.Cl
 		request.TraceIDNotNil(),
 		request.HasTraceWith(trace.KindEQ(trace.KindUser)),
 	)
-	if input.ModelID != nil && *input.ModelID != "" {
-		q = q.Where(request.ModelIDEQ(*input.ModelID))
-	}
 
 	q.Select(request.FieldID, request.FieldTraceID)
 
@@ -247,7 +370,7 @@ func (s *RoundInsightService) loadCalls(ctx context.Context, client *ent.Client,
 		q.Select(
 			request.FieldID, request.FieldCreatedAt, request.FieldUpdatedAt, request.FieldAPIKeyID, request.FieldUserID,
 			request.FieldProjectID, request.FieldTraceID, request.FieldModelID, request.FieldFormat, request.FieldStatus,
-			request.FieldStream, request.FieldMetricsLatencyMs, request.FieldMetricsFirstTokenLatencyMs,
+			request.FieldStream, request.FieldMetricsLatencyMs, request.FieldMetricsFirstTokenLatencyMs, request.FieldUserAgent, request.FieldChannelID,
 		)
 
 		reqs, err := q.Order(ent.Asc(request.FieldCreatedAt), ent.Asc(request.FieldID)).All(ctx)
@@ -271,7 +394,7 @@ func (s *RoundInsightService) loadCalls(ctx context.Context, client *ent.Client,
 		eq := client.RequestExecution.Query().Where(requestexecution.RequestIDIn(chunk...))
 		eq.Select(
 			requestexecution.FieldID, requestexecution.FieldCreatedAt, requestexecution.FieldRequestID, requestexecution.FieldChannelID,
-			requestexecution.FieldStatus, requestexecution.FieldResponseStatusCode, requestexecution.FieldErrorMessage,
+			requestexecution.FieldStatus, requestexecution.FieldResponseStatusCode, requestexecution.FieldErrorMessage, requestexecution.FieldModelID,
 			requestexecution.FieldMetricsLatencyMs, requestexecution.FieldMetricsFirstTokenLatencyMs,
 		)
 
@@ -289,7 +412,7 @@ func (s *RoundInsightService) loadCalls(ctx context.Context, client *ent.Client,
 		uq := client.UsageLog.Query().Where(usagelog.RequestIDIn(chunk...))
 		uq.Select(
 			usagelog.FieldID, usagelog.FieldRequestID, usagelog.FieldPromptTokens, usagelog.FieldCompletionTokens,
-			usagelog.FieldPromptCachedTokens, usagelog.FieldCompletionReasoningTokens, usagelog.FieldTotalCost,
+			usagelog.FieldPromptCachedTokens, usagelog.FieldCompletionReasoningTokens, usagelog.FieldTotalCost, usagelog.FieldChannelID,
 		)
 
 		logs, err := uq.Order(ent.Asc(usagelog.FieldID)).All(ctx)
@@ -420,15 +543,19 @@ func splitSegments(calls []*riCall) [][]*riCall {
 // buildRound turns the calls of one round into the round row and the per-call rows.
 // The first segment of a trace is identified by the trace; later segments are identified by their first request,
 // because they have no id of their own.
+func roundIdentity(traceID, firstID, segment int) objects.GUID {
+	if segment > 0 {
+		return objects.GUID{Type: ent.TypeRequest, ID: firstID}
+	}
+	return objects.GUID{Type: ent.TypeTrace, ID: traceID}
+}
+
 func buildRound(tr riTrace, calls []*riCall, segment int) (*RoundInsight, []*RoundCall) {
 	sortCalls(calls)
-
-	id := objects.GUID{Type: ent.TypeTrace, ID: tr.id}
-	if segment > 0 {
-		id = objects.GUID{Type: ent.TypeRequest, ID: calls[0].req.ID}
-	}
+	id := roundIdentity(tr.id, calls[0].req.ID, segment)
 
 	round := &RoundInsight{
+		TraceGUID: objects.GUID{Type: ent.TypeTrace, ID: tr.id},
 		ID:        id,
 		TraceID:   tr.traceID,
 		CallCount: len(calls),
@@ -530,15 +657,12 @@ func buildRound(tr riTrace, calls []*riCall, segment int) (*RoundInsight, []*Rou
 			round.UnknownUsageCalls++
 		}
 
-		if c.req.Status == request.StatusFailed || c.req.Status == request.StatusCanceled {
-			round.FailedCalls++
-		}
-
 		if len(c.execs) > 1 {
 			round.RetryCount += len(c.execs) - 1
 		}
 
 		var lastFailure *RoundFailure
+		lastCanceled := false
 
 		for n, e := range c.execs {
 			att := &RoundAttempt{
@@ -552,8 +676,17 @@ func buildRound(tr riTrace, calls []*riCall, segment int) (*RoundInsight, []*Rou
 				att.ChannelID = &objects.GUID{Type: ent.TypeChannel, ID: e.ChannelID}
 			}
 
-			if e.Status != requestexecution.StatusCompleted {
+			lastCanceled = false
+			if e.Status == requestexecution.StatusFailed || e.Status == requestexecution.StatusCanceled {
 				layer, class := classifyExecutionFailure(string(e.Status), e.ResponseStatusCode, e.ErrorMessage)
+				if class == RoundClassCanceled {
+					// Some transports persist context cancellation as failed.
+					lastCanceled = true
+					att.Status = string(requestexecution.StatusCanceled)
+					call.Attempts = append(call.Attempts, att)
+					continue
+				}
+				att.Status = string(requestexecution.StatusFailed)
 				f := &RoundFailure{Layer: layer, Class: class, StatusCode: e.ResponseStatusCode}
 
 				if msg := sanitizeRoundMessage(e.ErrorMessage); msg != "" {
@@ -571,16 +704,24 @@ func buildRound(tr riTrace, calls []*riCall, segment int) (*RoundInsight, []*Rou
 			call.Attempts = append(call.Attempts, att)
 		}
 
-		if c.req.Status == request.StatusFailed || c.req.Status == request.StatusCanceled {
+		// An explicit terminal stream error overrides the transport's canceled flag.
+		terminalOutput := lastFailure != nil && lastFailure.Layer == RoundLayerOutput && call.Attempts[len(call.Attempts)-1].Failure == lastFailure
+		switch {
+		case c.req.Status == request.StatusProcessing || c.req.Status == request.StatusPending:
+			// An unsuccessful attempt is an event, not a final result while retrying.
+		case terminalOutput:
+			call.Failure = lastFailure
+			call.Status = string(request.StatusFailed)
+			round.FailedCalls++
+		case c.req.Status == request.StatusCanceled || (c.req.Status == request.StatusFailed && lastCanceled):
+			call.Status = string(request.StatusCanceled)
+			round.CanceledCalls++
+		case c.req.Status == request.StatusFailed:
+			round.FailedCalls++
 			if lastFailure == nil {
 				// The request ended without any failed execution, for example it was refused before reaching an upstream.
-				class := RoundClassOther
-				if c.req.Status == request.StatusCanceled {
-					class = RoundClassCanceled
-				}
-
-				lastFailure = &RoundFailure{Layer: RoundLayerUpstream, Class: class}
-				failures[RoundInsightFailureCount{Layer: RoundLayerUpstream, Class: class, Confidence: RoundConfidenceCertain}]++
+				lastFailure = &RoundFailure{Layer: RoundLayerUpstream, Class: RoundClassOther}
+				failures[RoundInsightFailureCount{Layer: RoundLayerUpstream, Class: RoundClassOther, Confidence: RoundConfidenceCertain}]++
 			}
 
 			call.Failure = lastFailure
@@ -592,6 +733,7 @@ func buildRound(tr riTrace, calls []*riCall, segment int) (*RoundInsight, []*Rou
 	round.DurationMs = int(round.EndedAt.Sub(round.StartedAt) / time.Millisecond)
 	round.Models = models
 	round.Failures = sortedFailureCounts(failures)
+	round.Status = roundStatus(round, roundCalls)
 
 	if costKnown {
 		round.TotalCost = &cost
@@ -626,21 +768,41 @@ func sortedFailureCounts(m map[RoundInsightFailureCount]int) []*RoundInsightFail
 	return out
 }
 
-// roundIsAnomalous reports whether a round had a failure other than a client cancel.
-func roundIsAnomalous(r *RoundInsight) bool {
-	for _, f := range r.Failures {
-		if f.Class != RoundClassCanceled {
-			return true
+// Status describes the visible model calls, not whether the user was satisfied.
+// Calls are in start order. Never finalize while a parallel request is live.
+func roundStatus(r *RoundInsight, calls []*RoundCall) string {
+	for _, call := range calls {
+		if call.Status == "pending" || call.Status == "processing" {
+			return "running"
 		}
 	}
-
-	return false
+	switch calls[len(calls)-1].Status {
+	case "failed":
+		return "failed"
+	case "canceled":
+		return "canceled"
+	}
+	if r.FailedCalls+r.CanceledCalls > 0 {
+		return "partial"
+	}
+	if roundIsAnomalous(r) {
+		return "recovered"
+	}
+	return "completed"
 }
+
+func isRoundEvent(f *RoundInsightFailureCount) bool {
+	return f.Count > 0 && f.Class != RoundClassCanceled && (f.Layer == RoundLayerUpstream || f.Layer == RoundLayerOutput)
+}
+
+func roundIsAnomalous(r *RoundInsight) bool { return roundFailureTotal(r) > 0 }
 
 func roundFailureTotal(r *RoundInsight) int {
 	n := 0
 	for _, f := range r.Failures {
-		n += f.Count
+		if isRoundEvent(f) {
+			n += f.Count
+		}
 	}
 
 	return n
@@ -678,11 +840,30 @@ func summarizeRounds(rounds []*RoundInsight) *RoundInsightSummary {
 			tokens = append(tokens, r.InputTokens+r.OutputTokens)
 		}
 
-		if roundIsAnomalous(r) {
+		s.CanceledCalls += r.CanceledCalls
+		switch r.Status {
+		case "running":
+			s.RunningRounds++
+		case "recovered":
+			s.RecoveredRounds++
+		case "partial":
+			s.PartialRounds++
+		case "failed":
+			s.FailedRounds++
+		case "canceled":
+			s.CanceledRounds++
+		case "completed":
+			s.CompletedRounds++
+		}
+		if events := roundFailureTotal(r); events > 0 {
+			s.AnomalyEventCount += events
 			s.AnomalyRoundCount++
 		}
 
 		for _, f := range r.Failures {
+			if !isRoundEvent(f) {
+				continue
+			}
 			failures[RoundInsightFailureCount{Layer: f.Layer, Class: f.Class, Confidence: f.Confidence}] += f.Count
 		}
 	}
@@ -725,47 +906,104 @@ func sortRounds(rounds []*RoundInsight, by string) {
 // RoundDetail returns one round with per-call timing, attempts and tool results. The id is a round id: a trace id for the
 // first (or only) round of a trace, or a request id for a later round. It returns nil when the round is not visible.
 func (s *RoundInsightService) RoundDetail(ctx context.Context, id objects.GUID) (*RoundInsightDetail, error) {
+	return s.roundDetail(ctx, id, nil)
+}
+
+type diagnosticSelection struct {
+	requestID int
+	index     int
+	result    *RoundToolDiagnostic
+}
+
+// ToolDiagnostic replays the same scoped lookup and attribution as RoundDetail.
+// The caller cannot supply arbitrary tool IDs or fetch another segment's output.
+func (s *RoundInsightService) ToolDiagnostic(ctx context.Context, id, req objects.GUID, index int) (*RoundToolDiagnostic, error) {
+	projectID, ok := contexts.GetProjectID(ctx)
+	if !ok || projectID <= 0 || index < 0 || req.Type != ent.TypeRequest || (id.Type != ent.TypeTrace && id.Type != ent.TypeRequest) {
+		return nil, nil
+	}
 	client := s.entFromContext(ctx)
 	if client == nil {
 		return nil, fmt.Errorf("ent client not found in context")
+	}
+	visible, err := client.Request.Query().Where(request.IDEQ(req.ID), request.ProjectIDEQ(projectID)).Exist(ctx)
+	if err != nil || !visible {
+		return nil, err
+	}
+	selection := &diagnosticSelection{requestID: req.ID, index: index}
+	if _, err := s.roundDetail(ctx, id, selection); err != nil {
+		return nil, err
+	}
+	return selection.result, nil
+}
+
+func (s *RoundInsightService) roundDetail(ctx context.Context, id objects.GUID, selection *diagnosticSelection) (*RoundInsightDetail, error) {
+	tr, segments, segment, err := s.resolveRound(ctx, id)
+	if err != nil || len(segments) == 0 {
+		return nil, err
+	}
+	client := s.entFromContext(ctx)
+	calls := segments[segment].calls
+	round, roundCalls := buildRound(tr, calls, segment)
+	setTurnPreview(round, segments[segment])
+	detail := &RoundInsightDetail{Round: round, Calls: roundCalls, ToolStats: []*RoundToolStat{}}
+	s.attachTools(ctx, client, calls, detail, selection)
+	return detail, nil
+}
+
+func (s *RoundInsightService) resolveRound(ctx context.Context, id objects.GUID) (riTrace, []harnessSegment, int, error) {
+	client := s.entFromContext(ctx)
+	if client == nil {
+		return riTrace{}, nil, 0, fmt.Errorf("ent client not found in context")
+	}
+	project, ok := contexts.GetProjectID(ctx)
+	if !ok || project <= 0 || (id.Type != ent.TypeTrace && id.Type != ent.TypeRequest) {
+		return riTrace{}, nil, 0, nil
 	}
 
 	traceDBID, wantRequest := id.ID, 0
 
 	if id.Type == ent.TypeRequest {
-		q := client.Request.Query().Where(request.IDEQ(id.ID))
+		q := client.Request.Query().Where(request.IDEQ(id.ID), request.ProjectIDEQ(project))
 		q.Select(request.FieldID, request.FieldTraceID)
 
 		r, err := q.Only(ctx)
 		if err != nil {
 			if ent.IsNotFound(err) {
-				return nil, nil
+				return riTrace{}, nil, 0, nil
 			}
 
-			return nil, fmt.Errorf("failed to resolve round request: %w", err)
+			return riTrace{}, nil, 0, fmt.Errorf("failed to resolve round request: %w", err)
 		}
 
 		traceDBID, wantRequest = r.TraceID, r.ID
 	}
 
+	visible, err := client.Trace.Query().Where(trace.IDEQ(traceDBID), trace.ProjectIDEQ(project)).Exist(ctx)
+	if err != nil || !visible {
+		return riTrace{}, nil, 0, err
+	}
 	traces, err := s.loadTraces(ctx, client, []int{traceDBID})
 	if err != nil {
-		return nil, err
+		return riTrace{}, nil, 0, err
 	}
 
 	tr, ok := traces[traceDBID]
 	if !ok {
-		return nil, nil
+		return riTrace{}, nil, 0, nil
 	}
 
 	callsByTrace, err := s.loadCalls(ctx, client, []int{traceDBID})
 	if err != nil {
-		return nil, err
+		return riTrace{}, nil, 0, err
 	}
 
-	segments := splitSegments(callsByTrace[traceDBID])
+	segments, err := s.sessionSegments(ctx, client, callsByTrace[traceDBID])
+	if err != nil {
+		return riTrace{}, nil, 0, err
+	}
 	if len(segments) == 0 {
-		return nil, nil
+		return riTrace{}, nil, 0, nil
 	}
 
 	segment := 0
@@ -774,24 +1012,18 @@ func (s *RoundInsightService) RoundDetail(ctx context.Context, id objects.GUID) 
 		segment = -1
 
 		for i, seg := range segments {
-			if seg[0].req.ID == wantRequest {
+			if seg.calls[0].req.ID == wantRequest {
 				segment = i
 				break
 			}
 		}
 
 		if segment < 0 {
-			return nil, nil
+			return riTrace{}, nil, 0, nil
 		}
 	}
 
-	calls := segments[segment]
-	round, roundCalls := buildRound(tr, calls, segment)
-	detail := &RoundInsightDetail{Round: round, Calls: roundCalls, ToolStats: []*RoundToolStat{}}
-
-	s.attachTools(ctx, client, calls, detail)
-
-	return detail, nil
+	return tr, segments, segment, nil
 }
 
 // FirstUserQuery returns the human message that opened the round: the last user message of the round's first request,
@@ -820,12 +1052,19 @@ func (s *RoundInsightService) FirstUserQuery(ctx context.Context, id objects.GUI
 		firstRequestID = first.ID
 	}
 
-	spans, ok := s.requestSpans(ctx, client, firstRequestID)
-	if !ok {
+	// A preview needs neither the response nor the full protocol transformer.
+	r, err := client.Request.Query().Where(request.IDEQ(firstRequestID)).Select(request.FieldID, request.FieldProjectID, request.FieldUpdatedAt).Only(ctx)
+	if err != nil {
 		return nil, nil
 	}
-
-	return roundHumanQuery(spans), nil
+	infos, _, err := s.turnInfos(ctx, client, []*riCall{{req: r}})
+	if err != nil {
+		return nil, err
+	}
+	if q := infos[r.ID].query; q != "" {
+		return &q, nil
+	}
+	return nil, nil
 }
 
 // roundHumanQuery picks the newest message a person wrote. Clients wrap or prepend their own context to user
@@ -836,7 +1075,14 @@ func roundHumanQuery(spans []Span) *string {
 			continue
 		}
 
-		text, ok := clientsession.HumanText(spans[i].Value.UserQuery.Text)
+		raw := spans[i].Value.UserQuery.Text
+		// Harness may send the title request first on the same Responses trace.
+		// Decode before stripping reminders so markup inside JSON stays intact.
+		if opening, ok := clientsession.HarnessTitleOpeningText(raw); ok {
+			raw = opening
+		}
+
+		text, ok := clientsession.HumanText(raw)
 		if !ok {
 			continue
 		}
@@ -853,13 +1099,15 @@ func roundHumanQuery(spans []Span) *string {
 
 // toolItem is one tool call found in the conversation history together with its result, when it came back.
 type toolItem struct {
-	name   string
-	result toolResultAnalysis
+	name      string
+	result    toolResultAnalysis
+	arguments *string
+	output    string
 }
 
 // attachTools reads the conversation history carried by the first and last completed requests of the round
 // and fills tool outcomes. It never fails the detail: a missing body just means tools are unavailable.
-func (s *RoundInsightService) attachTools(ctx context.Context, client *ent.Client, calls []*riCall, detail *RoundInsightDetail) {
+func (s *RoundInsightService) attachTools(ctx context.Context, client *ent.Client, calls []*riCall, detail *RoundInsightDetail, selection *diagnosticSelection) {
 	completed := make([]int, 0, len(calls))
 
 	for i, c := range calls {
@@ -902,7 +1150,10 @@ func (s *RoundInsightService) attachTools(ctx context.Context, client *ent.Clien
 
 	for i, group := range groups {
 		call := detail.Calls[completed[i]]
-		for _, it := range group {
+		for j, it := range group {
+			if selection != nil && call.RequestID.ID == selection.requestID && j == selection.index {
+				selection.result = sanitizedToolDiagnostic(it.arguments, it.output, it.result.Outcome == RoundOutcomeFailure)
+			}
 			call.Tools = append(call.Tools, toRoundToolCall(it))
 		}
 	}
@@ -1036,12 +1287,13 @@ func toolGroups(spans []Span) [][]toolItem {
 		use := sp.Value.ToolUse
 
 		var analysis toolResultAnalysis
-		if res, found := results[use.ID]; found {
+		var output string
+		if res, found := results[use.ID]; found && use.ID != "" {
 			var text *string
 
 			if res.hasText {
-				joined := res.text.String()
-				text = &joined
+				output = res.text.String()
+				text = &output
 			}
 
 			analysis = analyzeToolResult(use.Name, text, res.isError, true)
@@ -1049,7 +1301,7 @@ func toolGroups(spans []Span) [][]toolItem {
 			analysis = analyzeToolResult(use.Name, nil, false, false)
 		}
 
-		current = append(current, toolItem{name: use.Name, result: analysis})
+		current = append(current, toolItem{name: use.Name, result: analysis, arguments: use.Arguments, output: output})
 	}
 
 	flush()
@@ -1065,6 +1317,11 @@ func toRoundToolCall(it toolItem) *RoundToolCall {
 		ExitCode:    it.result.ExitCode,
 		WallTimeMs:  it.result.WallTimeMs,
 		ResultChars: it.result.ResultChars,
+	}
+
+	if it.result.Outcome == RoundOutcomeFailure {
+		category := toolFailureCategory(it.output)
+		call.Category = &category
 	}
 
 	if it.result.FailureClass != "" {

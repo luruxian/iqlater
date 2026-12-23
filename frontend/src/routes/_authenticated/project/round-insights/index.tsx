@@ -8,6 +8,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ProjectGuard } from '@/components/project-guard';
 import { RouteGuard } from '@/components/route-guard';
 import RoundInsightsPage from '@/features/round-insights';
+import { insightSearch } from '@/features/round-insights/data/schema';
 
 function ProtectedProjectRoundInsights() {
   return (
@@ -20,5 +21,6 @@ function ProtectedProjectRoundInsights() {
 }
 
 export const Route = createFileRoute('/_authenticated/project/round-insights/')({
+  validateSearch: insightSearch,
   component: ProtectedProjectRoundInsights,
 });

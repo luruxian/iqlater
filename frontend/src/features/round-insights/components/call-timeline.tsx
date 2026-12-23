@@ -23,6 +23,7 @@ import { computeAxisTicks, computeCallSegments } from '../data/bars';
 import { failureClassLabelKey, toolOutcomeTone } from '../data/failures';
 import { formatDurationMs } from '../data/format';
 import type { RoundCall } from '../data/schema';
+import { failedExecution } from '../data/outcomes';
 import { SegmentLegend } from './duration-bar';
 import { SEGMENT_COLORS, STRIPED_BACKGROUND } from './segment-styles';
 import { ToolOutcomeBadge } from './tool-outcome-badge';
@@ -47,7 +48,8 @@ function CallLabel({ call }: { call: RoundCall }) {
     <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
       <span className='text-muted-foreground font-mono text-xs'>#{call.seq}</span>
       <span className='max-w-[9rem] truncate text-xs font-medium'>{call.modelID}</span>
-      {call.failure && (
+      {['pending','processing','canceled'].includes(call.status) && <Badge variant='secondary'>{t(`roundInsights.status.${call.status}`)}</Badge>}
+      {failedExecution(call) && call.failure && (
         <Badge variant='outline' className='border-red-300 bg-red-50 font-normal text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300'>
           {t('roundInsights.timeline.callFailed')} · {t(failureClassLabelKey(call.failure.layer, call.failure.class))}
         </Badge>
@@ -91,7 +93,7 @@ function CallTrack({
     return <span className='text-muted-foreground text-xs'>{t('roundInsights.timeline.timeUnavailable')}</span>;
   }
 
-  const failed = call.failure != null;
+  const failed = failedExecution(call);
 
   return (
     <>

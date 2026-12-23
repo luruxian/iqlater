@@ -1,13 +1,18 @@
-# Round insights: which rounds (one human turn = one Trace) are slow, token-heavy or failing, and why.
+# Round insights: a client may send many human turns under one trace.
 # Read-only, derived from requests / request_executions / usage_logs / traces; no message content is returned.
 
 input RoundInsightsInput {
+  sessionKey: String
   startTime: Time!
   endTime: Time!
   """Only rounds whose requests belong to this member."""
   userID: ID
   """Only rounds that used this model at least once."""
   modelID: String
+  """Match any selected model. An empty list means all models."""
+  modelIDs: [String!]
+  """codex | harness | claude-code | opencode | other"""
+  client: String
   """duration | tokens | anomalies | started_at. Defaults to duration."""
   sort: String
   """Number of rounds returned, 1..200. Defaults to 50."""
@@ -35,6 +40,16 @@ type RoundInsightCoverage {
 }
 
 type RoundInsightSummary {
+  """Mutually exclusive outcomes. Final failure rate excludes running and canceled rounds."""
+  completedRounds: Int!
+  runningRounds: Int!
+  recoveredRounds: Int!
+  partialRounds: Int!
+  failedRounds: Int!
+  canceledRounds: Int!
+  canceledCalls: Int!
+  """Upstream/output events, including recovered attempts, excluding cancellations and tools."""
+  anomalyEventCount: Int!
   roundCount: Int!
   callCount: Int!
   durationP50Ms: Int!
@@ -50,12 +65,18 @@ type RoundInsightSummary {
   outputTokens: Int!
   """Median of input+output tokens per round, over rounds with known usage."""
   tokensPerRoundMedian: Int!
+  """Distinct rounds containing at least one anomaly event, not the number of final failures."""
   anomalyRoundCount: Int!
   failures: [RoundInsightFailureCount!]!
   coverage: RoundInsightCoverage!
 }
 
 type RoundInsight {
+  """completed | running | recovered | partial | failed | canceled"""
+  status: String!
+  canceledCalls: Int!
+  traceGUID: ID!
+  estimated: Boolean!
   """Round id. A trace id for the first round of a trace, or a request id (the round's first call) for a later round of a trace that was idle for 30 minutes or more."""
   id: ID!
   traceID: String!
@@ -70,7 +91,7 @@ type RoundInsight {
   firstTokenMs: Int!
   gapMs: Int!
   longGapMs: Int!
-  """Calls that ended failed or canceled."""
+  """Failed calls, excluding cancellations."""
   failedCalls: Int!
   """Upstream attempts beyond the first one of each call (retries and channel switches)."""
   retryCount: Int!
@@ -88,7 +109,33 @@ type RoundInsight {
   firstUserQuery: String @goField(forceResolver: true)
 }
 
+type RoundModelOption {
+  modelID: String!
+  callCount: Int!
+}
+
+type RoundSession {
+  startedAt: Time!
+  endedAt: Time!
+  durationMs: Int!
+  userID: ID
+  firstUserQuery: String @goField(forceResolver: true)
+  key: String!
+  parentKey: String
+  parentRoundID: ID
+  taskName: String
+  testKind: String
+  client: String!
+  auxiliary: Boolean!
+  summary: RoundInsightSummary!
+  rounds: [RoundInsight!]!
+}
+
 type RoundInsightsResult {
+  sessions: [RoundSession!]!
+  sessionsTruncated: Boolean!
+  """Visible calls in the selected window, member and client before model selection."""
+  modelOptions: [RoundModelOption!]!
   summary: RoundInsightSummary!
   rounds: [RoundInsight!]!
 }
@@ -112,6 +159,7 @@ type RoundAttempt {
 }
 
 type RoundToolCall {
+  category: String
   name: String!
   """success | failure | running | unknown"""
   outcome: String!
@@ -122,6 +170,14 @@ type RoundToolCall {
   wallTimeMs: Int
   resultChars: Int!
   failureClass: String
+}
+
+type RoundToolDiagnostic {
+  description: String
+  command: String
+  errorExcerpt: String
+  output: String
+  truncated: Boolean!
 }
 
 type RoundCall {
@@ -168,9 +224,69 @@ type RoundInsightDetail {
   toolsAvailable: Boolean!
 }
 
+type RoundSnapshot {
+  roundID: ID!
+  requestID: ID!
+  startedAt: Time!
+  stepCount: Int!
+}
+
+type RoundSnapshotIndex {
+  rounds: [RoundSnapshot!]!
+  truncated: Boolean!
+}
+
+type RoundContextBlock {
+  id: String!
+  kind: String!
+  name: String!
+  file: String!
+  action: String!
+  evidence: String!
+  format: String!
+  bytes: Int!
+  textBytes: Int!
+  textEstimate: Int!
+  mediaType: String!
+  width: Int!
+  height: Int!
+  decodedBytes: Int!
+  wallMs: Int
+  steps: [Int!]!
+}
+type RoundContextStep {
+  requestID: ID!
+  model: String!
+  source: String!
+  contextLimit: Int!
+  outputLimit: Int!
+  blockIDs: [String!]!
+  available: Boolean!
+  state: String!
+  event: String!
+}
+type RoundContext {
+  steps: [RoundContextStep!]!
+  blocks: [RoundContextBlock!]!
+  canInspect: Boolean!
+  truncated: Boolean!
+}
+type RoundContextContent {
+  text: String!
+  arguments: String!
+  redacted: Boolean!
+  truncated: Boolean!
+}
+
 extend type Query {
+  """Latest input per visible round of the anchor's session, in request order, independent of list filters."""
+  roundSessionSnapshots(roundID: ID!): RoundSnapshotIndex
+  roundContext(roundID: ID!, start: Int): RoundContext
+  roundContextContent(roundID: ID!, requestID: ID!, view: String!, blockID: String!): RoundContextContent
   """Round insights of the current department (X-Project-ID). Requires read_requests; members see only their own rounds."""
   roundInsights(input: RoundInsightsInput!): RoundInsightsResult!
   """One round in detail, including per-call timing, attempts and tool results. Takes a RoundInsight.id."""
   roundInsight(traceID: ID!): RoundInsightDetail
+  """Sanitized details for one visible tool. Index is zero-based within the call."""
+  roundToolDiagnostic(traceID: ID!, requestID: ID!, toolIndex: Int!): RoundToolDiagnostic
 }

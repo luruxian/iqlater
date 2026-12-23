@@ -1,4 +1,4 @@
-// 职责: “异常分布”卡片：按层（上游/输出/工具）和类别统计异常次数，确定用实心条、推测用斜纹条。
+// 职责: 按上游和输出异常事件展示分布，取消和工具失败不参与统计。
 // 关联文件:
 //   frontend/src/features/round-insights/data/failures.ts
 //   frontend/src/features/round-insights/components/segment-styles.ts
@@ -22,15 +22,14 @@ import { layerStyle, STRIPED_BACKGROUND } from './segment-styles';
 
 export function AnomalyCard({ summary, isLoading }: { summary?: RoundInsightSummary; isLoading: boolean }) {
   const { t } = useTranslation();
-  const items = flattenFailureItems(summary?.failures);
+  const items = flattenFailureItems(summary?.failures.filter((f) => f.layer !== 'tool' && f.class !== 'canceled'));
   const max = items[0]?.count ?? 0;
-  const total = items.reduce((sum, item) => sum + item.count, 0);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className='text-base'>{t('roundInsights.anomalies.title')}</CardTitle>
-        {summary && total > 0 && <CardDescription>{t('roundInsights.anomalies.subtitle', { count: total })}</CardDescription>}
+        {summary && <CardDescription>{t('roundInsights.outcome.events', { events: summary.anomalyEventCount, rounds: summary.anomalyRoundCount })}</CardDescription>}
       </CardHeader>
       <CardContent className='space-y-3'>
         {isLoading || !summary ? (

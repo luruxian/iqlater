@@ -261,25 +261,29 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 		if err != nil {
 			return nil, fmt.Errorf("load request body chunk references: %w", err)
 		}
-		if len(refs) != metadata.Chunks {
-			return nil, errors.New("request body chunk count mismatch")
-		}
-		var body []byte
-		for i, ref := range refs {
-			chunk := ref.Edges.Chunk
-			if ref.Position != i || chunk == nil || len(chunk.Data) == 0 || len(chunk.Data) > requestBodyChunkMax || requestBodyHash(chunk.Data) != chunk.Hash {
-				return nil, errors.New("request body chunk is missing or corrupt")
-			}
-			body = append(body, chunk.Data...)
-			if len(body) > metadata.Size {
-				return nil, errors.New("request body exceeds manifest size")
-			}
-		}
-		if len(body) != metadata.Size || requestBodyHash(body) != metadata.SHA256 {
-			return nil, errors.New("request body checksum mismatch")
-		}
-		return objects.JSONRawMessage(body), nil
+		return assembleRequestBody(metadata, refs)
 	})
+}
+
+func assembleRequestBody(metadata requestBodyManifest, refs []*ent.RequestBodyChunkRef) (objects.JSONRawMessage, error) {
+	if len(refs) != metadata.Chunks {
+		return nil, errors.New("request body chunk count mismatch")
+	}
+	var body []byte
+	for i, ref := range refs {
+		chunk := ref.Edges.Chunk
+		if ref.Position != i || chunk == nil || len(chunk.Data) == 0 || len(chunk.Data) > requestBodyChunkMax || requestBodyHash(chunk.Data) != chunk.Hash {
+			return nil, errors.New("request body chunk is missing or corrupt")
+		}
+		body = append(body, chunk.Data...)
+		if len(body) > metadata.Size {
+			return nil, errors.New("request body exceeds manifest size")
+		}
+	}
+	if len(body) != metadata.Size || requestBodyHash(body) != metadata.SHA256 {
+		return nil, errors.New("request body checksum mismatch")
+	}
+	return objects.JSONRawMessage(body), nil
 }
 
 // DeleteUnreferencedRequestBodyChunks reclaims one bounded batch without relying
