@@ -22,7 +22,16 @@ import { detailFilter, detailKind, isAttachment, matchesSource, windowAnalysis, 
 
 const field = 'bg-background border-input h-8 min-w-0 max-w-full rounded-md border px-2 text-xs';
 
-export function ContextWindow({ detail, data, step, onStep, onInspect, onTab, onRetryStep }: ContextProps) {
+export function ContextWindow({
+  detail,
+  data,
+  step,
+  onStep,
+  onInspect,
+  onTab,
+  onRetryStep,
+  evidencePosition,
+}: ContextProps & { evidencePosition?: number }) {
   const { i18n, t } = useTranslation();
   const zh = i18n.language.startsWith('zh');
   const text = (cn: string, en: string) => (zh ? cn : en);
@@ -34,12 +43,17 @@ export function ContextWindow({ detail, data, step, onStep, onInspect, onTab, on
     [filter, setFilter] = useState(''),
     [query, setQuery] = useState(''),
     [event, setEvent] = useState('all'),
-    [page, setPage] = useState(0),
+    [page, setPage] = useState(evidencePosition ? Math.floor((evidencePosition - 1) / 30) : 0),
     [scope, setScope] = useState('step');
   const { rows, totals, observed, blocks, peak: inputPeak } = useMemo(() => windowAnalysis(data, detail.calls), [data, detail.calls]);
   const detailed = bytes || showDetails;
   const trend = useMemo(() => windowTrend(rows, bytes, delta === 'add', detailed), [rows, bytes, delta, detailed]);
   const chartRef = useRef<HTMLDivElement>(null);
+  const evidence = useRef<HTMLTableRowElement>(null);
+  const ready = data.steps[step]?.available;
+  useEffect(() => {
+    if (ready && evidencePosition) evidence.current?.scrollIntoView({ block: 'center' });
+  }, [ready, evidencePosition]);
   useEffect(() => {
     const el = chartRef.current,
       button = el?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
@@ -418,7 +432,13 @@ export function ContextWindow({ detail, data, step, onStep, onInspect, onTab, on
             </thead>
             <tbody>
               {shown.slice(current * 30, current * 30 + 30).map(({ b, share, raw, group, pos }) => (
-                <tr key={pos} onClick={() => inspect(b)} className='hover:bg-muted cursor-pointer border-t'>
+                <tr
+                  key={pos}
+                  onClick={() => inspect(b)}
+                  ref={!global && pos + 1 === evidencePosition ? evidence : undefined}
+                  data-attribution-target={!global && pos + 1 === evidencePosition ? 'true' : undefined}
+                  className='hover:bg-muted data-[attribution-target=true]:bg-primary/10 data-[attribution-target=true]:ring-primary cursor-pointer border-t data-[attribution-target=true]:ring-1 data-[attribution-target=true]:ring-inset'
+                >
                   <td className='px-2 text-left'>
                     <Button variant='ghost' className='max-w-80 justify-start gap-2 px-0 text-xs' title={b.name || b.file}>
                       {dot(detailed ? detailKind(b) : (group ?? b.kind))}

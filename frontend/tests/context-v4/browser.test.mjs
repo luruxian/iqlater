@@ -24,6 +24,26 @@ const shot=async(page,name)=>{
 };
 const btn=(scope,name)=>scope.getByRole('button',{name,exact:typeof name==='string'});
 const click=async(scope,name)=>btn(scope,name).click();
+function attributionSample(session,partial,restricted) {
+  const total=session?20:7, processed=partial?16:total;
+  const row=(dimension,kind,name,first,repeated,extra={})=>({
+    dimension,kind,name,first,repeated,raw:first+repeated,definitions:0,arguments:0,results:0,calls:0,
+    occurrences:3,tools:0,cost:restricted?null:(first+repeated)/10000,unused:false,roundID:session?'sample-2':'synthetic-round',step:2,position:2,...extra,
+  });
+  const categories=[['tool_result',1000,4500],['assistant',300,1200],['tool_definition',200,800],['skill',200,300],['user',100,400],['system',100,400],['inject',100,400]];
+  return {total,processed,rounds:session?3:1,measured:processed,covered:processed,priced:restricted?0:processed,costed:restricted?0:processed,
+    input:10000,cached:8700,output:247,coveredInput:10000,raw:10000,first:2000,repeated:8000,inputCost:restricted?null:1,totalCost:restricted?null:1.5,truncated:false,canInspect:!restricted,
+    rows:[...categories.map(([kind,a,b])=>row('category',kind,'',a,b)),
+      ...categories.slice(3).map(([kind,a,b])=>row('detail',kind,'',a,b)),
+      row('detail','mcp_result','',1000,4500),row('detail','mcp_call','',300,1200),row('detail','mcp_definition','',200,800),
+      row('tool','tool','mcp__inventory__read',1400,6100,{tools:1,calls:2,definitions:500,arguments:1500,results:5500}),
+      row('tool','tool','mcp__files__find',100,400,{tools:1,definitions:500,unused:!partial}),
+      row('mcp','mcp','inventory',1400,6100,{tools:1,calls:2,definitions:500,arguments:1500,results:5500}),
+      row('mcp','mcp','files',100,400,{tools:1,definitions:500,unused:!partial}),
+      row('skill','skill','inventory-review',200,300,{results:500}),
+      ...restricted?[]:[row('file','file','stock.csv',1300,5700,{calls:2,arguments:1500,results:5500})],
+    ]};
+}
 function fixture(name,scenario,run,viewport={width:1536,height:980}){
   test(name,async()=>{
     const context=await browser.newContext({viewport,acceptDownloads:true,locale:'zh-CN',timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
@@ -55,6 +75,24 @@ function fixture(name,scenario,run,viewport={width:1536,height:980}){
       if(url.origin===origin && assets.has(url.pathname))return route.fulfill({body:assets.get(url.pathname),contentType:({'js':'application/javascript','css':'text/css','html':'text/html','woff2':'font/woff2'})[url.pathname.split('.').at(-1)]||'application/octet-stream'});
       if(url.origin===origin && url.pathname==='/admin/graphql' && req.method()==='POST'){
         const {query,variables:v}=req.postDataJSON();
+        if(query.includes('roundTokenAttribution(')){
+          const session=scenario==='attribution-session';
+          assert.equal(req.headers()['x-project-id'],'demo-project');assert.equal(req.headers()['cache-control'],'no-store');
+          assert.equal(v.session,session);assert.equal(v.roundID,session?'sample-1':'synthetic-round');
+          assert.doesNotMatch(query,/roundContextContent|firstUserQuery|requestBody|arguments\s*\{/);
+          if(scenario.startsWith('attribution-'))requests.push(v);
+          if(scenario==='attribution-error' && requests.length===1)return route.fulfill({status:503});
+          if(session && requests.length===2)await hold;
+          if(page.isClosed())return;
+          const sample=attributionSample(session,session&&requests.length===1,scenario.startsWith('attribution-restricted'));
+          if(scenario==='mcp-none')sample.rows=[
+            { ...sample.rows.find(r=>r.dimension==='tool'),kind:'harness_tool',name:'read' },
+            { ...sample.rows.find(r=>r.dimension==='tool'),kind:'tool',name:'list_mcp_resources',calls:0 },
+          ];
+          if(scenario==='mcp-loaded')sample.rows=sample.rows.filter(r=>r.dimension!=='mcp'||r.calls===0);
+          if(scenario==='mcp-unknown')sample.rows=sample.rows.map(r=>r.dimension==='mcp'&&r.calls?{...r,name:''}:r);
+          return route.fulfill({json:{data:{roundTokenAttribution:sample}}});
+        }
         if(scenario==='session'||scenario==='tail-missing'){
           assert.equal(req.headers()['x-project-id'],'demo-project');
           const op=query.includes('roundSessionSnapshots(')?'roundSessionSnapshots':query.includes('roundInsight(')?'roundInsight':'roundContext';
@@ -246,6 +284,80 @@ async function tab(p, id) {
   const control = p.locator(`[data-tab="${id}"]`);
   await control.click(); await expect(control).toHaveAttribute('aria-pressed','true');
 }
+fixture('attribution-session','attribution-session',async(p,requests,{release})=>{
+  const section=p.getByTestId('session-attribution');assert.equal(requests.length,0);
+  await section.locator('button[aria-expanded]').click();
+  await expect(section.locator('progress')).toHaveAttribute('value','16');
+  await section.locator('[data-attribution-group=mcp]').click();
+  await expect(section.locator('[data-attribution-unused]')).toHaveCount(0);
+  release();await expect(section.locator('progress')).toHaveCount(0);
+  await expect(section.locator('[data-mcp-state=active]')).toContainText('2 个去重调用块');
+  await expect(section.locator('[data-attribution-unused]')).toBeVisible();
+  await section.locator('[data-attribution-expand]').first().click();
+  const detail=section.locator('[data-attribution-evidence]').first();
+  await expect(detail).toContainText('5,500');await expect(detail).toContainText('1,500');
+  await detail.locator('[data-attribution-locate]').click();await expect(p.locator('body')).toHaveAttribute('data-evidence','sample-2:2');
+  await shot(p,'44-attribution-session');
+  await section.locator('[data-attribution-unused]').click();await expect(section.locator('[data-attribution-row]')).toHaveCount(1);
+  await expect(section.locator('[data-attribution-ranking]')).toContainText('files');
+  await section.locator('[data-attribution-search]').fill('absent');await expect(section.getByText('没有匹配的来源。')).toBeVisible();
+  await click(section,'重新分析');await expect.poll(()=>requests.length).toBe(3);assert.deepEqual(requests.map(r=>r.refresh),[false,false,true]);
+  await section.locator('button[aria-expanded]').first().click();await expect(p.getByTestId('token-attribution')).toHaveCount(0);
+});
+for(const [state,label] of [['none','未检测到 MCP 服务'],['loaded','未观察到调用'],['unknown','无法确定服务名称']]){
+  fixture('mcp-state-'+state,'mcp-'+state,async p=>{
+    await tab(p,'tokens');const panel=p.getByTestId('token-attribution');
+    await panel.locator('[data-attribution-group=mcp]').click();
+    await expect(panel.locator(`[data-mcp-state=${state}]`)).toContainText(label);
+    if(state==='none'){
+      await expect(panel).toContainText('2 种具名工具，其中 1 种有调用记录');
+      await expect(panel.locator('[data-attribution-row]')).toHaveCount(0);
+    }
+    if(state==='unknown')await expect(panel.locator('[data-attribution-ranking]')).toContainText('未识别的 MCP 服务');
+    await panel.screenshot({path:join(shots,`mcp-${state}.png`),animations:'disabled'});
+    await panel.locator('[data-mcp-tools]').click();
+    await expect(panel.locator('[data-attribution-group=tool]')).toHaveAttribute('aria-pressed','true');
+    if(state==='none'){
+      await expect(panel.locator('[data-tool-source=harness_tool]')).toBeVisible();
+      await expect(panel.locator('[data-tool-source=tool]')).toBeVisible();
+    }else{
+      await expect(panel.locator('[data-tool-source=mcp]').first()).toContainText('MCP · inventory');
+      await panel.locator('[data-attribution-search]').fill('inventory');
+      await expect(panel.locator('[data-attribution-row]')).toHaveCount(1);
+    }
+  },{width:900,height:800});
+}
+fixture('attribution-round','attribution-round',async(p,requests)=>{
+  await tab(p,'overview');const panel=p.getByTestId('token-attribution');
+  await expect(panel.locator('[data-finding=unused]')).toContainText('500');await shot(p,'45-attribution-overview');
+  await tab(p,'tokens');await expect(panel).toHaveAttribute('data-mode','tokens');
+  for(const dimension of ['category','detail','mcp','skill','file','tool']){
+    await panel.locator(`[data-attribution-group=${dimension}]`).click();await expect(panel.locator('[data-attribution-row]').first()).toBeVisible();
+  }
+  for(const metric of ['cost','first','repeated','total']){
+    const control=panel.locator(`[data-attribution-metric=${metric}]`);await control.click();await expect(control).toHaveAttribute('aria-pressed','true');
+    if(metric==='cost')await expect(panel).not.toContainText('currencies.format');
+    if(metric==='repeated')await expect(panel.locator('[data-attribution-ranking]')).toContainText('76.25%');
+  }
+  await panel.locator('[data-attribution-basis]').click();await expect(panel).toContainText('8,700');
+  await tab(p,'resources');await expect(panel.locator('[data-attribution-group=tool]')).toHaveAttribute('aria-pressed','true');
+  await panel.locator('[data-attribution-expand]').first().click();await panel.locator('[data-attribution-evidence] [data-attribution-locate]').click();
+  await expect(p.getByLabel('切换请求',{exact:true}).first()).toHaveValue('1');assert(requests.every(r=>r.session===false));
+  await expect(p.locator('[data-attribution-target=true]')).toHaveCount(1);
+  await p.getByLabel('切换请求',{exact:true}).first().selectOption('0');await expect(p.locator('[data-attribution-target=true]')).toHaveCount(0);
+});
+fixture('attribution-retry','attribution-error',async(p,requests)=>{
+  await tab(p,'tokens');await click(p.getByRole('alert'),'重试');await expect(p.getByTestId('token-attribution')).toBeVisible();assert.equal(requests.length,2);
+});
+fixture('attribution-mobile','attribution-restricted&lang=en&dark',async p=>{
+  await tab(p,'tokens');const panel=p.getByTestId('token-attribution');
+  await panel.locator('[data-attribution-group=file]').click();await expect(panel.locator('[data-attribution-row]')).toHaveCount(0);
+  await panel.locator('[data-attribution-group=tool]').click();await panel.locator('[data-attribution-metric=cost]').click();
+  await expect(panel.locator('[data-attribution-row]')).toHaveCount(0);
+  await panel.locator('[data-attribution-metric=total]').click();await panel.locator('[data-attribution-expand]').first().click();
+  await expect(panel).not.toContainText('roundInsights.');assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await shot(p,'46-attribution-mobile');
+},{width:390,height:844});
 fixture('tabs','standard',async p=>{
   await expect(p.locator('[data-tab]')).toHaveCount(8);
   for (const [i,id] of ['overview','time','tokens','resources','events','requests','context','technical'].entries()) {
@@ -376,6 +488,11 @@ fixture('long-states','long-states',async p=>{
 });
 fixture('long-paged','long-paged',async(p,requests,{release,batches})=>{
   await checkPeak(p);
+  const loading=p.locator('[data-context-loading=running]');
+  await expect(loading).toContainText(/正在解析上下文内容 · \d+ \/ 103 个请求（\d+%）/);
+  await expect(loading).toContainText('每批 8 个请求');
+  await expect(loading).toContainText('不会调用模型');
+  await expect(loading).toContainText('费用和耗时来自已有记录');
   await switchStep(p,90);
   await expect(p.locator('body')).toContainText(/正在解析本步内容|本步内容待加载/);
   await expect(p.locator('body')).not.toContainText('未保留完整内容块');
@@ -390,12 +507,14 @@ fixture('long-paged','long-paged',async(p,requests,{release,batches})=>{
   assert.ok(batches.some(i=>i<=89&&i+8>89),'step 90 must be fetched');
   assert.ok(batches.some(i=>i<=102&&i+8>102),'step 103 must be fetched');
   assert.equal(requests.length,0);await shot(p,'28-end');
+  await expect(p.locator('[data-context-loading=done]')).toContainText('共 103 个请求');
 });
 fixture('long-recover','long-recover',async(p,requests,{batches})=>{
   await switchStep(p,90);await expect(p.locator('body')).toContainText('本步解析失败',{timeout:13000});
   await checkPeak(p);await shot(p,'29-retry');await click(p,'重新解析');
   await expect(p.locator('body')).toContainText(/11 个本步附件/,{timeout:13000});
   assert.ok(batches.filter(i=>i<=89&&i+8>89).length>=2); assert.equal(requests.length,0);
+  await expect(p.locator('[data-context-loading=failed]')).toHaveCount(0);
 });
 fixture('media-input','media-images',async(p,requests)=>{
   await expect(p.locator('body')).toContainText('416,909');await expect(p.locator('body')).toContainText(/11 个本步附件/);

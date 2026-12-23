@@ -12,6 +12,11 @@ import (
 	"github.com/looplj/axonhub/internal/server/biz"
 )
 
+// RoundTokenAttribution is the resolver for the roundTokenAttribution field.
+func (r *queryResolver) RoundTokenAttribution(ctx context.Context, roundID objects.GUID, session bool, refresh bool) (*biz.RoundAttribution, error) {
+	return r.roundInsightService.TokenAttribution(ctx, roundID, session, refresh)
+}
+
 // RoundSessionSnapshots is the resolver for the roundSessionSnapshots field.
 func (r *queryResolver) RoundSessionSnapshots(ctx context.Context, roundID objects.GUID) (*biz.RoundSnapshotIndex, error) {
 	return r.roundInsightService.SessionSnapshots(ctx, roundID)

@@ -442,6 +442,12 @@ models:
   UsageMetadata:
     model:
       - github.com/looplj/axonhub/internal/server/biz.UsageMetadata
+  RoundAttribution:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.RoundAttribution
+  RoundAttributionRow:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.RoundAttributionRow
   RoundSnapshot:
     model:
       - github.com/looplj/axonhub/internal/server/biz.RoundSnapshot

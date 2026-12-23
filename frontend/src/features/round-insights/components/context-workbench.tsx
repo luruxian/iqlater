@@ -3,6 +3,7 @@
 //   frontend/src/features/round-insights/data/context.ts
 //   frontend/src/features/round-insights/components/round-detail-page.tsx
 //   frontend/src/features/round-insights/components/session-snapshots.tsx
+//   frontend/src/features/round-insights/components/attribution-view.tsx
 //   frontend/src/locales/en/roundInsights.json
 //   frontend/src/locales/zh-CN/roundInsights.json
 import { useState, useEffect, useRef, type ReactNode } from 'react';
@@ -11,7 +12,9 @@ import { useSelectedProjectId } from '@/stores/projectStore';
 import { fetchContext } from '../data/context';
 import type { ContextData, InspectTarget, AnalysisProps } from '../data/context';
 import { mergeContextPage } from '../data/context-pages';
+import { formatPercent } from '../data/format';
 import type { RoundInsightDetail } from '../data/schema';
+import { AttributionView } from './attribution-view';
 import { ConsumptionAnalysis } from './consumption-analysis';
 import { ContextInspector } from './context-inspector';
 import { ContextWindow } from './context-window';
@@ -30,27 +33,55 @@ export function ContextWorkbench({
   detail,
   data: initial,
   onTechnical,
+  evidenceStep,
+  evidencePosition,
   snapshotHeader,
   children,
 }: {
   detail: RoundInsightDetail;
   data: ContextData;
   onTechnical: () => void;
+  evidenceStep?: number;
+  evidencePosition?: number;
   snapshotHeader?: (step: number) => ReactNode;
   children?: ReactNode;
 }) {
-  const cn = useTranslation().i18n.language.startsWith('zh');
+  const { t, i18n } = useTranslation();
+  const cn = i18n.language.startsWith('zh');
   const project = useSelectedProjectId();
   const [data, setData] = useState(initial);
   const [tab, setTab] = useState<string>('context');
   // A session snapshot must not silently substitute an older available step.
-  const [step, setStep] = useState(Math.max(0, snapshotHeader ? data.steps.length - 1 : data.steps.findLastIndex((s) => s.available)));
+  const [step, setStep] = useState(() =>
+    evidenceStep && data.steps[evidenceStep - 1]
+      ? evidenceStep - 1
+      : Math.max(0, snapshotHeader ? data.steps.length - 1 : data.steps.findLastIndex((s) => s.available))
+  );
+  const top = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState(evidenceStep === step + 1 ? evidencePosition : undefined);
   const [target, setTarget] = useState<InspectTarget | null>(null);
   const priority = useRef(step);
   const [retry, setRetry] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(-1);
   const pending = data.steps.filter((s) => s.state === 'deferred').length;
+  const total = data.steps.length;
+  const parsed = data.steps.filter((s) => s.available).length;
+  // Keep a short confirmation so the bar does not just vanish unexplained.
+  const [finished, setFinished] = useState(false);
+  const hadPending = useRef(false);
+  useEffect(() => {
+    if (pending > 0) {
+      hadPending.current = true;
+      setFinished(false);
+      return;
+    }
+    if (!hadPending.current || paused) return;
+    hadPending.current = false;
+    setFinished(true);
+    const timer = setTimeout(() => setFinished(false), 6000);
+    return () => clearTimeout(timer);
+  }, [pending, paused]);
   useEffect(() => {
     setData(initial);
     setTarget(null);
@@ -102,6 +133,7 @@ export function ContextWorkbench({
   }, [data, detail.round.id, project, retry, paused, pending]);
   const requestStep = (i: number) => {
     priority.current = i;
+    setPosition(undefined);
     setStep(i);
     if (data.steps[i]?.state === 'deferred' && paused) setRetry(i);
   };
@@ -111,13 +143,14 @@ export function ContextWorkbench({
   };
   const onTab = (id: string) => {
     if (!tabs.some((t) => t[0] === id)) return;
+    if (id !== 'context') setPosition(undefined);
     setTarget(null);
     setTab(id);
     if (id === 'technical') onTechnical();
   };
   const props = { data, detail, step, onStep: requestStep, onInspect: setTarget, onTab, onRetryStep: retryStep };
   return (
-    <div className='min-w-0 space-y-4' data-testid='context-workbench'>
+    <div ref={top} className='min-w-0 space-y-4' data-testid='context-workbench'>
       {snapshotHeader?.(step)}
       <nav className='bg-background flex flex-wrap gap-x-5 gap-y-1 border-b' aria-label={cn ? '轮次分析' : 'Analysis'}>
         {tabs
@@ -139,34 +172,51 @@ export function ContextWorkbench({
           ))}
       </nav>
       {(pending > 0 || paused || busy >= 0) && (
-        <div className='bg-muted/50 flex items-center gap-3 rounded-lg px-3 py-2 text-xs' role='status'>
-          <progress className='h-1.5 w-24' max={data.steps.length} value={data.steps.length - pending} />
-          <span>
-            {paused
-              ? cn
-                ? '部分内容加载失败，请重试或刷新。'
-                : 'Loading interrupted. Retry or refresh.'
-              : cn
-                ? '正在分批补齐内容，已记录用量不受影响。'
-                : 'Loading content in batches. Usage is independent.'}{' '}
-            {data.steps.filter((s) => s.available).length} / {data.steps.length}
-          </span>
-          {paused && (
-            <button
-              className='underline'
-              onClick={() =>
-                retryStep(
-                  Math.max(
-                    0,
-                    data.steps.findIndex((s) => s.state === 'error')
+        <div
+          className='bg-muted/50 space-y-1.5 rounded-lg px-3 py-2.5 text-xs'
+          role='status'
+          data-context-loading={paused ? 'failed' : 'running'}
+        >
+          <div className='flex flex-wrap items-center gap-3'>
+            <progress className='h-1.5 w-24 shrink-0' max={total} value={parsed} />
+            <span className='font-medium'>
+              {paused
+                ? t('roundInsights.context.loading.failed')
+                : t('roundInsights.context.loading.title', {
+                    done: parsed,
+                    total,
+                    percent: formatPercent(total ? parsed / total : 0),
+                  })}
+            </span>
+            {paused && (
+              <button
+                className='underline'
+                onClick={() =>
+                  retryStep(
+                    Math.max(
+                      0,
+                      data.steps.findIndex((s) => s.state === 'error')
+                    )
                   )
-                )
-              }
-            >
-              {cn ? '重试' : 'Retry'}
-            </button>
+                }
+              >
+                {t('roundInsights.context.loading.retry')}
+              </button>
+            )}
+          </div>
+          {!paused && (
+            <div className='text-muted-foreground space-y-0.5 leading-relaxed'>
+              <p>{t('roundInsights.context.loading.detail')}</p>
+              <p>{t('roundInsights.context.loading.safe')}</p>
+              <p>{t('roundInsights.context.loading.pending')}</p>
+            </div>
           )}
         </div>
+      )}
+      {finished && pending === 0 && !paused && busy < 0 && (
+        <p role='status' className='text-muted-foreground bg-muted/30 rounded-lg px-3 py-2 text-xs' data-context-loading='done'>
+          {t('roundInsights.context.loading.done', { total })}
+        </p>
       )}
       {data.truncated && (
         <p role='status' className='text-sm text-amber-600'>
@@ -175,10 +225,23 @@ export function ContextWorkbench({
             : 'Some steps exceeded the analysis limit. Their usage is retained without content estimates.'}
         </p>
       )}
+      {!snapshotHeader && (tab === 'overview' || tab === 'resources' || tab === 'tokens') && (
+        <AttributionView
+          roundID={detail.round.id}
+          mode={tab}
+          onLocate={(row) => {
+            if (row.roundID !== detail.round.id || !data.steps[row.step - 1]) return;
+            requestStep(row.step - 1);
+            setPosition(row.position);
+            onTab('context');
+            top.current?.scrollIntoView({ block: 'start' });
+          }}
+        />
+      )}
       {tab === 'technical' ? (
         children
       ) : tab === 'context' ? (
-        <ContextWindow {...props} />
+        <ContextWindow {...props} evidencePosition={position} />
       ) : (
         <ConsumptionAnalysis {...props} tab={tab as AnalysisProps['tab']} />
       )}

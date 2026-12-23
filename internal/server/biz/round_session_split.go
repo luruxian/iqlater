@@ -73,6 +73,9 @@ func harnessTurn(body []byte) harnessTurnInfo {
 					media = true
 				case "text", "input_text", "":
 					text := block.Get("text").String()
+					if marker := strings.TrimSpace(text); marker == "</image>" || riCodexImage.MatchString(marker) {
+						return true
+					}
 					if strings.HasPrefix(text, "Image ") && strings.Contains(text, "Normalized copy (read-only") {
 						return true
 					}
@@ -101,6 +104,9 @@ func harnessTurn(body []byte) harnessTurnInfo {
 func (info *harnessTurnInfo) observe(raw string, media bool) {
 	raw = strings.TrimSpace(raw)
 	switch {
+	case riCodexSkillName.MatchString(raw) && strings.Contains(raw, "<path>") && strings.HasSuffix(raw, "</skill>"):
+		// The client injects a skill as a separate user item after the actual question.
+		return
 	case strings.HasPrefix(raw, "<system-reminder") && strings.Contains(raw, "You are a subagent delegated by agent "):
 		info.auxiliary = true
 		return

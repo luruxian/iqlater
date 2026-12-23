@@ -2,6 +2,7 @@
 // 关联文件:
 //   internal/server/biz/round_sessions.go
 //   internal/server/biz/round_insight.go
+//   internal/server/biz/ri_attribution.go
 //   internal/server/gql/round_insight.graphql
 // 注意事项: 会话按线程、客户端、成员及辅助任务分组；不能把客户端提供的会话键当作授权依据。
 
@@ -31,6 +32,12 @@ type RoundSnapshotIndex struct {
 }
 
 func (s *RoundInsightService) SessionSnapshots(ctx context.Context, anchor objects.GUID) (*RoundSnapshotIndex, error) {
+	return s.sessionIndex(ctx, anchor, nil)
+}
+
+// Reuse the same authorized segments for the snapshot picker and attribution.
+// Callers must not retain the request objects beyond this query.
+func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.GUID, visit func(objects.GUID, []*riCall)) (*RoundSnapshotIndex, error) {
 	tr, segments, n, err := s.resolveRound(ctx, anchor)
 	if err != nil || len(segments) == 0 {
 		return nil, err
@@ -45,8 +52,12 @@ func (s *RoundInsightService) SessionSnapshots(ctx context.Context, anchor objec
 				continue
 			}
 			last := part.calls[len(part.calls)-1].req
+			id := roundIdentity(t.id, start.req.ID, i)
+			if visit != nil {
+				visit(id, part.calls)
+			}
 			out.Rounds = append(out.Rounds, &RoundSnapshot{
-				RoundID:   roundIdentity(t.id, start.req.ID, i),
+				RoundID:   id,
 				RequestID: objects.GUID{Type: ent.TypeRequest, ID: last.ID},
 				StartedAt: last.CreatedAt, StepCount: len(part.calls),
 			})

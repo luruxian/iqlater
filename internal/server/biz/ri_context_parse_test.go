@@ -153,3 +153,64 @@ func TestRIContextParseMediaSources(t *testing.T) {
 		require.Zero(t, blocks[0].TextEstimate)
 	}
 }
+
+func TestRIContextParseAttribution(t *testing.T) {
+	cache := newRIParseCache()
+	const src = `{"mcp_servers":[{"name":"files","url":"https://private.invalid"}],"input":[
+	{"type":"mcp_list_tools","server_label":"files","tools":[{"name":"read_file"}]},
+	{"type":"mcp_call","server_label":"files","name":"read_file","id":"A","arguments":{"path":"/private/book.txt"},"output":[{"type":"input_image","image_url":"data:image/png;base64,QUJD"}]},
+	{"type":"function_call","name":"mcp__other__read_file","call_id":"B","arguments":{"path":"/private/sheet.txt"}},
+	{"type":"function_call_output","call_id":"B","output":[{"type":"input_image","image_url":"data:image/png;base64,QUJD"}]}
+	]}`
+	blocks := fastRIContext([]byte(src), cache)
+	require.Equal(t, parseRIContext([]byte(src)), blocks)
+	require.Len(t, blocks, 8)
+	require.Equal(t, riToolOrigin{server: "files", mcp: true}, blocks[0].tool)
+	for i := 1; i <= 4; i++ {
+		require.Equal(t, riToolOrigin{name: "read_file", server: "files", mcp: true}, blocks[i].tool)
+	}
+	for i := 5; i <= 7; i++ {
+		require.Equal(t, riToolOrigin{name: "read_file", server: "other", mcp: true}, blocks[i].tool)
+	}
+	for j, b := range []riBlock{blocks[4], blocks[7]} {
+		require.Equal(t, "image", b.Kind)
+		require.Equal(t, []string{"A", "B"}[j], b.CallID)
+		require.Equal(t, []string{"book.txt", "sheet.txt"}[j], b.File)
+		require.Empty(t, b.Text+b.Arguments)
+	}
+	require.Equal(t, blocks[4].Fingerprint, blocks[7].Fingerprint)
+	blocks[4].Width, blocks[4].Height = 544, 544
+	blocks[7].Width, blocks[7].Height = 544, 544
+	e := newRIAttributionEngine()
+	e.add(riEngineCall(10000), traceGUID(1), 1, blocks, true)
+	out := e.result()
+	for i, server := range []string{"files", "other"} {
+		mcp := riEngineRow(t, out, "mcp", server)
+		file := riEngineRow(t, out, "file", []string{"book.txt", "sheet.txt"}[i])
+		require.Positive(t, mcp.Results)
+		require.Equal(t, mcp.Results, file.Results)
+		require.Equal(t, 1, mcp.Calls)
+	}
+	require.Equal(t, 376, riEngineRow(t, out, "detail", "tool_attachment:image").Raw)
+}
+
+func TestRIContextParseAttributionPrivacy(t *testing.T) {
+	const src = `{"tools":[{"type":"mcp","server_label":"https://private.invalid","server_url":"https://private.invalid"}],"input":[
+	{"type":"mcp_call","name":"query","server_name":"sk-private","id":"never-ID","arguments":"{}"},
+	{"type":"mcp_call","name":"mcp__files__read","server_name":"conflict","id":"never-other","arguments":"{}"},
+	{"type":"function_call","name":"read","call_id":"never-path","arguments":{"file_path":"/private/.env"}},
+	{"type":"function_call_output","call_id":"never-path","output":"do not expose"}
+	]}`
+	b := parseRIContext([]byte(src))
+	for _, block := range b {
+		require.Empty(t, block.tool.server)
+		require.Empty(t, block.File)
+	}
+	e := newRIAttributionEngine()
+	e.add(riEngineCall(100), traceGUID(1), 1, b, true)
+	encoded, err := json.Marshal(e.result())
+	require.NoError(t, err)
+	for _, hidden := range []string{"private", "never", "conflict", ".env", "do not expose", "files"} {
+		require.NotContains(t, string(encoded), hidden)
+	}
+}

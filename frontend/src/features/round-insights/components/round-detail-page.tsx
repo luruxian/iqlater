@@ -135,7 +135,8 @@ export function RoundDetailPage() {
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
 
   const search = useSearch({ from: '/_authenticated/project/round-insights/$traceId' });
-  const handleBack = () => navigate({ to: '/project/round-insights', search, replace: true });
+  const handleBack = () =>
+    navigate({ to: '/project/round-insights', search: { ...search, evidenceStep: undefined, evidencePosition: undefined }, replace: true });
   const backText = t(search.session ? 'roundInsights.session.backDetail' : 'roundInsights.detail.back');
   const round = data?.round;
   const selectedCall = data?.calls.find((call) => call.requestID === selectedRequestId) ?? null;
@@ -230,6 +231,8 @@ export function RoundDetailPage() {
           <ContextContainer
             key={`${project}:${traceId}:${data.calls.length}`}
             detail={data}
+            evidenceStep={search.evidenceStep}
+            evidencePosition={search.evidencePosition}
             data={context}
             loading={contextQuery.isLoading}
             cn={cn}
@@ -273,12 +276,16 @@ export function RoundDetailPage() {
 
 function ContextContainer({
   detail,
+  evidenceStep,
+  evidencePosition,
   data,
   loading,
   cn,
   children,
 }: {
   detail: import('../data/schema').RoundInsightDetail;
+  evidenceStep?: number;
+  evidencePosition?: number;
   data?: import('../data/context').ContextData | null;
   loading: boolean;
   cn: boolean;
@@ -289,7 +296,9 @@ function ContextContainer({
       <div className='space-y-3'>
         <TotalsStrip round={detail.round} />
         <ToolSummary available={detail.toolsAvailable} stats={detail.toolStats} />
-        <p role='status' className='text-muted-foreground text-sm'>{cn ? '基础统计已就绪，正在加载上下文…' : 'Basic metrics are ready. Loading context…'}</p>
+        <p role='status' className='text-muted-foreground text-sm'>
+          {cn ? '基础统计已就绪，正在加载上下文…' : 'Basic metrics are ready. Loading context…'}
+        </p>
         <Skeleton className='h-40 w-full' />
       </div>
     );
@@ -310,7 +319,7 @@ function ContextContainer({
       </>
     );
   return (
-    <ContextWorkbench detail={detail} data={data} onTechnical={() => {}}>
+    <ContextWorkbench detail={detail} data={data} evidenceStep={evidenceStep} evidencePosition={evidencePosition} onTechnical={() => {}}>
       <div className='space-y-4'>{children}</div>
     </ContextWorkbench>
   );

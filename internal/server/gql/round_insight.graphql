@@ -224,6 +224,51 @@ type RoundInsightDetail {
   toolsAvailable: Boolean!
 }
 
+"""Counts cover the processed prefix only. First and repeated sum to coveredInput."""
+type RoundAttribution {
+  total: Int!
+  processed: Int!
+  rounds: Int!
+  measured: Int!
+  covered: Int!
+  priced: Int!
+  costed: Int!
+  input: Int!
+  cached: Int!
+  output: Int!
+  coveredInput: Int!
+  raw: Int!
+  first: Int!
+  repeated: Int!
+  inputCost: Float
+  totalCost: Float
+  truncated: Boolean!
+  canInspect: Boolean!
+  rows: [RoundAttributionRow!]!
+}
+
+"""Dimensions overlap; never sum across dimensions. Step is one-based within roundID."""
+type RoundAttributionRow {
+  dimension: String!
+  kind: String!
+  name: String!
+  raw: Int!
+  first: Int!
+  repeated: Int!
+  definitions: Int!
+  arguments: Int!
+  results: Int!
+  calls: Int!
+  occurrences: Int!
+  tools: Int!
+  cost: Float
+  unused: Boolean!
+  roundID: ID!
+  step: Int!
+  """One-based position of a representative block in the selected request's ordered directory."""
+  position: Int!
+}
+
 type RoundSnapshot {
   roundID: ID!
   requestID: ID!
@@ -279,6 +324,8 @@ type RoundContextContent {
 }
 
 extend type Query {
+  """Advance one bounded batch in the visible round or its session. No message content is returned."""
+  roundTokenAttribution(roundID: ID!, session: Boolean!, refresh: Boolean!): RoundAttribution
   """Latest input per visible round of the anchor's session, in request order, independent of list filters."""
   roundSessionSnapshots(roundID: ID!): RoundSnapshotIndex
   roundContext(roundID: ID!, start: Int): RoundContext

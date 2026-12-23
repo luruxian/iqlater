@@ -1,11 +1,11 @@
 // 职责: 按输入顺序解析 Responses、Chat 与 Anthropic 协议中的上下文来源及调用关联。
 // 关联文件:
-//   internal/server/biz/round_insight_classify.go
+//   internal/server/biz/ri_context_mcp.go
 //   internal/server/biz/ri_context_parse_source.go
 //   internal/server/biz/ri_estimate.go
 //   internal/server/biz/ri_media.go
 //   internal/server/biz/ri_fast_parse.go
-// 注意事项: Text、Arguments、CallID、Fingerprint 仅限后端使用；媒体与不透明块只返回类型和计量元数据。
+// 注意事项: 正文、调用 ID、内容摘要和工具归因关联仅限后端使用；媒体与不透明块只返回类型和计量元数据。
 
 package biz
 
@@ -23,12 +23,20 @@ type riBlock struct {
 	Arguments                              string `json:"-"`
 	CallID                                 string `json:"-"`
 	Fingerprint                            string `json:"-"`
+	tool                                   riToolOrigin
 	MediaType                              string
 	Width, Height, DecodedBytes, TextBytes int
 	TextEstimate                           int
 	File, Action, Evidence, Format         string
 	Bytes                                  int
 	WallMs                                 *int
+}
+
+// A skill invocation uses Name for the loaded skill. Keep the invoking tool
+// separate, and never treat an MCP endpoint or a file path as a service name.
+type riToolOrigin struct {
+	name, server, skill string
+	mcp                 bool
 }
 
 var (
@@ -60,6 +68,26 @@ func riIsMCP(t, name string) bool {
 	return t == "mcp" || strings.HasPrefix(t, "mcp_") || strings.HasPrefix(name, "mcp__") || strings.HasPrefix(name, "mcp.")
 }
 
+func riToolSource(name, server string, mcp bool) riToolOrigin {
+	if !mcp {
+		return riToolOrigin{name: riSafeName(name)}
+	}
+	for _, sep := range []string{"__", "."} {
+		if tail, ok := strings.CutPrefix(name, "mcp"+sep); ok {
+			embedded, local, found := strings.Cut(tail, sep)
+			if !found || embedded == "" || (server != "" && embedded != server) {
+				return riToolOrigin{mcp: true}
+			}
+			server, name = embedded, local
+			break
+		}
+	}
+	if strings.Contains(server, "__") {
+		return riToolOrigin{mcp: true}
+	}
+	return riToolOrigin{name: riSafeName(name), server: riSafeName(server), mcp: true}
+}
+
 func (cache *riParseCache) callBlock(v gjson.Result) riBlock {
 	name := riVal(v, "function.name", "name")
 	var arg gjson.Result
@@ -77,23 +105,40 @@ func (cache *riParseCache) callBlock(v gjson.Result) riBlock {
 	if !gjson.Valid(args) {
 		b.Format = "code"
 	}
-	if riIsMCP(v.Get("type").String(), name) || v.Get("server_label").Exists() || v.Get("server_name").Exists() {
+	b.tool = riResolveTool(v, name, "", false)
+	if !b.tool.mcp && name == "exec" && v.Get("type").Str == "custom_tool_call" {
+		if inner := riCodexExec(args); inner != "" {
+			b.Name = inner
+			b.tool = riToolSource(inner, "", riIsMCP("", inner))
+			b.Evidence = "codex_exec"
+		}
+	}
+	if b.tool.mcp {
 		b.Kind = "mcp_call"
-		b.Evidence = "mcp_call"
+		if b.Evidence != "codex_exec" {
+			b.Evidence = "mcp_call"
+		}
+		if v.Get("namespace").Exists() || v.Get("function.namespace").Exists() {
+			b.Name = b.tool.displayName(b.Name)
+		}
 	}
 	cache.estimateCall(&b, name, arg)
 	a := gjson.Parse(args)
-	switch strings.ToLower(name) {
-	case "read", "read_file", "readfile", "view_file", "filesystem.read_file":
+	switch strings.ToLower(b.tool.name) {
+	case "read", "read_file", "readfile", "view_file", "filesystem.read_file", "read_text_file", "read_media_file":
 		b.Action = "read"
 	case "write", "write_file", "edit", "edit_file", "apply_patch", "filesystem.write_file":
 		b.Action = "write"
 	case "search", "grep", "glob", "find_files", "file_search":
 		b.Action = "search"
 	case "skill", "load_skill", "activate_skill":
+		if b.tool.mcp {
+			break
+		}
 		b.Action = "load"
 		if n := riSafeName(riVal(a, "name", "skill")); n != "" {
 			b.Name = n
+			b.tool.skill = n
 		}
 		b.Evidence = "skill_call"
 	case "exec", "exec_command", "shell", "bash", "pwsh", "powershell", "python", "cua_run_code":
@@ -127,14 +172,35 @@ func (cache *riParseCache) resultBlock(v gjson.Result, calls map[string]riBlock)
 	if b.Name == "" {
 		b.Name = riSafeName(riVal(v, "name"))
 	}
-	if c.Kind == "mcp_call" || riIsMCP(v.Get("type").String(), b.Name) {
+	b.tool = c.tool
+	if c.Kind == "" || v.Get("namespace").Exists() || v.Get("server_label").Exists() || v.Get("server_name").Exists() || !c.tool.mcp && riIsMCP(v.Get("type").Str, b.Name) {
+		origin := riResolveTool(v, b.Name, "", false)
+		switch {
+		case c.tool.mcp && origin.mcp && c.tool.server != origin.server:
+			b.tool, b.Name = riToolOrigin{mcp: true}, ""
+		case c.Kind == "" || origin.mcp && !c.tool.mcp:
+			b.tool = origin
+		}
+	}
+	if b.tool.mcp {
 		b.Kind = "mcp_result"
 		b.Evidence = "mcp_result"
+		if v.Get("namespace").Exists() || v.Get("function.namespace").Exists() {
+			b.Name = b.tool.displayName(b.Name)
+		}
+	}
+	// Attach after the media cache lookup: identical image data may belong to
+	// different invocations. Do not retain call arguments on attachment blocks.
+	for i := range extra {
+		extra[i].tool, extra[i].CallID, extra[i].File = b.tool, id, b.File
+	}
+	if b.TextBytes > len(b.Text) {
+		b.Fingerprint = riFingerprint(value.Raw)
 	}
 	if gjson.Valid(b.Text) {
 		b.Format = "json"
 	}
-	if c.Evidence == "skill_call" && !v.Get("is_error").Bool() && b.Text != "" && !errorLeadPattern.MatchString(strings.TrimSpace(b.Text)) {
+	if !b.tool.mcp && c.Evidence == "skill_call" && !v.Get("is_error").Bool() && b.Text != "" && !errorLeadPattern.MatchString(strings.TrimSpace(b.Text)) {
 		b.Kind = "skill"
 		b.Format = "markdown"
 		b.Evidence = "skill_result"
@@ -188,19 +254,42 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 		}
 		out[owner].Bytes += size
 	}
-	definitions := func(v gjson.Result, mcp bool) {
+	definitions := func(v gjson.Result, source string, parentServer string) {
 		if !v.IsArray() {
 			return
 		}
 		var tools riEstimateGroup
+		mcp := source == "mcp_servers" || source == "mcp_list_tools"
 		v.ForEach(func(_, def gjson.Result) bool {
-			name := riVal(def, "function.name", "name", "server_label", "type")
+			tool := riVal(def, "function.name", "name")
+			name := tool
+			if name == "" {
+				name = riVal(def, "server_label", "type")
+			}
+			server := riVal(def, "server_label", "server_name")
+			if parentServer != "" {
+				server = parentServer
+			}
+			if source == "mcp_servers" {
+				if server == "" {
+					server = tool
+				}
+				tool = ""
+			}
 			b := riBlock{Kind: "tool_definition", Name: riSafeName(name), Evidence: "tool_schema", Format: "json", Bytes: len(def.Raw), Text: def.Raw}
-			if mcp || riIsMCP(def.Get("type").String(), name) {
+			b.tool = riResolveTool(def, tool, server, mcp)
+			if b.tool.mcp {
 				b.Kind = "mcp_definition"
 				b.Evidence = "mcp_schema"
+				if def.Get("namespace").Exists() || def.Get("function.namespace").Exists() {
+					b.Name = b.tool.displayName(b.Name)
+				}
 			}
 			cache.estimateDefinition(&b, &tools, mcp || def.Get("server_url").Exists())
+			if def.Get("type").Str == "namespace" && (b.tool.mcp || tool == "functions" || tool == "clock") {
+				out = appendToolNamespace(out, def.Get("tools"), b)
+				return true
+			}
 			out = append(out, b)
 			return true
 		})
@@ -261,6 +350,12 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 						origin = riMessageOrigin{kind: "inject", evidence: "agent_message"}
 						current = origin
 					}
+					if role == "developer" && strings.HasPrefix(text.Str, "<tools>") {
+						if parts := riDeferredMCP(text.Str, len(p.Raw)); len(parts) > 0 {
+							out = append(out, parts...)
+							return
+						}
+					}
 					out = append(out, cache.messageBlocks(current, text.Str, len(p.Raw), system, v.IsArray())...)
 				}
 			default:
@@ -281,7 +376,7 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 		}
 	}
 	for _, k := range []string{"tools", "functions", "additional_tools", "mcp_servers"} {
-		definitions(fields[k], k == "mcp_servers")
+		definitions(fields[k], k, "")
 	}
 	messages := fields["messages"]
 	if !messages.IsArray() {
@@ -302,7 +397,7 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 		t := m.Get("type").String()
 		switch t {
 		case "additional_tools", "mcp_list_tools":
-			definitions(m.Get("tools"), t == "mcp_list_tools")
+			definitions(m.Get("tools"), t, riVal(m, "server_label", "server_name"))
 		case "compaction", "compaction_summary", "context_summary":
 			b := riBlock{Kind: "summary", Name: "compact", Evidence: t, Action: "compact", Bytes: len(m.Raw), Format: "text"}
 			cache.resultText(m.Get("content"), &b)

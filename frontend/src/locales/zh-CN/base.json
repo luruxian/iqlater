@@ -19,7 +19,7 @@
   "sidebar.items.requests": "请求",
   "sidebar.items.traces": "追踪",
   "sidebar.items.threads": "线程",
-  "sidebar.items.roundInsights": "轮次诊断",
+  "sidebar.items.roundInsights": "Token 诊断",
   "sidebar.items.usageLogs": "用量日志",
   "sidebar.items.apiKeys": "API 密钥",
   "sidebar.items.usageStats": "用量统计",

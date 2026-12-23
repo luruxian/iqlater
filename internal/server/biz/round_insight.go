@@ -57,9 +57,10 @@ type RoundInsightService struct {
 	*AbstractService
 
 	requestService *RequestService
-	magpie riMagpieCatalog
+	magpie         riMagpieCatalog
 	turns          *lru.Cache[turnCacheKey, cachedTurn]
 	directory      *lru.Cache[riIndexKey, riIndexEntry]
+	attribution    *riAttributionCache
 	index          *riDiskIndex
 	parsers        *lru.Cache[riCacheRound, *riParseCache]
 }
@@ -70,6 +71,7 @@ func NewRoundInsightService(client *ent.Client, requestService *RequestService) 
 	directory, _ := lru.New[riIndexKey, riIndexEntry](128)
 	parsers, _ := lru.New[riCacheRound, *riParseCache](4)
 	s := &RoundInsightService{
+		attribution:     newRIAttributionCache(),
 		parsers:         parsers,
 		directory:       directory,
 		turns:           turns,
@@ -411,7 +413,7 @@ func (s *RoundInsightService) loadCalls(ctx context.Context, client *ent.Client,
 
 		uq := client.UsageLog.Query().Where(usagelog.RequestIDIn(chunk...))
 		uq.Select(
-			usagelog.FieldID, usagelog.FieldRequestID, usagelog.FieldPromptTokens, usagelog.FieldCompletionTokens,
+			usagelog.FieldID, usagelog.FieldUpdatedAt, usagelog.FieldRequestID, usagelog.FieldPromptTokens, usagelog.FieldCompletionTokens,
 			usagelog.FieldPromptCachedTokens, usagelog.FieldCompletionReasoningTokens, usagelog.FieldTotalCost, usagelog.FieldChannelID,
 		)
 
@@ -1301,7 +1303,23 @@ func toolGroups(spans []Span) [][]toolItem {
 			analysis = analyzeToolResult(use.Name, nil, false, false)
 		}
 
-		current = append(current, toolItem{name: use.Name, result: analysis, arguments: use.Arguments, output: output})
+		name := use.Name
+		if name == "exec" && use.Arguments != nil {
+			if inner := riCodexExec(*use.Arguments); inner != "" {
+				name = inner
+				if riIsMCP("", inner) {
+					riCodexMCPOutcome(*use.Arguments, output, &analysis)
+				}
+				if code, ok := riCodexExitCode(*use.Arguments, output); ok && analysis.Outcome == RoundOutcomeUnknown {
+					analysis.ExitCode, analysis.Confidence = &code, RoundConfidenceCertain
+					analysis.Outcome = RoundOutcomeSuccess
+					if code != 0 {
+						analysis.Outcome, analysis.FailureClass = RoundOutcomeFailure, RoundClassExitCode
+					}
+				}
+			}
+		}
+		current = append(current, toolItem{name: name, result: analysis, arguments: use.Arguments, output: output})
 	}
 
 	flush()

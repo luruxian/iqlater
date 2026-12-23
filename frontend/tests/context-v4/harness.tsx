@@ -16,6 +16,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ContextWorkbench } from '@/features/round-insights/components/context-workbench';
 import { SessionSnapshots } from '@/features/round-insights/components/session-snapshots';
+import { SessionAttribution } from '@/features/round-insights/components/attribution-view';
+import zhCurrency from '@/locales/zh-CN/currencies.json';
+import enCurrency from '@/locales/en/currencies.json';
 import zh from '@/locales/zh-CN/roundInsights.json';
 import en from '@/locales/en/roundInsights.json';
 import '@/index.css';
@@ -54,6 +57,12 @@ function Technical() {
 const client = new QueryClient({ defaultOptions:{queries:{retry:false}} });
 const translations = import.meta.glob('../../src/locales/{zh-CN,en}/*context*.json',{eager:true,import:'default'});
 const merge = (lang:string) => Object.assign({},...Object.entries(translations).filter(([p])=>p.includes('/'+lang+'/')).map(([,v])=>v));
-i18n.use(initReactI18next).init({lng:params.get('lang')||'zh-CN',fallbackLng:'en',keySeparator:false,interpolation:{escapeValue:false},resources:{'zh-CN':{translation:{...zh,...merge('zh-CN')}},en:{translation:{...en,...merge('en')}}}}).then(()=>{
-  createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><TooltipProvider>{sessionView ? <SessionSnapshots anchor='sample-1' openDetail={()=>null}/> : <ContextWorkbench {...props} onTechnical={()=>{document.body.dataset.technical='opened'}}><Technical/></ContextWorkbench>}</TooltipProvider></QueryClientProvider>);
+i18n.use(initReactI18next).init({lng:params.get('lang')||'zh-CN',fallbackLng:'en',keySeparator:false,interpolation:{escapeValue:false},resources:{'zh-CN':{translation:{...zh,...zhCurrency,...merge('zh-CN')}},en:{translation:{...en,...enCurrency,...merge('en')}}}}).then(()=>{
+  createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><TooltipProvider>
+    {scenario==='attribution-session' ? (
+      <SessionAttribution roundID='sample-1' onLocate={(r)=>{document.body.dataset.evidence=`${r.roundID}:${r.step}`}}/>
+    ) : sessionView ? <SessionSnapshots anchor='sample-1' openDetail={()=>null}/> : (
+      <ContextWorkbench {...props} onTechnical={()=>{document.body.dataset.technical='opened'}}><Technical/></ContextWorkbench>
+    )}
+  </TooltipProvider></QueryClientProvider>);
 });

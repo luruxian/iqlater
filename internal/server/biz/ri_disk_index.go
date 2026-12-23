@@ -125,6 +125,11 @@ func (d *riDiskIndex) load(k turnCacheKey) (harnessTurnInfo, bool) {
 	if json.Unmarshal(raw, &r) != nil {
 		return zero, false
 	}
+	// Older previews can start with a client-injected skill body or local
+	// image path. Re-read only those requests, keeping unrelated hot entries.
+	if riCodexSkillName.MatchString(r.Query) || strings.HasPrefix(r.Query, "<image name=[Image #") || strings.HasPrefix(r.Query, "</image>") {
+		return zero, false
+	}
 	v := harnessTurnInfo{ordinal: r.Ordinal, query: r.Query, digest: r.Digest, parentTask: r.Parent, title: r.Title, auxiliary: r.Auxiliary}
 	for _, a := range r.Assignments {
 		v.assignments = append(v.assignments, delegation{a.ID, a.Name, a.Digest})

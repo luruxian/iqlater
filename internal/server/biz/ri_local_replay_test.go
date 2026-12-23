@@ -5,6 +5,7 @@
 //   internal/server/biz/ri_context.go
 //   internal/server/biz/round_insight.go
 //   internal/server/biz/trace_test.go
+//   internal/server/biz/ri_attribution_replay_test.go
 // 注意事项: 禁止连接实际业务库；所有数字 ID 均重编，时间为虚拟起点，禁止输出存储数据。
 
 package biz
@@ -122,6 +123,9 @@ func replayContext(t *testing.T, scope string) {
 	id := objects.GUID{Type: ent.TypeTrace, ID: tr.ID}
 	if scope == "timeline" {
 		replayTimeline(t, ctx, s, id)
+		if os.Getenv("RI_ATTRIBUTION_REPLAY") == "1" {
+			replayAttribution(t, ctx, client, db, s, id)
+		}
 		return
 	}
 	if scope == "pair" {

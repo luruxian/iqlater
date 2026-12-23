@@ -67,6 +67,8 @@ var (
 	riAgentMessage   = regexp.MustCompile(`(?s)^(?:Agent \S+ sent a message:|Background subagent \S+ finished\b|background job .+? finished \[status:|The user changed the approval policy from |A user or an automated program interacted with window )`)
 	riIDEContext     = regexp.MustCompile(`(?s)^\s*# Context from my IDE setup:\s+.*?\n## My request for Codex:\s*`)
 	riCodexSkillName = regexp.MustCompile(`^<skill>\s*<name>([^<>]{1,63})</name>`)
+	riCodexCatalog   = regexp.MustCompile(`(?im)^[ \t]*###[ \t]+Available[ \t]+skills:?[ \t]*\r?$`)
+	riCodexImage     = regexp.MustCompile(`^<image[ \t]+name=\[Image #[0-9]+\][ \t]+path="[^"\r\n]+"[ \t]*>$`)
 	riContextTag     = regexp.MustCompile(`(?s)<user_query>.*?</user_query>|<system-reminder(?:\s[^>]*)?>.*?</system-reminder>|<environment_context>.*?</environment_context>|<user_instructions>.*?</user_instructions>|<session-context(?:\s[^>]*)?>.*?</session-context>|<turn_aborted>.*?</turn_aborted>|<user_shell_command>.*?</user_shell_command>|<task-notification>.*?</task-notification>|<subagent-notification>.*?</subagent-notification>|# AGENTS\.md instructions for [^\n]+\s+<INSTRUCTIONS>.*?</INSTRUCTIONS>`)
 	riSummaryTag     = regexp.MustCompile(`^<system-reminder\s[^>]*\bdata-role=["']compact-summary["']`)
 )
@@ -94,6 +96,19 @@ func (o riMessageOrigin) block(text string) riBlock {
 	return b
 }
 
+func riIsSkillCatalog(wrapper string) bool {
+	if strings.HasPrefix(wrapper, "<available_skills") || strings.HasPrefix(wrapper, "<skill_catalog") {
+		return true
+	}
+	// The plural Codex wrapper lists available skills. A singular instruction
+	// wrapper or a named skill body may quote the same heading as an example.
+	if !strings.HasPrefix(wrapper, "<skills_instructions") {
+		return false
+	}
+	_, body, _ := strings.Cut(wrapper, ">")
+	return riCodexCatalog.MatchString(strings.TrimSuffix(body, "</skills_instructions>"))
+}
+
 func riSplitSkills(out []riBlock, origin riMessageOrigin, text string) []riBlock {
 	if text == "" {
 		return out
@@ -109,7 +124,7 @@ func riSplitSkills(out []riBlock, origin riMessageOrigin, text string) []riBlock
 			start = loc[0]
 		}
 		kind := riMessageOrigin{kind: "skill", evidence: "skill_injection"}
-		if strings.HasPrefix(text[loc[0]:], "<available_skills") || strings.HasPrefix(text[loc[0]:], "<skill_catalog") {
+		if riIsSkillCatalog(text[loc[0]:loc[1]]) {
 			kind.kind, kind.evidence = "skill_catalog", "skill_catalog"
 		}
 		end := loc[1]
@@ -131,6 +146,12 @@ func riSplitMessage(origin riMessageOrigin, text string) []riBlock {
 	}
 	if origin.kind == "user" {
 		injected := riMessageOrigin{kind: "inject", evidence: "injected_context"}
+		// Codex emits each image delimiter as its own text part. Do not change
+		// the source of the image itself, adjacent user prose, or quoted tags.
+		trimmed := strings.TrimSpace(text)
+		if trimmed == "</image>" || riCodexImage.MatchString(trimmed) {
+			return []riBlock{injected.block(text)}
+		}
 		if loc := riIDEContext.FindStringIndex(text); loc != nil {
 			out := []riBlock{injected.block(text[:loc[1]])}
 			if loc[1] < len(text) {

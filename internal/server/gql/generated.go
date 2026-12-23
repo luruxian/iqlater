@@ -1883,6 +1883,7 @@ type ComplexityRoot struct {
 		RoundInsight                    func(childComplexity int, traceID objects.GUID) int
 		RoundInsights                   func(childComplexity int, input biz.RoundInsightsInput) int
 		RoundSessionSnapshots           func(childComplexity int, roundID objects.GUID) int
+		RoundTokenAttribution           func(childComplexity int, roundID objects.GUID, session bool, refresh bool) int
 		RoundToolDiagnostic             func(childComplexity int, traceID objects.GUID, requestID objects.GUID, toolIndex int) int
 		SecuritySettings                func(childComplexity int) int
 		StoragePolicy                   func(childComplexity int) int
@@ -2110,6 +2111,48 @@ type ComplexityRoot struct {
 		Number       func(childComplexity int) int
 		Status       func(childComplexity int) int
 		StatusCode   func(childComplexity int) int
+	}
+
+	RoundAttribution struct {
+		Cached       func(childComplexity int) int
+		CanInspect   func(childComplexity int) int
+		Costed       func(childComplexity int) int
+		Covered      func(childComplexity int) int
+		CoveredInput func(childComplexity int) int
+		First        func(childComplexity int) int
+		Input        func(childComplexity int) int
+		InputCost    func(childComplexity int) int
+		Measured     func(childComplexity int) int
+		Output       func(childComplexity int) int
+		Priced       func(childComplexity int) int
+		Processed    func(childComplexity int) int
+		Raw          func(childComplexity int) int
+		Repeated     func(childComplexity int) int
+		Rounds       func(childComplexity int) int
+		Rows         func(childComplexity int) int
+		Total        func(childComplexity int) int
+		TotalCost    func(childComplexity int) int
+		Truncated    func(childComplexity int) int
+	}
+
+	RoundAttributionRow struct {
+		Arguments   func(childComplexity int) int
+		Calls       func(childComplexity int) int
+		Cost        func(childComplexity int) int
+		Definitions func(childComplexity int) int
+		Dimension   func(childComplexity int) int
+		First       func(childComplexity int) int
+		Kind        func(childComplexity int) int
+		Name        func(childComplexity int) int
+		Occurrences func(childComplexity int) int
+		Position    func(childComplexity int) int
+		Raw         func(childComplexity int) int
+		Repeated    func(childComplexity int) int
+		Results     func(childComplexity int) int
+		RoundID     func(childComplexity int) int
+		Step        func(childComplexity int) int
+		Tools       func(childComplexity int) int
+		Unused      func(childComplexity int) int
 	}
 
 	RoundCall struct {
@@ -3271,6 +3314,7 @@ type QueryResolver interface {
 	Companies(ctx context.Context) ([]*biz.CompanySummary, error)
 	HighConsumptionSettings(ctx context.Context) (*biz.HighConsumptionSettings, error)
 	CurrentThreadConsumptionRule(ctx context.Context) (*biz.ThreadConsumptionRule, error)
+	RoundTokenAttribution(ctx context.Context, roundID objects.GUID, session bool, refresh bool) (*biz.RoundAttribution, error)
 	RoundSessionSnapshots(ctx context.Context, roundID objects.GUID) (*biz.RoundSnapshotIndex, error)
 	RoundContext(ctx context.Context, roundID objects.GUID, start *int) (*biz.RoundContext, error)
 	RoundContextContent(ctx context.Context, roundID objects.GUID, requestID objects.GUID, view string, blockID string) (*biz.RoundContextContent, error)
@@ -11665,6 +11709,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.RoundSessionSnapshots(childComplexity, args["roundID"].(objects.GUID)), true
+	case "Query.roundTokenAttribution":
+		if e.complexity.Query.RoundTokenAttribution == nil {
+			break
+		}
+
+		args, err := ec.field_Query_roundTokenAttribution_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.RoundTokenAttribution(childComplexity, args["roundID"].(objects.GUID), args["session"].(bool), args["refresh"].(bool)), true
 	case "Query.roundToolDiagnostic":
 		if e.complexity.Query.RoundToolDiagnostic == nil {
 			break
@@ -12713,6 +12768,224 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RoundAttempt.StatusCode(childComplexity), true
+
+	case "RoundAttribution.cached":
+		if e.complexity.RoundAttribution.Cached == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Cached(childComplexity), true
+	case "RoundAttribution.canInspect":
+		if e.complexity.RoundAttribution.CanInspect == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.CanInspect(childComplexity), true
+	case "RoundAttribution.costed":
+		if e.complexity.RoundAttribution.Costed == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Costed(childComplexity), true
+	case "RoundAttribution.covered":
+		if e.complexity.RoundAttribution.Covered == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Covered(childComplexity), true
+	case "RoundAttribution.coveredInput":
+		if e.complexity.RoundAttribution.CoveredInput == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.CoveredInput(childComplexity), true
+	case "RoundAttribution.first":
+		if e.complexity.RoundAttribution.First == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.First(childComplexity), true
+	case "RoundAttribution.input":
+		if e.complexity.RoundAttribution.Input == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Input(childComplexity), true
+	case "RoundAttribution.inputCost":
+		if e.complexity.RoundAttribution.InputCost == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.InputCost(childComplexity), true
+	case "RoundAttribution.measured":
+		if e.complexity.RoundAttribution.Measured == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Measured(childComplexity), true
+	case "RoundAttribution.output":
+		if e.complexity.RoundAttribution.Output == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Output(childComplexity), true
+	case "RoundAttribution.priced":
+		if e.complexity.RoundAttribution.Priced == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Priced(childComplexity), true
+	case "RoundAttribution.processed":
+		if e.complexity.RoundAttribution.Processed == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Processed(childComplexity), true
+	case "RoundAttribution.raw":
+		if e.complexity.RoundAttribution.Raw == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Raw(childComplexity), true
+	case "RoundAttribution.repeated":
+		if e.complexity.RoundAttribution.Repeated == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Repeated(childComplexity), true
+	case "RoundAttribution.rounds":
+		if e.complexity.RoundAttribution.Rounds == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Rounds(childComplexity), true
+	case "RoundAttribution.rows":
+		if e.complexity.RoundAttribution.Rows == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Rows(childComplexity), true
+	case "RoundAttribution.total":
+		if e.complexity.RoundAttribution.Total == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Total(childComplexity), true
+	case "RoundAttribution.totalCost":
+		if e.complexity.RoundAttribution.TotalCost == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.TotalCost(childComplexity), true
+	case "RoundAttribution.truncated":
+		if e.complexity.RoundAttribution.Truncated == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Truncated(childComplexity), true
+
+	case "RoundAttributionRow.arguments":
+		if e.complexity.RoundAttributionRow.Arguments == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Arguments(childComplexity), true
+	case "RoundAttributionRow.calls":
+		if e.complexity.RoundAttributionRow.Calls == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Calls(childComplexity), true
+	case "RoundAttributionRow.cost":
+		if e.complexity.RoundAttributionRow.Cost == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Cost(childComplexity), true
+	case "RoundAttributionRow.definitions":
+		if e.complexity.RoundAttributionRow.Definitions == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Definitions(childComplexity), true
+	case "RoundAttributionRow.dimension":
+		if e.complexity.RoundAttributionRow.Dimension == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Dimension(childComplexity), true
+	case "RoundAttributionRow.first":
+		if e.complexity.RoundAttributionRow.First == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.First(childComplexity), true
+	case "RoundAttributionRow.kind":
+		if e.complexity.RoundAttributionRow.Kind == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Kind(childComplexity), true
+	case "RoundAttributionRow.name":
+		if e.complexity.RoundAttributionRow.Name == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Name(childComplexity), true
+	case "RoundAttributionRow.occurrences":
+		if e.complexity.RoundAttributionRow.Occurrences == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Occurrences(childComplexity), true
+	case "RoundAttributionRow.position":
+		if e.complexity.RoundAttributionRow.Position == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Position(childComplexity), true
+	case "RoundAttributionRow.raw":
+		if e.complexity.RoundAttributionRow.Raw == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Raw(childComplexity), true
+	case "RoundAttributionRow.repeated":
+		if e.complexity.RoundAttributionRow.Repeated == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Repeated(childComplexity), true
+	case "RoundAttributionRow.results":
+		if e.complexity.RoundAttributionRow.Results == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Results(childComplexity), true
+	case "RoundAttributionRow.roundID":
+		if e.complexity.RoundAttributionRow.RoundID == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.RoundID(childComplexity), true
+	case "RoundAttributionRow.step":
+		if e.complexity.RoundAttributionRow.Step == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Step(childComplexity), true
+	case "RoundAttributionRow.tools":
+		if e.complexity.RoundAttributionRow.Tools == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Tools(childComplexity), true
+	case "RoundAttributionRow.unused":
+		if e.complexity.RoundAttributionRow.Unused == nil {
+			break
+		}
+
+		return e.complexity.RoundAttributionRow.Unused(childComplexity), true
 
 	case "RoundCall.attempts":
 		if e.complexity.RoundCall.Attempts == nil {
@@ -19833,6 +20106,27 @@ func (ec *executionContext) field_Query_roundSessionSnapshots_args(ctx context.C
 		return nil, err
 	}
 	args["roundID"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_roundTokenAttribution_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "roundID", ec.unmarshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID)
+	if err != nil {
+		return nil, err
+	}
+	args["roundID"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "session", ec.unmarshalNBoolean2bool)
+	if err != nil {
+		return nil, err
+	}
+	args["session"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "refresh", ec.unmarshalNBoolean2bool)
+	if err != nil {
+		return nil, err
+	}
+	args["refresh"] = arg2
 	return args, nil
 }
 
@@ -63315,6 +63609,87 @@ func (ec *executionContext) fieldContext_Query_currentThreadConsumptionRule(_ co
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_roundTokenAttribution(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_roundTokenAttribution,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Query().RoundTokenAttribution(ctx, fc.Args["roundID"].(objects.GUID), fc.Args["session"].(bool), fc.Args["refresh"].(bool))
+		},
+		nil,
+		ec.marshalORoundAttribution2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐRoundAttribution,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_roundTokenAttribution(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "total":
+				return ec.fieldContext_RoundAttribution_total(ctx, field)
+			case "processed":
+				return ec.fieldContext_RoundAttribution_processed(ctx, field)
+			case "rounds":
+				return ec.fieldContext_RoundAttribution_rounds(ctx, field)
+			case "measured":
+				return ec.fieldContext_RoundAttribution_measured(ctx, field)
+			case "covered":
+				return ec.fieldContext_RoundAttribution_covered(ctx, field)
+			case "priced":
+				return ec.fieldContext_RoundAttribution_priced(ctx, field)
+			case "costed":
+				return ec.fieldContext_RoundAttribution_costed(ctx, field)
+			case "input":
+				return ec.fieldContext_RoundAttribution_input(ctx, field)
+			case "cached":
+				return ec.fieldContext_RoundAttribution_cached(ctx, field)
+			case "output":
+				return ec.fieldContext_RoundAttribution_output(ctx, field)
+			case "coveredInput":
+				return ec.fieldContext_RoundAttribution_coveredInput(ctx, field)
+			case "raw":
+				return ec.fieldContext_RoundAttribution_raw(ctx, field)
+			case "first":
+				return ec.fieldContext_RoundAttribution_first(ctx, field)
+			case "repeated":
+				return ec.fieldContext_RoundAttribution_repeated(ctx, field)
+			case "inputCost":
+				return ec.fieldContext_RoundAttribution_inputCost(ctx, field)
+			case "totalCost":
+				return ec.fieldContext_RoundAttribution_totalCost(ctx, field)
+			case "truncated":
+				return ec.fieldContext_RoundAttribution_truncated(ctx, field)
+			case "canInspect":
+				return ec.fieldContext_RoundAttribution_canInspect(ctx, field)
+			case "rows":
+				return ec.fieldContext_RoundAttribution_rows(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type RoundAttribution", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_roundTokenAttribution_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_roundSessionSnapshots(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -68549,6 +68924,1086 @@ func (ec *executionContext) fieldContext_RoundAttempt_failure(_ context.Context,
 				return ec.fieldContext_RoundFailure_message(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type RoundFailure", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_total(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_total,
+		func(ctx context.Context) (any, error) {
+			return obj.Total, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_total(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_processed(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_processed,
+		func(ctx context.Context) (any, error) {
+			return obj.Processed, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_processed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_rounds(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_rounds,
+		func(ctx context.Context) (any, error) {
+			return obj.Rounds, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_rounds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_measured(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_measured,
+		func(ctx context.Context) (any, error) {
+			return obj.Measured, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_measured(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_covered(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_covered,
+		func(ctx context.Context) (any, error) {
+			return obj.Covered, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_covered(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_priced(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_priced,
+		func(ctx context.Context) (any, error) {
+			return obj.Priced, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_priced(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_costed(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_costed,
+		func(ctx context.Context) (any, error) {
+			return obj.Costed, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_costed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_input(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_input,
+		func(ctx context.Context) (any, error) {
+			return obj.Input, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_input(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_cached(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_cached,
+		func(ctx context.Context) (any, error) {
+			return obj.Cached, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_cached(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_output(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_output,
+		func(ctx context.Context) (any, error) {
+			return obj.Output, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_output(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_coveredInput(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_coveredInput,
+		func(ctx context.Context) (any, error) {
+			return obj.CoveredInput, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_coveredInput(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_raw(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_raw,
+		func(ctx context.Context) (any, error) {
+			return obj.Raw, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_raw(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_first(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_first,
+		func(ctx context.Context) (any, error) {
+			return obj.First, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_first(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_repeated(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_repeated,
+		func(ctx context.Context) (any, error) {
+			return obj.Repeated, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_repeated(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_inputCost(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_inputCost,
+		func(ctx context.Context) (any, error) {
+			return obj.InputCost, nil
+		},
+		nil,
+		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_inputCost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_totalCost(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_totalCost,
+		func(ctx context.Context) (any, error) {
+			return obj.TotalCost, nil
+		},
+		nil,
+		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_totalCost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_truncated(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_truncated,
+		func(ctx context.Context) (any, error) {
+			return obj.Truncated, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_truncated(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_canInspect(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_canInspect,
+		func(ctx context.Context) (any, error) {
+			return obj.CanInspect, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_canInspect(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_rows(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_rows,
+		func(ctx context.Context) (any, error) {
+			return obj.Rows, nil
+		},
+		nil,
+		ec.marshalNRoundAttributionRow2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐRoundAttributionRowᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_rows(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "dimension":
+				return ec.fieldContext_RoundAttributionRow_dimension(ctx, field)
+			case "kind":
+				return ec.fieldContext_RoundAttributionRow_kind(ctx, field)
+			case "name":
+				return ec.fieldContext_RoundAttributionRow_name(ctx, field)
+			case "raw":
+				return ec.fieldContext_RoundAttributionRow_raw(ctx, field)
+			case "first":
+				return ec.fieldContext_RoundAttributionRow_first(ctx, field)
+			case "repeated":
+				return ec.fieldContext_RoundAttributionRow_repeated(ctx, field)
+			case "definitions":
+				return ec.fieldContext_RoundAttributionRow_definitions(ctx, field)
+			case "arguments":
+				return ec.fieldContext_RoundAttributionRow_arguments(ctx, field)
+			case "results":
+				return ec.fieldContext_RoundAttributionRow_results(ctx, field)
+			case "calls":
+				return ec.fieldContext_RoundAttributionRow_calls(ctx, field)
+			case "occurrences":
+				return ec.fieldContext_RoundAttributionRow_occurrences(ctx, field)
+			case "tools":
+				return ec.fieldContext_RoundAttributionRow_tools(ctx, field)
+			case "cost":
+				return ec.fieldContext_RoundAttributionRow_cost(ctx, field)
+			case "unused":
+				return ec.fieldContext_RoundAttributionRow_unused(ctx, field)
+			case "roundID":
+				return ec.fieldContext_RoundAttributionRow_roundID(ctx, field)
+			case "step":
+				return ec.fieldContext_RoundAttributionRow_step(ctx, field)
+			case "position":
+				return ec.fieldContext_RoundAttributionRow_position(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type RoundAttributionRow", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_dimension(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_dimension,
+		func(ctx context.Context) (any, error) {
+			return obj.Dimension, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_dimension(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_kind(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_kind,
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_name(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_name,
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_raw(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_raw,
+		func(ctx context.Context) (any, error) {
+			return obj.Raw, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_raw(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_first(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_first,
+		func(ctx context.Context) (any, error) {
+			return obj.First, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_first(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_repeated(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_repeated,
+		func(ctx context.Context) (any, error) {
+			return obj.Repeated, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_repeated(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_definitions(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_definitions,
+		func(ctx context.Context) (any, error) {
+			return obj.Definitions, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_definitions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_arguments(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_arguments,
+		func(ctx context.Context) (any, error) {
+			return obj.Arguments, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_arguments(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_results(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_results,
+		func(ctx context.Context) (any, error) {
+			return obj.Results, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_results(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_calls(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_calls,
+		func(ctx context.Context) (any, error) {
+			return obj.Calls, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_calls(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_occurrences(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_occurrences,
+		func(ctx context.Context) (any, error) {
+			return obj.Occurrences, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_occurrences(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_tools(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_tools,
+		func(ctx context.Context) (any, error) {
+			return obj.Tools, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_tools(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_cost(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_cost,
+		func(ctx context.Context) (any, error) {
+			return obj.Cost, nil
+		},
+		nil,
+		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_cost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_unused(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_unused,
+		func(ctx context.Context) (any, error) {
+			return obj.Unused, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_unused(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_roundID(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_roundID,
+		func(ctx context.Context) (any, error) {
+			return obj.RoundID, nil
+		},
+		nil,
+		ec.marshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_roundID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_step(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_step,
+		func(ctx context.Context) (any, error) {
+			return obj.Step, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_step(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttributionRow_position(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttributionRow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttributionRow_position,
+		func(ctx context.Context) (any, error) {
+			return obj.Position, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttributionRow_position(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttributionRow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -132841,6 +134296,25 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "roundTokenAttribution":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_roundTokenAttribution(ctx, field)
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "roundSessionSnapshots":
 			field := field
 
@@ -135333,6 +136807,245 @@ func (ec *executionContext) _RoundAttempt(ctx context.Context, sel ast.Selection
 			out.Values[i] = ec._RoundAttempt_firstTokenMs(ctx, field, obj)
 		case "failure":
 			out.Values[i] = ec._RoundAttempt_failure(ctx, field, obj)
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var roundAttributionImplementors = []string{"RoundAttribution"}
+
+func (ec *executionContext) _RoundAttribution(ctx context.Context, sel ast.SelectionSet, obj *biz.RoundAttribution) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, roundAttributionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RoundAttribution")
+		case "total":
+			out.Values[i] = ec._RoundAttribution_total(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "processed":
+			out.Values[i] = ec._RoundAttribution_processed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "rounds":
+			out.Values[i] = ec._RoundAttribution_rounds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "measured":
+			out.Values[i] = ec._RoundAttribution_measured(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "covered":
+			out.Values[i] = ec._RoundAttribution_covered(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "priced":
+			out.Values[i] = ec._RoundAttribution_priced(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "costed":
+			out.Values[i] = ec._RoundAttribution_costed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "input":
+			out.Values[i] = ec._RoundAttribution_input(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cached":
+			out.Values[i] = ec._RoundAttribution_cached(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "output":
+			out.Values[i] = ec._RoundAttribution_output(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "coveredInput":
+			out.Values[i] = ec._RoundAttribution_coveredInput(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "raw":
+			out.Values[i] = ec._RoundAttribution_raw(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "first":
+			out.Values[i] = ec._RoundAttribution_first(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "repeated":
+			out.Values[i] = ec._RoundAttribution_repeated(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "inputCost":
+			out.Values[i] = ec._RoundAttribution_inputCost(ctx, field, obj)
+		case "totalCost":
+			out.Values[i] = ec._RoundAttribution_totalCost(ctx, field, obj)
+		case "truncated":
+			out.Values[i] = ec._RoundAttribution_truncated(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "canInspect":
+			out.Values[i] = ec._RoundAttribution_canInspect(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "rows":
+			out.Values[i] = ec._RoundAttribution_rows(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var roundAttributionRowImplementors = []string{"RoundAttributionRow"}
+
+func (ec *executionContext) _RoundAttributionRow(ctx context.Context, sel ast.SelectionSet, obj *biz.RoundAttributionRow) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, roundAttributionRowImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RoundAttributionRow")
+		case "dimension":
+			out.Values[i] = ec._RoundAttributionRow_dimension(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._RoundAttributionRow_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._RoundAttributionRow_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "raw":
+			out.Values[i] = ec._RoundAttributionRow_raw(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "first":
+			out.Values[i] = ec._RoundAttributionRow_first(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "repeated":
+			out.Values[i] = ec._RoundAttributionRow_repeated(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "definitions":
+			out.Values[i] = ec._RoundAttributionRow_definitions(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "arguments":
+			out.Values[i] = ec._RoundAttributionRow_arguments(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "results":
+			out.Values[i] = ec._RoundAttributionRow_results(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "calls":
+			out.Values[i] = ec._RoundAttributionRow_calls(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "occurrences":
+			out.Values[i] = ec._RoundAttributionRow_occurrences(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tools":
+			out.Values[i] = ec._RoundAttributionRow_tools(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cost":
+			out.Values[i] = ec._RoundAttributionRow_cost(ctx, field, obj)
+		case "unused":
+			out.Values[i] = ec._RoundAttributionRow_unused(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "roundID":
+			out.Values[i] = ec._RoundAttributionRow_roundID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "step":
+			out.Values[i] = ec._RoundAttributionRow_step(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "position":
+			out.Values[i] = ec._RoundAttributionRow_position(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -149024,6 +150737,60 @@ func (ec *executionContext) marshalNRoundAttempt2ᚖgithubᚗcomᚋloopljᚋaxon
 	return ec._RoundAttempt(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNRoundAttributionRow2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐRoundAttributionRowᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.RoundAttributionRow) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNRoundAttributionRow2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐRoundAttributionRow(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNRoundAttributionRow2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐRoundAttributionRow(ctx context.Context, sel ast.SelectionSet, v *biz.RoundAttributionRow) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._RoundAttributionRow(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNRoundCall2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐRoundCallᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.RoundCall) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
@@ -156972,6 +158739,13 @@ func (ec *executionContext) unmarshalORoleWhereInput2ᚖgithubᚗcomᚋloopljᚋ
 	}
 	res, err := ec.unmarshalInputRoleWhereInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalORoundAttribution2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐRoundAttribution(ctx context.Context, sel ast.SelectionSet, v *biz.RoundAttribution) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._RoundAttribution(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalORoundContext2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐRoundContext(ctx context.Context, sel ast.SelectionSet, v *biz.RoundContext) graphql.Marshaler {

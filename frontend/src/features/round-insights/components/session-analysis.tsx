@@ -4,10 +4,11 @@
 //   frontend/src/features/round-insights/components/rounds-table.tsx
 //   frontend/src/features/round-insights/components/coverage-strip.tsx
 //   frontend/src/features/round-insights/components/session-snapshots.tsx
+//   frontend/src/features/round-insights/components/attribution-view.tsx
 //   frontend/src/locales/en/roundInsights.json
 //   frontend/src/locales/zh-CN/roundInsights.json
 import { useMemo, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +32,7 @@ import {
   type SessionRow,
   type SessionSort,
 } from '../data/sessions';
+import { SessionAttribution } from './attribution-view';
 import { CoverageStrip } from './coverage-strip';
 import { OutcomeSummary } from './round-outcomes';
 import { RoundsTable } from './rounds-table';
@@ -134,6 +136,7 @@ function Trend({ rounds }: { rounds: RoundInsight[] }) {
 
 export function SessionAnalysis({ data, isLoading, loadingRounds = false, memberNames, selected, onSelect, group, onGroup }: Props) {
   const { t } = useTranslation();
+  const navigate = useNavigate({ from: '/project/round-insights/' });
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SessionSort>('recent');
   const [page, setPage] = useState(0);
@@ -228,8 +231,21 @@ export function SessionAnalysis({ data, isLoading, loadingRounds = false, member
             <Totals rows={[active]} detail />
             <OutcomeSummary summaries={[active.session.summary]} />
             {!loadingRounds && active.session.rounds.length > 0 && (
-              <SessionSnapshots
+              <SessionAttribution
                 key={active.session.key}
+                roundID={active.session.rounds.at(-1)!.id}
+                onLocate={(row) =>
+                  navigate({
+                    to: '/project/round-insights/$traceId',
+                    params: { traceId: row.roundID },
+                    search: (prev) => ({ ...prev, evidenceStep: row.step, evidencePosition: row.position }),
+                  })
+                }
+              />
+            )}
+            {!loadingRounds && active.session.rounds.length > 0 && (
+              <SessionSnapshots
+                key={`snapshot:${active.session.key}`}
                 anchor={active.session.rounds.at(-1)!.id}
                 openDetail={(id) => (
                   <Button asChild variant='ghost' size='sm'>

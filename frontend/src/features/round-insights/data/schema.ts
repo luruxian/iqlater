@@ -11,6 +11,8 @@ import { z } from 'zod';
 
 // Keep only navigation and filter IDs in the URL, never the user's search text or prompt.
 export const insightSearch = z.object({
+  evidenceStep: z.number().int().positive().optional().catch(undefined),
+  evidencePosition: z.number().int().positive().max(8192).optional().catch(undefined),
   session: z.string().optional().catch(undefined),
   group: z.enum(['user', 'agent']).optional().catch(undefined),
   ranking: z.boolean().optional().catch(undefined),

@@ -194,68 +194,21 @@ func (s *RoundInsightService) ContextPage(ctx context.Context, id objects.GUID, 
 		ids = append(ids, r.ID)
 	}
 	for _, batch := range chunkInts(ids, 4) {
-		rows, err := client.Request.Query().Where(request.IDIn(batch...), request.ProjectIDEQ(calls[0].req.ProjectID)).Select(request.FieldID, request.FieldProjectID, request.FieldUpdatedAt, request.FieldRequestBody, request.FieldRequestBodyChunked, request.FieldDataStorageID).Order(ent.Asc(request.FieldID)).All(ctx)
+		parsedRows, err := s.parseContextBatch(ctx, client, calls[0].req.ProjectID, batch, parser)
 		if err != nil {
 			return nil, err
 		}
-		valid := rows[:0]
-		for _, r := range rows {
-			if r.RequestBodyChunked {
-				var m requestBodyManifest
-				if json.Unmarshal(r.RequestBody, &m) != nil || m.Version != 1 || m.Size < requestBodyChunkThreshold || m.Chunks < 1 {
-					out.Steps[index[r.ID]].State = "error"
-					continue
+		for _, requestID := range batch {
+			i := index[requestID]
+			row := parsedRows[requestID]
+			if row.state != "ready" {
+				if row.state != "" {
+					out.Steps[i].State = row.state
+					out.Truncated = out.Truncated || row.state == "oversize"
 				}
-				if m.Size > riMaxBody {
-					out.Steps[index[r.ID]].State = "oversize"
-					out.Truncated = true
-					continue
-				}
-			}
-			valid = append(valid, r)
-		}
-		refs, err := visibleTurnChunks(ctx, client, valid, calls[0].req.ProjectID)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range valid {
-			if err := ctx.Err(); err != nil {
-				return nil, err
-			}
-			var body []byte
-			if r.RequestBodyChunked {
-				var m requestBodyManifest
-				if json.Unmarshal(r.RequestBody, &m) != nil {
-					continue
-				}
-				body, err = assembleRequestBody(m, refs[r.ID])
-			} else {
-				body, err = s.requestService.LoadRequestBody(ctx, r)
-			}
-			i := index[r.ID]
-			st := out.Steps[i]
-			if err != nil {
-				st.State = "error"
 				continue
 			}
-			if len(body) <= 4 {
-				continue
-			}
-			if len(body) > riMaxBody {
-				st.State = "oversize"
-				out.Truncated = true
-				continue
-			}
-			parsed := fastRIContext(body, parser)
-			if len(parsed) == 0 {
-				st.State = "unsupported"
-				continue
-			}
-			if len(parsed) > 8192 {
-				st.State = "oversize"
-				out.Truncated = true
-				continue
-			}
+			parsed, r := row.blocks, calls[i].req
 			blockIDs := riIDs(id, parsed)
 			items := make([]RoundContextBlock, 0, len(parsed))
 			for j, b := range parsed {
@@ -266,7 +219,7 @@ func (s *RoundInsightService) ContextPage(ctx context.Context, id objects.GUID, 
 				items = append(items, entry)
 			}
 			attach(i, items)
-			if len(items) <= 2048 && calls[i].req.UpdatedAt.Equal(r.UpdatedAt) {
+			if len(items) <= 2048 && row.updated.Equal(r.UpdatedAt) {
 				s.directory.Add(cacheKey(r), riIndexEntry{items, now.Add(5 * time.Minute)})
 			}
 		}
@@ -280,6 +233,75 @@ func (s *RoundInsightService) ContextPage(ctx context.Context, id objects.GUID, 
 		out.Steps[i].Event = riEvent(out.Steps[i-1], out.Steps[i], lookup, calls[i-1], calls[i])
 	}
 	return out, nil
+}
+
+type riParsedRequest struct {
+	state   string
+	updated time.Time
+	blocks  []riBlock
+}
+
+// Both the directory and attribution use the same size, visibility and parser
+// boundaries. Discard these transient results after processing each small batch.
+func (s *RoundInsightService) parseContextBatch(ctx context.Context, client *ent.Client, project int, ids []int, parser *riParseCache) (map[int]riParsedRequest, error) {
+	rows, err := client.Request.Query().Where(request.IDIn(ids...), request.ProjectIDEQ(project)).Select(request.FieldID, request.FieldProjectID, request.FieldUpdatedAt, request.FieldRequestBody, request.FieldRequestBodyChunked, request.FieldDataStorageID).Order(ent.Asc(request.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[int]riParsedRequest, len(rows))
+	valid := rows[:0]
+	manifests := make(map[int]requestBodyManifest)
+	for _, r := range rows {
+		if r.RequestBodyChunked {
+			var m requestBodyManifest
+			if json.Unmarshal(r.RequestBody, &m) != nil || m.Version != 1 || m.Size < requestBodyChunkThreshold || m.Chunks < 1 {
+				result[r.ID] = riParsedRequest{state: "error", updated: r.UpdatedAt}
+				continue
+			}
+			if m.Size > riMaxBody {
+				result[r.ID] = riParsedRequest{state: "oversize", updated: r.UpdatedAt}
+				continue
+			}
+			manifests[r.ID] = m
+		}
+		valid = append(valid, r)
+	}
+	refs, err := visibleTurnChunks(ctx, client, valid, project)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range valid {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		var body []byte
+		if r.RequestBodyChunked {
+			body, err = assembleRequestBody(manifests[r.ID], refs[r.ID])
+		} else {
+			body, err = s.requestService.LoadRequestBody(ctx, r)
+		}
+		item := riParsedRequest{updated: r.UpdatedAt}
+		switch {
+		case err != nil:
+			item.state = "error"
+		case len(body) <= 4:
+			item.state = "missing"
+		case len(body) > riMaxBody:
+			item.state = "oversize"
+		default:
+			parsed := fastRIContext(body, parser)
+			switch {
+			case len(parsed) == 0:
+				item.state = "unsupported"
+			case len(parsed) > 8192:
+				item.state = "oversize"
+			default:
+				item.state, item.blocks = "ready", parsed
+			}
+		}
+		result[r.ID] = item
+	}
+	return result, nil
 }
 
 func (s *RoundInsightService) ContextContent(ctx context.Context, round, req objects.GUID, view, key string) (*RoundContextContent, error) {
