@@ -84,8 +84,8 @@ func riMagpieList(body []byte, channel int) (riLimits, []string) {
 }
 func riMagpieURL(base string) string {
 	switch strings.TrimSuffix(base, "/") {
-	case "http://magpie:3425", "http://magpie:3425/v1":
-		return "http://magpie:3425/v1/models"
+	case "http://magpie:3430", "http://magpie:3430/v1":
+		return "http://magpie:3430/v1/models"
 	}
 	return ""
 }

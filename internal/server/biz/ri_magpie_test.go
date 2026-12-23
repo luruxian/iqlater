@@ -26,6 +26,6 @@ func TestRIMagpieContext(t *testing.T) {
 	c.usage.PromptTokens = 1
 	ix.magpie, _ = riMagpieList([]byte(`{"data":[{"id":"vendor/model","context_window":10},{"id":"vendor/model","context_window":20}]}`), 2)
 	require.Equal(t, "ambiguous", ix.resolve(c).Source)
-	require.Empty(t, riMagpieURL("http://magpie:3425.example/v1"))
-	require.NotEmpty(t, riMagpieURL("http://magpie:3425/v1/"))
+	require.Empty(t, riMagpieURL("http://magpie:3430.example/v1"))
+	require.NotEmpty(t, riMagpieURL("http://magpie:3430/v1/"))
 }
