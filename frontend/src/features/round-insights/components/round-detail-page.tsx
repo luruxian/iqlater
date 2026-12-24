@@ -11,7 +11,7 @@
 //   .agents/rules/frontend-i18n.md
 // 注意事项:
 //   路由参数 traceId 是轮次 ID，查看原始追踪时改用 traceGUID。
-//   脱敏工具详情只在用户主动展开后读取，不加入轮次查询缓存。
+//   工具详情只在用户主动展开后读取，不加入轮次查询缓存。
 //   “间隔不是工具耗时”的限制说明必须常驻；toolAttribution/toolsAvailable 为 false 时显示对应提示，不能当作“没有工具”。
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
