@@ -30,7 +30,8 @@ func riLargeSample(images, pairs int) []byte {
 	return []byte(s.String())
 }
 
-// riNoRaw 去掉 Raw 后的块切片副本：带缓存的解析不保留原始 JSON，只比较其余字段。
+// riNoRaw 去掉 Raw 后的块切片副本：带缓存的解析会保留调用与结果的 Raw，
+// 只对命中缓存的附件丢弃 Raw，因此比较时忽略 Raw。
 func riNoRaw(blocks []riBlock) []riBlock {
 	out := append([]riBlock(nil), blocks...)
 	for i := range out {

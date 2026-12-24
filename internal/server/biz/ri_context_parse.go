@@ -5,7 +5,8 @@
 //   internal/server/biz/ri_estimate.go
 //   internal/server/biz/ri_media.go
 //   internal/server/biz/ri_fast_parse.go
-// 注意事项: 正文、调用 ID、内容摘要和工具归因关联仅限后端使用；媒体与不透明块只返回类型和计量元数据。
+// 注意事项: 正文、调用 ID、内容摘要和工具归因关联仅限后端使用，目录只返回类型和计量元数据。
+//   无法计量或未进入 Text 的内容保留在 Raw，供有权限的块视图返回原文；Raw 不参与块 ID 与统计。
 
 package biz
 
@@ -169,7 +170,8 @@ func (cache *riParseCache) resultBlock(v gjson.Result, calls map[string]riBlock)
 	}
 	b := riBlock{Kind: "tool_result", Name: c.Name, CallID: id, Action: c.Action, File: c.File, Arguments: c.Arguments, Bytes: len(v.Raw), Evidence: "tool_result", Format: "text"}
 	var extra []riBlock
-	if cache.resultText(value, &b) {
+	hasMedia, dropped := cache.resultText(value, &b)
+	if hasMedia {
 		extra = cache.toolMedia(value)
 	}
 	if b.Name == "" {
@@ -200,8 +202,16 @@ func (cache *riParseCache) resultBlock(v gjson.Result, calls map[string]riBlock)
 	if b.TextBytes > len(b.Text) {
 		b.Fingerprint = riFingerprint(value.Raw)
 	}
-	if b.Text == "" && b.Arguments == "" {
+	// Arguments are copied from the call, so an empty or partial Text must not
+	// hide the result itself: keep the result's original JSON for drill-down.
+	switch {
+	case b.Text == "" && b.Arguments == "":
 		b.Raw = v.Raw
+	case b.Text == "" || dropped:
+		b.Raw = value.Raw
+		if value.Type == gjson.String {
+			b.Raw = value.Str
+		}
 	}
 	if gjson.Valid(b.Text) {
 		b.Format = "json"
@@ -409,8 +419,7 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 			definitions(m.Get("tools"), t, riVal(m, "server_label", "server_name"))
 		case "compaction", "compaction_summary", "context_summary":
 			b := riBlock{Kind: "summary", Name: "compact", Evidence: t, Action: "compact", Bytes: len(m.Raw), Format: "text"}
-			cache.resultText(m.Get("content"), &b)
-			if b.Text == "" {
+			if _, dropped := cache.resultText(m.Get("content"), &b); b.Text == "" || dropped {
 				b.Raw = m.Raw
 			}
 			out = append(out, b)

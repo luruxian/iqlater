@@ -115,7 +115,9 @@ func (c *riParseCache) estimateCall(b *riBlock, name string, arg gjson.Result) {
 
 // Tool output may have several original text blocks but only one drill-down.
 // Measure before joining: display newlines and copied call arguments are free.
-func (c *riParseCache) resultText(value gjson.Result, b *riBlock) (hasMedia bool) {
+// dropped reports a non-empty text piece left out of Text (opaque, private
+// envelope or binary); callers then keep the original JSON in Raw.
+func (c *riParseCache) resultText(value gjson.Result, b *riBlock) (hasMedia, dropped bool) {
 	var pieces []string
 	add := func(part gjson.Result) {
 		if part.IsObject() {
@@ -142,9 +144,14 @@ func (c *riParseCache) resultText(value gjson.Result, b *riBlock) (hasMedia bool
 			b.TextBytes += len(part.Str)
 			b.TextEstimate += riTokens(s.units) + riBlockTokens
 		}
-		if !s.hidden() && part.Str != "" {
-			pieces = append(pieces, part.Str)
+		if part.Str == "" {
+			return
 		}
+		if s.hidden() {
+			dropped = true
+			return
+		}
+		pieces = append(pieces, part.Str)
 	}
 	if value.IsArray() {
 		value.ForEach(func(_, part gjson.Result) bool { add(part); return true })
@@ -152,7 +159,7 @@ func (c *riParseCache) resultText(value gjson.Result, b *riBlock) (hasMedia bool
 		add(value)
 	}
 	b.Text = strings.Join(pieces, "\n")
-	return hasMedia
+	return hasMedia, dropped
 }
 
 func riAddRole(blocks []riBlock) {

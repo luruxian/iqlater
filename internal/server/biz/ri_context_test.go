@@ -162,3 +162,46 @@ func TestRIContextPG(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, got)
 }
+
+// 工具结果里命中不透明或私有信封规则的文本不计入 Text，块视图必须改为返回结果原文。
+func TestRIContextContentKeepsDroppedToolOutput(t *testing.T) {
+	f := newRoundFixture(t)
+	tr := f.trace(f.projA, "cx-dropped", trace.KindUser)
+	id := traceGUID(tr.ID)
+	body := `{"input":[{"role":"user","content":"go"},` +
+		`{"type":"function_call","call_id":"b1","name":"bash","arguments":"{\"command\":\"curl x\"}"},` +
+		`{"type":"function_call_output","call_id":"b1","output":"{\"headers\":{\"x\":\"1\"},\"status\":500}"},` +
+		`{"type":"function_call","call_id":"r1","name":"read","arguments":"{\"path\":\"a.go\"}"},` +
+		`{"type":"function_call_output","call_id":"r1","output":[{"type":"input_text","text":"part one"},{"type":"input_text","text":"part two \"thinking\": yes"}]}]}`
+	r := f.call(f.projA, tr, callSpec{agent: "codex", model: "demo", format: "openai/responses", body: body, status: request.StatusCompleted, latency: 250, usage: tokens(100, 20), execs: ok(250)})
+	data, err := f.svc.ContextOverview(f.ctx, id)
+	require.NoError(t, err)
+	require.NotNil(t, data)
+	req := objects.GUID{Type: ent.TypeRequest, ID: r.ID}
+	texts := map[string]string{}
+	for _, b := range data.Blocks {
+		if b.Kind != "tool_result" {
+			continue
+		}
+		got, err := f.svc.ContextContent(f.ctx, id, req, "block", b.ID)
+		require.NoError(t, err)
+		require.NotNil(t, got)
+		texts[b.Name] = got.Text
+	}
+	require.Contains(t, texts["bash"], `"headers"`)
+	require.Contains(t, texts["read"], "part one")
+	require.Contains(t, texts["read"], `part two \"thinking\": yes`)
+
+	// Raw 只用于读取原文：统计字段与块 ID 不受影响。
+	parsed := parseRIContext([]byte(body))
+	require.Equal(t, riIDs(id, riNoRaw(parsed)), riIDs(id, parsed))
+	stats := map[string][3]any{}
+	for _, b := range parsed {
+		if b.Kind == "tool_result" {
+			stats[b.Name] = [3]any{b.Text, b.TextBytes, b.TextEstimate}
+		}
+	}
+	// 期望值取自修复前的解析结果。
+	require.Equal(t, [3]any{"", 34, 17}, stats["bash"])
+	require.Equal(t, [3]any{"part one", 8, 10}, stats["read"])
+}

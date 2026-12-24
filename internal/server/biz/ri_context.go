@@ -1,4 +1,4 @@
-// 职责: 生成轮次上下文的去重目录，按权限独立读取指定步骤的脱敏快照。
+// 职责: 生成轮次上下文的去重目录，按权限独立读取指定步骤的原始内容。
 // 关联文件:
 //   internal/server/biz/round_insight.go
 //   internal/server/biz/ri_context_parse.go
@@ -6,6 +6,7 @@
 //   internal/server/biz/ri_context_privacy.go
 //   internal/server/gql/round_insight.graphql
 // 注意事项: 目录不包含正文。相同块按内容和同一请求内的出现序号关联；无正文时不得臆测压缩。
+//   块视图在 Raw 非空时返回 Raw；Raw 不参与块 ID，不影响 Token 统计。
 
 package biz
 
@@ -352,10 +353,7 @@ func (s *RoundInsightService) ContextContent(ctx context.Context, round, req obj
 			return nil, nil
 		}
 		b := parsed[pos]
-		text, args = b.Text, b.Arguments
-		if text == "" && args == "" {
-			text = b.Raw
-		}
+		text, args = riBlockContent(b)
 		if text == "" && args == "" {
 			return nil, nil
 		}
@@ -379,6 +377,15 @@ func (s *RoundInsightService) ContextContent(ctx context.Context, round, req obj
 	out.Arguments = clean(args, 1<<20)
 	allowed = true
 	return out, nil
+}
+
+// riBlockContent 选出块视图返回的原文。解析只在 Text 为空或有片段未进入 Text 时
+// 设置 Raw，因此 Raw 非空即优先返回原文；调用参数始终原样返回。
+func riBlockContent(b riBlock) (text, args string) {
+	if b.Raw != "" {
+		return b.Raw, b.Arguments
+	}
+	return b.Text, b.Arguments
 }
 
 // riTruncate 按字节截断到 limit 以内，只保证不在截断处切开一个字符；
