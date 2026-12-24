@@ -5,6 +5,7 @@
 package biz
 
 import (
+	"encoding/json"
 	"github.com/stretchr/testify/require"
 	"strings"
 	"testing"
@@ -56,4 +57,24 @@ func TestToolDiagnosticRaw(t *testing.T) {
 	big := toolDiagnostic(nil, strings.Repeat("x", 2<<20), true)
 	require.True(t, big.Truncated)
 	require.Len(t, *big.Output, 1<<20)
+}
+
+func TestToolDiagnosticLimitsAndFallback(t *testing.T) {
+	long := strings.Repeat("y", 2<<20)
+	args, _ := json.Marshal(map[string]string{"description": long, "command": long})
+	raw := string(args)
+	d := toolDiagnostic(&raw, "", false)
+	require.Equal(t, 1<<20, len(*d.Description))
+	require.Equal(t, 1<<20, len(*d.Command))
+	require.True(t, d.Truncated)
+	// 合法 JSON 但没有 command/cmd 时，返回原始参数作为命令。
+	other := `{"path":"a.go","pattern":"TODO"}`
+	got := toolDiagnostic(&other, "", true)
+	require.Equal(t, other, *got.Command)
+	require.Nil(t, got.Description)
+	require.False(t, got.Truncated)
+	bigOther := `{"path":"` + long + `"}`
+	cut := toolDiagnostic(&bigOther, "", true)
+	require.Equal(t, 1<<20, len(*cut.Command))
+	require.True(t, cut.Truncated)
 }

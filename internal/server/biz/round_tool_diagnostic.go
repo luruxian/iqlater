@@ -4,7 +4,7 @@
 //   internal/server/biz/round_insight_types.go
 //   internal/server/biz/round_tool_diagnostic_test.go
 //   internal/server/biz/ri_context.go
-// 注意事项: 分类只用于已判定失败的工具，不能据此判断工具成败；Output 最多 1 MiB，超出时截断。
+// 注意事项: 分类只用于已判定失败的工具，不能据此判断工具成败；Description、Command 与 Output 各最多 1 MiB，超出时截断。
 
 package biz
 
@@ -60,6 +60,11 @@ const diagnosticOutputLimit = 1 << 20
 
 func toolDiagnostic(arguments *string, output string, failed bool) *RoundToolDiagnostic {
 	d := &RoundToolDiagnostic{}
+	keep := func(s string) *string {
+		v, cut := riTruncate(s, diagnosticOutputLimit)
+		d.Truncated = d.Truncated || cut
+		return &v
+	}
 	if arguments != nil && *arguments != "" {
 		var args struct {
 			Description string `json:"description"`
@@ -67,25 +72,24 @@ func toolDiagnostic(arguments *string, output string, failed bool) *RoundToolDia
 			Cmd         string `json:"cmd"`
 		}
 		if json.Unmarshal([]byte(*arguments), &args) != nil {
-			raw := *arguments
-			d.Command = &raw
+			d.Command = keep(*arguments)
 		} else {
 			if desc := strings.TrimSpace(args.Description); desc != "" {
-				d.Description = &desc
+				d.Description = keep(desc)
 			}
 			cmd := strings.TrimSpace(args.Command)
 			if cmd == "" {
 				cmd = strings.TrimSpace(args.Cmd)
 			}
-			if cmd != "" {
-				d.Command = &cmd
+			if cmd == "" {
+				// Non-shell tools: show the full arguments rather than nothing.
+				cmd = *arguments
 			}
+			d.Command = keep(cmd)
 		}
 	}
 	if output != "" {
-		raw, cut := riTruncate(output, diagnosticOutputLimit)
-		d.Output = &raw
-		d.Truncated = cut
+		d.Output = keep(output)
 	}
 	if !failed {
 		return d

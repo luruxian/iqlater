@@ -68,3 +68,16 @@ func TestRISafeNameKeepsSensitiveWords(t *testing.T) {
 	require.Equal(t, "", riSafeName("bad\nname"))
 	require.Equal(t, "", riSafeName(strings.Repeat("a", 64)))
 }
+
+func TestRITruncateFourByteRune(t *testing.T) {
+	s := "ab" + "😀" + "cd" // 😀 占 4 字节，位于 [2,6)
+	for limit := 3; limit <= 5; limit++ {
+		got, cut := riTruncate(s, limit)
+		require.True(t, cut)
+		require.Equal(t, "ab", got, limit)
+		require.True(t, utf8.ValidString(got))
+	}
+	got, cut := riTruncate(s, 6)
+	require.True(t, cut)
+	require.Equal(t, "ab😀", got)
+}
