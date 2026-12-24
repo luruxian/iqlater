@@ -9,7 +9,7 @@ const { outputText } = ts.transpileModule(readFileSync(new URL('./context-inspec
 const deps = ts.transpileModule(readFileSync(new URL('../data/attribution.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
 });
-const { buildAllocations, contribution, compareContents, displayPages, prettyJson } = await import(
+const { buildAllocations, contribution, compareContents, displayPages, prettyJson, imagePreviewSrc } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText.replace('../data/attribution', `data:text/javascript;base64,${Buffer.from(deps.outputText).toString('base64')}`)).toString('base64')}`
 );
 const blocks = [
@@ -72,4 +72,14 @@ test('JSON formatting handles ordinary arrays and refuses malformed or excessive
   assert.equal(prettyJson('['.repeat(100) + ']'.repeat(100)), null);
   assert.equal(prettyJson('[]'), '[]');
   assert.equal(prettyJson('{"a":1}'), '{\n  "a": 1\n}');
+});
+
+test('imagePreviewSrc extracts provider image payloads', () => {
+  assert.equal(imagePreviewSrc('{"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":"QUJD"}}', 'image/jpeg'), 'data:image/jpeg;base64,QUJD');
+  assert.equal(imagePreviewSrc('{"type":"image_url","image_url":{"url":"data:image/png;base64,QUJD"}}', ''), 'data:image/png;base64,QUJD');
+  assert.equal(imagePreviewSrc('{"type":"input_image","image_url":"https://x.test/a.png"}', ''), 'https://x.test/a.png');
+  assert.equal(imagePreviewSrc('{"inline_data":{"mime_type":"image/webp","data":"QUJD"}}', 'image/webp'), 'data:image/webp;base64,QUJD');
+  assert.equal(imagePreviewSrc('{"data":"QUJD"}', ''), 'data:image/png;base64,QUJD');
+  assert.equal(imagePreviewSrc('not json', 'image/png'), null);
+  assert.equal(imagePreviewSrc('{"type":"image"}', 'image/png'), null);
 });

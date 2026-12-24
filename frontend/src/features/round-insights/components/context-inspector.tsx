@@ -6,7 +6,7 @@
 //   frontend/src/features/round-insights/data/attribution.ts
 //   frontend/src/locales/en/roundInsights.json
 //   frontend/src/locales/zh-CN/roundInsights.json
-// 注意事项: 正文只保存在已打开的查看器中，不缓存到查询或 URL。禁止 Markdown 加载外链和 HTML。
+// 注意事项: 正文只保存在已打开的查看器中，不缓存到查询或 URL。禁止 Markdown 加载外链和 HTML。图片预览只通过 <img> 加载，可能请求原文中的远程 URL。
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Markdown from 'react-markdown';
@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { fetchContextContent, type ContextBlock, type ContextContent, type InspectorProps, type InspectTarget } from '../data/context';
 import { formatDateTime, formatDurationMs, formatPercent, ratioOf } from '../data/format';
-import { buildAllocations, compareContents, contribution, displayPages, prettyJson, type Allocations } from './context-inspector-utils';
+import { buildAllocations, compareContents, contribution, displayPages, imagePreviewSrc, prettyJson, type Allocations } from './context-inspector-utils';
 
 function useLabel() {
   const { i18n } = useTranslation();
@@ -246,6 +246,7 @@ function Content({
     );
     return () => controller.abort();
   }, [project, round, request, view, block?.id, retry]);
+  const preview = block?.kind === 'image' && result && !result.truncated ? imagePreviewSrc(result.text, block.mediaType ?? '') : null;
   if (error)
     return (
       <div role='alert' className={panel}>
@@ -272,19 +273,14 @@ function Content({
   if (!result || (!result.arguments && !result.text))
     return (
       <p role='status' className={panel}>
-        {t('内容未保留、已隐藏或无权查看。', 'Content was not retained, was withheld, or is unavailable to you.')}
+        {t('内容未保留或无权查看。', 'Content was not retained or is unavailable to you.')}
       </p>
     );
   return (
     <div className='space-y-4'>
-      {(result.redacted || result.truncated) && (
+      {result.truncated && (
         <p className='rounded-lg border border-amber-400/40 bg-amber-500/5 p-2 text-xs' role='status'>
-          {result.redacted && t('敏感内容已隐藏。', 'Sensitive values were withheld. ')}
-          {result.truncated &&
-            t(
-              '仅展示服务器返回的片段；搜索、复制仅在该片段内生效。',
-              'Only a server excerpt is available. Search and copy apply to that excerpt.'
-            )}
+          {t('仅展示服务器返回的片段；搜索、复制仅在该片段内生效。', 'Only a server excerpt is available. Search and copy apply to that excerpt.')}
         </p>
       )}
       {result.arguments && (
@@ -296,7 +292,7 @@ function Content({
       {result.text && (
         <Lines
           text={result.text}
-          format={block?.format ?? 'json'}
+          format={block && metadataOnly(block) ? 'json' : (block?.format ?? 'json')}
           title={
             view === 'request'
               ? t('请求快照', 'Request snapshot')
@@ -306,6 +302,7 @@ function Content({
           }
         />
       )}
+      {preview && <img src={preview} alt={t('图片预览', 'Image preview')} className='max-h-[480px] max-w-full object-contain' />}
     </div>
   );
 }
@@ -640,21 +637,22 @@ function InspectorBody(props: OpenProps) {
                 </details>
               </>
             )}
-            {block && metadataOnly(block) ? (
-              <p className={panel}>
+            {block && metadataOnly(block) && (
+              <p className='text-muted-foreground text-xs'>
                 {block.kind === 'other'
-                  ? t('未识别内容结构，仅显示体积与关联请求。', 'Unrecognized content structure. Size and request links only.')
+                  ? t('未识别内容结构，下面显示原始 JSON。', 'Unrecognized content structure. Raw JSON below.')
                   : block.kind === 'opaque'
                     ? t(
-                        '内容为不透明或受保护的数据，无法可靠计量或展示正文。',
-                        'Opaque or protected content cannot be reliably measured or displayed.'
+                        '不透明或受保护的数据，无法可靠计量 Token，下面显示原文。',
+                        'Opaque or protected data. Tokens cannot be reliably measured; raw content below.'
                       )
                     : t(
-                        '上游未单独报告附件 Token，不能用 Base64 字节推算。此处仅显示元数据，不加载原图或附件正文。',
-                        'No separate attachment usage reported. Base64 bytes do not measure tokens. Metadata only; no original image or attachment is loaded.'
+                        '上游未单独报告附件 Token，不能用 Base64 字节推算。下面显示原始数据。',
+                        'No separate attachment usage reported. Base64 bytes do not measure tokens. Raw data below.'
                       )}
               </p>
-            ) : data.canInspect && project ? (
+            )}
+            {data.canInspect && project ? (
               <Content key={key} project={project} round={detail.round.id} request={s.requestID} view={view} block={block} />
             ) : (
               <p className={panel}>{t('仅可查看目录和统计，无正文访问权限。', 'Metadata only. Content access is not granted.')}</p>

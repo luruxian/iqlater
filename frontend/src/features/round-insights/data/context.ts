@@ -59,7 +59,7 @@ export interface InspectorProps extends ContextProps {
   target: InspectTarget | null;
   onClose: () => void;
 }
-export type ContextContent = { text: string; arguments: string; redacted: boolean; truncated: boolean };
+export type ContextContent = { text: string; arguments: string; truncated: boolean };
 export type AnalysisProps = ContextProps & { tab: 'overview' | 'time' | 'tokens' | 'resources' | 'events' | 'requests' };
 // kind: system,user,inject,assistant,tool_definition,tool_call,tool_result,skill_catalog,skill,mcp_definition,mcp_call,mcp_result,summary,image,file,audio,video,opaque,other
 // tabs: overview,time,tokens,context,resources,events,requests,technical
@@ -73,7 +73,7 @@ export async function fetchContextContent(
 ): Promise<ContextContent | null> {
   const result = await graphqlRequest<{ roundContextContent: ContextContent | null }>(
     `query RoundContextContent($roundID:ID!,$requestID:ID!,$view:String!,$blockID:String!){
-    roundContextContent(roundID:$roundID, requestID:$requestID, view:$view, blockID:$blockID){ text arguments redacted truncated }
+    roundContextContent(roundID:$roundID, requestID:$requestID, view:$view, blockID:$blockID){ text arguments truncated }
   }`,
     { roundID: roundId, requestID, view, blockID },
     { 'X-Project-ID': projectId, 'Cache-Control': 'no-store' },

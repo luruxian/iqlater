@@ -1,4 +1,4 @@
-// 职责: 分开呈现工具结果及模型状态，点击后才按调用读取脱敏诊断。
+// 职责: 分开呈现工具结果及模型状态，点击后才按调用读取诊断。
 // 关联文件:
 //   frontend/src/features/round-insights/data/round-insights.ts
 //   frontend/src/features/round-insights/data/tool-diagnostics.ts
@@ -85,7 +85,6 @@ function Diagnostic({ projectId, roundId, requestId, index }: DiagnosticProps) {
   }
   return (
     <div className='space-y-3 leading-relaxed'>
-      <p className='text-muted-foreground'>{t('roundInsights.diagnostic.redacted')}</p>
       {detail.truncated && <p className='text-amber-700 dark:text-amber-300'>{t('roundInsights.diagnostic.truncated')}</p>}
       {detail.description && (
         <div>

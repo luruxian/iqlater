@@ -120,3 +120,30 @@ export function prettyJson(text: string) {
     return null;
   }
 }
+
+const text = (v: unknown) => (typeof v === 'string' && v ? v : '');
+
+// 从各家提供商的图片块原文中取出可预览的 src；找不到时返回 null。
+export function imagePreviewSrc(raw: string, mediaType: string): string | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== 'object') return null;
+  const o = value as Record<string, any>;
+  const found =
+    text(o.source?.data) ||
+    text(o.image_url?.url) ||
+    text(o.image_url) ||
+    text(o.inline_data?.data) ||
+    text(o.inlineData?.data) ||
+    text(o.data) ||
+    text(o.b64_json) ||
+    text(o.image_base64) ||
+    text(o.url);
+  if (!found) return null;
+  if (found.startsWith('data:image/') || found.startsWith('http://') || found.startsWith('https://')) return found;
+  return `data:${mediaType || 'image/png'};base64,${found}`;
+}

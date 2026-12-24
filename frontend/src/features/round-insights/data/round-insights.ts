@@ -175,7 +175,7 @@ const ROUND_INSIGHT_QUERY = `
   }
 `;
 
-// The redacted diagnostic is not part of the query cache. Only a mounted disclosure requests it.
+// The diagnostic is not part of the query cache. Only a mounted disclosure requests it.
 export async function fetchToolDiagnostic(projectID: string, traceID: string, requestID: string, toolIndex: number, signal: AbortSignal) {
   const data = await graphqlRequest<{ roundToolDiagnostic: unknown }>(
     `query GetRoundToolDiagnostic($traceID: ID!, $requestID: ID!, $toolIndex: Int!) {
