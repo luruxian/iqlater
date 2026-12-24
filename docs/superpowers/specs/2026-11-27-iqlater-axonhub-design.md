@@ -70,7 +70,7 @@ flowchart LR
     CADDY["Caddy<br/>80 / 443 自动 HTTPS"]
     AX["iqlater（axonhub）:8090<br/>唯一统一入口<br/>API key · 路由 · 用量追踪 · 聊天履历<br/>chat_history_spill（溢出文件）"]
     PG[("PostgreSQL 18<br/>postgres_data")]
-    MP["magpie<br/>网关 :3425 · Web UI :3430<br/>magpie_config"]
+    MP["magpie<br/>网关与 Web UI :3430<br/>magpie_config"]
     MINIO[("MinIO :9000<br/>聊天履历附件 · 原始事件归档<br/>minio_data")]
   end
 
@@ -114,7 +114,7 @@ flowchart LR
   DEV -->|"API 调用"| BE
   FE -->|"代理 /api 等"| BE
   BE --> PG
-  BE -->|"127.0.0.1:3425<br/>（经 Docker 网关进入，需配 MAGPIE_ALLOW_IPS）"| MP
+  BE -->|"127.0.0.1:3430<br/>（经 Docker 网关进入，需配 MAGPIE_ALLOW_IPS）"| MP
   BE -->|"127.0.0.1:9000<br/>config.yml 的 chat_history.object_store"| MINIO
   DEV -.->|"127.0.0.1:3430 Web UI"| MP
   DEV -.->|"127.0.0.1:9001 控制台"| MINIO
@@ -126,7 +126,7 @@ flowchart LR
 | axonhub 后端 | 本机：`make build-backend && ./axonhub`，或 `air` 热重载 | `http://localhost:8090` |
 | axonhub 前端 | 本机：`cd frontend && pnpm install && pnpm dev` | `http://localhost:5173`（转发到 8090） |
 | PostgreSQL 18.7 | 宿主机 Homebrew（`brew services`） | `localhost:5432`，库 `iqlater`、用户 `iqlater`（带密码） |
-| magpie | Docker：`dev/docker-compose.yml` | 网关 `127.0.0.1:3425`，Web UI `127.0.0.1:3430` |
+| magpie | Docker：`dev/docker-compose.yml` | 网关与 Web UI `127.0.0.1:3430` |
 | MinIO（可选，聊天履历） | Docker：`dev/docker-compose.yml --profile chat-history`，`minio-init` 建 bucket `iqlater-chat-history` | S3 `127.0.0.1:9000`，控制台 `127.0.0.1:9001`，账号 `iqlater` / `iqlater-dev-minio` |
 
 - axonhub 用仓库根目录的 `config.yml`（不提交，提交 `dev/config.example.yml` 作模板）：
@@ -169,7 +169,7 @@ flowchart LR
 
 ### 3.3 magpie 渠道接入
 
-在 axonhub 后台为 magpie 建三个渠道，Base URL 均为 magpie 网关（开发 `http://127.0.0.1:3425`，部署 `http://magpie:3425`）：
+在 axonhub 后台为 magpie 建三个渠道，Base URL 均为 magpie 网关（开发 `http://127.0.0.1:3430`，部署 `http://magpie:3430`）：
 
 | axonhub 渠道类型 | magpie 接口 | 用途 |
 | :-- | :-- | :-- |

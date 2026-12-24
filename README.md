@@ -129,7 +129,7 @@ axonhub 与 PostgreSQL 跑在本机，只有 magpie 跑在 Docker 里。需要 G
 1. 在 magpie Web UI 中登录订阅或添加按 key 计费的供应商。
 2. 生成 gateway key：`docker compose -f dev/docker-compose.yml exec magpie magpie gateway-key add iqlater`。
 3. 在 axonhub 后台 → 渠道 → 新建：
-   - Base URL：开发填 `http://127.0.0.1:3425`，部署填 `http://magpie:3425`（不要带 `/v1`）。
+   - Base URL：开发填 `http://127.0.0.1:3430`，部署填 `http://magpie:3430`（不要带 `/v1`）。
    - API Key：上一步的 gateway key。
    - 类型：Claude 用 `anthropic`，GPT / Codex 用 `openai_responses` 或 `openai`。
 4. 开启"自动同步支持的模型"时，用"模型过滤规则"限定供应商，如 `sub2api-claude/.*`。不设规则会把 magpie 上所有供应商的模型都同步进来。
