@@ -1154,7 +1154,7 @@ func (s *RoundInsightService) attachTools(ctx context.Context, client *ent.Clien
 		call := detail.Calls[completed[i]]
 		for j, it := range group {
 			if selection != nil && call.RequestID.ID == selection.requestID && j == selection.index {
-				selection.result = sanitizedToolDiagnostic(it.arguments, it.output, it.result.Outcome == RoundOutcomeFailure)
+				selection.result = toolDiagnostic(it.arguments, it.output, it.result.Outcome == RoundOutcomeFailure)
 			}
 			call.Tools = append(call.Tools, toRoundToolCall(it))
 		}

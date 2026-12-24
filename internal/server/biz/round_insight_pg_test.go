@@ -177,7 +177,7 @@ func TestRoundInsight_ToolDiagnostic(t *testing.T) {
 	require.Equal(t, strp("go test ./..."), d.Command)
 	require.Contains(t, *d.ErrorExcerpt, `expected: "failed"`)
 	require.Contains(t, *d.ErrorExcerpt, `actual: "canceled"`)
-	require.NotContains(t, *d.Output, "private@example.test")
+	require.Contains(t, *d.Output, "private@example.test")
 	for _, bad := range []struct {
 		ctx     context.Context
 		request objects.GUID

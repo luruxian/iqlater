@@ -1,9 +1,10 @@
-// 职责: 分类工具错误，并只从工具参数和结果中投影可安全展示的诊断信息。
+// 职责: 分类工具错误，并返回工具参数与输出的原文及失败摘要。
 // 关联文件:
 //   internal/server/biz/round_insight_classify.go
 //   internal/server/biz/round_insight_types.go
 //   internal/server/biz/round_tool_diagnostic_test.go
-// 注意事项: 不透传未知日志、源码或命令参数；分类只用于已判定失败的工具，不能据此判断工具成败。
+//   internal/server/biz/ri_context.go
+// 注意事项: 分类只用于已判定失败的工具，不能据此判断工具成败；Output 最多 1 MiB，超出时截断。
 
 package biz
 
@@ -13,8 +14,7 @@ import (
 	"strings"
 )
 
-// Render fixed labels rather than arbitrary text following an error marker. Tool
-// output can be anything, including full source files or multiline credentials.
+// ErrorExcerpt renders fixed labels rather than the text following an error marker.
 var diagnosticReasons = []struct {
 	category string
 	label    string
@@ -51,20 +51,14 @@ func toolFailureCategory(text string) string {
 }
 
 var (
-	// Any indication of credential material disables free-form display. Even a
-	// seemingly benign next line may be the value of the previous field.
-	diagnosticPrivate     = regexp.MustCompile(`(?i)password|passwd|passphrase|pwd\b|auth(?:orization)?\b|bearer|cookie|secret|token|credential|private[ _-]?key|api[ _-]?key|access[ _-]?key|connection[ _-]?string|ssh(?:-|\s)|(?:^|\s)-[A-Za-z]|\.pem\b|\.env\b|BEGIN [A-Z ]+ KEY|://|\b(?:sk|mk|ah|ghp|github_pat|xox[baprs])[-_]|\bAKIA|\beyJ|@|账号|帐号|账户|口令|密码|密钥|秘钥|凭据|验证码|令牌|授权码`)
-	diagnosticDescription = regexp.MustCompile(`^[\p{Han}A-Za-z 、，。()（）-]{2,80}$`)
-	diagnosticAction      = regexp.MustCompile(`(?i)^(?:检查|核查|核对|测试|读取|运行|验证|查看|查询|执行|查找|构建|编译|部署|更新|修复|分析|生成|处理|复核|定位|统计|搜索|安装|对比|确认|check |test |read |run |verify |inspect |build |list |search |update |review |compile |validate )`)
-	diagnosticOpaque      = regexp.MustCompile(`[a-zA-Z]{16,}`)
-	// A command preview never includes positional data, filters or flags with values.
-	diagnosticCommand = regexp.MustCompile(`^(?:go (?:test|build|vet|fmt)|(?:pnpm|npm|yarn) (?:run (?:build|test|lint)|test|build)|node --test|python3? -m pytest|pytest|cargo (?:test|check|build)|git (?:status|diff|log)|ls|pwd|Get-ChildItem)(?: (?:\./\.\.\.|-v|-q|--noEmit|--short|--stat))*$`)
-	diagnosticState   = regexp.MustCompile(`(?i)^(expected|actual)\s*:\s*['"]?(failed|canceled|cancelled|completed|running|pending|processing|recovered|partial|success|failure|true|false|null|nil)['"]?$`)
-	diagnosticExit    = regexp.MustCompile(`(?i)^\[?exit[ _]code\s*[:=]\s*(-?[0-9]{1,3})\]?$`)
-	diagnosticTest    = regexp.MustCompile(`^--- FAIL:\s*(Test[A-Z][A-Za-z_]{1,56}(?:/[a-z_]{1,48})?)\s*(?:\(\d+(?:\.\d+)?s\))?$`)
+	diagnosticState = regexp.MustCompile(`(?i)^(expected|actual)\s*:\s*['"]?(failed|canceled|cancelled|completed|running|pending|processing|recovered|partial|success|failure|true|false|null|nil)['"]?$`)
+	diagnosticExit  = regexp.MustCompile(`(?i)^\[?exit[ _]code\s*[:=]\s*(-?[0-9]{1,3})\]?$`)
+	diagnosticTest  = regexp.MustCompile(`^--- FAIL:\s*(Test[A-Z][A-Za-z_]{1,56}(?:/[a-z_]{1,48})?)\s*(?:\(\d+(?:\.\d+)?s\))?$`)
 )
 
-func sanitizedToolDiagnostic(arguments *string, output string, failed bool) *RoundToolDiagnostic {
+const diagnosticOutputLimit = 1 << 20
+
+func toolDiagnostic(arguments *string, output string, failed bool) *RoundToolDiagnostic {
 	d := &RoundToolDiagnostic{}
 	if arguments != nil && *arguments != "" {
 		var args struct {
@@ -72,91 +66,63 @@ func sanitizedToolDiagnostic(arguments *string, output string, failed bool) *Rou
 			Command     string `json:"command"`
 			Cmd         string `json:"cmd"`
 		}
-		if len(*arguments) > diagnosticScanBytes || json.Unmarshal([]byte(*arguments), &args) != nil {
-			d.Truncated = true
+		if json.Unmarshal([]byte(*arguments), &args) != nil {
+			raw := *arguments
+			d.Command = &raw
 		} else {
-			desc := strings.TrimSpace(args.Description)
-			if desc != "" {
-				if diagnosticDescription.MatchString(desc) && diagnosticAction.MatchString(desc) && !diagnosticPrivate.MatchString(desc) && !diagnosticOpaque.MatchString(desc) {
-					d.Description = &desc
-				} else {
-					d.Truncated = true
-				}
+			if desc := strings.TrimSpace(args.Description); desc != "" {
+				d.Description = &desc
 			}
 			cmd := strings.TrimSpace(args.Command)
 			if cmd == "" {
 				cmd = strings.TrimSpace(args.Cmd)
 			}
 			if cmd != "" {
-				if len(cmd) <= 160 && diagnosticCommand.MatchString(cmd) {
-					d.Command = &cmd
-				} else {
-					d.Truncated = true
-				}
+				d.Command = &cmd
 			}
 		}
 	}
-	window := diagnosticWindow(output)
-	if len(output) > diagnosticScanBytes {
-		d.Truncated = true
+	if output != "" {
+		raw, cut := riTruncate(output, diagnosticOutputLimit)
+		d.Output = &raw
+		d.Truncated = cut
 	}
-	var lines, errors []string
+	if !failed {
+		return d
+	}
+	var errors []string
 	seen := map[string]bool{}
-	add := func(line string, isError bool) {
-		if seen[line] {
-			return
-		}
-		if len(lines) >= 12 {
-			d.Truncated = true
+	add := func(line string) {
+		if seen[line] || len(errors) >= 12 {
 			return
 		}
 		seen[line] = true
-		lines = append(lines, line)
-		if isError {
-			errors = append(errors, line)
-		}
+		errors = append(errors, line)
 	}
-	if failed {
-		for _, reason := range diagnosticReasons {
-			if reason.pattern.MatchString(window) {
-				add(reason.label, true)
-				break
-			}
+	window := diagnosticWindow(output)
+	for _, reason := range diagnosticReasons {
+		if reason.pattern.MatchString(window) {
+			add(reason.label)
+			break
 		}
-	}
-	private := diagnosticPrivate.MatchString(window)
-	if private {
-		d.Truncated = true
 	}
 	for raw := range strings.SplitSeq(window, "\n") {
 		line := strings.TrimSpace(raw)
-		if line == "" {
-			continue
-		}
 		switch {
 		case diagnosticExit.MatchString(line):
-			add("Exit code: "+diagnosticExit.FindStringSubmatch(line)[1], failed)
-		case failed && diagnosticState.MatchString(line):
+			add("Exit code: " + diagnosticExit.FindStringSubmatch(line)[1])
+		case diagnosticState.MatchString(line):
 			m := diagnosticState.FindStringSubmatch(line)
-			add(strings.ToLower(m[1])+`: "`+m[2]+`"`, true)
-		case failed && strings.EqualFold(strings.Join(strings.Fields(line), " "), "Error: Not equal:"):
-			add("Error: Not equal", true)
-		case !private && failed && diagnosticTest.MatchString(line):
-			add("FAIL: "+diagnosticTest.FindStringSubmatch(line)[1], true)
-			d.Truncated = true
-		case !private && !failed && (line == "PASS" || line == "OK"):
-			add(line, false)
-		default:
-			d.Truncated = true
+			add(strings.ToLower(m[1]) + `: "` + m[2] + `"`)
+		case strings.EqualFold(strings.Join(strings.Fields(line), " "), "Error: Not equal:"):
+			add("Error: Not equal")
+		case diagnosticTest.MatchString(line):
+			add("FAIL: " + diagnosticTest.FindStringSubmatch(line)[1])
 		}
 	}
 	if len(errors) > 0 {
 		excerpt := strings.Join(errors, "\n")
 		d.ErrorExcerpt = &excerpt
-	}
-	if len(lines) > 0 {
-		safe := strings.Join(lines, "\n")
-		d.Output = &safe
 	}
 	return d
 }
