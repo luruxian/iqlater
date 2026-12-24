@@ -119,8 +119,9 @@ function fixture(name,scenario,run,viewport={width:1536,height:980}){
         requests.push(v);
         if(query.includes('roundToolDiagnostic'))return route.fulfill({json:{data:{roundToolDiagnostic:{description:'核对测试结果',command:'go test ./...',errorExcerpt:'Error: Not equal\nexpected: "failed"\nactual: "canceled"',output:'Exit code: 1',truncated:true}}}});
         if(scenario==='error' && requests.length===1)return route.fulfill({status:503});
-        const text=v.view!=='block'?JSON.stringify({sampleView:v.view,requestID:v.requestID}):v.blockID==='skill'?'# 库存分析\n\n**只读**\n\n![no](https://never.invalid/pixel)\n\n<script>window.__unsafe=true</script>\n'+Array.from({length:95},(_,i)=>`sample-line-${i}`).join('\n'):JSON.stringify({fixture:v.blockID,rows:['SKU-0021','SKU-0030']});
-        return route.fulfill({json:{data:{roundContextContent:{text,arguments:v.view==='block'?JSON.stringify({source:'test-only'}):'',redacted:true,truncated:false}}}});
+        const pixel='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+        const text=v.view!=='block'?JSON.stringify({sampleView:v.view,requestID:v.requestID}):v.blockID.startsWith('img-')?JSON.stringify({type:'input_image',image_url:'data:image/png;base64,'+pixel}):v.blockID==='skill'?'# 库存分析\n\n**只读**\n\n![no](https://never.invalid/pixel)\n\n<script>window.__unsafe=true</script>\n'+Array.from({length:95},(_,i)=>`sample-line-${i}`).join('\n'):JSON.stringify({fixture:v.blockID,rows:['SKU-0021','SKU-0030']});
+        return route.fulfill({json:{data:{roundContextContent:{text,arguments:v.view==='block'?JSON.stringify({source:'test-only'}):'',truncated:false}}}});
       }
       unexpected.push(url.pathname);return route.abort();
     });
@@ -452,14 +453,14 @@ fixture('technical-tools','technical',async(p,requests)=>{
   const row=timeline.nth(5);await row.click();
   await expect(p.getByRole('tab',{name:'工具 1'})).toHaveAttribute('aria-selected','true');
   await expect(p.getByText('测试失败',{exact:true})).toBeVisible();assert.equal(requests.length,0);
-  await click(p,'查看脱敏诊断');await expect(p.getByText('核对测试结果')).toBeVisible();
+  await click(p,'查看诊断');await expect(p.getByText('核对测试结果')).toBeVisible();
   assert.deepEqual(requests,[{traceID:'synthetic-round',requestID:'synthetic-request-6',toolIndex:0}]);
-  await p.getByText('脱敏命令',{exact:true}).click();await p.getByText('脱敏输出',{exact:true}).click();
+  await p.getByText('命令',{exact:true}).click();await p.getByText('输出',{exact:true}).click();
   await expect(p.getByText('go test ./...',{exact:true})).toBeVisible();await expect(p.getByText('Exit code: 1',{exact:true})).toBeVisible();
   await shot(p,'22-technical-tools');await click(p,'收起诊断');await expect(p.getByText('核对测试结果')).toHaveCount(0);
   await p.getByRole('tab',{name:'概览'}).click();await p.getByRole('tab',{name:'尝试 1'}).click();
   await expect(p.getByRole('tabpanel')).toContainText('200');await shot(p,'23-attempt');
-  await p.getByRole('tab',{name:'工具 1'}).click();await click(p,'查看脱敏诊断');await expect(p.getByText('核对测试结果')).toBeVisible();
+  await p.getByRole('tab',{name:'工具 1'}).click();await click(p,'查看诊断');await expect(p.getByText('核对测试结果')).toBeVisible();
   await timeline.first().click();await expect(p.getByText('核对测试结果')).toHaveCount(0);assert.equal(requests.length,2);
   await row.locator('div.absolute.flex').hover();await expect(p.locator('[role="tooltip"]:not([data-state="closed"])')).toContainText('#6 demo/standard');
   await row.locator('div[data-slot="tooltip-trigger"]:not(.flex)').hover();await expect(p.locator('[role="tooltip"]:not([data-state="closed"])')).toContainText('本次调用前的间隔');
@@ -538,8 +539,10 @@ fixture('media-input','media-images',async(p,requests)=>{
   await expect(p.locator('body')).toContainText('1 个本步附件');
   await click(p,'整轮附件'); await expect(p.getByLabel('附件携带步骤')).toHaveCount(11);await expect(p.locator('body')).toContainText('累计携带体积');
   await btn(p,/查看附件/).first().click();const d=p.getByRole('dialog');await expect(d).toContainText('image/png');
-  await expect(d).toContainText(/不能用 Base64/);await expect(d).toContainText('205,280 B');await expect(d.locator('img')).toHaveCount(0);await shot(p,'32-image-detail');
-  await p.keyboard.press('Escape');await click(p,'本步附件');await expect(p.getByLabel('附件携带步骤')).toHaveCount(1);assert.equal(requests.length,0);
+  await expect(d).toContainText(/不能用 Base64/);await expect(d).toContainText('205,280 B');await expect(d.locator('img')).toHaveCount(1);
+  await expect(d.locator('img')).toHaveAttribute('src',/^data:image\/png;base64,/);await expect(d.locator('img')).toHaveAttribute('referrerpolicy','no-referrer');
+  assert.equal(requests.length,1);assert.match(requests[0].blockID,/^img-/);await shot(p,'32-image-detail');
+  await p.keyboard.press('Escape');await click(p,'本步附件');await expect(p.getByLabel('附件携带步骤')).toHaveCount(1);assert.equal(requests.length,1);
 });
 fixture('media-excess','media-excess',async p=>{
   await expect(p.locator('button[title^="未分配 ·"]')).toHaveCount(0);
@@ -552,9 +555,9 @@ fixture('media-others','media-others',async(p,requests)=>{
   for(const [kind,label] of [['file','文件附件'],['audio','音频'],['video','视频'],['opaque','不透明内容'],['other','未识别内容']]){
     await expect(p.locator(`button[title^="${label} ·"]`)).toHaveAttribute('title',/1.0 KiB/);
     await p.getByLabel('来源',{exact:true}).selectOption(kind);await p.locator(`button[title="测试 ${kind}"]`).click();
-    const d=p.getByRole('dialog');await expect(d).toContainText(/Base64|不透明|未识别/);await p.keyboard.press('Escape');await expect(d).toHaveCount(0);
+    const d=p.getByRole('dialog');await expect(d).toContainText(/Base64|不透明|未识别/);await expect(d).toContainText(`"fixture": "${kind}"`);await p.keyboard.press('Escape');await expect(d).toHaveCount(0);
   }
-  assert.equal(requests.length,0);await shot(p,'33-others');
+  assert.deepEqual(requests.map(x=>x.blockID),['file','audio','video','opaque','other']);await shot(p,'33-others');
 });
 if(process.env.IQ_REPLAY_METADATA)fixture('long-replay','long-replay',async(p,requests)=>{
   await checkPeak(p);await switchStep(p,90);
