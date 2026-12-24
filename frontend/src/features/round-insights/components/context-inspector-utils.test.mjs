@@ -83,3 +83,15 @@ test('imagePreviewSrc extracts provider image payloads', () => {
   assert.equal(imagePreviewSrc('not json', 'image/png'), null);
   assert.equal(imagePreviewSrc('{"type":"image"}', 'image/png'), null);
 });
+test('imagePreviewSrc covers url sources, generated images, bare strings and empty fallthrough', () => {
+  assert.equal(imagePreviewSrc('{"type":"image","source":{"type":"url","url":"https://x.test/b.png"}}', ''), 'https://x.test/b.png');
+  assert.equal(imagePreviewSrc('{"type":"image_generation_call","result":"QUJD"}', 'image/webp'), 'data:image/webp;base64,QUJD');
+  assert.equal(imagePreviewSrc('"data:image/gif;base64,QUJD"', ''), 'data:image/gif;base64,QUJD');
+  assert.equal(imagePreviewSrc('"QUJD"', 'image/jpeg'), 'data:image/jpeg;base64,QUJD');
+  assert.equal(imagePreviewSrc('"not an image"', 'image/png'), null);
+  assert.equal(imagePreviewSrc('{"inlineData":{"mimeType":"image/png","data":"QUJD"}}', 'image/png'), 'data:image/png;base64,QUJD');
+  assert.equal(imagePreviewSrc('{"b64_json":"QUJD"}', ''), 'data:image/png;base64,QUJD');
+  assert.equal(imagePreviewSrc('{"image_base64":"QUJD"}', ''), 'data:image/png;base64,QUJD');
+  assert.equal(imagePreviewSrc('{"url":"https://x.test/c.png"}', ''), 'https://x.test/c.png');
+  assert.equal(imagePreviewSrc('{"source":{"data":""},"image_url":{"url":""},"data":"QUJD"}', ''), 'data:image/png;base64,QUJD');
+});

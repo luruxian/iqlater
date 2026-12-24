@@ -6,7 +6,7 @@
 //   frontend/src/features/round-insights/data/attribution.ts
 //   frontend/src/locales/en/roundInsights.json
 //   frontend/src/locales/zh-CN/roundInsights.json
-// 注意事项: 正文只保存在已打开的查看器中，不缓存到查询或 URL。禁止 Markdown 加载外链和 HTML。图片预览只通过 <img> 加载，可能请求原文中的远程 URL。
+// 注意事项: 正文只保存在已打开的查看器中，不缓存到查询或 URL。禁止 Markdown 加载外链和 HTML。图片预览只通过 <img referrerPolicy=no-referrer> 加载，可能请求原文中的远程 URL。
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Markdown from 'react-markdown';
@@ -246,7 +246,12 @@ function Content({
     );
     return () => controller.abort();
   }, [project, round, request, view, block?.id, retry]);
-  const preview = block?.kind === 'image' && result && !result.truncated ? imagePreviewSrc(result.text, block.mediaType ?? '') : null;
+  const kind = block?.kind,
+    mediaType = block?.mediaType ?? '';
+  const preview = useMemo(
+    () => (kind === 'image' && result && !result.truncated ? imagePreviewSrc(result.text, mediaType) : null),
+    [kind, mediaType, result]
+  );
   if (error)
     return (
       <div role='alert' className={panel}>
@@ -302,7 +307,7 @@ function Content({
           }
         />
       )}
-      {preview && <img src={preview} alt={t('图片预览', 'Image preview')} className='max-h-[480px] max-w-full object-contain' />}
+      {preview && <img src={preview} alt={t('图片预览', 'Image preview')} referrerPolicy='no-referrer' className='max-h-[480px] max-w-full object-contain' />}
     </div>
   );
 }
@@ -589,7 +594,9 @@ function InspectorBody(props: OpenProps) {
               <>
                 <h3 className='font-semibold'>{block.name || kindLabel(block.kind, t)}</h3>
                 <p className='text-muted-foreground text-xs'>
-                  {[kindLabel(block.kind, t), block.action, block.file, block.evidence].filter(Boolean).join(' · ')}
+                  {[kindLabel(block.kind, t), block.action === 'withheld' ? t('无法计量', 'Not measurable') : block.action, block.file, block.evidence]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
                 <Stats
                   items={[

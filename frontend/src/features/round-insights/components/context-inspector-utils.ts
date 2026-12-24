@@ -122,6 +122,7 @@ export function prettyJson(text: string) {
 }
 
 const text = (v: unknown) => (typeof v === 'string' && v ? v : '');
+const base64Pattern = /^[A-Za-z0-9+/_-]+={0,2}$/;
 
 // 从各家提供商的图片块原文中取出可预览的 src；找不到时返回 null。
 export function imagePreviewSrc(raw: string, mediaType: string): string | null {
@@ -131,19 +132,27 @@ export function imagePreviewSrc(raw: string, mediaType: string): string | null {
   } catch {
     return null;
   }
-  if (!value || typeof value !== 'object') return null;
-  const o = value as Record<string, any>;
-  const found =
-    text(o.source?.data) ||
-    text(o.image_url?.url) ||
-    text(o.image_url) ||
-    text(o.inline_data?.data) ||
-    text(o.inlineData?.data) ||
-    text(o.data) ||
-    text(o.b64_json) ||
-    text(o.image_base64) ||
-    text(o.url);
+  let found = '';
+  if (typeof value === 'string') {
+    found = value.trim();
+  } else if (value && typeof value === 'object') {
+    const o = value as Record<string, any>;
+    found =
+      text(o.source?.data) ||
+      text(o.source?.url) ||
+      text(o.image_url?.url) ||
+      text(o.image_url) ||
+      text(o.inline_data?.data) ||
+      text(o.inlineData?.data) ||
+      text(o.data) ||
+      text(o.b64_json) ||
+      text(o.image_base64) ||
+      text(o.result) ||
+      text(o.url);
+  }
   if (!found) return null;
   if (found.startsWith('data:image/') || found.startsWith('http://') || found.startsWith('https://')) return found;
-  return `data:${mediaType || 'image/png'};base64,${found}`;
+  const data = found.replace(/[\r\n]+/g, '');
+  if (!base64Pattern.test(data)) return null;
+  return `data:${mediaType || 'image/png'};base64,${data}`;
 }
