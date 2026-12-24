@@ -81,7 +81,7 @@ func TestRoundContextGraphQL(t *testing.T) {
 	}
 	key := data.Get("roundContext.blocks.2.id").String()
 	require.NotEmpty(t, key)
-	result := run(fmt.Sprintf(`{roundContextContent(roundID:%q,requestID:%q,view:"block",blockID:%q){text arguments redacted truncated}}`, rid, qid, key))
+	result := run(fmt.Sprintf(`{roundContextContent(roundID:%q,requestID:%q,view:"block",blockID:%q){text arguments truncated}}`, rid, qid, key))
 	require.Equal(t, "demo-output", result.Get("roundContextContent.text").String())
 	require.Contains(t, result.Get("roundContextContent.arguments").String(), "limit")
 	const window = `startTime:"2000-01-01T00:00:00Z",endTime:"2100-01-01T00:00:00Z"`
