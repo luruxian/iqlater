@@ -693,7 +693,7 @@ func buildRound(tr riTrace, calls []*riCall, segment int) (*RoundInsight, []*Rou
 				att.Status = string(requestexecution.StatusFailed)
 				f := &RoundFailure{Layer: layer, Class: class, StatusCode: e.ResponseStatusCode}
 
-				if msg := sanitizeRoundMessage(e.ErrorMessage); msg != "" {
+				if msg := normalizeRoundMessage(e.ErrorMessage); msg != "" {
 					f.Message = &msg
 				}
 

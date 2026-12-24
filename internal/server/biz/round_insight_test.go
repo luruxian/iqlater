@@ -55,14 +55,11 @@ func TestClassifyExecutionFailure(t *testing.T) {
 	}
 }
 
-func TestSanitizeRoundMessage(t *testing.T) {
-	got := sanitizeRoundMessage("call failed with key sk-c13cc974915b4096e32bcb34d9bdd7ad and Bearer abcdefghijklmnop\n  at   line")
-	require.NotContains(t, got, "c13cc974915b")
-	require.NotContains(t, got, "abcdefghijklmnop")
-	require.Contains(t, got, "line")
-	require.NotContains(t, got, "\n")
+func TestNormalizeRoundMessage(t *testing.T) {
+	got := normalizeRoundMessage("call failed with key sk-c13cc974915b4096e32bcb34d9bdd7ad and Bearer abcdefghijklmnop\n  at   line")
+	require.Equal(t, "call failed with key sk-c13cc974915b4096e32bcb34d9bdd7ad and Bearer abcdefghijklmnop at line", got)
 
-	long := sanitizeRoundMessage(string(make([]rune, 0)) + repeat("x", 500))
+	long := normalizeRoundMessage(string(make([]rune, 0)) + repeat("x", 500))
 	require.LessOrEqual(t, len([]rune(long)), roundFailureMessageMax+1)
 }
 

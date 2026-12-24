@@ -144,7 +144,7 @@ type RoundFailure {
   layer: String!
   class: String!
   statusCode: Int
-  """Sanitized, truncated upstream error text."""
+  """Upstream error text as returned, whitespace-collapsed and truncated."""
   message: String
 }
 

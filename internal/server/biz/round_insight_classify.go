@@ -1,4 +1,4 @@
-// 职责: 轮次诊断的纯函数：把上游错误归类、清理错误文本，并从工具结果文本里判断成败、退出码和客户端自报的耗时。
+// 职责: 轮次诊断的纯函数：把上游错误归类、规整错误文本，并从工具结果文本里判断成败、退出码和客户端自报的耗时。
 // 关联文件:
 //   internal/server/biz/round_insight.go
 //   internal/server/biz/round_insight_types.go
@@ -9,7 +9,7 @@
 //   工具成败只在有明确证据时标 certain（错误标志、退出码）；只靠文本规则判断的失败标 inferred；其余一律 unknown，不计入失败率。
 //   文本规则只对“执行类”工具生效，read_file、grep 等工具的结果里出现 error 字样不能当作失败。
 //   本文件不保存、不返回工具结果正文，只返回长度、退出码和耗时。
-//   错误文本进入接口前必须去掉密钥并截断。
+//   错误文本按原文返回，不遮盖密钥；只折叠空白并截断到 200 字符。
 
 package biz
 
@@ -22,15 +22,11 @@ import (
 const roundFailureMessageMax = 200
 
 var (
-	secretTokenPattern = regexp.MustCompile(`(?i)(sk|mk|ah)-[A-Za-z0-9_\-]{6,}`)
-	bearerPattern      = regexp.MustCompile(`(?i)(bearer\s+)[A-Za-z0-9_\-.=]{8,}`)
-	spacePattern       = regexp.MustCompile(`\s+`)
+	spacePattern = regexp.MustCompile(`\s+`)
 )
 
-// sanitizeRoundMessage masks secrets, collapses whitespace and truncates an upstream error text.
-func sanitizeRoundMessage(msg string) string {
-	msg = secretTokenPattern.ReplaceAllString(msg, "$1-***")
-	msg = bearerPattern.ReplaceAllString(msg, "${1}***")
+// normalizeRoundMessage collapses whitespace and truncates an upstream error text.
+func normalizeRoundMessage(msg string) string {
 	msg = strings.TrimSpace(spacePattern.ReplaceAllString(msg, " "))
 
 	runes := []rune(msg)
