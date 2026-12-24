@@ -71,7 +71,8 @@ func TestRIContextPages(t *testing.T) {
 	require.Zero(t, o.Blocks[1].TextEstimate)
 	result, err := f.svc.ContextContent(f.ctx, id, o.Steps[102].RequestID, "block", o.Blocks[1].ID)
 	require.NoError(t, err)
-	require.Nil(t, result)
+	require.NotNil(t, result)
+	require.Contains(t, result.Text, "data:image/")
 }
 
 func TestRIContextPG(t *testing.T) {
@@ -108,7 +109,7 @@ func TestRIContextPG(t *testing.T) {
 	}
 	req := objects.GUID{Type: ent.TypeRequest, ID: r.ID}
 	seen := map[string]bool{}
-	sawRaw := false
+	sawRaw, sawThought := false, false
 	for _, b := range data.Blocks {
 		if !strings.Contains(strings.Join(data.Steps[1].BlockIDs, ","), b.ID) {
 			continue
@@ -116,11 +117,10 @@ func TestRIContextPG(t *testing.T) {
 		seen[b.Kind] = true
 		got, err := f.svc.ContextContent(f.ctx, id, req, "block", b.ID)
 		require.NoError(t, err)
-		if b.Kind == "opaque" {
-			require.Nil(t, got)
-			continue
-		}
 		require.NotNil(t, got)
+		if b.Kind == "opaque" && strings.Contains(got.Text, "hidden-thought") {
+			sawThought = true
+		}
 		if strings.Contains(got.Arguments+got.Text, "fakeSensitiveValue") {
 			sawRaw = true
 		}
@@ -133,6 +133,7 @@ func TestRIContextPG(t *testing.T) {
 		}
 	}
 	require.True(t, sawRaw)
+	require.True(t, sawThought)
 	for _, k := range []string{"system", "user", "skill", "mcp_definition", "mcp_call", "mcp_result", "opaque"} {
 		require.True(t, seen[k], k)
 	}

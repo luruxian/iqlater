@@ -23,6 +23,7 @@ type riBlock struct {
 	Arguments                              string `json:"-"`
 	CallID                                 string `json:"-"`
 	Fingerprint                            string `json:"-"`
+	Raw                                    string `json:"-"`
 	tool                                   riToolOrigin
 	MediaType                              string
 	Width, Height, DecodedBytes, TextBytes int
@@ -122,6 +123,9 @@ func (cache *riParseCache) callBlock(v gjson.Result) riBlock {
 		}
 	}
 	cache.estimateCall(&b, name, arg)
+	if b.Arguments == "" {
+		b.Raw = v.Raw
+	}
 	a := gjson.Parse(args)
 	switch strings.ToLower(b.tool.name) {
 	case "read", "read_file", "readfile", "view_file", "filesystem.read_file", "read_text_file", "read_media_file":
@@ -196,6 +200,9 @@ func (cache *riParseCache) resultBlock(v gjson.Result, calls map[string]riBlock)
 	if b.TextBytes > len(b.Text) {
 		b.Fingerprint = riFingerprint(value.Raw)
 	}
+	if b.Text == "" && b.Arguments == "" {
+		b.Raw = v.Raw
+	}
 	if gjson.Valid(b.Text) {
 		b.Format = "json"
 	}
@@ -237,9 +244,9 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 	})
 	calls := map[string]riBlock{}
 	// Split a composite without counting its envelope or its text twice.
-	finish := func(before, size int) {
+	finish := func(before, size int, raw string) {
 		if len(out) == before {
-			out = append(out, riBlock{Kind: "other", Bytes: size, Action: "unsupported", Evidence: "unknown_structure"})
+			out = append(out, riBlock{Kind: "other", Bytes: size, Action: "unsupported", Evidence: "unknown_structure", Raw: raw})
 			return
 		}
 		// Prefer assigning a message wrapper to the text block, keeping attachment
@@ -285,6 +292,9 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 				}
 			}
 			cache.estimateDefinition(&b, &tools, mcp || def.Get("server_url").Exists())
+			if b.Text == "" {
+				b.Raw = def.Raw
+			}
 			if def.Get("type").Str == "namespace" && (b.tool.mcp || tool == "functions" || tool == "clock") {
 				out = appendToolNamespace(out, def.Get("tools"), b)
 				return true
@@ -371,7 +381,7 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 		if v := fields[k]; v.Exists() && v.Type != gjson.Null {
 			before := len(out)
 			content(v, "system", gjson.Result{})
-			finish(before, len(v.Raw))
+			finish(before, len(v.Raw), v.Raw)
 		}
 	}
 	for _, k := range []string{"tools", "functions", "additional_tools", "mcp_servers"} {
@@ -400,6 +410,9 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 		case "compaction", "compaction_summary", "context_summary":
 			b := riBlock{Kind: "summary", Name: "compact", Evidence: t, Action: "compact", Bytes: len(m.Raw), Format: "text"}
 			cache.resultText(m.Get("content"), &b)
+			if b.Text == "" {
+				b.Raw = m.Raw
+			}
 			out = append(out, b)
 		case "mcp_call":
 			call(m)
@@ -447,7 +460,7 @@ func fastRIContext(body []byte, cache *riParseCache) (out []riBlock) {
 				out = append(out, riMediaOrUnknown(m))
 			}
 		}
-		finish(before, len(m.Raw))
+		finish(before, len(m.Raw), m.Raw)
 		if t != "additional_tools" && t != "mcp_list_tools" && role != "system" {
 			riAddRole(out[before:])
 		}

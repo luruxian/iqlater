@@ -202,12 +202,12 @@ func riSplitMessage(origin riMessageOrigin, text string) []riBlock {
 func (c *riParseCache) messageBlocks(origin riMessageOrigin, text string, size int, system *riEstimateGroup, trim bool) []riBlock {
 	stats := c.measure(text)
 	if stats.units == 0 {
-		return []riBlock{{Kind: "opaque", Bytes: size, Action: "withheld", Evidence: "non_displayable_text", Fingerprint: riFingerprint(text)}}
+		return []riBlock{{Kind: "opaque", Bytes: size, Action: "withheld", Evidence: "non_displayable_text", Fingerprint: riFingerprint(text), Raw: text}}
 	}
 	var parts []riBlock
 	if stats.hidden() {
 		b := origin.block("")
-		b.Bytes, b.Fingerprint = len(text), riFingerprint(text)
+		b.Bytes, b.Fingerprint, b.Raw = len(text), riFingerprint(text), text
 		parts = []riBlock{b}
 	} else {
 		parts = riSplitMessage(origin, text)

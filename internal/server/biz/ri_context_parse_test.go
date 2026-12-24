@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/looplj/axonhub/internal/objects"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 )
@@ -147,7 +148,7 @@ func TestRIContextParseMediaSources(t *testing.T) {
 	} {
 		src := []byte(`{"messages":[{"role":"` + tc.role + `","source":{"kind":"` + tc.source + `"},"content":[{"type":"input_image","image_url":"data:image/png;base64,` + strings.Repeat("QUJD", 1024) + `"}]}]}`)
 		blocks := fastRIContext(src, cache)
-		require.Equal(t, parseRIContext(src), blocks)
+		require.Equal(t, riNoRaw(parseRIContext(src)), riNoRaw(blocks))
 		require.Len(t, blocks, 1)
 		require.Equal(t, tc.action, blocks[0].Action)
 		require.Zero(t, blocks[0].TextEstimate)
@@ -163,7 +164,7 @@ func TestRIContextParseAttribution(t *testing.T) {
 	{"type":"function_call_output","call_id":"B","output":[{"type":"input_image","image_url":"data:image/png;base64,QUJD"}]}
 	]}`
 	blocks := fastRIContext([]byte(src), cache)
-	require.Equal(t, parseRIContext([]byte(src)), blocks)
+	require.Equal(t, riNoRaw(parseRIContext([]byte(src))), riNoRaw(blocks))
 	require.Len(t, blocks, 8)
 	require.Equal(t, riToolOrigin{server: "files", mcp: true}, blocks[0].tool)
 	for i := 1; i <= 4; i++ {
@@ -213,4 +214,47 @@ func TestRIContextParseAttributionPrivacy(t *testing.T) {
 	for _, hidden := range []string{"private", "never", "conflict", ".env", "do not expose", "files"} {
 		require.NotContains(t, string(encoded), hidden)
 	}
+}
+
+func TestRIRawForMetadataBlocks(t *testing.T) {
+	img := strings.Repeat("A", 2<<20) // 超过 1 MiB 的 base64
+	body := `{"model":"m","messages":[
+	 {"role":"assistant","content":[{"type":"thinking","thinking":"hidden-thought","signature":"sig"}]},
+	 {"role":"user","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"` + img + `"}}]},
+	 {"role":"user","content":[{"type":"weird_part","foo":1}]},
+	 {"role":"assistant","reasoning_content":"r-thought","content":"ok"}]}`
+	blocks := parseRIContext([]byte(body))
+	found := map[string]bool{}
+	for _, b := range blocks {
+		if b.Text == "" && b.Arguments == "" {
+			require.NotEmpty(t, b.Raw, "%s/%s", b.Kind, b.Evidence)
+			require.True(t, json.Valid([]byte(b.Raw)) || b.Kind == "opaque")
+		}
+		switch {
+		case strings.Contains(b.Raw, "hidden-thought"):
+			found["thinking"] = true
+		case strings.Contains(b.Raw, "r-thought"):
+			found["reasoning"] = true
+		case b.Kind == "image" && strings.Contains(b.Raw, img):
+			found["image"] = true
+		case strings.Contains(b.Raw, "weird_part"):
+			found["other"] = true
+		}
+	}
+	require.Equal(t, map[string]bool{"thinking": true, "reasoning": true, "image": true, "other": true}, found)
+}
+
+func TestRIRawDoesNotChangeBlockIDs(t *testing.T) {
+	body := `{"model":"m","messages":[
+	 {"role":"assistant","content":[{"type":"thinking","thinking":"hidden-thought"}]},
+	 {"role":"user","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AAAA"}}]},
+	 {"role":"user","content":[{"type":"weird_part","foo":1}]},
+	 {"role":"user","content":"hello"}]}`
+	parsed := parseRIContext([]byte(body))
+	changed := append([]riBlock(nil), parsed...)
+	for i := range changed {
+		changed[i].Raw = "x"
+	}
+	round := objects.GUID{Type: "round", ID: 1}
+	require.Equal(t, riIDs(round, parsed), riIDs(round, changed))
 }

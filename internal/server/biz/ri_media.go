@@ -77,7 +77,7 @@ func riFingerprint(s string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 func riOpaqueBlock(v gjson.Result, reason string) riBlock {
-	return riBlock{Kind: "opaque", Action: "withheld", Evidence: reason, Bytes: len(v.Raw), Fingerprint: riFingerprint(v.Raw)}
+	return riBlock{Kind: "opaque", Action: "withheld", Evidence: reason, Bytes: len(v.Raw), Fingerprint: riFingerprint(v.Raw), Raw: v.Raw}
 }
 
 func riMediaOrUnknown(v gjson.Result) riBlock {
@@ -85,7 +85,7 @@ func riMediaOrUnknown(v gjson.Result) riBlock {
 		return b
 	}
 	typ := strings.ToLower(v.Get("type").String())
-	b := riBlock{Kind: "other", Action: "unsupported", Evidence: "unknown_structure", Bytes: len(v.Raw), Fingerprint: riFingerprint(v.Raw)}
+	b := riBlock{Kind: "other", Action: "unsupported", Evidence: "unknown_structure", Bytes: len(v.Raw), Fingerprint: riFingerprint(v.Raw), Raw: v.Raw}
 	if typ != "" {
 		b.Evidence = "unknown_content_type"
 		b.Name = riSafeName(typ)
@@ -155,7 +155,7 @@ func riMediaMIME(s string) string {
 	return ""
 }
 func riMakeMedia(v gjson.Result, k string) riBlock {
-	b := riBlock{Kind: k, Bytes: len(v.Raw), Action: "attachment", Evidence: "media_block"}
+	b := riBlock{Kind: k, Bytes: len(v.Raw), Action: "attachment", Evidence: "media_block", Raw: v.Raw}
 	var data, ref string
 	switch v.Type {
 	case gjson.String:

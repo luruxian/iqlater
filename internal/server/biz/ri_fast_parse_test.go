@@ -30,6 +30,15 @@ func riLargeSample(images, pairs int) []byte {
 	return []byte(s.String())
 }
 
+// riNoRaw 去掉 Raw 后的块切片副本：带缓存的解析不保留原始 JSON，只比较其余字段。
+func riNoRaw(blocks []riBlock) []riBlock {
+	out := append([]riBlock(nil), blocks...)
+	for i := range out {
+		out[i].Raw = ""
+	}
+	return out
+}
+
 func TestRIFastParseMatches(t *testing.T) {
 	cache := newRIParseCache()
 	id := objects.GUID{Type: "Trace", ID: 12}
@@ -47,7 +56,7 @@ func TestRIFastParseMatches(t *testing.T) {
 		expected := parseRIContext(body)
 		for i := 0; i < 2; i++ {
 			got := fastRIContext(body, cache)
-			require.Equal(t, expected, got)
+			require.Equal(t, riNoRaw(expected), riNoRaw(got))
 			require.Equal(t, riIDs(id, expected), riIDs(id, got))
 		}
 	}
@@ -78,7 +87,7 @@ func TestRIFastParseConcurrentAndBounded(t *testing.T) {
 		c.measure(fmt.Sprint(i))
 	}
 	require.LessOrEqual(t, len(c.textStats), riMaxTextEntries)
-	require.Equal(t, expected, fastRIContext(input, c))
+	require.Equal(t, riNoRaw(expected), riNoRaw(fastRIContext(input, c)))
 }
 
 func BenchmarkRIFastParse(b *testing.B) {

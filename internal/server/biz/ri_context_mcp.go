@@ -72,7 +72,7 @@ func appendToolNamespace(out []riBlock, tools gjson.Result, parent riBlock) []ri
 			b.Kind, b.Evidence = "mcp_definition", "mcp_schema"
 		}
 		if parent.Text == "" || item.Get("server_url").Exists() {
-			b.Fingerprint = riFingerprint(item.Raw)
+			b.Fingerprint, b.Raw = riFingerprint(item.Raw), item.Raw
 		} else {
 			b.Text = item.Raw
 		}

@@ -339,6 +339,7 @@ func (s *RoundInsightService) ContextContent(ctx context.Context, round, req obj
 		return nil, nil
 	}
 	var text, args string
+	textLimit := 1 << 20
 	if view == "block" {
 		parsed := parseRIContext(body)
 		for i, k := range riIDs(round, parsed) {
@@ -350,14 +351,17 @@ func (s *RoundInsightService) ContextContent(ctx context.Context, round, req obj
 		if pos < 0 {
 			return nil, nil
 		}
-		switch parsed[pos].Kind {
-		case "image", "file", "audio", "video", "opaque", "other":
-			return nil, nil
-		}
 		b := parsed[pos]
 		text, args = b.Text, b.Arguments
 		if text == "" && args == "" {
+			text = b.Raw
+		}
+		if text == "" && args == "" {
 			return nil, nil
+		}
+		switch b.Kind {
+		case "image", "file", "audio", "video":
+			textLimit = riMaxBody
 		}
 	} else {
 		if !json.Valid(body) {
@@ -366,13 +370,13 @@ func (s *RoundInsightService) ContextContent(ctx context.Context, round, req obj
 		text = string(body)
 	}
 	out := &RoundContextContent{}
-	clean := func(raw string) string {
-		value, cut := riTruncate(raw, 1<<20)
+	clean := func(raw string, limit int) string {
+		value, cut := riTruncate(raw, limit)
 		out.Truncated = out.Truncated || cut
 		return value
 	}
-	out.Text = clean(text)
-	out.Arguments = clean(args)
+	out.Text = clean(text, textLimit)
+	out.Arguments = clean(args, 1<<20)
 	allowed = true
 	return out, nil
 }

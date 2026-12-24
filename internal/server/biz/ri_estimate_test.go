@@ -107,8 +107,8 @@ func TestRIEstimateMediaIsolation(t *testing.T) {
 		require.NoError(t, err)
 		src := []byte(`{"input":[{"type":"function_call","name":"read","arguments":` + string(encoded) + `},{"type":"function_call_output","output":` + string(encoded) + `},{"role":"user","content":` + string(encoded) + `}]}`)
 		blocks := parseRIContext(src)
-		require.Equal(t, blocks, fastRIContext(src, cache))
-		require.Equal(t, blocks, fastRIContext(src, cache))
+		require.Equal(t, riNoRaw(blocks), riNoRaw(fastRIContext(src, cache)))
+		require.Equal(t, riNoRaw(blocks), riNoRaw(fastRIContext(src, cache)))
 		for i, b := range blocks {
 			require.Empty(t, b.Text+b.Arguments)
 			require.Zero(t, b.TextBytes)
