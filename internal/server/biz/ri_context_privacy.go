@@ -42,7 +42,7 @@ func riAuditContent(ctx context.Context, requestID, index int, view string, allo
 	}
 	projectID, _ := contexts.GetProjectID(ctx)
 	switch view {
-	case "block", "request", "response":
+	case "block", "request", "response", "tool_diagnostic":
 	default:
 		view = "unknown"
 	}

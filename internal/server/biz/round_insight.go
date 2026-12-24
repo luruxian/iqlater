@@ -4,6 +4,7 @@
 //   internal/server/biz/round_insight_classify.go
 //   internal/server/biz/trace.go
 //   internal/server/gql/round_insight.graphql
+//   internal/server/biz/ri_context_privacy.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
 //   .agents/rules/biz-services.md
@@ -13,6 +14,7 @@
 //   没有用量记录的调用不计入 Token（未知不是 0）；失败调用没有用量是常态。
 //   “间隔”是上一次调用结束到下一次开始，包含工具执行、客户端排队和用户确认，不是工具耗时；并行调用造成的负间隔按 0 处理。
 //   时间窗内调用数超过 roundInsightMaxCalls 时只分析最新的部分并在 Coverage.Truncated 标出。
+//   工具诊断的描述、命令与输出原文仅 riCanInspect 可见并记审计；其他人只拿到固定标签的失败摘要。
 //   工具信息来自本轮最后一条请求体里的历史，请求体被清理或续接（只带增量）时不可用或只能部分归属，此时返回 ToolAttribution=false。
 
 package biz
@@ -919,6 +921,7 @@ type diagnosticSelection struct {
 
 // ToolDiagnostic replays the same scoped lookup and attribution as RoundDetail.
 // The caller cannot supply arbitrary tool IDs or fetch another segment's output.
+// Callers without riCanInspect only receive the fixed-label ErrorExcerpt.
 func (s *RoundInsightService) ToolDiagnostic(ctx context.Context, id, req objects.GUID, index int) (*RoundToolDiagnostic, error) {
 	projectID, ok := contexts.GetProjectID(ctx)
 	if !ok || projectID <= 0 || index < 0 || req.Type != ent.TypeRequest || (id.Type != ent.TypeTrace && id.Type != ent.TypeRequest) {
@@ -936,7 +939,16 @@ func (s *RoundInsightService) ToolDiagnostic(ctx context.Context, id, req object
 	if _, err := s.roundDetail(ctx, id, selection); err != nil {
 		return nil, err
 	}
-	return selection.result, nil
+	d := selection.result
+	if d == nil {
+		return nil, nil
+	}
+	// Raw description, command and output are admin-only like ContextContent.
+	if !riCanInspect(ctx) {
+		return &RoundToolDiagnostic{ErrorExcerpt: d.ErrorExcerpt}, nil
+	}
+	riAuditContent(ctx, req.ID, index, "tool_diagnostic", true)
+	return d, nil
 }
 
 func (s *RoundInsightService) roundDetail(ctx context.Context, id objects.GUID, selection *diagnosticSelection) (*RoundInsightDetail, error) {

@@ -178,6 +178,17 @@ func TestRoundInsight_ToolDiagnostic(t *testing.T) {
 	require.Contains(t, *d.ErrorExcerpt, `expected: "failed"`)
 	require.Contains(t, *d.ErrorExcerpt, `actual: "canceled"`)
 	require.Contains(t, *d.Output, "private@example.test")
+	// 非管理员只拿到失败摘要，原始描述、命令与输出必须为空。
+	member := contexts.WithUser(contexts.WithProjectID(authz.NewUserContext(ent.NewContext(context.Background(), f.client), 7), f.projA), &ent.User{ID: 7, Scopes: []string{"read_requests"}})
+	require.False(t, riCanInspect(member))
+	limited, err := f.svc.ToolDiagnostic(member, id, req, 0)
+	require.NoError(t, err)
+	require.NotNil(t, limited)
+	require.Nil(t, limited.Description)
+	require.Nil(t, limited.Command)
+	require.Nil(t, limited.Output)
+	require.False(t, limited.Truncated)
+	require.Equal(t, d.ErrorExcerpt, limited.ErrorExcerpt)
 	for _, bad := range []struct {
 		ctx     context.Context
 		request objects.GUID

@@ -333,6 +333,6 @@ extend type Query {
   roundInsights(input: RoundInsightsInput!): RoundInsightsResult!
   """One round in detail, including per-call timing, attempts and tool results. Takes a RoundInsight.id."""
   roundInsight(traceID: ID!): RoundInsightDetail
-  """Sanitized details for one visible tool. Index is zero-based within the call."""
+  """Raw description, command and output for one visible tool (admins only; others get the error excerpt). Index is zero-based within the call."""
   roundToolDiagnostic(traceID: ID!, requestID: ID!, toolIndex: Int!): RoundToolDiagnostic
 }
