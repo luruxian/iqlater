@@ -1,4 +1,4 @@
-// 职责: 覆盖上下文查看的身份、项目边界与嵌套报文脱敏。
+// 职责: 覆盖上下文查看的身份、项目边界与原文返回的截断与名字规则。
 // 关联文件:
 //   internal/server/biz/ri_context_privacy.go
 //   internal/server/biz/project.go
@@ -7,9 +7,9 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
 
@@ -47,38 +47,20 @@ func TestRIPrivacyInspect(t *testing.T) {
 	riAuditContent(ctx, 1, 0, "request", false)
 }
 
-func TestRIPrivacyContent(t *testing.T) {
-	safe := `{"messages":[{"role":"user","content":"请汇总库存"}],"usage":{"input_tokens":123,"output_tokens":50},"tools":[{"name":"read"}]}`
-	result, hidden := riSanitizeContent(safe)
-	require.False(t, hidden)
-	require.JSONEq(t, safe, result)
-	clean, _ := riSanitizeContent(`{"text":"CANARY@example.org","text":"ordinary"}`)
-	require.NotContains(t, clean, "CANARY")
-	for _, raw := range []string{
-		`{"input":[{"type":"reasoning","summary":"CANARY"},{"type":"input_image","image_url":"CANARY"}],"text":"正常"}`,
-		`{"arguments":"{\"api_key\":\"CANARY\",\"limit\":50}","input_tokens":123}`,
-		`{"text":"testCANARY@example.org","reasoning_content":"CANARY","password":"CANARY","clientSecret":"CANARY"}`,
-		`{"args":["--password","CANARY"],"metadata":{"authorization":"CANARY"}}`,
-		`{"file_data":"CANARY","key":"CANARY","nested":[{"access_token":"CANARY"}]}`,
-		`{"n":123456789123456789,"text":"账号密码是\nCANARY"}`,
-		`{"type":"text","text":"-----BEGIN PRIVATE KEY-----\nCANARY\n-----END PRIVATE KEY-----"}`,
-		`{"channel":"analysis","text":"CANARY"}`,
-		`{"name":"X-API-Key","value":"CANARY"}`,
-		`{"thought":true,"text":"CANARY"}`,
-		`{"data":"data: {\"type\":\"reasoning\",\"text\":\"CANARY\"}"}`,
-		`{"body":"postgres://user:CANARY@localhost/db"}`,
-		`{"text":"<think>CANARY</think>"}`,
-		`{"text":"data:image/png;base64,CANARY"}`,
-		`{"data":"` + strings.Repeat("CANARY", 50) + `"}`,
-	} {
-		out, changed := riSanitizeContent(raw)
-		require.True(t, changed)
-		require.True(t, json.Valid([]byte(out)))
-		require.NotContains(t, out, "CANARY")
+func TestRITruncate(t *testing.T) {
+	s, cut := riTruncate("abc", 10)
+	require.Equal(t, "abc", s)
+	require.False(t, cut)
+	s, cut = riTruncate(strings.Repeat("库", 4), 7) // 每个字 3 字节
+	require.Equal(t, "库库", s)
+	require.True(t, cut)
+	require.True(t, utf8.ValidString(s))
+}
+
+func TestRISafeNameKeepsSensitiveWords(t *testing.T) {
+	for _, n := range []string{"get_token", "read_secret", "load.env", "api_key_tool"} {
+		require.Equal(t, n, riSafeName(n))
 	}
-	for _, raw := range []string{"密码：\nCANARY", "Authorization: Bearer CANARY", "CANARY@example.org", "\x00CANARY", "token=CANARY", "sk-CANARY000001"} {
-		out, changed := riSanitizeContent(raw)
-		require.True(t, changed)
-		require.NotContains(t, out, "CANARY")
-	}
+	require.Equal(t, "", riSafeName("bad\nname"))
+	require.Equal(t, "", riSafeName(strings.Repeat("a", 64)))
 }

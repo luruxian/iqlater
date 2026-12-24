@@ -78,7 +78,7 @@ func TestRIContextPG(t *testing.T) {
 	f := newRoundFixture(t)
 	tr := f.trace(f.projA, "cx-v4", trace.KindUser)
 	id := traceGUID(tr.ID)
-	prefix := `{"instructions":"review","tools":[{"type":"function","name":"mcp__demo__query"}],"input":[{"role":"user","content":"review stock"}`
+	prefix := `{"instructions":"Use the token budget wisely; contact ops@example.com","tools":[{"type":"function","name":"mcp__demo__query"}],"input":[{"role":"user","content":"review stock"}`
 	second := prefix + `,{"type":"function_call","call_id":"t1","name":"skill","arguments":"{\"name\":\"inventory\"}"},{"type":"function_call_output","call_id":"t1","output":"# Inventory guide"},{"type":"function_call","call_id":"t2","name":"mcp__demo__query","arguments":"{\"api_key\":\"fakeSensitiveValue\"}"},{"type":"function_call_output","call_id":"t2","output":"3 rows"},{"type":"reasoning","text":"hidden-thought"}]}`
 	add := func(i int, body, model string, p int64) *ent.Request {
 		return f.call(f.projA, tr, callSpec{agent: "codex", at: time.Duration(i) * time.Second, model: model, format: "openai/responses", body: body, status: request.StatusCompleted, latency: 250, usage: tokens(p, 20), execs: ok(250)})
@@ -108,6 +108,7 @@ func TestRIContextPG(t *testing.T) {
 	}
 	req := objects.GUID{Type: ent.TypeRequest, ID: r.ID}
 	seen := map[string]bool{}
+	sawRaw := false
 	for _, b := range data.Blocks {
 		if !strings.Contains(strings.Join(data.Steps[1].BlockIDs, ","), b.ID) {
 			continue
@@ -120,23 +121,31 @@ func TestRIContextPG(t *testing.T) {
 			continue
 		}
 		require.NotNil(t, got)
-		require.NotContains(t, got.Arguments, "fakeSensitiveValue")
+		if strings.Contains(got.Arguments+got.Text, "fakeSensitiveValue") {
+			sawRaw = true
+		}
+		if b.Kind == "system" {
+			require.Equal(t, "Use the token budget wisely; contact ops@example.com", got.Text)
+		}
 		if b.Kind == "skill" {
 			require.Contains(t, got.Text, "Inventory guide")
 			require.Equal(t, []int{1, 2}, b.Steps)
 		}
 	}
+	require.True(t, sawRaw)
 	for _, k := range []string{"system", "user", "skill", "mcp_definition", "mcp_call", "mcp_result", "opaque"} {
 		require.True(t, seen[k], k)
 	}
-	for _, kind := range []string{"request", "response"} {
+	for kind, wants := range map[string][]string{
+		"request":  {"fakeSensitiveValue", "hidden-thought"},
+		"response": {"sample-private"},
+	} {
 		got, err := f.svc.ContextContent(f.ctx, id, req, kind, "")
 		require.NoError(t, err)
 		require.NotNil(t, got)
-		require.True(t, got.Redacted)
-		require.NotContains(t, got.Text, "sample-private")
-		require.NotContains(t, got.Text, "fakeSensitiveValue")
-		require.NotContains(t, got.Text, "hidden-thought")
+		for _, w := range wants {
+			require.Contains(t, got.Text, w)
+		}
 	}
 	foreign := contexts.WithProjectID(f.ctx, f.projB)
 	got, err := f.svc.ContextContent(foreign, id, req, "request", "")

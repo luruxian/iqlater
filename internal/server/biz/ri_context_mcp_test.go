@@ -78,7 +78,7 @@ func TestRIContextMCPNamespaceScope(t *testing.T) {
 		require.Equal(t, server, blocks[i].tool.server)
 		require.Equal(t, server != "", blocks[i].tool.mcp)
 	}
-	for _, ns := range []string{"mcp.", "mcp__", "mcp__sk-secret", "mcp__https://private.invalid", "mcp__a__b"} {
+	for _, ns := range []string{"mcp.", "mcp__", "mcp__https://private.invalid", "mcp__a__b"} {
 		b := parseRIContext([]byte(`{"input":[{"type":"function_call","name":"read","namespace":"` + ns + `","call_id":"masked"},{"type":"function_call_output","call_id":"masked","output":"test"}]}`))
 		require.Equal(t, "mcp_call", b[0].Kind)
 		require.Empty(t, b[0].tool.server)

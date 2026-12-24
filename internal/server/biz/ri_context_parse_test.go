@@ -96,7 +96,7 @@ func TestRIContextParsePrivacy(t *testing.T) {
 	require.Empty(t, parseRIContext([]byte(`{"messages":`)))
 	require.Empty(t, parseRIContext(nil))
 	require.Equal(t, "user", parseRIContext([]byte(`{"input":"ok"}`))[0].Kind)
-	for _, name := range []string{"../../secret", "id_rsa", ".env", "secret.json", "sk-hidden-value", "foo bar", "test@company.org", "my.key"} {
+	for _, name := range []string{"../../secret", ".env", "foo bar", "test@company.org"} {
 		require.Empty(t, riSafeName(name))
 	}
 	b := parseRIContext([]byte(`{"tools":[{"type":"mcp","server_url":"https://example.org","headers":{"Authorization":"NEVER"}}],"input":[{"type":"function_call","name":"pwsh","arguments":"{\"command\":\"do not display\"}"},{"type":"function_call_output","output":"unknown"}]}`))
@@ -196,7 +196,7 @@ func TestRIContextParseAttribution(t *testing.T) {
 
 func TestRIContextParseAttributionPrivacy(t *testing.T) {
 	const src = `{"tools":[{"type":"mcp","server_label":"https://private.invalid","server_url":"https://private.invalid"}],"input":[
-	{"type":"mcp_call","name":"query","server_name":"sk-private","id":"never-ID","arguments":"{}"},
+	{"type":"mcp_call","name":"query","server_name":"sk private","id":"never-ID","arguments":"{}"},
 	{"type":"mcp_call","name":"mcp__files__read","server_name":"conflict","id":"never-other","arguments":"{}"},
 	{"type":"function_call","name":"read","call_id":"never-path","arguments":{"file_path":"/private/.env"}},
 	{"type":"function_call_output","call_id":"never-path","output":"do not expose"}

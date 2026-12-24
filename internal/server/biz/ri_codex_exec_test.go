@@ -39,7 +39,7 @@ func TestRICodexExecReject(t *testing.T) {
 		`const r=await tools.read({}) text(r)`, `const r=await tools.read({});text(other)`, `const tools=await tools.read({})`,
 		`const if=await tools.read({})`, "await tools.read({`path`:'x'})", `await tools.read({key: () => 'bad'})`,
 		`const r=await tools.mcp__a__b({}); for (const c of r.content ?? []) if (c.type === "text") text(r.text);`,
-		`await tools.mcp__iqprobe({})`, `await tools.mcp____read({})`, `await tools.mcp__sk_secret__read({})`, `await tools.constructor({})`,
+		`await tools.mcp__iqprobe({})`, `await tools.mcp____read({})`, `await tools.constructor({})`,
 		`await tools.read({k:` + strings.Repeat("[", 40) + strings.Repeat("]", 40) + `})`, strings.Repeat(" ", 65537) + `await tools.read({})`,
 	} {
 		if got := riCodexExec(script); got != "" {

@@ -50,8 +50,8 @@ type RoundContext struct {
 	CanInspect, Truncated bool
 }
 type RoundContextContent struct {
-	Text, Arguments     string
-	Redacted, Truncated bool
+	Text, Arguments string
+	Truncated       bool
 }
 
 // Only expose opaque, round-scoped IDs, not fingerprints of arbitrary user text.
@@ -367,20 +367,24 @@ func (s *RoundInsightService) ContextContent(ctx context.Context, round, req obj
 	}
 	out := &RoundContextContent{}
 	clean := func(raw string) string {
-		value, hidden := riSanitizeContent(raw)
-		out.Redacted = out.Redacted || hidden
-		const size = 1 << 20
-		if len(value) > size {
-			out.Truncated = true
-			value = value[:size]
-			for !utf8.ValidString(value) {
-				value = value[:len(value)-1]
-			}
-		}
+		value, cut := riTruncate(raw, 1<<20)
+		out.Truncated = out.Truncated || cut
 		return value
 	}
 	out.Text = clean(text)
 	out.Arguments = clean(args)
 	allowed = true
 	return out, nil
+}
+
+// riTruncate 按字节截断到 limit 以内，并保证结果是合法 UTF-8。
+func riTruncate(s string, limit int) (string, bool) {
+	if len(s) <= limit {
+		return s, false
+	}
+	s = s[:limit]
+	for !utf8.ValidString(s) {
+		s = s[:len(s)-1]
+	}
+	return s, true
 }

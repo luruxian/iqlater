@@ -2204,7 +2204,6 @@ type ComplexityRoot struct {
 
 	RoundContextContent struct {
 		Arguments func(childComplexity int) int
-		Redacted  func(childComplexity int) int
 		Text      func(childComplexity int) int
 		Truncated func(childComplexity int) int
 	}
@@ -13224,12 +13223,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RoundContextContent.Arguments(childComplexity), true
-	case "RoundContextContent.redacted":
-		if e.complexity.RoundContextContent.Redacted == nil {
-			break
-		}
-
-		return e.complexity.RoundContextContent.Redacted(childComplexity), true
 	case "RoundContextContent.text":
 		if e.complexity.RoundContextContent.Text == nil {
 			break
@@ -63817,8 +63810,6 @@ func (ec *executionContext) fieldContext_Query_roundContextContent(ctx context.C
 				return ec.fieldContext_RoundContextContent_text(ctx, field)
 			case "arguments":
 				return ec.fieldContext_RoundContextContent_arguments(ctx, field)
-			case "redacted":
-				return ec.fieldContext_RoundContextContent_redacted(ctx, field)
 			case "truncated":
 				return ec.fieldContext_RoundContextContent_truncated(ctx, field)
 			}
@@ -71262,35 +71253,6 @@ func (ec *executionContext) fieldContext_RoundContextContent_arguments(_ context
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _RoundContextContent_redacted(ctx context.Context, field graphql.CollectedField, obj *biz.RoundContextContent) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_RoundContextContent_redacted,
-		func(ctx context.Context) (any, error) {
-			return obj.Redacted, nil
-		},
-		nil,
-		ec.marshalNBoolean2bool,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_RoundContextContent_redacted(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "RoundContextContent",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
 		},
 	}
 	return fc, nil
@@ -137349,11 +137311,6 @@ func (ec *executionContext) _RoundContextContent(ctx context.Context, sel ast.Se
 			}
 		case "arguments":
 			out.Values[i] = ec._RoundContextContent_arguments(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "redacted":
-			out.Values[i] = ec._RoundContextContent_redacted(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

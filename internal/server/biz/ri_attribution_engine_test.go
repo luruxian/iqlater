@@ -218,7 +218,7 @@ func TestRIAttributionEngineUncertain(t *testing.T) {
 		{`{"input":[{"type":"mcp_call","name":"list"}]}`, true, false},
 		{`{"input":[{"type":"mcp_call","name":"password","server_label":"hub"}]}`, true, false},
 		{`{"input":[{"type":"function_call_output","name":"load","output":"done"}]}`, false, true},
-		{`{"input":[{"type":"function_call","name":"token"}]}`, false, false},
+		{`{"input":[{"type":"function_call","name":"bad name"}]}`, false, false},
 		{`{"input":[{"type":"unsupported_call"}]}`, false, false},
 		{`{}`, false, false},
 	} {

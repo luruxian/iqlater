@@ -41,7 +41,6 @@ type riToolOrigin struct {
 
 var (
 	riIdentifier      = regexp.MustCompile(`^[\p{Han}A-Za-z0-9_][\p{Han}A-Za-z0-9_.-]{0,62}$`)
-	riSensitiveName   = regexp.MustCompile(`(?i)(?:^|[._-])(?:sk|mk|ah|ghp|github_pat|xox[baprs]|bearer|secret|password|credential|token|api[_-]?key|private[_-]?key|env|id_rsa)(?:$|[._-])|^AKIA|^eyJ|[0-9a-f]{24}|\.(?:pem|key|pfx)$`)
 	riSkillsTag       = regexp.MustCompile(`(?s)<available_skills(?:\s[^>]*)?>.*?</available_skills>|<skill_catalog(?:\s[^>]*)?>.*?</skill_catalog>|<skill_content(?:\s[^>]*)?>.*?</skill_content>|<skill_instructions(?:\s[^>]*)?>.*?</skill_instructions>|<skills_instructions(?:\s[^>]*)?>.*?</skills_instructions>|<skill>\s*<name>[^<>]+</name>\s*<path>[^<>]+</path>.*?</skill>`)
 	riOpaqueContent   = regexp.MustCompile(`(?i)data:image/|<think(?:ing)?(?:>|\s)|"(?:encrypted_content|image_url|thinking|reasoning_content)"\s*:|"type"\s*:\s*"(?:image|input_image|thinking|reasoning|redacted_thinking)"`)
 	riPrivateEnvelope = regexp.MustCompile(`(?i)"(?:authorization|authorization_token|headers)"\s*:`)
@@ -49,7 +48,7 @@ var (
 )
 
 func riSafeName(s string) string {
-	if !riIdentifier.MatchString(s) || riSensitiveName.MatchString(s) {
+	if !riIdentifier.MatchString(s) {
 		return ""
 	}
 	return strings.Clone(s)
