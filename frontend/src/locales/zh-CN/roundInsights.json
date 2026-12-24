@@ -134,7 +134,7 @@
   "roundInsights.attribution.overlap": "不同维度可能包含同一内容，请勿跨维度相加。",
   "roundInsights.attribution.groupNote.tool": "含已识别的 MCP 工具。调用按可见的去重调用块计数，不代表本轮执行次数。",
   "roundInsights.attribution.groupNote.mcp": "只统计有明确 MCP 标识的内容。Codex 脚本中可确定的单次调用按整个包装块归因。调用块数不代表实际执行次数。",
-  "roundInsights.attribution.groupNote.file": "仅按脱敏后的文件名分组，同名文件合并。",
+  "roundInsights.attribution.groupNote.file": "按文件名分组，同名文件合并。",
   "roundInsights.attribution.groupNote.skill": "技能目录不计为加载。具名技能正文注入和显式加载按内容块去重，重复携带不代表再次执行。",
   "roundInsights.attribution.definition": "工具定义",
   "roundInsights.attribution.arguments": "调用参数",

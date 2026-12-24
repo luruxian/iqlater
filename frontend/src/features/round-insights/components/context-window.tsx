@@ -326,8 +326,8 @@ export function ContextWindow({
         {r.complete && unknown.length > 0 && (
           <div className='text-muted-foreground rounded-lg border px-3 py-2 text-xs'>
             {text(
-              '不透明内容可能是加密或不宜展示的消息，未识别内容为尚无可靠解析规则的结构。仅保留元数据，不推测独立 Token。',
-              'Opaque blocks can be encrypted or withheld. Unrecognized structures lack a reliable parser. Metadata only; individual token use is unknown.'
+              '不透明内容（如加密或思考块）和尚无可靠解析规则的未识别结构无法估算 Token，不推测独立用量；点开可查看原始内容。',
+              'Opaque blocks (such as encrypted or thinking content) and unrecognized structures cannot be token-estimated, so their individual use is unknown. Open a block to view its raw content.'
             )}
             <div className='mt-1 flex flex-wrap gap-2'>
               {['opaque', 'other'].map((k) => {

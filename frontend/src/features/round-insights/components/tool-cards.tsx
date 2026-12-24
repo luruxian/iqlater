@@ -89,7 +89,7 @@ function Diagnostic({ projectId, roundId, requestId, index }: DiagnosticProps) {
       {detail.description && (
         <div>
           <strong>{t('roundInsights.diagnostic.task')}</strong>
-          <p>{detail.description}</p>
+          <p className='break-words whitespace-pre-wrap'>{detail.description}</p>
         </div>
       )}
       {detail.errorExcerpt && (
@@ -103,7 +103,7 @@ function Diagnostic({ projectId, roundId, requestId, index }: DiagnosticProps) {
           detail[field] && (
             <details key={field} className='border-t pt-2'>
               <summary className='cursor-pointer font-medium'>{t(`roundInsights.diagnostic.${field}`)}</summary>
-              <pre className='bg-muted mt-2 max-h-72 overflow-y-auto rounded-md p-2 whitespace-pre-wrap'>{detail[field]}</pre>
+              <pre className='bg-muted mt-2 max-h-72 overflow-y-auto rounded-md p-2 break-all whitespace-pre-wrap'>{detail[field]}</pre>
             </details>
           )
       )}

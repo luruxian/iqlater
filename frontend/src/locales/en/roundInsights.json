@@ -134,7 +134,7 @@
   "roundInsights.attribution.overlap": "Groups can overlap. Do not add values across views.",
   "roundInsights.attribution.groupNote.tool": "Includes identified MCP tools. Calls count distinct call blocks in view, not executions in this round.",
   "roundInsights.attribution.groupNote.mcp": "Only explicit MCP identifiers are included. A Codex wrapper with one identifiable call is attributed as a whole. Calls count distinct blocks, not executions.",
-  "roundInsights.attribution.groupNote.file": "Files are grouped by sanitized base name. Identical names are combined.",
+  "roundInsights.attribution.groupNote.file": "Files are grouped by file name. Identical names are combined.",
   "roundInsights.attribution.groupNote.skill": "Catalogs do not count as loads. Named skill injections and explicit loads are deduplicated by block, not counted as new executions when repeated.",
   "roundInsights.attribution.definition": "Tool definitions",
   "roundInsights.attribution.arguments": "Call arguments",
