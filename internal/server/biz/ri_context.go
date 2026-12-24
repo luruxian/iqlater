@@ -377,14 +377,15 @@ func (s *RoundInsightService) ContextContent(ctx context.Context, round, req obj
 	return out, nil
 }
 
-// riTruncate 按字节截断到 limit 以内，并保证结果是合法 UTF-8。
+// riTruncate 按字节截断到 limit 以内，只保证不在截断处切开一个字符；
+// 输入本身含非法 UTF-8 时原样透传。
 func riTruncate(s string, limit int) (string, bool) {
 	if len(s) <= limit {
 		return s, false
 	}
-	s = s[:limit]
-	for !utf8.ValidString(s) {
-		s = s[:len(s)-1]
+	cut := limit
+	for i := 0; i < utf8.UTFMax-1 && cut > 0 && !utf8.RuneStart(s[cut]); i++ {
+		cut--
 	}
-	return s, true
+	return s[:cut], true
 }

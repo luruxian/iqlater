@@ -55,6 +55,10 @@ func TestRITruncate(t *testing.T) {
 	require.Equal(t, "库库", s)
 	require.True(t, cut)
 	require.True(t, utf8.ValidString(s))
+	s, cut = riTruncate("a\xffb"+strings.Repeat("x", 100), 50)
+	require.True(t, cut)
+	require.GreaterOrEqual(t, len(s), 47)
+	require.LessOrEqual(t, len(s), 50)
 }
 
 func TestRISafeNameKeepsSensitiveWords(t *testing.T) {
