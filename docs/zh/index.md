@@ -15,6 +15,7 @@
 
 | 文档 | 描述 |
 |------|------|
+| [IQLater 使用说明](guides/iqlater-user-guide.md) | 面向普通员工和管理员的日常使用说明 |
 | [渠道管理](guides/channel-management.md) | 配置和管理 AI 提供商渠道 |
 | [模型管理](guides/model-management.md) | 模型映射、关联和优先级配置 |
 | [API Key 配置文件](guides/api-key-profiles.md) | 创建和管理 API Key 配置文件 |

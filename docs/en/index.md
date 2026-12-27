@@ -15,6 +15,7 @@ Welcome to the AxonHub documentation center! This index will help you quickly fi
 
 | Document | Description |
 |----------|-------------|
+| [IQLater User Guide](guides/iqlater-user-guide.md) | Everyday guide for employees and administrators |
 | [Channel Management](guides/channel-management.md) | Configure and manage AI provider channels |
 | [Model Management](guides/model-management.md) | Model mapping, associations, and priority configuration |
 | [API Key Profiles](guides/api-key-profiles.md) | Create and manage API key profiles |
