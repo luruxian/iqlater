@@ -103,17 +103,8 @@ func (s *RoundInsightService) turnInfos(ctx context.Context, client *ent.Client,
 			if err := ctx.Err(); err != nil {
 				return nil, count, err
 			}
-			var body []byte
-			if r.RequestBodyChunked {
-				var m requestBodyManifest
-				if json.Unmarshal(r.RequestBody, &m) != nil || m.Version != 1 || m.Size < requestBodyChunkThreshold || m.Chunks < 1 {
-					continue
-				}
-				body, err = assembleRequestBody(m, refs[r.ID])
-			} else {
-				body, err = s.requestService.LoadRequestBody(ctx, r)
-			}
-			if err != nil || len(body) <= 4 {
+			body, ok := s.assembleTurnBody(ctx, r, refs[r.ID])
+			if !ok {
 				continue
 			}
 			info := harnessTurn(body)
@@ -127,6 +118,45 @@ func (s *RoundInsightService) turnInfos(ctx context.Context, client *ent.Client,
 		}
 	}
 	return infos, count, nil
+}
+
+// assembleTurnBody reads an authorized request's own body, inline, chunked or external.
+// A missing, corrupt or placeholder body reports false.
+func (s *RoundInsightService) assembleTurnBody(ctx context.Context, r *ent.Request, refs []*ent.RequestBodyChunkRef) ([]byte, bool) {
+	var body []byte
+	var err error
+	if r.RequestBodyChunked {
+		var m requestBodyManifest
+		if json.Unmarshal(r.RequestBody, &m) != nil || m.Version != 1 || m.Size < requestBodyChunkThreshold || m.Chunks < 1 {
+			return nil, false
+		}
+		body, err = assembleRequestBody(m, refs)
+	} else {
+		body, err = s.requestService.LoadRequestBody(ctx, r)
+	}
+	if err != nil || len(body) <= 4 {
+		return nil, false
+	}
+	return body, true
+}
+
+// ccBodyLoadHook lets tests count Claude Code body reads.
+var ccBodyLoadHook func()
+
+// loadTurnBody reads one authorized request's body for delegation parsing.
+func (s *RoundInsightService) loadTurnBody(ctx context.Context, client *ent.Client, r *ent.Request) ([]byte, bool) {
+	if ccBodyLoadHook != nil {
+		ccBodyLoadHook()
+	}
+	row, err := client.Request.Query().Where(request.ProjectIDEQ(r.ProjectID), request.IDEQ(r.ID)).Select(request.FieldID, request.FieldProjectID, request.FieldUpdatedAt, request.FieldStatus, request.FieldRequestBody, request.FieldRequestBodyChunked, request.FieldDataStorageID).Only(ctx)
+	if err != nil {
+		return nil, false
+	}
+	refs, err := visibleTurnChunks(ctx, client, []*ent.Request{row}, r.ProjectID)
+	if err != nil {
+		return nil, false
+	}
+	return s.assembleTurnBody(ctx, row, refs[row.ID])
 }
 
 // Only fetch chunks belonging to previously authorized request rows, never execution bodies.

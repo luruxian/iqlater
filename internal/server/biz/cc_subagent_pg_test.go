@@ -116,3 +116,242 @@ func TestCCSubagent_NoClaudeCodeNoHeaderQuery(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, queries)
 }
+
+// ccParentBody builds a Claude Code main-session body: a user turn, then each
+// part as one assistant tool_use block or user tool_result block.
+func ccParentBody(parts ...string) string {
+	body := `{"model":"m","messages":[{"role":"user","content":[{"type":"text","text":"go"}]}`
+	for _, p := range parts {
+		role := "assistant"
+		if strings.Contains(p, `"tool_result"`) {
+			role = "user"
+		}
+		body += `,{"role":"` + role + `","content":[` + p + `]}`
+	}
+	return body + `]}`
+}
+
+func ccAgentUse(id, desc, prompt string) string {
+	return fmt.Sprintf(`{"type":"tool_use","id":%q,"name":"Agent","input":{"description":%q,"prompt":%q}}`, id, desc, prompt)
+}
+
+func ccSkillUse(id, skill string) string {
+	return fmt.Sprintf(`{"type":"tool_use","id":%q,"name":"Skill","input":{"skill":%q}}`, id, skill)
+}
+
+func ccResult(id, text string) string {
+	return fmt.Sprintf(`{"type":"tool_result","tool_use_id":%q,"content":[{"type":"text","text":%q}]}`, id, text)
+}
+
+type ccLinkResult struct {
+	user, aux []*RoundSession
+}
+
+func (f *roundFixture) ccList(in RoundInsightsInput) ccLinkResult {
+	f.t.Helper()
+	res, err := f.svc.ListRounds(f.ctx, in)
+	require.NoError(f.t, err)
+	var out ccLinkResult
+	for _, g := range res.Sessions {
+		if g.Auxiliary {
+			out.aux = append(out.aux, g)
+		} else {
+			out.user = append(out.user, g)
+		}
+	}
+	return out
+}
+
+func countCCBodyLoads(t *testing.T) *int {
+	n := 0
+	ccBodyLoadHook = func() { n++ }
+	t.Cleanup(func() { ccBodyLoadHook = nil })
+	return &n
+}
+
+func TestCCLinks_ByAgentID(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	main := f.ccTrace(th, "cc-main", trace.KindUser)
+	f.ccCall(main, 0, ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "done\nagentId: a0000000000000001 (internal ID)")), "")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("different\n"), "a0000000000000001")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.user, 1)
+	require.Len(t, got.aux, 1)
+	require.Equal(t, &got.user[0].Key, got.aux[0].ParentKey)
+	require.Equal(t, traceGUID(main.ID), *got.aux[0].ParentRoundID)
+	require.Equal(t, strp("Find docs"), got.aux[0].TaskName)
+}
+
+func TestCCLinks_ResultInLaterTrace(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	p1 := f.ccTrace(th, "cc-p1", trace.KindUser)
+	f.ccCall(p1, 0, ccParentBody(ccAgentUse("t1", "Find docs", "look")), "")
+	// Claude Code bodies are cumulative: the next turn repeats the call and adds its result.
+	f.ccCall(f.ccTrace(th, "cc-p2", trace.KindUser), time.Minute, ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001")), "")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("different\n"), "a0000000000000001")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.NotNil(t, got.aux[0].ParentRoundID)
+	require.Equal(t, traceGUID(p1.ID), *got.aux[0].ParentRoundID)
+}
+
+func TestCCLinks_RepeatedCallLinkedOnce(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	body := ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001"))
+	p1 := f.ccTrace(th, "cc-p1", trace.KindUser)
+	f.ccCall(p1, 0, body, "")
+	f.ccCall(f.ccTrace(th, "cc-p2", trace.KindUser), time.Minute, body, "")
+	f.ccCall(f.ccTrace(th, "cc-p3", trace.KindUser), 2*time.Minute, body, "")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("different\n"), "a0000000000000001")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.NotNil(t, got.aux[0].ParentRoundID)
+	require.Equal(t, traceGUID(p1.ID), *got.aux[0].ParentRoundID)
+}
+
+func TestCCLinks_ByDigest(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	main := f.ccTrace(th, "cc-main", trace.KindUser)
+	f.ccCall(main, 0, ccParentBody(ccAgentUse("t1", "Find docs", "look")), "")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("look\n"), "")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.NotNil(t, got.aux[0].ParentRoundID)
+	require.Equal(t, traceGUID(main.ID), *got.aux[0].ParentRoundID)
+	require.Equal(t, strp("Find docs"), got.aux[0].TaskName)
+}
+
+func TestCCLinks_AmbiguousDigest(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	f.ccCall(f.ccTrace(th, "cc-main", trace.KindUser), 0, ccParentBody(ccAgentUse("t1", "Find docs", "look")), "")
+	f.ccCall(f.ccTrace(th, "cc-sub1", trace.KindAuxiliary), time.Second, ccUserBody("look\n"), "")
+	f.ccCall(f.ccTrace(th, "cc-sub2", trace.KindAuxiliary), 2*time.Second, ccUserBody("look\n"), "")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 2)
+	for _, g := range got.aux {
+		require.Nil(t, g.ParentKey)
+		require.Nil(t, g.TaskName)
+	}
+}
+
+func TestCCLinks_ForkSkill(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	f.ccCall(f.ccTrace(th, "cc-main", trace.KindUser), 0, ccParentBody(ccSkillUse("t3", "code-review"), ccResult("t3", `Skill "code-review" completed (forked execution). Result: ok`)), "")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("review the diff\n"), "a0000000000000001")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.Equal(t, strp("code-review"), got.aux[0].TaskName)
+	require.Nil(t, got.aux[0].ParentKey)
+	require.Nil(t, got.aux[0].ParentRoundID)
+
+	f.ccCall(f.ccTrace(th, "cc-main2", trace.KindUser), time.Minute, ccParentBody(ccSkillUse("t3", "code-review"), ccResult("t3", `Skill "code-review" completed (forked execution).`), ccSkillUse("t5", "code-review"), ccResult("t5", `Skill "code-review" completed (forked execution).`)), "")
+	got = f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.Nil(t, got.aux[0].TaskName)
+}
+
+func TestCCLinks_ThreadCap(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	for i := 0; i < 65; i++ {
+		f.ccCall(f.ccTrace(th, fmt.Sprintf("cc-p%02d", i), trace.KindUser), time.Duration(i)*time.Second, ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001")), "")
+	}
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), 70*time.Second, ccUserBody("look\n"), "a0000000000000001")
+	loads := countCCBodyLoads(t)
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.Nil(t, got.aux[0].ParentKey)
+	require.Zero(t, *loads)
+}
+
+func TestCCLinks_NoSubagentNoBodyRead(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	f.ccCall(f.ccTrace(th, "cc-main", trace.KindUser), 0, ccParentBody(ccAgentUse("t1", "Find docs", "look")), "")
+	loads := countCCBodyLoads(t)
+
+	got := f.ccList(f.window())
+	require.Len(t, got.user, 1)
+	require.Zero(t, *loads)
+}
+
+func TestCCLinks_SplitParentTraceNotLinked(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	main := f.ccTrace(th, "cc-main", trace.KindUser)
+	body := ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001"))
+	f.ccCall(main, 0, body, "")
+	f.ccCall(main, 31*time.Minute, body, "")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), 32*time.Minute, ccUserBody("look\n"), "a0000000000000001")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.user, 1)
+	require.Len(t, got.user[0].Rounds, 2, "idle split produced two rounds")
+	require.Len(t, got.aux, 1)
+	require.Nil(t, got.aux[0].ParentKey)
+}
+
+func TestCCLinks_ParentFilteredOut(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	f.call(f.projA, f.ccTrace(th, "cc-main", trace.KindUser), callSpec{agent: "claude-cli/2.1.346", format: "anthropic/messages", model: "m-parent", body: ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001")), userID: 7, status: request.StatusCompleted, latency: 500})
+	sub := f.call(f.projA, f.ccTrace(th, "cc-sub", trace.KindAuxiliary), callSpec{agent: "claude-cli/2.1.346", format: "anthropic/messages", model: "m-sub", body: ccUserBody("look\n"), userID: 7, at: time.Second, status: request.StatusCompleted, latency: 500})
+	f.client.Request.UpdateOne(sub).SetRequestHeaders(objects.JSONRawMessage(`{"X-Claude-Code-Agent-Id":["a0000000000000001"]}`)).ExecX(f.ctx)
+
+	in := f.window()
+	in.ModelIDs = []string{"m-sub"}
+	got := f.ccList(in)
+	require.Empty(t, got.user)
+	require.Len(t, got.aux, 1)
+	require.Nil(t, got.aux[0].ParentKey)
+}
+
+func TestCCLinks_MissingParentBody(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	f.ccCall(f.ccTrace(th, "cc-main", trace.KindUser), 0, `{}`, "")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("look\n"), "a0000000000000001")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.Nil(t, got.aux[0].ParentKey)
+}
+
+func TestCCLinks_OtherProjectIgnored(t *testing.T) {
+	f := newRoundFixture(t)
+	other := f.client.Thread.Create().SetThreadID("cc-th-b").SetProjectID(f.projB).SaveX(f.ctx)
+	otherTrace := f.client.Trace.Create().SetProjectID(f.projB).SetThreadID(other.ID).SetTraceID("cc-main-b").SetKind(trace.KindUser).SaveX(f.ctx)
+	f.call(f.projB, otherTrace, callSpec{agent: "claude-cli/2.1.346", format: "anthropic/messages", body: ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001")), userID: 7, status: request.StatusCompleted, latency: 500})
+	th := f.ccThread("cc-th")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("look\n"), "a0000000000000001")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.Nil(t, got.aux[0].ParentKey)
+	require.Nil(t, got.aux[0].TaskName)
+}
+
+func TestCCLinks_OtherMemberIgnored(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	f.call(f.projA, f.ccTrace(th, "cc-main", trace.KindUser), callSpec{agent: "claude-cli/2.1.346", format: "anthropic/messages", body: ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001")), userID: 8, status: request.StatusCompleted, latency: 500})
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("look\n"), "a0000000000000001")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.user, 1)
+	require.Len(t, got.aux, 1)
+	require.Nil(t, got.aux[0].ParentKey)
+}
