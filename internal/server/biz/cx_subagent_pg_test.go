@@ -405,3 +405,42 @@ func TestCxLinks_SameNameInTwoSessions(t *testing.T) {
 	}
 	require.Equal(t, want, parents)
 }
+
+func TestCxLinks_ParentTraceInTwoSessions(t *testing.T) {
+	f := newRoundFixture(t)
+	main, _ := f.cxPair()
+	tr := f.client.Trace.GetX(f.ctx, main.TraceID)
+	// Another client in the same trace makes a second session of the same member and key.
+	f.cxSet(f.cxCall(tr, 500*time.Millisecond, "", ""), request.FieldUserAgent, "my-tool/1.0")
+
+	got := f.ccList(f.window())
+	require.Len(t, got.user, 2)
+	requireCxUnlinked(t, got)
+}
+
+func TestCxLinks_ParentCutFromResult(t *testing.T) {
+	at := time.Unix(1000, 0)
+	parent, child := &RoundSession{Key: "p"}, &RoundSession{Key: "c", Auxiliary: true}
+	calls := []*riCall{{req: &ent.Request{ProjectID: 1}, userID: 7}}
+	var l cxLinks
+	l.observe(parent, &RoundInsight{StartedAt: at}, riTrace{traceID: "main"}, harnessSegment{calls: calls}, 1)
+	l.observe(child, &RoundInsight{StartedAt: at.Add(time.Second)}, riTrace{traceID: "sub"}, harnessSegment{calls: calls, auxiliary: true, cx: &cxAgent{parentTurnID: "main", name: "a"}}, 1)
+
+	l.resolve([]*RoundSession{child})
+	require.Equal(t, strp("a"), child.TaskName)
+	require.Nil(t, child.ParentKey, "the session cap removed the parent")
+
+	l.resolve([]*RoundSession{parent, child})
+	require.Equal(t, &parent.Key, child.ParentKey)
+}
+
+func TestCxSubagent_NoThreadStaysPerTrace(t *testing.T) {
+	f := newRoundFixture(t)
+	for i := 0; i < 2; i++ {
+		tr := f.trace(f.projA, fmt.Sprintf("01a-a%d", i), trace.KindAuxiliary)
+		f.cxCall(tr, time.Duration(i)*time.Second, "collab_spawn", cxMeta("th-a", "01a-main", "/root/a"))
+	}
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 2, "snapshots cannot find siblings without a thread")
+}
