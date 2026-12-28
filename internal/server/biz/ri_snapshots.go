@@ -43,12 +43,12 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 		return nil, err
 	}
 	first := segments[n].calls[0]
-	key := roundSessionKey(tr, first, segments[n].auxiliary)
+	key := roundSessionKey(tr, segments[n])
 	out := &RoundSnapshotIndex{}
 	appendRounds := func(t riTrace, parts []harnessSegment) {
 		for i, part := range parts {
 			start := part.calls[0]
-			if roundSessionKey(t, start, part.auxiliary) != key {
+			if roundSessionKey(t, part) != key {
 				continue
 			}
 			last := part.calls[len(part.calls)-1].req
@@ -73,7 +73,7 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 	client := s.entFromContext(ctx)
 	project := first.req.ProjectID
 	rows, err := client.Request.Query().Where(request.ProjectIDEQ(project), request.TraceIDNEQ(tr.id),
-		request.HasTraceWith(trace.ThreadIDEQ(tr.threadID), trace.ProjectIDEQ(project), visibleRoundTrace())).
+		request.HasTraceWith(trace.ThreadIDEQ(tr.threadID), trace.ProjectIDEQ(project)), visibleRoundRequest()).
 		Select(request.FieldID, request.FieldTraceID).Order(ent.Desc(request.FieldCreatedAt), ent.Desc(request.FieldID)).
 		Limit(roundInsightMaxCalls + 1).All(ctx)
 	if err != nil {
@@ -96,7 +96,7 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 	if err != nil {
 		return nil, err
 	}
-	agents, err := s.ccAgentIDs(ctx, client, calls, traces)
+	agents, err := s.loadRoundAgents(ctx, client, calls, traces)
 	if err != nil {
 		return nil, err
 	}

@@ -159,7 +159,7 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 		return nil, err
 	}
 
-	agents, err := s.ccAgentIDs(ctx, client, callsByTrace, traces)
+	agents, err := s.loadRoundAgents(ctx, client, callsByTrace, traces)
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +203,7 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 			}
 
 			setTurnPreview(round, seg)
-			group := sessionFor(groups, traces[id], calls[0], seg.auxiliary)
+			group := sessionFor(groups, traces[id], seg)
 			group.Rounds = append(group.Rounds, round)
 			links.observe(group, round, seg)
 			ccl.observe(group, round, traces[id], seg, len(segments))
@@ -303,19 +303,29 @@ func roundClient(agent, traceID string) string {
 }
 
 // visibleRoundTrace admits user traces and Claude Code subagent traces. Other
-// auxiliary traces (Codex and Harness title requests) stay out of insights.
+// auxiliary traces need visibleRoundRequest, because the trace alone does not tell what they are.
 func visibleRoundTrace() predicate.Trace {
 	return trace.Or(trace.KindEQ(trace.KindUser), trace.And(trace.KindEQ(trace.KindAuxiliary), trace.TraceIDHasPrefix("cc-")))
 }
 
-// windowTraceIDs finds the user traces and Claude Code subagent traces that had a request in the window. The newest calls win when the window is too big.
+// visibleRoundRequest also admits spawned Codex subagents, which only a request
+// header tells apart from title, review and compaction requests. The list and
+// the snapshots must share it, or they would show different rounds.
+func visibleRoundRequest() predicate.Request {
+	return request.Or(
+		request.HasTraceWith(visibleRoundTrace()),
+		request.And(request.HasTraceWith(trace.KindEQ(trace.KindAuxiliary)), cxSpawnedRequest()),
+	)
+}
+
+// windowTraceIDs finds the user traces and the Claude Code and Codex subagent traces that had a request in the window. The newest calls win when the window is too big.
 func (s *RoundInsightService) windowTraceIDs(ctx context.Context, client *ent.Client, projectID int, input RoundInsightsInput) ([]int, bool, error) {
 	q := client.Request.Query().Where(
 		request.ProjectIDEQ(projectID),
 		request.CreatedAtGTE(input.StartTime),
 		request.CreatedAtLT(input.EndTime),
 		request.TraceIDNotNil(),
-		request.HasTraceWith(visibleRoundTrace()),
+		visibleRoundRequest(),
 	)
 
 	q.Select(request.FieldID, request.FieldTraceID)
@@ -1033,7 +1043,7 @@ func (s *RoundInsightService) resolveRound(ctx context.Context, id objects.GUID)
 		return riTrace{}, nil, 0, err
 	}
 
-	agents, err := s.ccAgentIDs(ctx, client, callsByTrace, traces)
+	agents, err := s.loadRoundAgents(ctx, client, callsByTrace, traces)
 	if err != nil {
 		return riTrace{}, nil, 0, err
 	}

@@ -10,6 +10,7 @@ package biz
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -32,8 +33,26 @@ type cachedTurn struct {
 	expires time.Time
 }
 
-// sessionSegments splits one trace into rounds. agents comes from ccAgentIDs, queried once for all traces.
-func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace, agents map[int]string) ([]harnessSegment, error) {
+// roundAgents holds what request headers say about subagents, by request ID.
+type roundAgents struct {
+	cc map[int]string
+	cx map[int]cxAgent
+}
+
+func (s *RoundInsightService) loadRoundAgents(ctx context.Context, client *ent.Client, callsByTrace map[int][]*riCall, traces map[int]riTrace) (roundAgents, error) {
+	cc, err := s.ccAgentIDs(ctx, client, callsByTrace, traces)
+	if err != nil {
+		return roundAgents{}, err
+	}
+	cx, err := s.cxAgents(ctx, client, callsByTrace, traces)
+	if err != nil {
+		return roundAgents{}, err
+	}
+	return roundAgents{cc: cc, cx: cx}, nil
+}
+
+// sessionSegments splits one trace into rounds. agents comes from loadRoundAgents, queried once for all traces.
+func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace, agents roundAgents) ([]harnessSegment, error) {
 	if len(calls) == 0 {
 		return nil, nil
 	}
@@ -54,16 +73,12 @@ func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.C
 	return segments, nil
 }
 
-func (s *RoundInsightService) clientSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace, agents map[int]string) ([]harnessSegment, error) {
+func (s *RoundInsightService) clientSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace, agents roundAgents) ([]harnessSegment, error) {
 	if roundClient(calls[0].req.UserAgent, tr.traceID) == "claude-code" {
-		return ccSegments(calls, tr, agents), nil
+		return ccSegments(calls, tr, agents.cc), nil
 	}
 	if roundClient(calls[0].req.UserAgent, "") != "harness" {
-		var out []harnessSegment
-		for _, part := range splitSegments(calls) {
-			out = append(out, harnessSegment{calls: part})
-		}
-		return out, nil
+		return cxSegments(calls, agents.cx), nil
 	}
 
 	infos, _, err := s.turnInfos(ctx, client, calls)
@@ -198,18 +213,28 @@ func setTurnPreview(round *RoundInsight, seg harnessSegment) {
 	}
 }
 
-func sessionFor(groups map[string]*RoundSession, tr riTrace, first *riCall, auxiliary bool) *RoundSession {
-	key := roundSessionKey(tr, first, auxiliary)
+func sessionFor(groups map[string]*RoundSession, tr riTrace, seg harnessSegment) *RoundSession {
+	key := roundSessionKey(tr, seg)
 	if g := groups[key]; g != nil {
 		return g
 	}
-	g := &RoundSession{Key: key, Client: roundClient(first.req.UserAgent, tr.traceID), Auxiliary: auxiliary, Summary: &RoundInsightSummary{Coverage: &RoundInsightCoverage{}}}
+	g := &RoundSession{Key: key, Client: roundClient(seg.calls[0].req.UserAgent, tr.traceID), Auxiliary: seg.auxiliary, Summary: &RoundInsightSummary{Coverage: &RoundInsightCoverage{}}}
 	groups[key] = g
 	return g
 }
 
-func roundSessionKey(tr riTrace, first *riCall, auxiliary bool) string {
+func roundSessionKey(tr riTrace, seg harnessSegment) string {
+	first, auxiliary := seg.calls[0], seg.auxiliary
 	client := roundClient(first.req.UserAgent, tr.traceID)
+	if seg.cx != nil {
+		// A Codex subagent keeps its own thread_id across tasks. Hash it: keys reach the browser.
+		// Without a thread, snapshots cannot find sibling traces, so don't merge them here either.
+		if seg.cx.threadID != "" && tr.threadID != 0 {
+			sum := sha256.Sum256([]byte(seg.cx.threadID))
+			return fmt.Sprintf("agent:%d:%s:%d:%x:true", tr.threadID, client, first.userID, sum[:8])
+		}
+		return fmt.Sprintf("trace:%d:%s:%d:true", tr.id, client, first.userID)
+	}
 	// Session-Id is persisted as the trace identity for Harness Responses.
 	kind, id := "trace", tr.id
 	// Claude Code subagents share the parent's thread; each subagent trace is its own session.

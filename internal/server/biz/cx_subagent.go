@@ -127,3 +127,21 @@ func (s *RoundInsightService) cxAgents(ctx context.Context, client *ent.Client, 
 	}
 	return out, nil
 }
+
+// cxSegments splits calls by idle time and marks the segments of spawned Codex
+// subagents. Segments of any other client pass through unmarked.
+func cxSegments(calls []*riCall, agents map[int]cxAgent) []harnessSegment {
+	var out []harnessSegment
+	for _, part := range splitSegments(calls) {
+		seg := harnessSegment{calls: part}
+		for _, c := range part {
+			a, ok := agents[c.req.ID]
+			if ok && (seg.cx == nil || (seg.cx.threadID == "" && a.threadID != "")) {
+				seg.auxiliary = true
+				seg.cx = &a
+			}
+		}
+		out = append(out, seg)
+	}
+	return out
+}

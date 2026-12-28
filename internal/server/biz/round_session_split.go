@@ -26,6 +26,8 @@ type harnessSegment struct {
 	auxiliary   bool
 	// agentID is the Claude Code subagent header value, used only for linking.
 	agentID string
+	// cx is set for spawned Codex subagents only.
+	cx *cxAgent
 }
 
 // Only keep the newest question and its position among real user messages.
