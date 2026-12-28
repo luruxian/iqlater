@@ -158,12 +158,12 @@ func replayContext(t *testing.T, scope string) {
 		}
 		t2 := time.Now()
 		s.turns.Purge()
-		parts, err := s.sessionSegments(ctx, client, all[tr.ID], riTrace{id: tr.ID, traceID: tr.TraceID, kind: tr.Kind})
+		parts, err := s.sessionSegments(ctx, client, all[tr.ID], riTrace{id: tr.ID, traceID: tr.TraceID, kind: tr.Kind}, nil)
 		if err != nil || len(parts) != 1 {
 			t.Fatal("segments failed")
 		}
 		t3 := time.Now()
-		_, err = s.sessionSegments(ctx, client, all[tr.ID], riTrace{id: tr.ID, traceID: tr.TraceID, kind: tr.Kind})
+		_, err = s.sessionSegments(ctx, client, all[tr.ID], riTrace{id: tr.ID, traceID: tr.TraceID, kind: tr.Kind}, nil)
 		if err != nil {
 			t.Fatal("warm segments failed")
 		}

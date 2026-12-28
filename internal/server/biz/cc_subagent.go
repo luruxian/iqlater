@@ -24,9 +24,18 @@ import (
 // ccAgentIDQueryHook lets tests observe that the header query is skipped.
 var ccAgentIDQueryHook func()
 
-// ccAgentIDs returns request ID -> agentId for the given already-authorized
-// Claude Code calls. Requests without the header are absent from the result.
-func (s *RoundInsightService) ccAgentIDs(ctx context.Context, client *ent.Client, calls []*riCall) (map[int]string, error) {
+// ccAgentIDs returns request ID -> agentId for the Claude Code calls among the
+// already-authorized calls of all given traces, in one batch. Requests without
+// the header are absent from the result.
+func (s *RoundInsightService) ccAgentIDs(ctx context.Context, client *ent.Client, callsByTrace map[int][]*riCall, traces map[int]riTrace) (map[int]string, error) {
+	var calls []*riCall
+	for id, list := range callsByTrace {
+		for _, c := range list {
+			if roundClient(c.req.UserAgent, traces[id].traceID) == "claude-code" {
+				calls = append(calls, c)
+			}
+		}
+	}
 	if len(calls) == 0 {
 		return nil, nil
 	}
@@ -66,11 +75,7 @@ func (s *RoundInsightService) ccAgentIDs(ctx context.Context, client *ent.Client
 // ccSegments splits Claude Code calls by idle time and marks subagent segments.
 // The header corrects traces recorded before ingestion learned it; the trace
 // kind covers requests stored without headers.
-func (s *RoundInsightService) ccSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace) ([]harnessSegment, error) {
-	agents, err := s.ccAgentIDs(ctx, client, calls)
-	if err != nil {
-		return nil, err
-	}
+func ccSegments(calls []*riCall, tr riTrace, agents map[int]string) []harnessSegment {
 	var out []harnessSegment
 	for _, part := range splitSegments(calls) {
 		seg := harnessSegment{calls: part, auxiliary: tr.kind == trace.KindAuxiliary}
@@ -84,5 +89,5 @@ func (s *RoundInsightService) ccSegments(ctx context.Context, client *ent.Client
 		}
 		out = append(out, seg)
 	}
-	return out, nil
+	return out
 }

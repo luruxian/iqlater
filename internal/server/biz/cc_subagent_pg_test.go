@@ -455,3 +455,77 @@ func TestCCTurnCache_PruneRemovesExpired(t *testing.T) {
 	require.Empty(t, ccIndexFiles(t, dir, "turn-v1-"), "harness pruning unchanged")
 	require.Len(t, ccIndexFiles(t, dir, "other.idx"), 1, "unknown files are left alone")
 }
+
+func TestCCSubagent_HeaderQueryIsBatched(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	var first *ent.Trace
+	for i := 0; i < 5; i++ {
+		tr := f.ccTrace(th, fmt.Sprintf("cc-p%d", i), trace.KindUser)
+		if first == nil {
+			first = tr
+		}
+		f.ccCall(tr, time.Duration(i)*time.Minute, ccMainBody, "")
+	}
+	queries := 0
+	ccAgentIDQueryHook = func() { queries++ }
+	t.Cleanup(func() { ccAgentIDQueryHook = nil })
+
+	f.ccList(f.window())
+	require.Equal(t, 1, queries, "one query per window, not per trace")
+
+	queries = 0
+	snap, err := f.svc.SessionSnapshots(f.ctx, traceGUID(first.ID))
+	require.NoError(t, err)
+	require.Len(t, snap.Rounds, 5)
+	require.Equal(t, 2, queries, "one for the anchor trace, one for all siblings")
+}
+
+func TestCCLinks_HiddenParentBodyNotRead(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	f.ccCall(f.ccTrace(th, "cc-main", trace.KindUser), 0, ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001")), "")
+	// 200 newer sessions push the parent session past the session cap.
+	for i := 0; i < 200; i++ {
+		f.call(f.projA, f.trace(f.projA, fmt.Sprintf("filler-%03d", i), trace.KindUser), callSpec{at: time.Duration(i+10) * time.Second, status: request.StatusCompleted, latency: 100})
+	}
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), 10*time.Minute, ccUserBody("look\n"), "a0000000000000001")
+	loads := countCCBodyLoads(t)
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	for _, g := range got.user {
+		require.NotEqual(t, "claude-code", g.Client, "parent session is truncated away")
+	}
+	require.Nil(t, got.aux[0].ParentKey)
+	require.Zero(t, *loads)
+}
+
+func TestCCLinks_BodyReadBudget(t *testing.T) {
+	f := newRoundFixture(t)
+	old := ccLinkMaxBodyReads
+	ccLinkMaxBodyReads = 1
+	t.Cleanup(func() { ccLinkMaxBodyReads = old })
+	for i := 0; i < 2; i++ {
+		th := f.ccThread(fmt.Sprintf("cc-th%d", i))
+		agent := fmt.Sprintf("a000000000000000%d", i+1)
+		at := time.Duration(i) * time.Minute
+		f.ccCall(f.ccTrace(th, fmt.Sprintf("cc-main%d", i), trace.KindUser), at, ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: "+agent)), "")
+		f.ccCall(f.ccTrace(th, fmt.Sprintf("cc-sub%d", i), trace.KindAuxiliary), at+time.Second, ccUserBody("different\n"), agent)
+	}
+	loads := countCCBodyLoads(t)
+	linked := func() int {
+		n := 0
+		for _, g := range f.ccList(f.window()).aux {
+			if g.ParentKey != nil {
+				n++
+			}
+		}
+		return n
+	}
+
+	require.Equal(t, 1, linked())
+	require.Equal(t, 1, *loads)
+	require.Equal(t, 2, linked(), "cached parents are free, so a reload links the rest")
+	require.Equal(t, 2, *loads)
+}

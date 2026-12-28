@@ -32,7 +32,8 @@ type cachedTurn struct {
 	expires time.Time
 }
 
-func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace) ([]harnessSegment, error) {
+// sessionSegments splits one trace into rounds. agents comes from ccAgentIDs, queried once for all traces.
+func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace, agents map[int]string) ([]harnessSegment, error) {
 	if len(calls) == 0 {
 		return nil, nil
 	}
@@ -43,7 +44,7 @@ func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.C
 		for end < len(calls) && calls[end].userID == calls[start].userID && roundClient(calls[end].req.UserAgent, "") == roundClient(calls[start].req.UserAgent, "") {
 			end++
 		}
-		parts, err := s.clientSegments(ctx, client, calls[start:end], tr)
+		parts, err := s.clientSegments(ctx, client, calls[start:end], tr, agents)
 		if err != nil {
 			return nil, err
 		}
@@ -53,9 +54,9 @@ func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.C
 	return segments, nil
 }
 
-func (s *RoundInsightService) clientSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace) ([]harnessSegment, error) {
+func (s *RoundInsightService) clientSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace, agents map[int]string) ([]harnessSegment, error) {
 	if roundClient(calls[0].req.UserAgent, tr.traceID) == "claude-code" {
-		return s.ccSegments(ctx, client, calls, tr)
+		return ccSegments(calls, tr, agents), nil
 	}
 	if roundClient(calls[0].req.UserAgent, "") != "harness" {
 		var out []harnessSegment
@@ -144,19 +145,24 @@ func (s *RoundInsightService) assembleTurnBody(ctx context.Context, r *ent.Reque
 var ccBodyLoadHook func()
 
 // loadTurnBody reads one authorized request's body for delegation parsing.
-func (s *RoundInsightService) loadTurnBody(ctx context.Context, client *ent.Client, r *ent.Request) ([]byte, bool) {
+// A missing or unusable body is nil without an error.
+func (s *RoundInsightService) loadTurnBody(ctx context.Context, client *ent.Client, r *ent.Request) ([]byte, error) {
 	if ccBodyLoadHook != nil {
 		ccBodyLoadHook()
 	}
 	row, err := client.Request.Query().Where(request.ProjectIDEQ(r.ProjectID), request.IDEQ(r.ID)).Select(request.FieldID, request.FieldProjectID, request.FieldUpdatedAt, request.FieldStatus, request.FieldRequestBody, request.FieldRequestBodyChunked, request.FieldDataStorageID).Only(ctx)
 	if err != nil {
-		return nil, false
+		if ent.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("load turn body: %w", err)
 	}
 	refs, err := visibleTurnChunks(ctx, client, []*ent.Request{row}, r.ProjectID)
 	if err != nil {
-		return nil, false
+		return nil, fmt.Errorf("load turn body chunks: %w", err)
 	}
-	return s.assembleTurnBody(ctx, row, refs[row.ID])
+	body, _ := s.assembleTurnBody(ctx, row, refs[row.ID])
+	return body, nil
 }
 
 // Only fetch chunks belonging to previously authorized request rows, never execution bodies.

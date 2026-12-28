@@ -159,6 +159,11 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 		return nil, err
 	}
 
+	agents, err := s.ccAgentIDs(ctx, client, callsByTrace, traces)
+	if err != nil {
+		return nil, err
+	}
+
 	rounds := make([]*RoundInsight, 0, len(traceIDs))
 	coverage := &RoundInsightCoverage{Truncated: truncated}
 
@@ -166,7 +171,7 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	links := newSessionLinks()
 	var ccl ccLinks
 	for _, id := range traceIDs {
-		segments, err := s.sessionSegments(ctx, client, callsByTrace[id], traces[id])
+		segments, err := s.sessionSegments(ctx, client, callsByTrace[id], traces[id], agents)
 		if err != nil {
 			return nil, err
 		}
@@ -1028,7 +1033,12 @@ func (s *RoundInsightService) resolveRound(ctx context.Context, id objects.GUID)
 		return riTrace{}, nil, 0, err
 	}
 
-	segments, err := s.sessionSegments(ctx, client, callsByTrace[traceDBID], tr)
+	agents, err := s.ccAgentIDs(ctx, client, callsByTrace, traces)
+	if err != nil {
+		return riTrace{}, nil, 0, err
+	}
+
+	segments, err := s.sessionSegments(ctx, client, callsByTrace[traceDBID], tr, agents)
 	if err != nil {
 		return riTrace{}, nil, 0, err
 	}

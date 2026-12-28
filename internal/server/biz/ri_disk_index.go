@@ -167,6 +167,7 @@ func (d *riDiskIndex) save(k turnCacheKey, v harnessTurnInfo) {
 		return
 	}
 }
+
 type riCCDelegation struct {
 	ToolUseID, Name string
 	Digest          [32]byte

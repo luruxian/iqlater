@@ -96,12 +96,16 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 	if err != nil {
 		return nil, err
 	}
+	agents, err := s.ccAgentIDs(ctx, client, calls, traces)
+	if err != nil {
+		return nil, err
+	}
 	for _, id := range ids {
 		t, ok := traces[id]
 		if !ok || t.threadID != tr.threadID {
 			continue
 		}
-		parts, err := s.sessionSegments(ctx, client, calls[id], t)
+		parts, err := s.sessionSegments(ctx, client, calls[id], t, agents)
 		if err != nil {
 			return nil, err
 		}

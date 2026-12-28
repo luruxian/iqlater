@@ -6,7 +6,8 @@
 //   internal/server/biz/round_insight.go
 // 注意事项:
 //   不按时间猜测：只认 agentId 或完整 prompt 指纹的一对一匹配，匹配不唯一就不关联。
-//   父 trace 超过 ccLinkMaxParents 个的 thread 不解析任何正文。
+//   父 trace 超过 ccLinkMaxParents 个的 thread 不解析任何正文；一次列表最多读 ccLinkMaxBodyReads 条正文。
+//   预算用完时放弃整个 thread：只读到部分父正文时，有歧义的匹配可能看起来是唯一的。
 //   被空闲阈值拆成多段的父 trace 不承接委派，因为分不清调用属于哪一段。
 
 package biz
@@ -17,9 +18,37 @@ import (
 
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/request"
+	"github.com/looplj/axonhub/internal/log"
 )
 
 const ccLinkMaxParents = 64
+
+// ccLinkMaxBodyReads bounds uncached body reads per ListRounds; a variable so tests can lower it.
+var ccLinkMaxBodyReads = 256
+
+// ccBodyReader spends the per-list read budget and remembers failures for one summary log.
+type ccBodyReader struct {
+	s       *RoundInsightService
+	client  *ent.Client
+	left    int
+	skipped int // threads given up because the budget ran out
+	failed  int
+	lastErr error
+}
+
+// read reports whether the budget allowed the read; body is nil when it is unusable.
+func (b *ccBodyReader) read(ctx context.Context, r *ent.Request) (body []byte, allowed bool) {
+	if b.left <= 0 {
+		return nil, false
+	}
+	b.left--
+	body, err := b.s.loadTurnBody(ctx, b.client, r)
+	if err != nil {
+		b.failed++
+		b.lastErr = err
+	}
+	return body, true
+}
 
 type ccRound struct {
 	group *RoundSession
@@ -53,8 +82,9 @@ type ccOwner struct {
 }
 
 // ccTurnFor returns the parsed delegations of one finished parent request,
-// from memory, then the disk index, then the body itself.
-func (s *RoundInsightService) ccTurnFor(ctx context.Context, client *ent.Client, r *ent.Request) (ccTurn, bool) {
+// from memory, then the disk index, then the body itself. An unusable body gives
+// an empty turn; allowed is false only when the read budget is spent.
+func (s *RoundInsightService) ccTurnFor(ctx context.Context, bodies *ccBodyReader, r *ent.Request) (turn ccTurn, allowed bool) {
 	key := turnCacheKey{r.ProjectID, r.ID, r.UpdatedAt.UnixNano()}
 	if v, ok := s.ccTurns.Get(key); ok {
 		return v, true
@@ -63,9 +93,9 @@ func (s *RoundInsightService) ccTurnFor(ctx context.Context, client *ent.Client,
 		s.ccTurns.Add(key, v)
 		return v, true
 	}
-	body, ok := s.loadTurnBody(ctx, client, r)
-	if !ok {
-		return ccTurn{}, false
+	body, allowed := bodies.read(ctx, r)
+	if body == nil {
+		return ccTurn{}, allowed
 	}
 	v := parseCCTurn(body)
 	if ccFinished(r) {
@@ -74,7 +104,6 @@ func (s *RoundInsightService) ccTurnFor(ctx context.Context, client *ent.Client,
 	}
 	return v, true
 }
-
 
 func ccFinished(r *ent.Request) bool {
 	return r.Status == request.StatusCompleted || r.Status == request.StatusFailed || r.Status == request.StatusCanceled
@@ -93,21 +122,38 @@ func (s *RoundInsightService) resolveCCLinks(ctx context.Context, client *ent.Cl
 		}
 		threads[r.trace.threadID] = append(threads[r.trace.threadID], r)
 	}
+	bodies := &ccBodyReader{s: s, client: client, left: ccLinkMaxBodyReads}
 	for _, th := range order {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		s.resolveCCThread(ctx, client, threads[th], shown)
+		if !s.resolveCCThread(ctx, bodies, threads[th], shown) {
+			bodies.skipped++
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if bodies.failed > 0 {
+		log.Warn(ctx, "failed to load request bodies for subagent links", log.Int("count", bodies.failed), log.Cause(bodies.lastErr))
+	}
+	if bodies.skipped > 0 {
+		log.Debug(ctx, "skipped subagent links over body read budget", log.Int("thread_count", bodies.skipped))
 	}
 	return nil
 }
 
-func (s *RoundInsightService) resolveCCThread(ctx context.Context, client *ent.Client, rounds []ccRound, shown map[*RoundSession]bool) {
+// resolveCCThread links one thread's subagents. It returns false, linking nothing, when the read budget ran out.
+func (s *RoundInsightService) resolveCCThread(ctx context.Context, bodies *ccBodyReader, rounds []ccRound, shown map[*RoundSession]bool) bool {
 	var children []ccRound
 	parents := make(map[int][]ccRound)
 	for _, r := range rounds {
+		// Sessions cut from the result can neither be linked nor own a link; don't read their bodies.
+		if !shown[r.group] {
+			continue
+		}
 		if r.group.Auxiliary {
-			if shown[r.group] && r.group.Rounds[0] == r.round {
+			if r.group.Rounds[0] == r.round {
 				children = append(children, r)
 			}
 			continue
@@ -115,7 +161,7 @@ func (s *RoundInsightService) resolveCCThread(ctx context.Context, client *ent.C
 		parents[r.trace.id] = append(parents[r.trace.id], r)
 	}
 	if len(children) == 0 || len(parents) == 0 || len(parents) > ccLinkMaxParents {
-		return
+		return true
 	}
 
 	// Parse the last finished request of each parent trace, oldest round first.
@@ -137,9 +183,9 @@ func (s *RoundInsightService) resolveCCThread(ctx context.Context, client *ent.C
 		if last == nil {
 			continue
 		}
-		turn, ok := s.ccTurnFor(ctx, client, last)
-		if !ok {
-			continue
+		turn, allowed := s.ccTurnFor(ctx, bodies, last)
+		if !allowed {
+			return false
 		}
 		first := rs[0]
 		for _, r := range rs[1:] {
@@ -169,7 +215,7 @@ func (s *RoundInsightService) resolveCCThread(ctx context.Context, client *ent.C
 				continue
 			}
 			seen[d.toolUseID] = true
-			if p.owns && shown[p.first.group] {
+			if p.owns {
 				owners[d.toolUseID] = &ccOwner{p.first.group, p.first.round, ccScopeOf(p.first.seg.calls[0]), d}
 			}
 		}
@@ -211,11 +257,13 @@ func (s *RoundInsightService) resolveCCThread(ctx context.Context, client *ent.C
 		if c.seg.agentID != "" && len(byAgent[c.seg.agentID]) > 0 {
 			continue
 		}
-		if body, ok := s.loadTurnBody(ctx, client, c.seg.calls[0].req); ok {
-			if d, ok := ccPromptDigest(body); ok {
-				digests[c.group] = d
-				digestCount[d]++
-			}
+		body, allowed := bodies.read(ctx, c.seg.calls[0].req)
+		if !allowed {
+			return false
+		}
+		if d, ok := ccPromptDigest(body); ok {
+			digests[c.group] = d
+			digestCount[d]++
 		}
 	}
 	for _, c := range children {
@@ -264,4 +312,5 @@ func (s *RoundInsightService) resolveCCThread(ctx context.Context, client *ent.C
 		name := forks[0].skill
 		unlinked[0].group.TaskName = &name
 	}
+	return true
 }
