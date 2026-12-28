@@ -437,3 +437,21 @@ func TestCCTurnCache_ProcessingNotCached(t *testing.T) {
 	require.Empty(t, ccIndexFiles(t, dir, "cc-turn-v1-"))
 	require.Equal(t, 1, *loads, "only the child prompt is read; the unfinished parent is not")
 }
+
+func TestCCTurnCache_PruneRemovesExpired(t *testing.T) {
+	svc := &RoundInsightService{}
+	dir := t.TempDir() + "/index"
+	require.NoError(t, svc.enableIndex(dir))
+	old := time.Now().Add(-9 * 24 * time.Hour)
+	for _, name := range []string{"cc-turn-v1-1-1-1.idx", "cc-turn-v1-1-2-1.idx", "turn-v1-1-3-1.idx", "other.idx"} {
+		require.NoError(t, os.WriteFile(dir+"/"+name, []byte("x"), 0600))
+	}
+	for _, name := range []string{"cc-turn-v1-1-1-1.idx", "turn-v1-1-3-1.idx", "other.idx"} {
+		require.NoError(t, os.Chtimes(dir+"/"+name, old, old))
+	}
+
+	svc.index.prune()
+	require.Equal(t, []string{"cc-turn-v1-1-2-1.idx"}, ccIndexFiles(t, dir, "cc-turn-v1-"))
+	require.Empty(t, ccIndexFiles(t, dir, "turn-v1-"), "harness pruning unchanged")
+	require.Len(t, ccIndexFiles(t, dir, "other.idx"), 1, "unknown files are left alone")
+}

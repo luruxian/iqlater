@@ -277,7 +277,8 @@ func (d *riDiskIndex) prune() {
 		return
 	}
 	for _, e := range entries {
-		if !strings.HasPrefix(e.Name(), "turn-v1-") || !strings.HasSuffix(e.Name(), ".idx") || !e.Type().IsRegular() {
+		indexed := strings.HasPrefix(e.Name(), "turn-v1-") || strings.HasPrefix(e.Name(), "cc-turn-v1-")
+		if !indexed || !strings.HasSuffix(e.Name(), ".idx") || !e.Type().IsRegular() {
 			continue
 		}
 		if st, err := e.Info(); err == nil && time.Since(st.ModTime()) > 8*24*time.Hour {
