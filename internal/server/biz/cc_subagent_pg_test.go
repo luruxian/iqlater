@@ -11,6 +11,7 @@ package biz
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -354,4 +355,85 @@ func TestCCLinks_OtherMemberIgnored(t *testing.T) {
 	require.Len(t, got.user, 1)
 	require.Len(t, got.aux, 1)
 	require.Nil(t, got.aux[0].ParentKey)
+}
+
+func (f *roundFixture) ccLinkedPair() (*ent.Trace, *ent.Request) {
+	th := f.ccThread("cc-th")
+	main := f.ccTrace(th, "cc-main", trace.KindUser)
+	parent := f.ccCall(main, 0, ccParentBody(ccAgentUse("t1", "Find docs", "look"), ccResult("t1", "agentId: a0000000000000001")), "")
+	f.ccCall(f.ccTrace(th, "cc-sub", trace.KindAuxiliary), time.Second, ccUserBody("different\n"), "a0000000000000001")
+	return main, parent
+}
+
+func ccIndexFiles(t *testing.T, dir, prefix string) []string {
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	var out []string
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), prefix) {
+			out = append(out, e.Name())
+		}
+	}
+	return out
+}
+
+func TestCCTurnCache_HitsMemoryThenDisk(t *testing.T) {
+	f := newRoundFixture(t)
+	dir := t.TempDir() + "/index"
+	require.NoError(t, f.svc.enableIndex(dir))
+	main, _ := f.ccLinkedPair()
+	loads := countCCBodyLoads(t)
+
+	got := f.ccList(f.window())
+	require.Equal(t, traceGUID(main.ID), *got.aux[0].ParentRoundID)
+	require.Equal(t, 1, *loads)
+	require.Len(t, ccIndexFiles(t, dir, "cc-turn-v1-"), 1)
+
+	*loads = 0
+	got = f.ccList(f.window())
+	require.Equal(t, traceGUID(main.ID), *got.aux[0].ParentRoundID)
+	require.Zero(t, *loads, "memory hit")
+
+	fresh := NewRoundInsightService(f.client, f.svc.requestService)
+	require.NoError(t, fresh.enableIndex(dir))
+	f.svc = fresh
+	got = f.ccList(f.window())
+	require.Equal(t, traceGUID(main.ID), *got.aux[0].ParentRoundID)
+	require.Equal(t, strp("Find docs"), got.aux[0].TaskName)
+	require.Zero(t, *loads, "disk hit")
+}
+
+func TestCCTurnCache_IgnoresHarnessRecord(t *testing.T) {
+	f := newRoundFixture(t)
+	dir := t.TempDir() + "/index"
+	require.NoError(t, f.svc.enableIndex(dir))
+	main, parent := f.ccLinkedPair()
+	// FirstUserQuery parses any client's body with the Harness parser and saves a turn-v1 record.
+	_, _, err := f.svc.turnInfos(f.ctx, f.client, []*riCall{{req: parent}})
+	require.NoError(t, err)
+	harness := ccIndexFiles(t, dir, "turn-v1-")
+	require.Len(t, harness, 1)
+	before, err := os.ReadFile(dir + "/" + harness[0])
+	require.NoError(t, err)
+
+	got := f.ccList(f.window())
+	require.Equal(t, traceGUID(main.ID), *got.aux[0].ParentRoundID)
+	after, err := os.ReadFile(dir + "/" + harness[0])
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	require.Len(t, ccIndexFiles(t, dir, "cc-turn-v1-"), 1)
+}
+
+func TestCCTurnCache_ProcessingNotCached(t *testing.T) {
+	f := newRoundFixture(t)
+	dir := t.TempDir() + "/index"
+	require.NoError(t, f.svc.enableIndex(dir))
+	_, parent := f.ccLinkedPair()
+	f.client.Request.UpdateOne(parent).SetStatus(request.StatusProcessing).ExecX(f.ctx)
+	loads := countCCBodyLoads(t)
+
+	got := f.ccList(f.window())
+	require.Nil(t, got.aux[0].ParentKey)
+	require.Empty(t, ccIndexFiles(t, dir, "cc-turn-v1-"))
+	require.Equal(t, 1, *loads, "only the child prompt is read; the unfinished parent is not")
 }

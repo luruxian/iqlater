@@ -62,6 +62,7 @@ type RoundInsightService struct {
 	requestService *RequestService
 	magpie         riMagpieCatalog
 	turns          *lru.Cache[turnCacheKey, cachedTurn]
+	ccTurns        *lru.Cache[turnCacheKey, ccTurn]
 	directory      *lru.Cache[riIndexKey, riIndexEntry]
 	attribution    *riAttributionCache
 	index          *riDiskIndex
@@ -71,6 +72,7 @@ type RoundInsightService struct {
 // NewRoundInsightService creates a RoundInsightService.
 func NewRoundInsightService(client *ent.Client, requestService *RequestService) *RoundInsightService {
 	turns, _ := lru.New[turnCacheKey, cachedTurn](4096)
+	ccTurns, _ := lru.New[turnCacheKey, ccTurn](1024)
 	directory, _ := lru.New[riIndexKey, riIndexEntry](128)
 	parsers, _ := lru.New[riCacheRound, *riParseCache](4)
 	s := &RoundInsightService{
@@ -78,6 +80,7 @@ func NewRoundInsightService(client *ent.Client, requestService *RequestService) 
 		parsers:         parsers,
 		directory:       directory,
 		turns:           turns,
+		ccTurns:         ccTurns,
 		AbstractService: &AbstractService{db: client},
 		requestService:  requestService,
 	}

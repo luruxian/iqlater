@@ -2,7 +2,10 @@
 // 关联文件:
 //   internal/server/biz/round_sessions.go
 //   internal/server/biz/ri_preheat.go
+//   internal/server/biz/cc_links.go
 // 注意事项: 命中前仍按调用者权限查请求。索引只作可重建缓存，失败回退实时解析。
+//   Claude Code 委派记录用独立的 cc-turn-v1- 前缀和结构，不读写 turn-v1- 文件：
+//   后者可能已存有 Harness 解析器对同一请求的结果，里面没有委派信息。
 
 package biz
 
@@ -164,6 +167,101 @@ func (d *riDiskIndex) save(k turnCacheKey, v harnessTurnInfo) {
 		return
 	}
 }
+type riCCDelegation struct {
+	ToolUseID, Name string
+	Digest          [32]byte
+}
+type riCCSkill struct{ ToolUseID, Skill string }
+type riCCTurnRecord struct {
+	Delegations []riCCDelegation
+	Skills      []riCCSkill
+	AgentIDs    map[string]string
+	Forked      []string
+}
+
+func (k turnCacheKey) ccFilename() string {
+	return fmt.Sprintf("cc-turn-v1-%d-%d-%d.idx", k.project, k.id, k.updated)
+}
+
+func (d *riDiskIndex) readSealed(name string) ([]byte, bool) {
+	path := filepath.Join(d.root, name)
+	st, err := os.Stat(path)
+	if err != nil || st.Size() > 64<<10 || time.Since(st.ModTime()) > 8*24*time.Hour {
+		return nil, false
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, false
+	}
+	raw, err := d.box.Open(nil, nil, data, []byte(name))
+	return raw, err == nil
+}
+
+func (d *riDiskIndex) writeSealed(name string, raw []byte) {
+	data := d.box.Seal(nil, nil, raw, []byte(name))
+	f, err := os.CreateTemp(d.root, ".pending-")
+	if err != nil {
+		return
+	}
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	_, err = f.Write(data)
+	if e := f.Close(); err != nil || e != nil {
+		return
+	}
+	_ = os.Rename(tmp, filepath.Join(d.root, name))
+}
+
+func (d *riDiskIndex) loadCC(k turnCacheKey) (ccTurn, bool) {
+	var zero ccTurn
+	if d == nil || k.updated <= 0 {
+		return zero, false
+	}
+	raw, ok := d.readSealed(k.ccFilename())
+	if !ok {
+		return zero, false
+	}
+	var r riCCTurnRecord
+	if json.Unmarshal(raw, &r) != nil {
+		return zero, false
+	}
+	v := ccTurn{agentIDs: r.AgentIDs}
+	for _, x := range r.Delegations {
+		v.delegations = append(v.delegations, ccDelegation{x.ToolUseID, x.Name, x.Digest})
+	}
+	for _, x := range r.Skills {
+		v.skills = append(v.skills, ccSkillCall{x.ToolUseID, x.Skill})
+	}
+	for _, id := range r.Forked {
+		if v.forked == nil {
+			v.forked = make(map[string]bool)
+		}
+		v.forked[id] = true
+	}
+	return v, true
+}
+
+func (d *riDiskIndex) saveCC(k turnCacheKey, v ccTurn) {
+	if d == nil || k.updated <= 0 {
+		return
+	}
+	r := riCCTurnRecord{AgentIDs: v.agentIDs}
+	for _, x := range v.delegations {
+		r.Delegations = append(r.Delegations, riCCDelegation{x.toolUseID, x.name, x.digest})
+	}
+	for _, x := range v.skills {
+		r.Skills = append(r.Skills, riCCSkill{x.toolUseID, x.skill})
+	}
+	for id := range v.forked {
+		r.Forked = append(r.Forked, id)
+	}
+	raw, err := json.Marshal(r)
+	if err != nil || len(raw) > 60<<10 {
+		return
+	}
+	d.writeSealed(k.ccFilename(), raw)
+}
+
 func (d *riDiskIndex) prune() {
 	if d == nil {
 		return

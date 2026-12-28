@@ -52,6 +52,30 @@ type ccOwner struct {
 	d     ccDelegation
 }
 
+// ccTurnFor returns the parsed delegations of one finished parent request,
+// from memory, then the disk index, then the body itself.
+func (s *RoundInsightService) ccTurnFor(ctx context.Context, client *ent.Client, r *ent.Request) (ccTurn, bool) {
+	key := turnCacheKey{r.ProjectID, r.ID, r.UpdatedAt.UnixNano()}
+	if v, ok := s.ccTurns.Get(key); ok {
+		return v, true
+	}
+	if v, ok := s.index.loadCC(key); ok {
+		s.ccTurns.Add(key, v)
+		return v, true
+	}
+	body, ok := s.loadTurnBody(ctx, client, r)
+	if !ok {
+		return ccTurn{}, false
+	}
+	v := parseCCTurn(body)
+	if ccFinished(r) {
+		s.ccTurns.Add(key, v)
+		s.index.saveCC(key, v)
+	}
+	return v, true
+}
+
+
 func ccFinished(r *ent.Request) bool {
 	return r.Status == request.StatusCompleted || r.Status == request.StatusFailed || r.Status == request.StatusCanceled
 }
@@ -113,7 +137,7 @@ func (s *RoundInsightService) resolveCCThread(ctx context.Context, client *ent.C
 		if last == nil {
 			continue
 		}
-		body, ok := s.loadTurnBody(ctx, client, last)
+		turn, ok := s.ccTurnFor(ctx, client, last)
 		if !ok {
 			continue
 		}
@@ -123,7 +147,7 @@ func (s *RoundInsightService) resolveCCThread(ctx context.Context, client *ent.C
 				first = r
 			}
 		}
-		traces = append(traces, parsed{first: first, owns: first.segs == 1 && len(rs) == 1, turn: parseCCTurn(body)})
+		traces = append(traces, parsed{first: first, owns: first.segs == 1 && len(rs) == 1, turn: turn})
 	}
 	sort.Slice(traces, func(i, j int) bool {
 		a, b := traces[i].first.round, traces[j].first.round
