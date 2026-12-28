@@ -73,7 +73,7 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 	client := s.entFromContext(ctx)
 	project := first.req.ProjectID
 	rows, err := client.Request.Query().Where(request.ProjectIDEQ(project), request.TraceIDNEQ(tr.id),
-		request.HasTraceWith(trace.ThreadIDEQ(tr.threadID), trace.ProjectIDEQ(project), trace.KindEQ(trace.KindUser))).
+		request.HasTraceWith(trace.ThreadIDEQ(tr.threadID), trace.ProjectIDEQ(project), visibleRoundTrace())).
 		Select(request.FieldID, request.FieldTraceID).Order(ent.Desc(request.FieldCreatedAt), ent.Desc(request.FieldID)).
 		Limit(roundInsightMaxCalls + 1).All(ctx)
 	if err != nil {

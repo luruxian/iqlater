@@ -33,6 +33,7 @@ import (
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/apikey"
+	"github.com/looplj/axonhub/internal/ent/predicate"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/ent/trace"
@@ -287,14 +288,20 @@ func roundClient(agent, traceID string) string {
 	}
 }
 
-// windowTraceIDs finds the user traces that had a request in the window. The newest calls win when the window is too big.
+// visibleRoundTrace admits user traces and Claude Code subagent traces. Other
+// auxiliary traces (Codex and Harness title requests) stay out of insights.
+func visibleRoundTrace() predicate.Trace {
+	return trace.Or(trace.KindEQ(trace.KindUser), trace.And(trace.KindEQ(trace.KindAuxiliary), trace.TraceIDHasPrefix("cc-")))
+}
+
+// windowTraceIDs finds the user traces and Claude Code subagent traces that had a request in the window. The newest calls win when the window is too big.
 func (s *RoundInsightService) windowTraceIDs(ctx context.Context, client *ent.Client, projectID int, input RoundInsightsInput) ([]int, bool, error) {
 	q := client.Request.Query().Where(
 		request.ProjectIDEQ(projectID),
 		request.CreatedAtGTE(input.StartTime),
 		request.CreatedAtLT(input.EndTime),
 		request.TraceIDNotNil(),
-		request.HasTraceWith(trace.KindEQ(trace.KindUser)),
+		request.HasTraceWith(visibleRoundTrace()),
 	)
 
 	q.Select(request.FieldID, request.FieldTraceID)
