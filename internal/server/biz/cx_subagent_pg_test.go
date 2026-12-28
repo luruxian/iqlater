@@ -212,3 +212,196 @@ func TestCxSubagent_HeaderQueryIsBatched(t *testing.T) {
 	require.Len(t, snap.Rounds, 5)
 	require.Equal(t, 2, *queries, "one for the anchor trace, one for all siblings")
 }
+
+// cxPair stores one main round and one subagent round /root/a spawned by it.
+func (f *roundFixture) cxPair() (main, sub *ent.Request) {
+	th := f.ccThread("cx-th")
+	main = f.cxCall(f.ccTrace(th, "01a-main", trace.KindUser), 0, "", cxMeta("cx-th", "", "/root"))
+	sub = f.cxCall(f.ccTrace(th, "01a-a", trace.KindAuxiliary), time.Second, "collab_spawn", cxMeta("th-a", "01a-main", "/root/a"))
+	return main, sub
+}
+
+// cxFollowup stores two main rounds that both gave work to the same subagent.
+func (f *roundFixture) cxFollowup() (m1, m2 *ent.Trace) {
+	th := f.ccThread("cx-th")
+	m1 = f.ccTrace(th, "01a-m1", trace.KindUser)
+	f.cxCall(m1, 0, "", cxMeta("cx-th", "", "/root"))
+	f.cxCall(f.ccTrace(th, "01a-a1", trace.KindAuxiliary), time.Second, "collab_spawn", cxMeta("th-a", "01a-m1", "/root/a"))
+	m2 = f.ccTrace(th, "01a-m2", trace.KindUser)
+	f.cxCall(m2, time.Minute, "", cxMeta("cx-th", "", "/root"))
+	f.cxCall(f.ccTrace(th, "01a-a2", trace.KindAuxiliary), 2*time.Minute, "collab_spawn", cxMeta("th-a", "01a-m2", "/root/a"))
+	return m1, m2
+}
+
+func TestCxLinks_NamesParentAndFollowup(t *testing.T) {
+	f := newRoundFixture(t)
+	m1, _ := f.cxFollowup()
+
+	got := f.ccList(f.window())
+	require.Len(t, got.user, 1)
+	require.Len(t, got.aux, 1)
+	require.Len(t, got.aux[0].Rounds, 2)
+	require.Equal(t, strp("a"), got.aux[0].TaskName)
+	require.Equal(t, &got.user[0].Key, got.aux[0].ParentKey)
+	require.Equal(t, traceGUID(m1.ID), *got.aux[0].ParentRoundID)
+}
+
+func TestCxLinks_WindowOnlyHasFollowup(t *testing.T) {
+	f := newRoundFixture(t)
+	_, m2 := f.cxFollowup()
+	in := f.window()
+	in.StartTime = f.t0.Add(30 * time.Second)
+
+	got := f.ccList(in)
+	require.Len(t, got.aux, 1)
+	require.Len(t, got.aux[0].Rounds, 1)
+	require.NotNil(t, got.aux[0].ParentRoundID)
+	require.Equal(t, traceGUID(m2.ID), *got.aux[0].ParentRoundID)
+}
+
+func TestCxLinks_Nested(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cx-th")
+	f.cxCall(f.ccTrace(th, "01a-main", trace.KindUser), 0, "", cxMeta("cx-th", "", "/root"))
+	child := f.ccTrace(th, "01a-child", trace.KindAuxiliary)
+	f.cxCall(child, time.Second, "collab_spawn", cxMeta("th-child", "01a-main", "/root/child"))
+	// Ingestion puts a grandchild under the child's own thread.
+	f.cxCall(f.ccTrace(f.ccThread("th-child"), "01a-grand", trace.KindAuxiliary), 2*time.Second, "collab_spawn", cxMeta("th-grand", "01a-child", "/root/child/grandchild"))
+
+	byName := map[string]*RoundSession{}
+	for _, g := range f.ccList(f.window()).aux {
+		require.NotNil(t, g.TaskName)
+		byName[*g.TaskName] = g
+	}
+	require.Len(t, byName, 2)
+	require.Equal(t, &byName["child"].Key, byName["grandchild"].ParentKey)
+	require.Equal(t, traceGUID(child.ID), *byName["grandchild"].ParentRoundID)
+}
+
+func TestCxLinks_SplitParentLinksSessionOnly(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cx-th")
+	main := f.ccTrace(th, "01a-main", trace.KindUser)
+	f.cxCall(main, 0, "", cxMeta("cx-th", "", "/root"))
+	f.cxCall(main, 31*time.Minute, "", cxMeta("cx-th", "", "/root"))
+	f.cxCall(f.ccTrace(th, "01a-a", trace.KindAuxiliary), 32*time.Minute, "collab_spawn", cxMeta("th-a", "01a-main", "/root/a"))
+
+	got := f.ccList(f.window())
+	require.Len(t, got.user, 1)
+	require.Len(t, got.user[0].Rounds, 2)
+	require.Equal(t, &got.user[0].Key, got.aux[0].ParentKey)
+	require.Nil(t, got.aux[0].ParentRoundID)
+}
+
+func TestCxLinks_RootName(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cx-th")
+	main := f.ccTrace(th, "01a-main", trace.KindUser)
+	f.cxCall(main, 0, "", cxMeta("cx-th", "", "/root"))
+	f.cxCall(f.ccTrace(th, "01a-a", trace.KindAuxiliary), time.Second, "collab_spawn", cxMeta("th-a", "01a-main", "/root"))
+	f.cxCall(f.ccTrace(th, "01a-b", trace.KindAuxiliary), 2*time.Second, "collab_spawn", cxMeta("th-b", "01a-main", ""))
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 2)
+	for _, g := range got.aux {
+		require.Nil(t, g.TaskName)
+		require.NotNil(t, g.ParentRoundID)
+		require.Equal(t, traceGUID(main.ID), *g.ParentRoundID)
+	}
+}
+
+func TestCxLinks_BadMetadata(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cx-th")
+	f.cxCall(f.ccTrace(th, "01a-main", trace.KindUser), 0, "", cxMeta("cx-th", "", "/root"))
+	f.cxCall(f.ccTrace(th, "01a-a", trace.KindAuxiliary), time.Second, "collab_spawn", `{"thread_id":`)
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 1)
+	require.Nil(t, got.aux[0].TaskName)
+	require.Nil(t, got.aux[0].ParentKey)
+}
+
+// requireCxUnlinked expects one named subagent without a parent.
+func requireCxUnlinked(t *testing.T, got ccLinkResult) {
+	t.Helper()
+	require.Len(t, got.aux, 1)
+	require.Equal(t, strp("a"), got.aux[0].TaskName)
+	require.Nil(t, got.aux[0].ParentKey)
+	require.Nil(t, got.aux[0].ParentRoundID)
+}
+
+func TestCxLinks_OtherScope(t *testing.T) {
+	t.Run("member", func(t *testing.T) {
+		f := newRoundFixture(t)
+		main, _ := f.cxPair()
+		f.cxSet(main, request.FieldUserID, 8)
+		got := f.ccList(f.window())
+		require.Len(t, got.user, 1)
+		requireCxUnlinked(t, got)
+	})
+	t.Run("api key", func(t *testing.T) {
+		f := newRoundFixture(t)
+		main, _ := f.cxPair()
+		key := f.client.APIKey.Create().SetKey("ah-cx-other").SetName("other").SetProjectID(f.projA).SaveX(f.ctx)
+		f.cxSet(main, request.FieldAPIKeyID, key.ID)
+		got := f.ccList(f.window())
+		require.Len(t, got.user, 1)
+		requireCxUnlinked(t, got)
+	})
+	t.Run("project", func(t *testing.T) {
+		f := newRoundFixture(t)
+		f.call(f.projB, f.trace(f.projB, "01a-main", trace.KindUser), callSpec{agent: "Codex Desktop/0.180.0", userID: 7, status: request.StatusCompleted, latency: 500})
+		f.cxCall(f.ccTrace(f.ccThread("cx-th"), "01a-a", trace.KindAuxiliary), time.Second, "collab_spawn", cxMeta("th-a", "01a-main", "/root/a"))
+		requireCxUnlinked(t, f.ccList(f.window()))
+	})
+}
+
+func TestCxLinks_ChildBeforeParent(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cx-th")
+	f.cxCall(f.ccTrace(th, "01a-main", trace.KindUser), time.Minute, "", cxMeta("cx-th", "", "/root"))
+	f.cxCall(f.ccTrace(th, "01a-a", trace.KindAuxiliary), 0, "collab_spawn", cxMeta("th-a", "01a-main", "/root/a"))
+	requireCxUnlinked(t, f.ccList(f.window()))
+}
+
+func TestCxLinks_SelfParent(t *testing.T) {
+	f := newRoundFixture(t)
+	f.cxCall(f.ccTrace(f.ccThread("cx-th"), "01a-a", trace.KindAuxiliary), 0, "collab_spawn", cxMeta("th-a", "01a-a", "/root/a"))
+	requireCxUnlinked(t, f.ccList(f.window()))
+}
+
+func TestCxLinks_ParentFilteredOut(t *testing.T) {
+	f := newRoundFixture(t)
+	main, sub := f.cxPair()
+	f.cxSet(main, request.FieldModelID, "m-parent")
+	f.cxSet(sub, request.FieldModelID, "m-sub")
+	in := f.window()
+	in.ModelIDs = []string{"m-sub"}
+
+	got := f.ccList(in)
+	require.Empty(t, got.user)
+	requireCxUnlinked(t, got)
+}
+
+func TestCxLinks_SameNameInTwoSessions(t *testing.T) {
+	f := newRoundFixture(t)
+	want := map[int]bool{}
+	for i := 1; i <= 2; i++ {
+		th := f.ccThread(fmt.Sprintf("cx-th%d", i))
+		main := f.ccTrace(th, fmt.Sprintf("01a-main%d", i), trace.KindUser)
+		want[main.ID] = true
+		f.cxCall(main, time.Duration(i)*time.Minute, "", cxMeta(th.ThreadID, "", "/root"))
+		f.cxCall(f.ccTrace(th, fmt.Sprintf("01a-a%d", i), trace.KindAuxiliary), time.Duration(i)*time.Minute+time.Second, "collab_spawn", cxMeta(fmt.Sprintf("th-a%d", i), main.TraceID, "/root/a"))
+	}
+
+	got := f.ccList(f.window())
+	require.Len(t, got.aux, 2)
+	parents := map[int]bool{}
+	for _, g := range got.aux {
+		require.Equal(t, strp("a"), g.TaskName)
+		require.NotNil(t, g.ParentRoundID)
+		parents[g.ParentRoundID.ID] = true
+	}
+	require.Equal(t, want, parents)
+}

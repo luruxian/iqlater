@@ -170,6 +170,7 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	groups := make(map[string]*RoundSession)
 	links := newSessionLinks()
 	var ccl ccLinks
+	var cxl cxLinks
 	for _, id := range traceIDs {
 		segments, err := s.sessionSegments(ctx, client, callsByTrace[id], traces[id], agents)
 		if err != nil {
@@ -207,6 +208,7 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 			group.Rounds = append(group.Rounds, round)
 			links.observe(group, round, seg)
 			ccl.observe(group, round, traces[id], seg, len(segments))
+			cxl.observe(group, round, traces[id], seg, len(segments))
 			for _, c := range calls {
 				group.Summary.Coverage.CallCount++
 				coverage.CallCount++
@@ -257,6 +259,7 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	if err := s.resolveCCLinks(ctx, client, &ccl, sessions); err != nil {
 		return nil, err
 	}
+	cxl.resolve(sessions)
 	for _, group := range sessions {
 		first := group.Rounds[0]
 		group.UserID, group.StartedAt, group.EndedAt, group.OpeningID = first.UserID, first.StartedAt, first.EndedAt, first.ID
