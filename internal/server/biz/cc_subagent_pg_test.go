@@ -10,6 +10,8 @@
 package biz
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -54,4 +56,63 @@ func TestCCSubagent_AuxiliaryTracesVisible(t *testing.T) {
 		ids = append(ids, r.TraceID)
 	}
 	require.ElementsMatch(t, []string{"cc-main", "cc-sub"}, ids)
+}
+
+func ccUserBody(text string) string {
+	return fmt.Sprintf(`{"model":"m","messages":[{"role":"user","content":[{"type":"text","text":"<system-reminder>ctx</system-reminder>"},{"type":"text","text":%q}]}]}`, text)
+}
+
+func TestCCSubagent_SessionsPerTrace(t *testing.T) {
+	f := newRoundFixture(t)
+	th := f.ccThread("cc-th")
+	main := f.ccTrace(th, "cc-main", trace.KindUser)
+	f.ccCall(main, 0, ccMainBody, "")
+	sub1 := f.ccTrace(th, "cc-sub1", trace.KindAuxiliary)
+	f.ccCall(sub1, time.Second, ccUserBody("do task 1\n"), "a0000000000000001")
+	f.ccCall(f.ccTrace(th, "cc-sub2", trace.KindAuxiliary), 2*time.Second, ccUserBody("do task 2\n"), "a0000000000000002")
+	f.ccCall(f.ccTrace(th, "cc-old", trace.KindUser), 3*time.Second, ccUserBody("do task 3\n"), "a0000000000000003")
+	f.ccCall(f.ccTrace(th, "cc-noheader", trace.KindAuxiliary), 4*time.Second, ccUserBody("do task 4\n"), "")
+
+	res, err := f.svc.ListRounds(f.ctx, f.window())
+	require.NoError(t, err)
+	var aux, user []*RoundSession
+	for _, g := range res.Sessions {
+		if g.Auxiliary {
+			aux = append(aux, g)
+		} else {
+			user = append(user, g)
+		}
+	}
+	require.Len(t, user, 1)
+	require.Len(t, aux, 4)
+	keys := map[string]bool{}
+	for _, g := range aux {
+		keys[g.Key] = true
+		require.True(t, strings.HasPrefix(g.Key, "trace:"), g.Key)
+		require.NotContains(t, g.Key, "a0000")
+		require.Nil(t, g.FirstUserQuery)
+		// A non-nil empty preview stops the round resolver from falling back to the subagent prompt.
+		require.Equal(t, strp(""), g.Rounds[0].OpeningPreview)
+	}
+	require.Len(t, keys, 4)
+
+	snap, err := f.svc.SessionSnapshots(f.ctx, traceGUID(sub1.ID))
+	require.NoError(t, err)
+	require.Len(t, snap.Rounds, 1)
+	snap, err = f.svc.SessionSnapshots(f.ctx, traceGUID(main.ID))
+	require.NoError(t, err)
+	require.Len(t, snap.Rounds, 1, "subagents of the same thread stay out of the main session snapshots")
+}
+
+func TestCCSubagent_NoClaudeCodeNoHeaderQuery(t *testing.T) {
+	f := newRoundFixture(t)
+	queries := 0
+	ccAgentIDQueryHook = func() { queries++ }
+	t.Cleanup(func() { ccAgentIDQueryHook = nil })
+	tr := f.trace(f.projA, "harness-only", trace.KindUser)
+	f.call(f.projA, tr, callSpec{agent: "deepseek-harness", format: "openai/responses", body: `{"input":"hi"}`, at: 0, status: request.StatusCompleted, latency: 500})
+
+	_, err := f.svc.ListRounds(f.ctx, f.window())
+	require.NoError(t, err)
+	require.Zero(t, queries)
 }

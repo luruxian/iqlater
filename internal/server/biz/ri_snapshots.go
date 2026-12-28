@@ -101,7 +101,7 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 		if !ok || t.threadID != tr.threadID {
 			continue
 		}
-		parts, err := s.sessionSegments(ctx, client, calls[id])
+		parts, err := s.sessionSegments(ctx, client, calls[id], t)
 		if err != nil {
 			return nil, err
 		}

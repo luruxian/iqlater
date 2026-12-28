@@ -24,6 +24,8 @@ type harnessSegment struct {
 	estimated   bool
 	query       string
 	auxiliary   bool
+	// agentID is the Claude Code subagent header value, used only for linking.
+	agentID string
 }
 
 // Only keep the newest question and its position among real user messages.

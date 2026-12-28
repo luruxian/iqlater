@@ -32,7 +32,7 @@ type cachedTurn struct {
 	expires time.Time
 }
 
-func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.Client, calls []*riCall) ([]harnessSegment, error) {
+func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace) ([]harnessSegment, error) {
 	if len(calls) == 0 {
 		return nil, nil
 	}
@@ -43,7 +43,7 @@ func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.C
 		for end < len(calls) && calls[end].userID == calls[start].userID && roundClient(calls[end].req.UserAgent, "") == roundClient(calls[start].req.UserAgent, "") {
 			end++
 		}
-		parts, err := s.clientSegments(ctx, client, calls[start:end])
+		parts, err := s.clientSegments(ctx, client, calls[start:end], tr)
 		if err != nil {
 			return nil, err
 		}
@@ -53,7 +53,10 @@ func (s *RoundInsightService) sessionSegments(ctx context.Context, client *ent.C
 	return segments, nil
 }
 
-func (s *RoundInsightService) clientSegments(ctx context.Context, client *ent.Client, calls []*riCall) ([]harnessSegment, error) {
+func (s *RoundInsightService) clientSegments(ctx context.Context, client *ent.Client, calls []*riCall, tr riTrace) ([]harnessSegment, error) {
+	if roundClient(calls[0].req.UserAgent, tr.traceID) == "claude-code" {
+		return s.ccSegments(ctx, client, calls, tr)
+	}
 	if roundClient(calls[0].req.UserAgent, "") != "harness" {
 		var out []harnessSegment
 		for _, part := range splitSegments(calls) {
@@ -173,7 +176,8 @@ func roundSessionKey(tr riTrace, first *riCall, auxiliary bool) string {
 	client := roundClient(first.req.UserAgent, tr.traceID)
 	// Session-Id is persisted as the trace identity for Harness Responses.
 	kind, id := "trace", tr.id
-	if tr.threadID != 0 {
+	// Claude Code subagents share the parent's thread; each subagent trace is its own session.
+	if tr.threadID != 0 && !(auxiliary && client == "claude-code") {
 		kind, id = "thread", tr.threadID
 	}
 	return fmt.Sprintf("%s:%d:%s:%d:%t", kind, id, client, first.userID, auxiliary)

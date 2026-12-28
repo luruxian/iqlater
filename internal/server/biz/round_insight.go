@@ -100,6 +100,7 @@ type riTrace struct {
 	id       int
 	traceID  string
 	threadID int
+	kind     trace.Kind
 }
 
 // ListRounds returns the summary of every round in the window and the top rounds by the requested order.
@@ -161,7 +162,7 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	groups := make(map[string]*RoundSession)
 	links := newSessionLinks()
 	for _, id := range traceIDs {
-		segments, err := s.sessionSegments(ctx, client, callsByTrace[id])
+		segments, err := s.sessionSegments(ctx, client, callsByTrace[id], traces[id])
 		if err != nil {
 			return nil, err
 		}
@@ -351,7 +352,7 @@ func (s *RoundInsightService) loadTraces(ctx context.Context, client *ent.Client
 
 	for _, chunk := range chunkInts(ids, roundInsightChunk) {
 		q := client.Trace.Query().Where(trace.IDIn(chunk...))
-		q.Select(trace.FieldID, trace.FieldTraceID, trace.FieldThreadID)
+		q.Select(trace.FieldID, trace.FieldTraceID, trace.FieldThreadID, trace.FieldKind)
 
 		rows, err := q.All(ctx)
 		if err != nil {
@@ -359,7 +360,7 @@ func (s *RoundInsightService) loadTraces(ctx context.Context, client *ent.Client
 		}
 
 		for _, t := range rows {
-			out[t.ID] = riTrace{id: t.ID, traceID: t.TraceID, threadID: t.ThreadID}
+			out[t.ID] = riTrace{id: t.ID, traceID: t.TraceID, threadID: t.ThreadID, kind: t.Kind}
 		}
 	}
 
@@ -1019,7 +1020,7 @@ func (s *RoundInsightService) resolveRound(ctx context.Context, id objects.GUID)
 		return riTrace{}, nil, 0, err
 	}
 
-	segments, err := s.sessionSegments(ctx, client, callsByTrace[traceDBID])
+	segments, err := s.sessionSegments(ctx, client, callsByTrace[traceDBID], tr)
 	if err != nil {
 		return riTrace{}, nil, 0, err
 	}
