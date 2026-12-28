@@ -79,6 +79,7 @@ func cxTaskName(path string) string {
 
 // cxAgents returns request ID -> subagent info for the spawned Codex subagent
 // calls among the already-authorized calls of all given traces, in one batch.
+// Other calls of a subagent's own trace share its info.
 func (s *RoundInsightService) cxAgents(ctx context.Context, client *ent.Client, callsByTrace map[int][]*riCall, traces map[int]riTrace) (map[int]cxAgent, error) {
 	var ids []int
 	project := 0
@@ -125,7 +126,33 @@ func (s *RoundInsightService) cxAgents(ctx context.Context, client *ent.Client, 
 			out[r.ID] = parseCxAgent(r.Meta)
 		}
 	}
+	for id, list := range callsByTrace {
+		if traces[id].kind == trace.KindAuxiliary {
+			fillCxAgents(out, list)
+		}
+	}
 	return out, nil
+}
+
+// fillCxAgents gives the unmarked calls of a subagent trace the agent of that
+// trace. Without it, a later segment lacking the header would show up as an
+// employee round with the subagent's task as its question.
+func fillCxAgents(agents map[int]cxAgent, calls []*riCall) {
+	var agent cxAgent
+	found := false
+	for _, c := range calls {
+		if a, ok := agents[c.req.ID]; ok && (!found || (agent.threadID == "" && a.threadID != "")) {
+			agent, found = a, true
+		}
+	}
+	if !found {
+		return
+	}
+	for _, c := range calls {
+		if _, ok := agents[c.req.ID]; !ok {
+			agents[c.req.ID] = agent
+		}
+	}
 }
 
 // cxSegments splits calls by idle time and marks the segments of spawned Codex

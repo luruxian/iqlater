@@ -444,3 +444,28 @@ func TestCxSubagent_NoThreadStaysPerTrace(t *testing.T) {
 	got := f.ccList(f.window())
 	require.Len(t, got.aux, 2, "snapshots cannot find siblings without a thread")
 }
+
+func TestCxSubagent_LaterSegmentWithoutHeader(t *testing.T) {
+	for _, kind := range []string{"", "compact"} {
+		t.Run("kind="+kind, func(t *testing.T) {
+			f := newRoundFixture(t)
+			main, sub := f.cxPair()
+			tr := f.client.Trace.GetX(f.ctx, sub.TraceID)
+			f.cxCall(tr, 40*time.Minute, kind, "")
+
+			got := f.ccList(f.window())
+			require.Len(t, got.user, 1)
+			require.Len(t, got.user[0].Rounds, 1, "the subagent's later round is not an employee round")
+			require.Len(t, got.aux, 1)
+			require.Len(t, got.aux[0].Rounds, 2)
+			for _, r := range got.aux[0].Rounds {
+				require.Equal(t, strp(""), r.OpeningPreview)
+			}
+			require.Equal(t, traceGUID(main.TraceID), *got.aux[0].ParentRoundID)
+
+			snap, err := f.svc.SessionSnapshots(f.ctx, traceGUID(tr.ID))
+			require.NoError(t, err)
+			require.Len(t, snap.Rounds, 2)
+		})
+	}
+}

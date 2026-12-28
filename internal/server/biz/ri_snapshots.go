@@ -4,7 +4,7 @@
 //   internal/server/biz/round_insight.go
 //   internal/server/biz/ri_attribution.go
 //   internal/server/gql/round_insight.graphql
-// 注意事项: 会话按线程、客户端、成员及辅助任务分组；不能把客户端提供的会话键当作授权依据。
+// 注意事项: 会话按线程、客户端、成员及辅助任务分组；Codex 子代理再按自己的 thread_id 摘要区分；不能把客户端提供的会话键当作授权依据。
 
 package biz
 
