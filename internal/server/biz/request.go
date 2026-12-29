@@ -392,7 +392,7 @@ func (s *RequestService) CreateRequest(
 
 	// Decide whether to store the original request body
 	storeRequestBody := true
-	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+	if policy, err := s.storagePolicy(ctx); err == nil {
 		storeRequestBody = policy.StoreRequestBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store request body", log.Cause(err))
@@ -579,7 +579,7 @@ func (s *RequestService) CreateRequestExecution(
 ) (*ent.RequestExecution, error) {
 	// Decide whether to store the channel request body
 	storeRequestBody := true
-	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+	if policy, err := s.storagePolicy(ctx); err == nil {
 		storeRequestBody = policy.StoreRequestBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store request body", log.Cause(err))
@@ -784,11 +784,29 @@ func (s *RequestService) withRequestResponseHeaders(ctx context.Context, upd *en
 	return upd
 }
 
+// storagePolicy is the global policy, with every body turned off when the caller opted out.
+func (s *RequestService) storagePolicy(ctx context.Context) (*StoragePolicy, error) {
+	if contexts.BodyStorageDisabled(ctx) {
+		return &StoragePolicy{}, nil
+	}
+
+	return s.SystemService.StoragePolicy(ctx)
+}
+
+// storedErrorMessage hides the upstream text, which may echo the prompt, when the caller opted out of body storage.
+func storedErrorMessage(ctx context.Context, message string) string {
+	if contexts.BodyStorageDisabled(ctx) {
+		return "upstream error"
+	}
+
+	return message
+}
+
 func (s *RequestService) responseHeadersForStorage(ctx context.Context, headers http.Header) (objects.JSONRawMessage, error) {
 	if len(headers) == 0 {
 		return nil, nil
 	}
-	policy, err := s.SystemService.StoragePolicy(ctx)
+	policy, err := s.storagePolicy(ctx)
 	if err == nil && !policy.StoreResponseBody {
 		return nil, nil
 	}
@@ -878,7 +896,7 @@ func (s *RequestService) UpdateRequestFinalized(
 ) error {
 	// Decide whether to store the final response body
 	storeResponseBody := true
-	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+	if policy, err := s.storagePolicy(ctx); err == nil {
 		storeResponseBody = policy.StoreResponseBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store response body", log.Cause(err))
@@ -1074,7 +1092,7 @@ func (s *RequestService) UpdateRequestCompletedWithAudio(
 ) error {
 	// Decide whether to store the final response body metadata.
 	storeResponseBody := true
-	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+	if policy, err := s.storagePolicy(ctx); err == nil {
 		storeResponseBody = policy.StoreResponseBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store response body", log.Cause(err))
@@ -1163,7 +1181,7 @@ func (s *RequestService) UpdateRequestStatusExternalIDAndResponseBody(
 ) error {
 	// Decide whether to store the final response body
 	storeResponseBody := true
-	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+	if policy, err := s.storagePolicy(ctx); err == nil {
 		storeResponseBody = policy.StoreResponseBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store response body", log.Cause(err))
@@ -1247,7 +1265,7 @@ func (s *RequestService) UpdateRequestExecutionFinalized(
 ) error {
 	// Decide whether to store the final response body for execution
 	storeResponseBody := true
-	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+	if policy, err := s.storagePolicy(ctx); err == nil {
 		storeResponseBody = policy.StoreResponseBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store response body", log.Cause(err))
@@ -1272,7 +1290,7 @@ func (s *RequestService) UpdateRequestExecutionFinalized(
 		upd = upd.SetUpstreamModelID(upstreamModelID)
 	}
 	if errorMessage != "" {
-		upd = upd.SetErrorMessage(errorMessage)
+		upd = upd.SetErrorMessage(storedErrorMessage(ctx, errorMessage))
 	}
 
 	// Set latency metrics if provided
@@ -1395,7 +1413,7 @@ func (s *RequestService) UpdateRequestExecutionStatusWithMetrics(
 		upd = upd.SetUpstreamModelID(upstreamModelID)
 	}
 	if errorMsg != "" {
-		upd = upd.SetErrorMessage(errorMsg)
+		upd = upd.SetErrorMessage(storedErrorMessage(ctx, errorMsg))
 	}
 
 	if errorInfo != nil && errorInfo.StatusCode != nil {
@@ -1520,12 +1538,12 @@ func (s *RequestService) prepareResponseChunks(ctx context.Context, dataStorage 
 	if len(chunks) == 0 {
 		return nil, "", nil
 	}
-	storeChunks, err := s.SystemService.StoreChunks(ctx)
+	policy, err := s.storagePolicy(ctx)
 	if err != nil {
 		log.Warn(ctx, "Failed to get StoreChunks setting, defaulting to false", log.Cause(err))
 		return nil, "", nil
 	}
-	if !storeChunks {
+	if !policy.StoreChunks {
 		return nil, "", nil
 	}
 	var chunkBytes []objects.JSONRawMessage
