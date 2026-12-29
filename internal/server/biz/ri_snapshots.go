@@ -29,6 +29,8 @@ type RoundSnapshot struct {
 type RoundSnapshotIndex struct {
 	Rounds    []*RoundSnapshot
 	Truncated bool
+	// key is the stable session identity (see roundSessionKey); it never reaches the browser.
+	key string
 }
 
 func (s *RoundInsightService) SessionSnapshots(ctx context.Context, anchor objects.GUID) (*RoundSnapshotIndex, error) {
@@ -44,7 +46,7 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 	}
 	first := segments[n].calls[0]
 	key := roundSessionKey(tr, segments[n])
-	out := &RoundSnapshotIndex{}
+	out := &RoundSnapshotIndex{key: key}
 	appendRounds := func(t riTrace, parts []harnessSegment) {
 		for i, part := range parts {
 			start := part.calls[0]

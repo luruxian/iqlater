@@ -15,6 +15,7 @@
 //   项目级页面，数据请求带 X-Project-ID（见 data/round-insights.ts）。
 //   时间窗口终点取整到分钟并存在 state 中，避免每次渲染 queryKey 都变化；刷新按钮才会重新取当前时间。
 //   成员名单需要 read_users 权限，没有权限时不显示成员筛选和成员列，也不会触发会弹错误提示的请求。
+//   当前时间窗口同时作为会话 Token 分析的默认范围（since/until），范围随筛选变化。
 import { useMemo, useState } from 'react';
 import { getRouteApi } from '@tanstack/react-router';
 import { RefreshCw } from 'lucide-react';
@@ -85,11 +86,13 @@ function RoundInsightsContent() {
   const memberNames = useMemo(() => (members ? new Map(members.map((member) => [member.id, member.name])) : null), [members]);
 
   const spanMs = RANGE_PRESETS.find((item) => item.value === preset)?.spanMs ?? RANGE_PRESETS[1].spanMs;
+  const startTime = new Date(windowEnd - spanMs).toISOString();
+  const endTime = new Date(windowEnd).toISOString();
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useRoundInsights({
     sessions: !ranking,
     sessionKey: ranking ? undefined : search.session,
-    startTime: new Date(windowEnd - spanMs).toISOString(),
-    endTime: new Date(windowEnd).toISOString(),
+    startTime,
+    endTime,
     userID: canViewUsers && memberId !== ALL_MEMBERS ? memberId : undefined,
     client: client === 'all' ? undefined : client,
     modelIDs: modelIDs.length ? modelIDs : undefined,
@@ -202,6 +205,7 @@ function RoundInsightsContent() {
             memberNames={memberNames}
             selected={search.session}
             group={search.group ?? 'user'}
+            range={{ since: startTime, until: endTime }}
             onGroup={(group) => navigate({ search: { ...search, group, session: undefined }, replace: true })}
             onSelect={(session) => navigate({ search: { ...search, session } })}
           />

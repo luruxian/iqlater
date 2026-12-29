@@ -79,11 +79,51 @@ export function rankSources(data: TokenAttribution, dimension: Dimension, metric
     .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || b.row.raw - a.row.raw);
 }
 
+type InputPart = { row: TokenAttributionRow | null; tokens: number; basisPoints: number };
+
+/** The global truncation flag also covers unrelated rankings (such as 200+ files).
+ * Validate detail against both calibrated totals rather than discarding a complete partition. */
+export function inputComposition(data: TokenAttribution): InputPart[] {
+  const total = data.coveredInput;
+  if (!data.covered || !data.total || data.processed !== data.total || !Number.isSafeInteger(total) || total <= 0) return [];
+  const groups = new Map<string, InputPart>();
+  let first = 0;
+  let repeated = 0;
+  for (const row of data.rows) {
+    if (row.dimension !== 'detail') continue;
+    if (!Number.isSafeInteger(row.first) || !Number.isSafeInteger(row.repeated) || row.first < 0 || row.repeated < 0) return [];
+    first += row.first;
+    repeated += row.repeated;
+    const tokens = row.first + row.repeated;
+    if (!tokens) continue;
+    const group = groups.get(row.kind);
+    if (group) group.tokens += tokens;
+    else groups.set(row.kind, { row, tokens, basisPoints: 0 });
+  }
+  if (first !== data.first || repeated !== data.repeated || first + repeated !== total) return [];
+  const parts = [...groups.values()].sort((a, b) => b.tokens - a.tokens).slice(0, 3);
+  const rest = total - parts.reduce((sum, part) => sum + part.tokens, 0);
+  if (rest) parts.push({ row: null, tokens: rest, basisPoints: 0 });
+
+  // Largest remainder in integer hundredths of a percent, with ties in display order.
+  const base = BigInt(total);
+  let left = 10_000;
+  const remainders = parts.map((part) => {
+    const scaled = BigInt(part.tokens) * 10_000n;
+    part.basisPoints = Number(scaled / base);
+    left -= part.basisPoints;
+    return { part, remainder: Number(scaled % base) };
+  });
+  remainders.sort((a, b) => b.remainder - a.remainder);
+  for (let i = 0; i < left; i++) remainders[i].part.basisPoints++;
+  return parts;
+}
+
 export type Finding = { type: 'main' | 'repeat' | 'results' | 'unused'; row: TokenAttributionRow; value: number; items?: number };
 
 // Compare evidence within a single dimension and never combine a tool with its MCP parent.
 export function attributionFindings(data: TokenAttribution): Finding[] {
-  if (!data.covered || !data.coveredInput) return [];
+  if (data.facts || !data.covered || !data.coveredInput) return [];
   const findings: Finding[] = [];
   const top = (type: Finding['type'], valueOf: (row: TokenAttributionRow) => number) => {
     let best: Finding | undefined;

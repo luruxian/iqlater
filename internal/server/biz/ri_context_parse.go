@@ -26,6 +26,7 @@ type riBlock struct {
 	Fingerprint                            string `json:"-"`
 	Raw                                    string `json:"-"`
 	tool                                   riToolOrigin
+	resultFailed                           bool // explicit tool protocol flag, not inferred from returned content
 	MediaType                              string
 	Width, Height, DecodedBytes, TextBytes int
 	TextEstimate                           int
@@ -169,6 +170,7 @@ func (cache *riParseCache) resultBlock(v gjson.Result, calls map[string]riBlock)
 		value = v.Get("content")
 	}
 	b := riBlock{Kind: "tool_result", Name: c.Name, CallID: id, Action: c.Action, File: c.File, Arguments: c.Arguments, Bytes: len(v.Raw), Evidence: "tool_result", Format: "text"}
+	b.resultFailed = v.Get("is_error").Bool()
 	var extra []riBlock
 	hasMedia, dropped := cache.resultText(value, &b)
 	if hasMedia {
@@ -216,7 +218,7 @@ func (cache *riParseCache) resultBlock(v gjson.Result, calls map[string]riBlock)
 	if gjson.Valid(b.Text) {
 		b.Format = "json"
 	}
-	if !b.tool.mcp && c.Evidence == "skill_call" && !v.Get("is_error").Bool() && b.Text != "" && !errorLeadPattern.MatchString(strings.TrimSpace(b.Text)) {
+	if !b.tool.mcp && c.Evidence == "skill_call" && !b.resultFailed && b.Text != "" && !errorLeadPattern.MatchString(strings.TrimSpace(b.Text)) {
 		b.Kind = "skill"
 		b.Format = "markdown"
 		b.Evidence = "skill_result"

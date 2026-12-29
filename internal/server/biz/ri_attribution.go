@@ -28,6 +28,9 @@ import (
 
 const riAttributionBatch = 16
 
+// riAttributionFinalTTL is how long a completed analysis stays reusable. Unfinished jobs keep the short TTL.
+const riAttributionFinalTTL = 2 * time.Hour
+
 type riAttributionCall struct {
 	call  *riCall
 	round objects.GUID
@@ -38,6 +41,9 @@ type riAttributionKey struct {
 	project, user, apiKey, principal, plugin int
 	anchor                                   objects.GUID
 	session, inspect                         bool
+	// since/until are unix nanoseconds; the has* flags tell 0 from unset.
+	since, until       int64
+	hasSince, hasUntil bool
 }
 
 type riAttributionJob struct {
@@ -61,8 +67,38 @@ func newRIAttributionCache() *riAttributionCache {
 	return &riAttributionCache{jobs: jobs, workers: make(chan struct{}, 2)}
 }
 
+// riAttributionWindow keeps the calls of rounds whose first request started inside
+// [since, until]. A round without a start time never matches a bounded window.
+func riAttributionWindow(calls []riAttributionCall, since, until *time.Time) ([]riAttributionCall, int) {
+	first := make(map[objects.GUID]time.Time)
+	for _, c := range calls {
+		if t, ok := first[c.round]; !ok || c.call.start.Before(t) {
+			first[c.round] = c.call.start
+		}
+	}
+	kept := make([]riAttributionCall, 0, len(calls))
+	rounds := make(map[objects.GUID]bool)
+	for _, c := range calls {
+		t := first[c.round]
+		if since != nil && (t.IsZero() || t.Before(*since)) || until != nil && (t.IsZero() || t.After(*until)) {
+			continue
+		}
+		kept = append(kept, c)
+		rounds[c.round] = true
+	}
+	return kept, len(rounds)
+}
+
 func (s *RoundInsightService) attributionCalls(ctx context.Context, anchor objects.GUID, session bool) ([]riAttributionCall, int, bool, error) {
+	calls, rounds, truncated, _, err := s.attributionScope(ctx, anchor, session)
+	return calls, rounds, truncated, err
+}
+
+// attributionScope also returns a stable identity of the scope: the session key, or the trace and first
+// request of the round. It stays the same whichever id (trace or request) the caller used as anchor.
+func (s *RoundInsightService) attributionScope(ctx context.Context, anchor objects.GUID, session bool) ([]riAttributionCall, int, bool, string, error) {
 	var calls []riAttributionCall
+	var identity string
 	var rounds int
 	var truncated bool
 	appendCalls := func(id objects.GUID, group []*riCall) {
@@ -74,9 +110,9 @@ func (s *RoundInsightService) attributionCalls(ctx context.Context, anchor objec
 	if session {
 		idx, err := s.sessionIndex(ctx, anchor, appendCalls)
 		if err != nil || idx == nil {
-			return nil, 0, false, err
+			return nil, 0, false, "", err
 		}
-		truncated = idx.Truncated
+		truncated, identity = idx.Truncated, idx.key
 		// Overlapping sibling traces need request ordering, not round ordering.
 		slices.SortFunc(calls, func(a, b riAttributionCall) int {
 			if n := a.call.start.Compare(b.call.start); n != 0 {
@@ -87,15 +123,17 @@ func (s *RoundInsightService) attributionCalls(ctx context.Context, anchor objec
 	} else {
 		_, segments, n, err := s.resolveRound(ctx, anchor)
 		if err != nil || len(segments) == 0 {
-			return nil, 0, false, err
+			return nil, 0, false, "", err
 		}
 		appendCalls(anchor, segments[n].calls)
+		first := segments[n].calls[0].req
+		identity = fmt.Sprintf("round:%d:%d", first.TraceID, first.ID)
 	}
 	if len(calls) > roundInsightMaxCalls {
 		calls = calls[len(calls)-roundInsightMaxCalls:]
 		truncated = true
 	}
-	return calls, rounds, truncated, nil
+	return calls, rounds, truncated, identity, nil
 }
 
 // Revalidate the already counted prefix; a new trailing request need not discard
@@ -104,7 +142,7 @@ func riAttributionPrefix(calls []riAttributionCall) [32]byte {
 	h := sha256.New()
 	for _, item := range calls {
 		r := item.call.req
-		fmt.Fprintf(h, "%s:%d:%d:%d:%d:", item.round.Type, item.round.ID, item.step, r.ID, r.UpdatedAt.UnixNano())
+		fmt.Fprintf(h, "%s:%d:%d:%d:%d:%s:", item.round.Type, item.round.ID, item.step, r.ID, r.UpdatedAt.UnixNano(), r.Status)
 		if u := item.call.usage; u != nil {
 			fmt.Fprintf(h, "%d:%d:%d:%d:%d", u.ID, u.UpdatedAt.UnixNano(), u.PromptTokens, u.PromptCachedTokens, u.CompletionTokens)
 		}
@@ -147,7 +185,18 @@ func riAttributionCosts(ctx context.Context, client *ent.Client, project int, ba
 
 // TokenAttribution advances a bounded prefix per query. The UI schedules the
 // next query only while visible, so no unbounded background reader survives it.
-func (s *RoundInsightService) TokenAttribution(ctx context.Context, anchor objects.GUID, session, refresh bool) (*RoundAttribution, error) {
+func (s *RoundInsightService) TokenAttribution(ctx context.Context, anchor objects.GUID, session, refresh bool, since, until *time.Time) (*RoundAttribution, error) {
+	return s.tokenAttribution(ctx, anchor, session, refresh, since, until, nil)
+}
+
+// Advice supplies the same authorized snapshot it fingerprinted, not a second, possibly newer query.
+type riAISnapshot struct {
+	calls     []riAttributionCall
+	rounds    int
+	truncated bool
+}
+
+func (s *RoundInsightService) tokenAttribution(ctx context.Context, anchor objects.GUID, session, refresh bool, since, until *time.Time, snapshot *riAISnapshot) (*RoundAttribution, error) {
 	p, ok := authz.GetPrincipal(ctx)
 	if !ok {
 		return nil, nil
@@ -159,12 +208,28 @@ func (s *RoundInsightService) TokenAttribution(ctx context.Context, anchor objec
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	calls, rounds, truncated, err := s.attributionCalls(ctx, anchor, session)
-	if err != nil || len(calls) == 0 {
-		return nil, err
+	if snapshot == nil {
+		calls, rounds, truncated, err := s.attributionCalls(ctx, anchor, session)
+		if err != nil || len(calls) == 0 {
+			return nil, err
+		}
+		snapshot = &riAISnapshot{calls, rounds, truncated}
+	}
+	calls, rounds, truncated := snapshot.calls, snapshot.rounds, snapshot.truncated
+	sessionRounds, sessionTotal := rounds, len(calls)
+	if since != nil || until != nil {
+		if calls, rounds = riAttributionWindow(calls, since, until); len(calls) == 0 {
+			return &RoundAttribution{Rows: []*RoundAttributionRow{}, CanInspect: riCanInspect(ctx), SessionRounds: sessionRounds, SessionTotal: sessionTotal}, nil
+		}
 	}
 	project := calls[0].call.req.ProjectID
 	key := riAttributionKey{project: project, user: lo.FromPtr(p.UserID), apiKey: lo.FromPtr(p.APIKeyID), principal: int(p.Type), plugin: p.PluginInstallationID, anchor: anchor, session: session, inspect: riCanInspect(ctx)}
+	if since != nil {
+		key.since, key.hasSince = since.UnixNano(), true
+	}
+	if until != nil {
+		key.until, key.hasUntil = until.UnixNano(), true
+	}
 	job, ok := cache.jobs.Get(key)
 	if !ok {
 		job = &riAttributionJob{}
@@ -183,6 +248,7 @@ func (s *RoundInsightService) TokenAttribution(ctx context.Context, anchor objec
 	}
 	if !valid || job.final != nil {
 		job.engine, job.parser = newRIAttributionEngine(), newRIParseCache()
+		job.engine.setSession(session)
 		job.done, job.final, job.limited = 0, nil, truncated
 	}
 	client := s.entFromContext(ctx)
@@ -225,9 +291,15 @@ func (s *RoundInsightService) TokenAttribution(ctx context.Context, anchor objec
 			row.Unused = false
 		}
 	}
+	out.SessionRounds, out.SessionTotal = sessionRounds, sessionTotal
+	out.Facts = job.engine.facts(out)
+	out.Timeline = job.engine.timeline(out)
 	if job.done == len(calls) {
 		job.final = out
 		job.engine, job.parser = nil, nil
+		// A finished result is small, and every query still revalidates access and the request set
+		// (the prefix check above), so keep it long enough that reopening the page is not a full rerun.
+		job.expires = time.Now().Add(riAttributionFinalTTL)
 	}
 	return out, nil
 }

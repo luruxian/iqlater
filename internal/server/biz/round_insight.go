@@ -25,6 +25,7 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	lru "github.com/hashicorp/golang-lru/v2"
@@ -67,6 +68,10 @@ type RoundInsightService struct {
 	attribution    *riAttributionCache
 	index          *riDiskIndex
 	parsers        *lru.Cache[riCacheRound, *riParseCache]
+	// system stores the platform AI advisor settings; nil disables the advisor.
+	system *SystemService
+	aiOnce sync.Once
+	ai     *riAIState
 }
 
 // NewRoundInsightService creates a RoundInsightService.
@@ -85,6 +90,13 @@ func NewRoundInsightService(client *ent.Client, requestService *RequestService) 
 		requestService:  requestService,
 	}
 	s.configureIndex()
+	return s
+}
+
+// NewRoundInsightServiceWithSystem also wires the system settings used by the platform AI advisor.
+func NewRoundInsightServiceWithSystem(client *ent.Client, requestService *RequestService, system *SystemService) *RoundInsightService {
+	s := NewRoundInsightService(client, requestService)
+	s.system = system
 	return s
 }
 

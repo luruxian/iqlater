@@ -9,6 +9,7 @@ import test from 'node:test';
 import {
   attributionFindings,
   dimensions,
+  inputComposition,
   isUnused,
   mcpStatus,
   metricBase,
@@ -158,13 +159,56 @@ test('suggestions link the largest contributor and never add tool plus MCP paren
   assert.equal(onlyMcp[0].items, 1);
 });
 
-test('all attribution labels and interpolation variables are paired in both locales', () => {
+test('empty v1 findings do not re-enable the legacy row heuristics', () => {
+  assert.ok(attributionFindings(data).length > 0);
+  assert.deepEqual(attributionFindings({ ...data, facts: { findings: [] } }), []);
+});
+
+const detail = (kind, first, repeated = 0) => row('', { dimension: 'detail', kind, first, repeated });
+test('composition uses only calibrated detail, groups equal kinds and preserves the exact remainder', () => {
+  const rows = [...data.rows, detail('a', 50, 100), detail('b', 50, 50), detail('c', 0, 80), detail('d', 0, 70), detail('e', 0, 60), detail('a', 0, 140)];
+  const parts = inputComposition({ ...data, rows });
+  assert.deepEqual(parts.map((p) => [p.row?.kind, p.tokens]), [['a', 290], ['b', 100], ['c', 80], [undefined, 130]]);
+  assert.equal(parts.reduce((n, p) => n + p.tokens, 0), 600);
+  assert.equal(parts.reduce((n, p) => n + p.basisPoints, 0), 10000);
+});
+
+test('largest remainder rounds to exactly 100.00%, including ties and tiny categories', () => {
+  const shares = (...values) => {
+    const first = values.reduce((a, b) => a + b, 0);
+    const rows = values.map((n, i) => detail(String(i), n));
+    return inputComposition({ ...data, rows, first, repeated: 0, coveredInput: first }).map((p) => p.basisPoints);
+  };
+  assert.deepEqual(shares(1, 1, 1), [3334, 3333, 3333]);
+  assert.deepEqual(shares(1, 2, 4), [5714, 2857, 1429]);
+  assert.deepEqual(shares(0, 3), [10000]);
+  assert.deepEqual(shares(1, Number.MAX_SAFE_INTEGER - 1), [10000, 0]);
+});
+
+test('a capped file ranking does not hide balanced input details for 519 requests', () => {
+  const counts = [172363932, 33541995, 10586186, 6402769, 2229461, 1410781, 1094793, 695832, 572913, 75567];
+  const rows = [...counts.map((n, i) => detail(String(i), 100, n - 100)), ...Array.from({ length: 200 }, (_, i) => row(`file-${i}`, { dimension: 'file' }))];
+  const report = { ...data, rows, truncated: true, total: 519, processed: 519, covered: 519, first: 1000, repeated: 228973229, coveredInput: 228974229 };
+  assert.deepEqual(inputComposition(report).map((p) => p.basisPoints), [7528, 1465, 462, 545]);
+  assert.deepEqual(inputComposition({ ...report, rows: rows.slice(1) }), []);
+});
+
+test('composition is hidden for incomplete, missing, zero or inconsistent data', () => {
+  const rows = [detail('a', 100, 500)];
+  for (const change of [
+    { processed: 3 }, { covered: 0 }, { coveredInput: 0 }, { coveredInput: undefined },
+    { rows: data.rows }, { rows: [detail('a', 100, 499)] }, { rows: [detail('a', 100, 501)] },
+    { rows: [detail('a', 200, 400)] }, { rows: [detail('a', -1, 500), detail('b', 101)] },
+  ]) assert.deepEqual(inputComposition({ ...data, rows, ...change }), []);
+});
+
+test('all attribution and advice labels and interpolation variables are paired in both locales', () => {
   const load = (lang) => JSON.parse(readFileSync(new URL(`../../../locales/${lang}/roundInsights.json`, import.meta.url), 'utf8'));
   const zh = load('zh-CN'),
     en = load('en');
   const keys = (locale) =>
     Object.keys(locale)
-      .filter((key) => key.startsWith('roundInsights.attribution.'))
+      .filter((key) => key.startsWith('roundInsights.attribution.') || key.startsWith('roundInsights.advice.'))
       .sort();
   const vars = (text) => (text.match(/{{[^}]+}}/g) ?? []).sort();
   assert.deepEqual(keys(zh), keys(en));

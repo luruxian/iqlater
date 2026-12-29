@@ -14,10 +14,13 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -213,6 +216,82 @@ func (d *riDiskIndex) writeSealed(name string, raw []byte) {
 	_ = os.Rename(tmp, filepath.Join(d.root, name))
 }
 
+const riBlobMaxSize = 4 << 20
+
+var riBlobKind = regexp.MustCompile(`^[a-z][a-z0-9-]{0,23}$`)
+
+// seal and open encrypt small private values (for example the platform AI key)
+// with the same private-directory key. aad binds a value to its purpose.
+func (d *riDiskIndex) seal(aad string, plain []byte) []byte {
+	if d == nil {
+		return nil
+	}
+	return d.box.Seal(nil, nil, plain, []byte(aad))
+}
+
+func (d *riDiskIndex) open(aad string, sealed []byte) ([]byte, error) {
+	if d == nil {
+		return nil, fmt.Errorf("index unavailable")
+	}
+	return d.box.Open(nil, nil, sealed, []byte(aad))
+}
+
+func (d *riDiskIndex) blobName(kind, key string) (string, bool) {
+	if !riBlobKind.MatchString(kind) {
+		return "", false
+	}
+	sum := sha256.Sum256([]byte(kind + "\x00" + key))
+	return "blob-" + kind + "-" + hex.EncodeToString(sum[:16]) + ".idx", true
+}
+
+// loadBlob returns an encrypted derived value written by saveBlob. The caller
+// must already have authorized the request that produced key: this store is a
+// rebuildable cache, never an access-control boundary.
+func (d *riDiskIndex) loadBlob(kind, key string, maxAge time.Duration) ([]byte, bool) {
+	if d == nil {
+		return nil, false
+	}
+	name, ok := d.blobName(kind, key)
+	if !ok {
+		return nil, false
+	}
+	path := filepath.Join(d.root, name)
+	st, err := os.Stat(path)
+	if err != nil || !st.Mode().IsRegular() || st.Size() > riBlobMaxSize+64 || (maxAge > 0 && time.Since(st.ModTime()) > maxAge) {
+		return nil, false
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, false
+	}
+	plain, err := d.box.Open(nil, nil, data, []byte(name))
+	if err != nil {
+		return nil, false
+	}
+	return plain, true
+}
+
+func (d *riDiskIndex) saveBlob(kind, key string, plain []byte) bool {
+	if d == nil || len(plain) == 0 || len(plain) > riBlobMaxSize {
+		return false
+	}
+	name, ok := d.blobName(kind, key)
+	if !ok {
+		return false
+	}
+	f, err := os.CreateTemp(d.root, ".pending-")
+	if err != nil {
+		return false
+	}
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	_, err = f.Write(d.box.Seal(nil, nil, plain, []byte(name)))
+	if e := f.Close(); err != nil || e != nil {
+		return false
+	}
+	return os.Rename(tmp, filepath.Join(d.root, name)) == nil
+}
+
 func (d *riDiskIndex) loadCC(k turnCacheKey) (ccTurn, bool) {
 	var zero ccTurn
 	if d == nil || k.updated <= 0 {
@@ -273,16 +352,22 @@ func (d *riDiskIndex) prune() {
 		return
 	}
 	d.nextCleanup = time.Now().Add(6 * time.Hour)
+	d.pruneAdvice()
 	entries, err := os.ReadDir(d.root)
 	if err != nil {
 		return
 	}
 	for _, e := range entries {
-		indexed := strings.HasPrefix(e.Name(), "turn-v1-") || strings.HasPrefix(e.Name(), "cc-turn-v1-")
+		blob := strings.HasPrefix(e.Name(), "blob-")
+		indexed := blob || strings.HasPrefix(e.Name(), "turn-v1-") || strings.HasPrefix(e.Name(), "cc-turn-v1-")
 		if !indexed || !strings.HasSuffix(e.Name(), ".idx") || !e.Type().IsRegular() {
 			continue
 		}
-		if st, err := e.Info(); err == nil && time.Since(st.ModTime()) > 8*24*time.Hour {
+		limit := 8 * 24 * time.Hour
+		if blob {
+			limit = 31 * 24 * time.Hour
+		}
+		if st, err := e.Info(); err == nil && time.Since(st.ModTime()) > limit {
 			_ = os.Remove(filepath.Join(d.root, e.Name()))
 		}
 	}

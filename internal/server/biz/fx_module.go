@@ -38,7 +38,7 @@ var Module = fx.Module("biz",
 	}),
 	fx.Provide(NewChannelProbeService),
 	fx.Provide(NewThreadConsumptionService),
-	fx.Provide(NewRoundInsightService),
+	fx.Provide(NewRoundInsightServiceWithSystem),
 	fx.Invoke(registerRoundPreheat),
 	fx.Invoke(registerRoundMagpieCatalog),
 	fx.Invoke(func(lc fx.Lifecycle, svc *ThreadConsumptionService, s *scheduler.Scheduler) {

@@ -45,10 +45,11 @@ type riAttributionEngine struct {
 	uncertain, uncertainMCP bool
 	wrappedExec             bool
 	exhausted               bool
+	fx                      *riFactsCollector
 }
 
 func newRIAttributionEngine() *riAttributionEngine {
-	return &riAttributionEngine{seen: make(map[[32]byte]riSeenBlock), buckets: make(map[string]map[string]*riBucket)}
+	return &riAttributionEngine{seen: make(map[[32]byte]riSeenBlock), buckets: make(map[string]map[string]*riBucket), fx: newRIFactsCollector()}
 }
 
 // Deliberately exclude round ID, wrapper size, message overhead, step number
@@ -71,6 +72,12 @@ func riAttributionDigest(b *riBlock) [32]byte {
 }
 
 func (e *riAttributionEngine) first(b *riBlock) bool {
+	fresh, _ := e.firstKey(b)
+	return fresh
+}
+
+// firstKey also returns the block digest so the facts layer need not hash twice.
+func (e *riAttributionEngine) firstKey(b *riBlock) (bool, [32]byte) {
 	k := riAttributionDigest(b)
 	seen := e.seen[k]
 	if seen.request != e.seq {
@@ -82,7 +89,7 @@ func (e *riAttributionEngine) first(b *riBlock) bool {
 		seen.high = seen.count
 	}
 	e.seen[k] = seen
-	return fresh
+	return fresh, k
 }
 
 func riInputCost(items []objects.CostItem, input int) *float64 {
@@ -193,6 +200,7 @@ func (e *riAttributionEngine) add(call *riCall, roundID objects.GUID, step int, 
 	s := &e.summary
 	u := call.usage
 	input := 0
+	fact := e.fx.beginStep(call, roundID, step, inspect)
 	if u != nil {
 		s.Measured++
 		input = int(u.PromptTokens)
@@ -215,6 +223,7 @@ func (e *riAttributionEngine) add(call *riCall, roundID objects.GUID, step int, 
 		return
 	}
 	shares, raw := riCalibrate(blocks, max(0, input))
+	cum := 0 // calibrated tokens before the current block, for the cached-prefix model
 	covered := u != nil && input >= 0 && raw > 0
 	var cost *float64
 	if covered {
@@ -251,7 +260,8 @@ func (e *riAttributionEngine) add(call *riCall, roundID objects.GUID, step int, 
 		if share.raw == 0 && !x.call && !x.definition && !x.result {
 			continue
 		}
-		x.first = e.first(b)
+		fresh, digest := e.firstKey(b)
+		x.first = fresh
 		if covered && share.raw > 0 {
 			x.raw, x.tokens = share.raw, share.tokens
 			if x.first {
@@ -268,6 +278,8 @@ func (e *riAttributionEngine) add(call *riCall, roundID objects.GUID, step int, 
 				}
 			}
 		}
+		e.fx.block(fact, e.seq, b, &x, digest, cum)
+		cum += x.tokens
 		bucket := func(dim, key string) *riBucket { return e.bucket(dim, key, roundID, step) }
 		if x.call || share.category == riCatDefinitions || share.category == riCatResults || b.Evidence == "skill_result" {
 			origin := b.tool

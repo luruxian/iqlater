@@ -17,10 +17,16 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { ContextWorkbench } from '@/features/round-insights/components/context-workbench';
 import { SessionSnapshots } from '@/features/round-insights/components/session-snapshots';
 import { SessionAttribution } from '@/features/round-insights/components/attribution-view';
+import { PlatformAIView } from '@/features/system/components/platform-ai-form-view';
+import { Toaster } from '@/components/ui/sonner';
 import zhCurrency from '@/locales/zh-CN/currencies.json';
 import enCurrency from '@/locales/en/currencies.json';
 import zh from '@/locales/zh-CN/roundInsights.json';
 import en from '@/locales/en/roundInsights.json';
+import zhSystem from '@/locales/zh-CN/system.json';
+import enSystem from '@/locales/en/system.json';
+import zhBase from '@/locales/zh-CN/base.json';
+import enBase from '@/locales/en/base.json';
 import '@/index.css';
 import { fixture } from './fixture';
 
@@ -30,6 +36,26 @@ const scenario = params.get('scenario') || 'standard';
 const props = fixture(scenario);
 if(scenario==='long-replay')Object.assign(props,(window as any).__replayData);
 const sessionView=scenario==='session'||scenario==='tail-missing';
+// Session analysis scenarios: the page's time filter becomes the default range and the summary above shows 22 rounds / 481 requests.
+const sessionAnalysis=scenario==='attribution-session'||/^(scope|advice)-/.test(scenario)&&scenario!=='advice-round';
+const range=scenario==='attribution-session'?undefined:{since:'2026-12-21T02:30:00.000Z',until:'2026-12-28T02:30:00.000Z'};
+const windowStats=range?{rounds:22,calls:481}:undefined;
+const platformSettings={enabled:false,baseURL:'',model:'',hasAPIKey:scenario!=='platform-ai-new',keyStorageReady:scenario!=='platform-ai-nostore',contextWindow:128000,maxOutputTokens:4096,inputBudgetPercent:70,timeoutSeconds:60,concurrency:2,dailyCallLimit:500,dailyTokenLimit:5000000,minRequests:5,minInputTokens:20000,regenerateMinutes:30,sendNames:false,promptSuffix:'',usage:{callsToday:12,cacheHitsToday:30,failuresToday:1,promptTokens:48210,completionTokens:6120,avgLatencyMs:8400,lastError:'upstream timeout'}};
+function PlatformAI() {
+  const [saved,setSaved]=useState<unknown[]>([]);
+  const [tested,setTested]=useState(false);
+  (window as any).__saved=saved;
+  return <PlatformAIView settings={{...platformSettings,...(scenario==='platform-ai-ready'?{enabled:true,baseURL:'https://ai.example.com/v1',model:'demo-model'}:{})}} saving={false} testing={false}
+    testResult={tested?{success:true,latencyMs:1800,promptTokens:120,completionTokens:64,outputValid:true,message:'OK'}:undefined}
+    onSave={async(input)=>{setSaved(prev=>[...prev,input]);}} onTest={()=>setTested(true)}
+    onPurge={async()=>{
+      const w=window as any;w.__purged=(w.__purged||0)+1;
+      if(scenario==='platform-ai-purgefail')throw new Error('purge failed with secret detail');
+      // Hold the request so the test can check the locked state; the test releases it.
+      await new Promise<void>(r=>{w.__finishPurge=r});
+      return 7;
+    }}/>;
+}
 if(sessionView) {
   (window as any).__samples=(window as any).__pair ?? [fixture('tiny'),props];
 }
@@ -57,10 +83,10 @@ function Technical() {
 const client = new QueryClient({ defaultOptions:{queries:{retry:false}} });
 const translations = import.meta.glob('../../src/locales/{zh-CN,en}/*context*.json',{eager:true,import:'default'});
 const merge = (lang:string) => Object.assign({},...Object.entries(translations).filter(([p])=>p.includes('/'+lang+'/')).map(([,v])=>v));
-i18n.use(initReactI18next).init({lng:params.get('lang')||'zh-CN',fallbackLng:'en',keySeparator:false,interpolation:{escapeValue:false},resources:{'zh-CN':{translation:{...zh,...zhCurrency,...merge('zh-CN')}},en:{translation:{...en,...enCurrency,...merge('en')}}}}).then(()=>{
+i18n.use(initReactI18next).init({lng:params.get('lang')||'zh-CN',fallbackLng:'en',keySeparator:false,interpolation:{escapeValue:false},resources:{'zh-CN':{translation:{...zhBase,...zhSystem,...zh,...zhCurrency,...merge('zh-CN')}},en:{translation:{...enBase,...enSystem,...en,...enCurrency,...merge('en')}}}}).then(()=>{
   createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><TooltipProvider>
-    {scenario==='attribution-session' ? (
-      <SessionAttribution roundID='sample-1' onLocate={(r)=>{document.body.dataset.evidence=`${r.roundID}:${r.step}`}}/>
+    {scenario.startsWith('platform-ai') ? <><PlatformAI/><Toaster/></> : sessionAnalysis ? (
+      <SessionAttribution roundID='sample-1' range={range} windowStats={windowStats} onLocate={(r)=>{document.body.dataset.evidence=`${r.roundID}:${r.step}`}}/>
     ) : sessionView ? <SessionSnapshots anchor='sample-1' openDetail={()=>null}/> : (
       <ContextWorkbench {...props} onTechnical={()=>{document.body.dataset.technical='opened'}}><Technical/></ContextWorkbench>
     )}

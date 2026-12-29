@@ -39,7 +39,7 @@ func TestRIAttributionMemberVisibility(t *testing.T) {
 	f.call(project.ID, other, callSpec{status: request.StatusCompleted, userID: member.ID + 1, body: body, usage: tokens(9900, 1)})
 	admin := contexts.WithProjectID(f.ctx, project.ID)
 	for _, id := range []int{tr.ID, other.ID} {
-		value, err := f.svc.TokenAttribution(admin, traceGUID(id), true, false)
+		value, err := f.svc.TokenAttribution(admin, traceGUID(id), true, false, nil, nil)
 		require.NoError(t, err)
 		require.NotNil(t, value)
 		require.True(t, value.CanInspect)
@@ -51,7 +51,7 @@ func TestRIAttributionMemberVisibility(t *testing.T) {
 	ctx := authz.NewUserContext(ent.NewContext(context.Background(), f.client), member.ID)
 	ctx = contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: co.ID})
 	ctx = contexts.WithProjectID(contexts.WithUser(ctx, loaded), project.ID)
-	result, err := f.svc.TokenAttribution(ctx, traceGUID(tr.ID), true, false)
+	result, err := f.svc.TokenAttribution(ctx, traceGUID(tr.ID), true, false, nil, nil)
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	require.False(t, result.CanInspect)
@@ -61,7 +61,7 @@ func TestRIAttributionMemberVisibility(t *testing.T) {
 	for _, secret := range []string{"private.txt", "hidden text", "original-id"} {
 		require.NotContains(t, string(encoded), secret)
 	}
-	denied, err := f.svc.TokenAttribution(ctx, traceGUID(other.ID), true, false)
+	denied, err := f.svc.TokenAttribution(ctx, traceGUID(other.ID), true, false, nil, nil)
 	require.NoError(t, err)
 	require.Nil(t, denied)
 }
@@ -85,7 +85,7 @@ func TestRIAttributionSessionPaging(t *testing.T) {
 	add(makeTrace("sibling"), 2, "claude-code")
 	anchor := traceGUID(a.ID)
 	read := func(session, refresh bool) *RoundAttribution {
-		v, err := f.svc.TokenAttribution(f.ctx, anchor, session, refresh)
+		v, err := f.svc.TokenAttribution(f.ctx, anchor, session, refresh, nil, nil)
 		require.NoError(t, err)
 		require.NotNil(t, v)
 		return v
@@ -113,10 +113,10 @@ func TestRIAttributionSessionPaging(t *testing.T) {
 	// Visibility is resolved again even when a previous result has been cached.
 	// WithProjectID mutates its request container; use a separate one for the other project.
 	otherCtx := contexts.WithProjectID(ent.NewContext(authz.WithTestBypass(context.Background()), f.client), f.projB)
-	foreign, err := f.svc.TokenAttribution(otherCtx, anchor, true, false)
+	foreign, err := f.svc.TokenAttribution(otherCtx, anchor, true, false, nil, nil)
 	require.NoError(t, err)
 	require.Nil(t, foreign)
-	missing, err := f.svc.TokenAttribution(ent.NewContext(authz.WithTestBypass(context.Background()), f.client), anchor, true, false)
+	missing, err := f.svc.TokenAttribution(ent.NewContext(authz.WithTestBypass(context.Background()), f.client), anchor, true, false, nil, nil)
 	require.NoError(t, err)
 	require.Nil(t, missing)
 	_, err = f.client.UsageLog.Update().Where(usagelog.RequestIDEQ(first.ID)).SetPromptTokens(120).SetTotalCost(0.08).SetCostItems([]objects.CostItem{
@@ -151,7 +151,7 @@ func TestRIAttributionGapsAndAppend(t *testing.T) {
 	add(1, `{}`, tokens(38, 5))
 	add(2, `{"input":"demo"}`, nil)
 	get := func() *RoundAttribution {
-		v, err := f.svc.TokenAttribution(f.ctx, traceGUID(tr.ID), false, false)
+		v, err := f.svc.TokenAttribution(f.ctx, traceGUID(tr.ID), false, false, nil, nil)
 		require.NoError(t, err)
 		require.NotNil(t, v)
 		return v

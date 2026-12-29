@@ -1,12 +1,17 @@
-// 职责: 按会话或单轮展示可归因输入、首次与重复贡献、费用分摊、资源排行及可定位建议。
+// 职责: 按会话或单轮展示可归因输入、首次与重复贡献、费用分摊、资源排行、逐轮排行及可定位建议（规则发现与 AI 分析）。
 // 关联文件:
 //   frontend/src/features/round-insights/data/token-attribution.ts
 //   frontend/src/features/round-insights/components/token-attribution-model.ts
-//   frontend/src/features/round-insights/components/context-window-chart.tsx
+//   frontend/src/features/round-insights/components/ai-advice.tsx
+//   frontend/src/features/round-insights/components/round-ranking.tsx
 //   frontend/src/features/round-insights/hooks/use-format-cost.ts
 //   frontend/src/locales/en/roundInsights.json
 //   frontend/src/locales/zh-CN/roundInsights.json
-// 注意事项: 仅渲染受权限限制的汇总；定位由父页面按轮次和 1 起始的步骤操作，不请求正文。
+//   frontend/src/locales/en.json
+//   frontend/src/locales/zh.json
+// 注意事项:
+//   仅渲染受权限限制的汇总；定位由父页面按轮次和 1 起始的步骤操作，不请求正文。
+//   只有旧接口未返回事实才按行汇总；服务端明确给出的空发现不触发回退。
 import { useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { ArrowUpRight, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Info, Lightbulb, Search } from 'lucide-react';
@@ -16,12 +21,17 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
+import type { AdviceScope } from '../data/ai-advice';
+import { coverageNotes } from '../data/attribution-scope';
 import type { TokenAttribution, TokenAttributionRow } from '../data/token-attribution';
 import { useFormatCost } from '../hooks/use-format-cost';
+import { AIAnalysis, RuleFindings } from './ai-advice';
 import { color, kindName, num, percent } from './context-window-chart';
+import { RoundRanking } from './round-ranking';
 import {
   attributionFindings,
   dimensions,
+  inputComposition,
   mcpStatus,
   metricBase,
   metrics,
@@ -37,6 +47,8 @@ type Props = {
   data: TokenAttribution;
   mode: 'session' | 'tokens' | 'resources' | 'overview';
   onLocate: (row: TokenAttributionRow) => void;
+  /** Where the AI analysis comes from. Without it the AI card is not shown. */
+  advice?: AdviceScope;
 };
 
 type Locate = Props['onLocate'];
@@ -94,20 +106,68 @@ function LocateButton({ row, onLocate }: { row: TokenAttributionRow; onLocate: L
   );
 }
 
-function Findings({ findings, data, onLocate, overview }: Pick<Props, 'data' | 'onLocate'> & { findings: Finding[]; overview: boolean }) {
+function InputComposition({ data, onLocate }: Pick<Props, 'data' | 'onLocate'>) {
   const { t } = useTranslation();
-  const list = (
-    <ul className='divide-y text-sm leading-relaxed' data-attribution-findings=''>
+  const parts = useMemo(() => inputComposition(data), [data]);
+  if (!parts.length) return null;
+  const main = parts[0].row;
+  const palette = parts.map(({ row }) => (row ? color(row.kind) : '#94a3b8'));
+  return (
+    <section className='bg-muted/30 space-y-2 rounded-lg border p-3' data-testid='input-composition' data-attribution-summary=''>
+      <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1'>
+        <h4 className='font-medium'>{t(`${prefix}.composition.title`, { total: num(data.coveredInput) })}</h4>
+        {main && (
+          <span className='text-muted-foreground flex flex-wrap items-center gap-1 text-xs'>
+            {sourceName(t, main)} · <LocateButton row={main} onLocate={onLocate} />
+          </span>
+        )}
+      </div>
+      <div aria-hidden='true' className='flex h-3 overflow-hidden rounded-full' data-composition-bar=''>
+        {parts.map(({ tokens }, i) => (
+          <span key={i} style={{ background: palette[i], width: `${(tokens / data.coveredInput) * 100}%` }} />
+        ))}
+      </div>
+      <ul className='flex flex-wrap gap-x-5 gap-y-1.5 text-xs'>
+        {parts.map(({ row, tokens, basisPoints }, i) => (
+          <li key={i} className='flex flex-wrap items-center gap-1.5' data-composition-part={row?.kind ?? 'remainder'}>
+            <span aria-hidden='true' className='size-2.5 rounded-sm' style={{ background: palette[i] }} />
+            <span>{row ? sourceName(t, row) : t(`${prefix}.composition.other`)}</span>
+            <span className='text-muted-foreground'>{num(tokens)}</span>
+            <span className='font-medium' data-composition-percent=''>
+              {(basisPoints / 100).toFixed(2)}%
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className='text-muted-foreground text-xs'>{t(`${prefix}.composition.note`)}</p>
+    </section>
+  );
+}
+
+function Findings({
+  findings,
+  data,
+  onLocate,
+  mode,
+  advice,
+}: Pick<Props, 'data' | 'onLocate' | 'mode' | 'advice'> & { findings: Finding[] }) {
+  const { t } = useTranslation();
+  const overview = mode === 'overview';
+  const facts = data.facts?.findings;
+  const ai = advice && (overview || mode === 'session') ? <AIAnalysis scope={advice} enabled={data.processed === data.total} onLocate={onLocate} /> : null;
+  const list = facts ? (
+    <RuleFindings findings={facts} onLocate={onLocate} />
+  ) : (
+    <ul className='divide-y text-sm leading-relaxed' data-attribution-findings='' aria-label={t('roundInsights.advice.rules.title')}>
       {findings.map(({ type, row, value, items }) => (
         <li key={type} className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2' data-finding={type}>
           <span className='min-w-0 flex-[1_1_22rem] [overflow-wrap:anywhere]'>
-            {t(`${prefix}.tip.${type === 'unused' ? 'savings' : type}`, {
+            {t(`${prefix}.tip.${type === 'unused' ? 'definitions' : type}`, {
               name: sourceName(t, row),
               items,
               group: t(`${prefix}.group.${row.dimension}`),
               value: num(value),
               requests: num(row.occurrences),
-              share: percent(value / data.coveredInput),
             })}
           </span>
           <LocateButton row={row} onLocate={onLocate} />
@@ -115,8 +175,21 @@ function Findings({ findings, data, onLocate, overview }: Pick<Props, 'data' | '
       ))}
     </ul>
   );
-  if (overview) return findings.length ? list : <p className='text-sm'>{t(`${prefix}.tip.none`)}</p>;
-  if (!findings.length) return null;
+  if (overview)
+    return (
+      <div className='space-y-3' data-testid='advice-section'>
+        {ai}
+        {facts || findings.length ? list : <p className='text-sm'>{t(`${prefix}.tip.none`)}</p>}
+      </div>
+    );
+  if (mode === 'session')
+    return (
+      <div className='space-y-3' data-testid='advice-section'>
+        {ai}
+        {(facts || findings.length > 0) && list}
+      </div>
+    );
+  if (!facts?.length && !findings.length) return null;
   return (
     <Collapsible className='border-t pt-2'>
       <CollapsibleTrigger asChild>
@@ -423,7 +496,23 @@ function Rankings({
   );
 }
 
-export function TokenAttributionPanel({ data, mode, onLocate }: Props) {
+function CoverageNotes({ data }: { data: TokenAttribution }) {
+  const { t } = useTranslation();
+  const { missingUsage, missingPrice } = coverageNotes(data, data.processed === data.total);
+  if (!missingUsage && !missingPrice) return null;
+  return (
+    <ul className='text-muted-foreground space-y-0.5 text-xs leading-relaxed' data-attribution-gaps=''>
+      {missingUsage && (
+        <li data-gap='usage'>
+          {t(`${prefix}.gap.usage`, { measured: num(missingUsage.measured), total: num(missingUsage.total) })}
+        </li>
+      )}
+      {missingPrice && <li data-gap='price'>{t(`${prefix}.gap.price`)}</li>}
+    </ul>
+  );
+}
+
+export function TokenAttributionPanel({ data, mode, onLocate, advice }: Props) {
   const { t } = useTranslation();
   const cost = useFormatCost();
   const [group, setGroup] = useState<Dimension>(mode === 'resources' ? 'tool' : 'detail');
@@ -433,7 +522,10 @@ export function TokenAttributionPanel({ data, mode, onLocate }: Props) {
   const title = mode === 'resources' ? 'resources' : overview ? 'overview' : 'title';
   const partial = data.covered < data.processed;
   const pending = data.processed < data.total;
-  const main = mode === 'session' ? findings.find((f) => f.type === 'main') : undefined;
+  const showComposition = mode === 'session' || overview;
+  const suggestions = (
+    <Findings data={data} findings={findings.filter((f) => !showComposition || f.type !== 'main')} onLocate={onLocate} mode={mode} advice={advice} />
+  );
   const content = (
     <section className='@container min-w-0 space-y-3 text-sm tabular-nums' data-testid='token-attribution' data-mode={mode}>
       <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
@@ -467,18 +559,8 @@ export function TokenAttributionPanel({ data, mode, onLocate }: Props) {
           {partial && data.covered > 0 && t(`${prefix}.partial`)} {!data.canInspect && group !== 'file' && t(`${prefix}.restricted`)}
         </p>
       )}
-      {main && (
-        <div className='bg-muted/40 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-sm' data-attribution-summary=''>
-          <span className='min-w-0 flex-[1_1_18rem] [overflow-wrap:anywhere]'>
-            {t(`${prefix}.tip.main`, {
-              name: sourceName(t, main.row),
-              value: num(main.value),
-              share: percent(main.value / data.coveredInput),
-            })}
-          </span>
-          <LocateButton row={main.row} onLocate={onLocate} />
-        </div>
-      )}
+      <CoverageNotes data={data} />
+      {showComposition && <InputComposition data={data} onLocate={onLocate} />}
       {!data.covered ? (
         !pending && (
           <p role='status' className='text-muted-foreground rounded-lg border border-dashed p-4 text-sm'>
@@ -487,6 +569,7 @@ export function TokenAttributionPanel({ data, mode, onLocate }: Props) {
         )
       ) : (
         <>
+          {(mode === 'session' || overview) && suggestions}
           {!overview && (
             <>
               <div className='grid grid-cols-2 gap-2 @2xl:grid-cols-4' role='group' aria-label={t(`${prefix}.measure`)}>
@@ -535,7 +618,8 @@ export function TokenAttributionPanel({ data, mode, onLocate }: Props) {
               <Rankings key={`${group}:${metric}`} data={data} group={group} metric={metric} cost={cost} onLocate={onLocate} />
             </>
           )}
-          <Findings data={data} findings={findings.filter((f) => f !== main)} onLocate={onLocate} overview={overview} />
+          {mode === 'session' && <RoundRanking facts={data.facts} onLocate={onLocate} />}
+          {mode !== 'session' && !overview && suggestions}
           {overview && <p className='text-muted-foreground text-xs'>{t(`${prefix}.rule`)}</p>}
         </>
       )}

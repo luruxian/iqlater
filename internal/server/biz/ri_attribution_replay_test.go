@@ -77,7 +77,7 @@ func replayAttribution(t *testing.T, ctx context.Context, client *ent.Client, db
 		var batches, previous int
 		for {
 			before := time.Now()
-			a, err := s.TokenAttribution(ctx, id, scope.round == 0, false)
+			a, err := s.TokenAttribution(ctx, id, scope.round == 0, false, nil, nil)
 			ms := time.Since(before).Milliseconds()
 			if batches == 0 {
 				firstMS = ms
@@ -149,7 +149,7 @@ func replayAttribution(t *testing.T, ctx context.Context, client *ent.Client, db
 			digest := replayAttributionDigest(t, a)
 			reads := refs.Swap(0)
 			before = time.Now()
-			cachedResult, err := s.TokenAttribution(ctx, id, scope.round == 0, false)
+			cachedResult, err := s.TokenAttribution(ctx, id, scope.round == 0, false, nil, nil)
 			warmUS := time.Since(before).Microseconds()
 			t.Logf("scope=%d batches=%d first_ms=%d max_ms=%d elapsed_ms=%d refs=%d warm_us=%d warm_refs=%d", scope.round, batches, firstMS, maxMS, elapsed, reads, warmUS, refs.Load())
 			if err != nil || cachedResult == nil || digest != replayAttributionDigest(t, cachedResult) || refs.Load() != 0 {

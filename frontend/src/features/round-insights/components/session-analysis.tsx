@@ -47,6 +47,8 @@ interface Props {
   group: SessionGroup;
   onGroup: (group: SessionGroup) => void;
   onSelect: (key?: string) => void;
+  /** The page's time filter, used as the default scope of the token analysis. */
+  range?: { since: string; until: string };
 }
 
 const PAGE_SIZE = 25;
@@ -134,7 +136,7 @@ function Trend({ rounds }: { rounds: RoundInsight[] }) {
   );
 }
 
-export function SessionAnalysis({ data, isLoading, loadingRounds = false, memberNames, selected, onSelect, group, onGroup }: Props) {
+export function SessionAnalysis({ data, isLoading, loadingRounds = false, memberNames, selected, onSelect, group, onGroup, range }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate({ from: '/project/round-insights/' });
   const [search, setSearch] = useState('');
@@ -234,11 +236,18 @@ export function SessionAnalysis({ data, isLoading, loadingRounds = false, member
               <SessionAttribution
                 key={active.session.key}
                 roundID={active.session.rounds.at(-1)!.id}
+                range={range}
+                windowStats={{ rounds: active.session.summary.roundCount, calls: active.session.summary.callCount }}
                 onLocate={(row) =>
                   navigate({
                     to: '/project/round-insights/$traceId',
                     params: { traceId: row.roundID },
-                    search: (prev) => ({ ...prev, evidenceStep: row.step, evidencePosition: row.position }),
+                    // A round ranking row has no step: open the round and let the detail page choose its default step.
+                    search: (prev) => ({
+                      ...prev,
+                      evidenceStep: row.step > 0 ? row.step : undefined,
+                      evidencePosition: row.step > 0 && row.position > 0 ? row.position : undefined,
+                    }),
                   })
                 }
               />

@@ -7,6 +7,7 @@ import { DiagnosticsSettings } from './components/diagnostics-settings';
 import { ForwardingSettings } from './components/forwarding-settings';
 import { GeneralSettings } from './components/general-settings';
 import { HighConsumptionSettings } from './components/high-consumption-settings';
+import { PlatformAISettings } from './components/platform-ai-settings';
 import { ProxyPresetsSettings } from './components/proxy-presets-settings';
 import { QuotaSettings } from './components/quota-settings';
 import { RetrySettings } from './components/retry-settings';
@@ -34,13 +35,16 @@ export type SystemTabKey =
   | 'codex'
   | 'storage'
   | 'diagnostics'
-  | 'backup';
+  | 'backup'
+  | 'platform-ai';
 
 export interface SystemTabDef {
   key: SystemTabKey;
   labelKey: string;
   component: React.ComponentType;
   ownerOnly?: boolean;
+  // Only platform administrators see the tab; the backend enforces the same rule.
+  platformAdminOnly?: boolean;
 }
 
 export interface SystemPageDef {
@@ -87,6 +91,7 @@ export const SYSTEM_PAGES: Record<SystemPageKey, SystemPageDef> = {
       { key: 'storage', labelKey: 'system.tabs.storage', component: StorageSettings },
       { key: 'diagnostics', labelKey: 'system.tabs.diagnostics', component: DiagnosticsSettings, ownerOnly: true },
       { key: 'backup', labelKey: 'system.tabs.backup', component: BackupSettings, ownerOnly: true },
+      { key: 'platform-ai', labelKey: 'system.tabs.platformAI', component: PlatformAISettings, platformAdminOnly: true },
     ],
   },
 };

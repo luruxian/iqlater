@@ -245,6 +245,11 @@ type RoundAttribution {
   truncated: Boolean!
   canInspect: Boolean!
   rows: [RoundAttributionRow!]!
+  """Size of the whole visible session, independent of the since/until window."""
+  sessionRounds: Int!
+  sessionTotal: Int!
+  """Deterministic cache-aware facts (JSON, versioned). Never contains message content."""
+  facts: JSONRawMessage
 }
 
 """Dimensions overlap; never sum across dimensions. Step is one-based within roundID."""
@@ -323,8 +328,11 @@ type RoundContextContent {
 }
 
 extend type Query {
-  """Advance one bounded batch in the visible round or its session. No message content is returned."""
-  roundTokenAttribution(roundID: ID!, session: Boolean!, refresh: Boolean!): RoundAttribution
+  """
+  Advance one bounded batch in the visible round or its session. No message content is returned.
+  Optional since/until restrict a session scan to rounds that started inside the window.
+  """
+  roundTokenAttribution(roundID: ID!, session: Boolean!, refresh: Boolean!, since: Time, until: Time): RoundAttribution
   """Latest input per visible round of the anchor's session, in request order, independent of list filters."""
   roundSessionSnapshots(roundID: ID!): RoundSnapshotIndex
   roundContext(roundID: ID!, start: Int): RoundContext

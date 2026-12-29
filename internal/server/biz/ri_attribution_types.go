@@ -15,6 +15,14 @@ type RoundAttribution struct {
 	InputCost, TotalCost                                        *float64
 	Truncated, CanInspect                                       bool
 	Rows                                                        []*RoundAttributionRow
+	// SessionRounds and SessionTotal always describe the whole visible session,
+	// even when a since/until window narrows Rounds and Total.
+	SessionRounds, SessionTotal int
+	// Facts is the deterministic, cache-aware analysis (see ri_facts.go).
+	Facts objects.JSONRawMessage
+	// Timeline is the bounded per-step history used by the server-side advisor (see
+	// ri_facts_timeline.go). It is deliberately absent from the GraphQL schema.
+	Timeline objects.JSONRawMessage
 }
 
 type RoundAttributionRow struct {

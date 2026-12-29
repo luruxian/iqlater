@@ -24,6 +24,7 @@ schema:
   - company.graphql
   - thread_consumption.graphql
   - round_insight.graphql
+  - platform_ai.graphql
 
 omit_gqlgen_version_in_file_notice: true
 
@@ -448,6 +449,21 @@ models:
   RoundAttributionRow:
     model:
       - github.com/looplj/axonhub/internal/server/biz.RoundAttributionRow
+  RoundAIAdvice:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.RoundAIAdvice
+  PlatformAIAdvisorUsage:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.PlatformAIAdvisorUsage
+  PlatformAIAdvisorSettings:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.PlatformAIAdvisorSettings
+  UpdatePlatformAIAdvisorSettingsInput:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.UpdatePlatformAIAdvisorSettingsInput
+  PlatformAIAdvisorTestResult:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.PlatformAIAdvisorTestResult
   RoundSnapshot:
     model:
       - github.com/looplj/axonhub/internal/server/biz.RoundSnapshot

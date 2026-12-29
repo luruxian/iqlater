@@ -44,10 +44,62 @@ function attributionSample(session,partial,restricted) {
       ...restricted?[]:[row('file','file','stock.csv',1300,5700,{calls:2,arguments:1500,results:5500})],
     ]};
 }
+function factsSample(roundID,scope){
+  const inputs=[500,400,300,9000,200,100,600,700,800,150,160,170];
+  return {v:1,scope,
+    cache:{input:10000,cached:8700,uncached:1300,hitRate:0.87,breaks:[{step:3,position:2,uncachedDelta:900,cause:'tools'}]},
+    // Legacy estimates overlap and must not change the display order or leak into the evidence.
+    findings:[
+      {id:'f-repeat',kind:'repeat',impactTokens:1500,share:0.8343,roundID,step:2,position:2,label:'inventory.query',count:4},
+      {id:'f-cache',kind:'cache_break',impactTokens:9000,share:0.6047,roundID,step:3,position:2,label:'history_rewritten',observedTokens:1200},
+      {id:'f-context',kind:'context_size',impactTokens:5000,share:0.1828,roundID,step:5,position:1,label:'',peakTokens:799111},
+      {id:'f-block',kind:'big_block',roundID,step:2,position:4,label:'stock.csv',observedTokens:420,count:5},
+      {id:'f-unused',kind:'unused_definitions',roundID,step:1,position:1,label:'',count:2},
+    ],
+    rounds:inputs.map((input,i)=>({roundID:'sample-r'+(i+1),index:i+1,steps:3+i,input,uncached:Math.round(input*0.13),share:input/14000})),
+  };
+}
+function kindsFindings(roundID){
+  return [
+    {id:'f-retry',kind:'retry_loop',roundID,step:4,fromStep:4,toStep:6,position:1,count:5,label:'read'},
+    {id:'f-failed',kind:'failed_run',impactTokens:6000,share:0.3,roundID,step:2,fromStep:2,toStep:9,position:1,count:4,label:'exec'},
+    {id:'f-churn',kind:'edit_churn',impactTokens:5000,share:0.25,roundID,step:10,fromStep:10,toStep:15,position:1,count:6,label:'file-2'},
+    {id:'f-explore',kind:'exploration_run',roundID,step:16,fromStep:16,toStep:22,position:1,count:7,label:'exploration'},
+    {id:'f-slow',kind:'slow_step',roundID,step:12,position:1,count:95,label:'slow_step'},
+    {id:'f-single',kind:'retry_loop',impactTokens:2000,share:0.1,roundID,step:8,fromStep:8,toStep:8,position:1,count:2,label:''},
+    {id:'f-unknown',kind:'brand_new_kind',impactTokens:1000,share:0.05,roundID,step:1,position:1,label:'abc'},
+    {id:'f-result',kind:'tool_result',roundID,step:3,position:1,label:'read',observedTokens:4500},
+    {id:'f-growth',kind:'growth',roundID,step:4,position:1,label:'',observedTokens:2500},
+    {id:'f-file',kind:'repeat_file',roundID,step:5,position:1,label:'log.txt',count:3},
+  ];
+}
+function adviceReply(mode,n,roundID){
+  const base={status:'disabled',reason:'',summary:'',items:null,generatedAt:null,stale:false,trimmed:false,language:'zh-CN'};
+  const ready={...base,status:'ready',summary:'本会话的主要浪费来自第 3 步之后缓存失效，其次是重复读取库存文件。',generatedAt:'2026-12-28T02:00:00Z',items:[
+    {id:'a1',severity:'high',title:'检查第 3 步的缓存',why:'该请求存在未命中缓存的输入。',action:'检查工具列表或系统提示词是否发生变化。',impactTokens:12345,share:0.8343,impactKind:'equivalent',confidence:0.9,evidence:[{kind:'cache_break',roundID,step:3,position:2,label:'history_rewritten',observedTokens:1200}]},
+    {id:'a2',severity:'low',title:'<img src=x onerror="window.__unsafe=1"> [点我](https://never.invalid/x)',why:'**加粗** <script>window.__unsafe=2</script>',action:'无',impactTokens:800,share:0.6047,confidence:'medium',evidence:[{roundID,step:3,position:2,label:'legacy',observedTokens:9999,count:1234}]},
+    {id:'a3',title:'关注输入峰值',impactTokens:700,share:0.1828,impactKind:'equivalent',evidence:[{kind:'context_size',roundID,step:5,position:1,label:'',peakTokens:799111}]},
+  ]};
+  switch(mode){
+    case 'kinds':return {...ready,items:[{id:'k1',title:'检查疑似失败结果',why:'部分结果提示可能失败。',action:'查看具体工具结果。',confidence:'high',evidence:[{kind:'retry_loop',roundID,step:4,toStep:6,position:1,label:'read',count:5},{kind:'tool_result',roundID,step:3,position:1,label:'read',observedTokens:4500},{roundID,step:7,toStep:7,position:1,label:''}]}]};
+    case 'pending':return n<3?{...base,status:'pending'}:ready;
+    case 'timeout':return {...base,status:'pending'};
+    case 'stale':return n<2?{...ready,stale:true}:ready;
+    case 'stale-timeout':return {...ready,stale:true};
+    case 'trimmed':return {...ready,trimmed:true};
+    case 'toosmall':return {...base,status:'ineligible',reason:'too_small'};
+    case 'nofindings':return {...base,status:'ineligible',reason:'no_findings'};
+    case 'quota':return {...base,status:'ineligible',reason:'quota'};
+    case 'large':return {...base,status:'ineligible',reason:'digest_too_large'};
+    case 'failed':return {...base,status:'failed',reason:'upstream_error 502 sk-secret'};
+    case 'disabled':return base;
+    default:return ready;
+  }
+}
 function fixture(name,scenario,run,viewport={width:1536,height:980}){
   test(name,async()=>{
     const context=await browser.newContext({viewport,acceptDownloads:true,locale:'zh-CN',timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
-    const page=await context.newPage(), errors=[],requests=[],unexpected=[];
+    const page=await context.newPage(), errors=[],requests=[],unexpected=[],extras={attr:[],advice:[]},base=scenario.split('&')[0],sessionScenario=base==='attribution-session'||/^(scope|advice)-/.test(base)&&base!=='advice-round';
     page.setDefaultTimeout(scenario.startsWith('long-')?14000:4500);
     if(scenario==='long-replay'){
       const raw=(await readFile(process.env.IQ_REPLAY_METADATA,'utf8')).replace(/^\uFEFF/,'');
@@ -76,11 +128,12 @@ function fixture(name,scenario,run,viewport={width:1536,height:980}){
       if(url.origin===origin && url.pathname==='/admin/graphql' && req.method()==='POST'){
         const {query,variables:v}=req.postDataJSON();
         if(query.includes('roundTokenAttribution(')){
-          const session=scenario==='attribution-session';
+          const session=sessionScenario;
           assert.equal(req.headers()['x-project-id'],'demo-project');assert.equal(req.headers()['cache-control'],'no-store');
           assert.equal(v.session,session);assert.equal(v.roundID,session?'sample-1':'synthetic-round');
           assert.doesNotMatch(query,/roundContextContent|firstUserQuery|requestBody|arguments\s*\{/);
           if(scenario.startsWith('attribution-'))requests.push(v);
+          if(/^(scope|advice)-/.test(base))extras.attr.push(v);
           if(scenario==='attribution-error' && requests.length===1)return route.fulfill({status:503});
           if(session && requests.length===2)await hold;
           if(page.isClosed())return;
@@ -91,7 +144,33 @@ function fixture(name,scenario,run,viewport={width:1536,height:980}){
           ];
           if(scenario==='mcp-loaded')sample.rows=sample.rows.filter(r=>r.dimension!=='mcp'||r.calls===0);
           if(scenario==='mcp-unknown')sample.rows=sample.rows.map(r=>r.dimension==='mcp'&&r.calls?{...r,name:''}:r);
+          if(/^(scope|advice)-/.test(base)){
+            Object.assign(sample,{sessionRounds:40,sessionTotal:818});
+            if(session&&v.since)sample.rounds=22;
+            if(base!=='advice-nofacts')sample.facts=factsSample(session?'sample-r2':'synthetic-round',session?'session':'round');
+            if(base==='advice-kinds')sample.facts.findings=kindsFindings('sample-r2');
+            if(base==='advice-nofindings')sample.facts.findings=[];
+            if(base==='scope-unbalanced')sample.rows.find(r=>r.dimension==='detail').first++;
+            if(base==='scope-capped-files'){
+              sample.truncated=true;
+              const file=sample.rows.find(r=>r.dimension==='file');
+              for(let i=1;i<200;i++)sample.rows.push({...file,name:`file-${i}`});
+            }
+            if(base==='scope-thirds'){
+              Object.assign(sample,{coveredInput:3,first:3,repeated:0});
+              sample.rows=sample.rows.filter(r=>r.dimension==='detail').slice(0,3).map(r=>({...r,first:1,repeated:0}));
+            }
+            if(base==='scope-gaps'){Object.assign(sample,{measured:14,covered:14,priced:0,costed:0,inputCost:null,totalCost:null});sample.rows=sample.rows.map(r=>({...r,cost:null}))}
+          }
           return route.fulfill({json:{data:{roundTokenAttribution:sample}}});
+        }
+        if(query.includes('roundAIAdvice(')){
+          assert.equal(req.headers()['x-project-id'],'demo-project');assert.equal(req.headers()['cache-control'],'no-store');
+          assert.doesNotMatch(query,/model|endpoint|prompt|baseURL|apiKey/i);
+          assert.equal(v.session,sessionScenario);assert.equal(v.roundID,sessionScenario?'sample-1':'synthetic-round');
+          extras.advice.push(v);
+          const mode=base.startsWith('advice-')?(base==='advice-round'||base==='advice-nofacts'||base==='advice-en'?'ready':base.slice(7)):'disabled';
+          return route.fulfill({json:{data:{roundAIAdvice:adviceReply(mode,extras.advice.length,sessionScenario?'sample-r2':'synthetic-round')}}});
         }
         if(scenario==='session'||scenario==='tail-missing'){
           assert.equal(req.headers()['x-project-id'],'demo-project');
@@ -125,10 +204,11 @@ function fixture(name,scenario,run,viewport={width:1536,height:980}){
       }
       unexpected.push(url.pathname);return route.abort();
     });
+    if(/^advice-(pending|timeout|stale|stale-timeout|failed)$/.test(base))await page.clock.install();
     try{
       await page.goto(origin+'/index.html?scenario='+scenario);
       await page.locator('#root > *').first().waitFor();
-      await run(page,requests,{release,batches});
+      await run(page,requests,{release,batches,...extras});
       assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
     }catch(err){
       console.log(name,errors,unexpected,requests.slice(-1));
@@ -286,12 +366,15 @@ async function tab(p, id) {
   await control.click(); await expect(control).toHaveAttribute('aria-pressed','true');
 }
 fixture('attribution-session','attribution-session',async(p,requests,{release})=>{
-  const section=p.getByTestId('session-attribution');assert.equal(requests.length,0);
-  await section.locator('button[aria-expanded]').click();
+  const section=p.getByTestId('session-attribution');
+  await expect(section.locator('button[aria-expanded]').first()).toHaveAttribute('aria-expanded','true');
   await expect(section.locator('progress')).toHaveAttribute('value','16');
+  await expect(section.getByTestId('input-composition')).toHaveCount(0);
+  await expect(section.locator('[data-attribution-cold]')).toContainText('首次分析整个会话需要读取每个请求，之后会缓存。');
   await section.locator('[data-attribution-group=mcp]').click();
   await expect(section.locator('[data-attribution-unused]')).toHaveCount(0);
   release();await expect(section.locator('progress')).toHaveCount(0);
+  await expect(section.getByTestId('input-composition')).toBeVisible();
   await expect(section.locator('[data-mcp-state=active]')).toContainText('2 个去重调用块');
   await expect(section.locator('[data-attribution-unused]')).toBeVisible();
   await section.locator('[data-attribution-expand]').first().click();
@@ -467,6 +550,283 @@ fixture('technical-tools','technical',async(p,requests)=>{
   await shot(p,'24-timeline-tooltip');
 });
 
+// Session token analysis: scope, missing-data notes, round ranking, rule findings and the platform AI card.
+const analysis=p=>p.getByTestId('session-attribution');
+const ai=p=>p.getByTestId('ai-analysis');
+async function tickUntil(p,check,ms=3000){
+  for(let i=0;i<40;i++){if(check())return;await p.clock.runFor(ms);await p.waitForTimeout(60)}
+  assert.fail('condition was not reached');
+}
+fixture('scope-default','scope-default',async(p,requests,{attr})=>{
+  const section=analysis(p);
+  await expect(section.locator('button[aria-expanded]').first()).toHaveAttribute('aria-expanded','true');
+  await expect(p.getByTestId('token-attribution')).toBeVisible();
+  assert.equal(attr[0].since,'2026-12-21T02:30:00.000Z');assert.equal(attr[0].until,'2026-12-28T02:30:00.000Z');
+  await expect(section.locator('[data-scope=filter]')).toHaveAttribute('aria-selected','true');
+  await expect(section.locator('[data-attribution-whole]')).toHaveText('整个会话：40 轮 / 818 次请求');
+  await expect(section.locator('[data-attribution-window]')).toContainText('当前统计范围：22 轮 / 20 次请求 / 10,000 输入');
+  await expect(section.locator('[data-attribution-scope-note]')).toHaveText('上方汇总仅包含所选时间范围内的 22 轮 / 481 次请求，整个会话为 40 轮 / 818 次请求。');
+  await shot(p,'47-scope-filter');
+  const before=attr.length;
+  await section.locator('[data-scope=session]').click();
+  await expect.poll(()=>attr.length).toBeGreaterThan(before);
+  assert.equal(attr.at(-1).since,undefined);assert.equal(attr.at(-1).until,undefined);
+  await expect(section.locator('[data-attribution-whole]')).toHaveText('整个会话：40 轮 / 818 次请求 / 10,000 输入');
+  await expect(section.locator('[data-attribution-window]')).toHaveCount(0);
+  await expect(section.locator('[data-attribution-scope-note]')).toBeVisible();
+  await shot(p,'48-scope-session');
+  await section.locator('[data-scope=filter]').click();
+  await expect.poll(()=>attr.at(-1).since).toBe('2026-12-21T02:30:00.000Z');
+  assert(attr.every(v=>v.session===true&&v.roundID==='sample-1'));
+});
+fixture('scope-gaps','scope-gaps',async p=>{
+  const section=analysis(p);
+  await expect(section.locator('[data-gap=usage]')).toContainText('14 / 20 次请求有用量记录');
+  await expect(section.locator('[data-gap=price]')).toHaveText('未记录价格明细，无法分摊费用。');
+  await shot(p,'49-scope-gaps');
+});
+fixture('scope-ranking','scope-ranking',async p=>{
+  const rank=p.getByTestId('round-ranking');
+  const rows=rank.locator('[data-round-row]');
+  await expect(rows).toHaveCount(10);
+  await expect(rows.first()).toHaveAttribute('data-round-index','4');
+  await expect(rows.first()).toContainText('9,000');
+  await expect(rank.locator('[data-round-row=sample-r6]')).toHaveCount(0);
+  await expect(rank.locator('[data-round-row=sample-r10]')).toHaveCount(0);
+  await expect(rank).toContainText('会话共 12 轮，仅显示前 10 轮。');
+  for(const label of ['轮次','步数','输入','未命中输入','占比'])await expect(rank.getByText(label,{exact:true})).toBeVisible();
+  await shot(p,'50-round-ranking');
+  await rows.first().click();
+  await expect(p.locator('body')).toHaveAttribute('data-evidence','sample-r4:0');
+});
+fixture('advice-nofacts','advice-nofacts',async p=>{
+  await expect(p.locator('[data-finding=unused]')).toBeVisible();
+  await expect(p.getByTestId('rule-findings')).toHaveCount(0);
+  await expect(p.getByTestId('round-ranking')).toHaveCount(0);
+  await expect(ai(p)).toHaveAttribute('data-ai-state','ready');
+  await expect(p.getByTestId('advice-section')).not.toContainText(/%|理论上|预计影响|严重度/);
+});
+fixture('scope-unbalanced','scope-unbalanced',async p=>{
+  await expect(p.getByTestId('rule-findings')).toBeVisible();
+  await expect(p.getByTestId('input-composition')).toHaveCount(0);
+});
+fixture('scope-thirds','scope-thirds',async p=>{
+  await expect(p.locator('[data-composition-percent]')).toHaveText(['33.34%','33.33%','33.33%']);
+});
+fixture('capped files keep balanced input details','scope-capped-files',async p=>{
+  await expect(p.locator('[data-composition-percent]')).toHaveText(['55.00%','15.00%','10.00%','20.00%']);
+});
+async function checkComposition(p){
+  const chart=p.getByTestId('input-composition');
+  await expect(chart).toContainText('可归因输入构成 · 共 10,000 Token');
+  await expect(chart).toContainText('每个 Token 只计入一类，不表示费用占比');
+  await expect(chart.locator('[data-composition-bar] > span')).toHaveCount(4);
+  await expect(chart.locator('[data-composition-percent]')).toHaveText(['55.00%','15.00%','10.00%','20.00%']);
+  await expect(chart.locator('[data-composition-part=remainder]')).toContainText('2,000');
+  assert((await chart.boundingBox()).y<(await ai(p).boundingBox()).y);
+  const section=p.getByTestId('advice-section');
+  await expect(section.locator('[data-severity],[data-ai-impact],[data-rules-weight]')).toHaveCount(0);
+  await expect(section).not.toContainText(/%|严重度|预计影响|等效|占成本|估算能省|9,999|1,234|history_rewritten/);
+  await expect(section.locator('[title=history_rewritten]')).toHaveCount(0);
+  await expect(ai(p).locator('[data-observation=context]')).toHaveText('单次输入峰值 799,111 Token');
+  await expect(ai(p).locator('[data-observation=other]')).toHaveText('legacy');
+}
+fixture('advice-ready','advice-ready',async(p,requests,{advice})=>{
+  const card=ai(p);
+  await expect(card).toHaveAttribute('data-ai-state','ready');
+  await expect(card.locator('[data-ai-summary]')).toContainText('缓存失效');
+  await expect(card.locator('[data-ai-item]')).toHaveCount(3);
+  await checkComposition(p);
+  await p.getByTestId('input-composition').locator('[data-attribution-locate]').click();
+  await expect(p.locator('body')).toHaveAttribute('data-evidence','sample-2:2');
+  const first=card.locator('[data-ai-item=a1]');
+  for(const text of ['检查第 3 步的缓存','置信度：高','原因：','建议做法：','该请求未命中缓存的输入为 1,200 Token'])await expect(first).toContainText(text);
+  await expect(card.locator('[data-ai-item=a2]')).toContainText('置信度：中');
+  await expect(card).toContainText('AI 仅分析统计数据和动作时间线，不读取会话正文');
+  await expect(card.locator('[data-ai-badge]')).toHaveCount(0);
+  // Content is plain text: no markup, links or scripts are created from it.
+  await expect(card.locator('img,a,script')).toHaveCount(0);
+  await expect(card).toContainText('<img src=x onerror="window.__unsafe=1"> [点我](https://never.invalid/x)');
+  assert.equal(await p.evaluate(()=>window.__unsafe),undefined);
+  // The server order and verifiable observations survive legacy impact fields.
+  const rules=p.getByTestId('rule-findings');
+  assert.deepEqual(await rules.locator('li').evaluateAll(n=>n.map(x=>x.dataset.findingId)),['f-repeat','f-cache','f-context','f-block','f-unused']);
+  await expect(rules.locator('[data-observation]')).toHaveText(['inventory.query · 同一工具以相同参数调用 4 次','该请求未命中缓存的输入为 1,200 Token','单次输入峰值 799,111 Token','stock.csv · 单个内容块在单步中最多约 420 Token · 由 5 次请求携带','已提供 2 个定义，未观察到调用']);
+  assert((await card.boundingBox()).y<(await rules.boundingBox()).y);
+  await shot(p,'51-advice-ready');
+  await card.locator('[data-advice-evidence]').first().click();
+  await expect(p.locator('body')).toHaveAttribute('data-evidence','sample-r2:3');
+  await p.evaluate(()=>{delete document.body.dataset.evidence});
+  await rules.locator('[data-finding=cache] [data-attribution-locate]').click();
+  await expect(p.locator('body')).toHaveAttribute('data-evidence','sample-r2:3');
+  assert.deepEqual([advice[0].session,advice[0].roundID,advice[0].language,advice[0].since,advice[0].until],[true,'sample-1','zh-CN','2026-12-21T02:30:00.000Z','2026-12-28T02:30:00.000Z']);
+  await analysis(p).locator('[data-scope=session]').click();
+  await expect.poll(()=>advice.length).toBe(2);
+  assert.equal(advice[1].since,undefined);assert.equal(advice[1].until,undefined);
+  await expect(card).toHaveAttribute('data-ai-state','ready');
+});
+fixture('advice-pending','advice-pending',async(p,requests,{advice})=>{
+  const card=ai(p);
+  await expect(card).toHaveAttribute('data-ai-state','pending');
+  await expect(card).toContainText('正在生成 AI 建议，通常需要 10-60 秒');
+  await expect(p.getByTestId('rule-findings').locator('li')).toHaveCount(5);
+  await shot(p,'52-advice-pending');
+  await tickUntil(p,()=>advice.length>=2);
+  await tickUntil(p,()=>advice.length>=3);
+  await expect(card).toHaveAttribute('data-ai-state','ready');
+  const polls=advice.length;
+  await p.clock.runFor(30000);await p.waitForTimeout(250);
+  assert.equal(advice.length,polls);
+});
+fixture('advice-disabled','advice-disabled',async(p,requests,{advice})=>{
+  await expect.poll(()=>advice.length).toBe(1);
+  await expect(ai(p)).toHaveCount(0);
+  await expect(p.getByTestId('rule-findings').locator('li')).toHaveCount(5);
+  await expect(analysis(p)).not.toContainText('AI 分析');
+});
+for(const [mode,note,text] of [['toosmall','tooSmall','会话较小，暂不需要 AI 分析'],['quota','quota','今日 AI 分析额度已用完，已显示规则建议'],['large','digestTooLarge','会话过大，已显示规则建议'],['nofindings','noFindings','未发现需要处理的明显浪费']]){
+  fixture('advice-'+mode,'advice-'+mode,async(p,requests,{advice})=>{
+    await expect(ai(p).locator('[data-ai-note='+note+']')).toHaveText(text);
+    if(mode==='nofindings'){
+      await expect(p.getByTestId('rule-findings')).toContainText('当前范围内暂无规则发现');
+      await expect(p.locator('[data-finding]')).toHaveCount(0);
+    }else await expect(p.getByTestId('rule-findings').locator('li')).toHaveCount(5);
+    await shot(p,'53-advice-'+mode);
+    await p.waitForTimeout(300);assert.equal(advice.length,1);
+  });
+}
+fixture('advice-failed','advice-failed',async(p,requests,{advice})=>{
+  await expect.poll(()=>advice.length).toBe(1);
+  // The first failure is retried quietly.
+  await expect(ai(p)).toHaveAttribute('data-ai-state','pending');
+  await p.clock.runFor(55000);
+  assert.equal(advice.length,1);
+  await tickUntil(p,()=>advice.length>=2,5000);
+  await expect(ai(p)).toHaveAttribute('data-ai-state','failed');
+  await expect(ai(p).locator('[data-ai-note=failed]')).toHaveText('AI 分析暂不可用，已显示规则建议');
+  await expect(p.locator('body')).not.toContainText(/upstream|502|sk-secret/);
+  await expect(p.getByTestId('rule-findings').locator('li')).toHaveCount(5);
+  await shot(p,'54-advice-failed');
+  await p.clock.runFor(120000);await p.waitForTimeout(250);
+  assert.equal(advice.length,2);
+});
+fixture('advice-stale','advice-stale',async(p,requests,{advice})=>{
+  const card=ai(p);
+  await expect(card.locator('[data-ai-badge=stale]')).toHaveText('基于较早的数据，更新中');
+  await expect(card).toHaveAttribute('data-ai-state','ready');
+  await shot(p,'55-advice-stale');
+  await tickUntil(p,()=>advice.length>=2);
+  await expect(card.locator('[data-ai-badge]')).toHaveCount(0);
+});
+fixture('advice-stale-timeout','advice-stale-timeout',async p=>{
+  const badge=ai(p).locator('[data-ai-badge=stale]');
+  await expect(badge).toHaveText('基于较早的数据，更新中');
+  await p.clock.runFor(181000);
+  await expect(badge).toHaveText('基于较早的数据，更新超时');
+  await expect(ai(p)).toHaveAttribute('data-ai-state','ready');
+});
+fixture('advice-trimmed','advice-trimmed',async p=>{
+  await expect(ai(p).locator('[data-ai-badge=trimmed]')).toHaveText('基于压缩摘要');
+  await expect(ai(p).locator('[data-ai-badge=stale]')).toHaveCount(0);
+  await shot(p,'56-advice-trimmed');
+});
+fixture('advice-timeout','advice-timeout',async(p,requests,{advice})=>{
+  await expect(ai(p)).toHaveAttribute('data-ai-state','pending');
+  await p.clock.runFor(181000);
+  await expect(ai(p)).toHaveAttribute('data-ai-state','failed');
+  await p.waitForTimeout(250);const polls=advice.length;
+  await p.clock.runFor(60000);await p.waitForTimeout(250);
+  assert.equal(advice.length,polls);
+});
+fixture('advice-en','advice-en&lang=en&dark',async(p,requests,{advice})=>{
+  const card=ai(p);
+  await expect(card).toHaveAttribute('data-ai-state','ready');
+  await expect(card.getByRole('heading',{name:'AI analysis'})).toBeVisible();
+  await expect(card).toContainText('AI uses statistics and the action timeline, not conversation text.');
+  await expect(p.getByTestId('advice-section')).not.toContainText(/Severity|Estimated impact|equivalent tokens|%/);
+  await expect(p.getByTestId('input-composition')).toContainText('Attributable input breakdown · 10,000 tokens total');
+  await expect(card.locator('[data-advice-evidence]').first()).toHaveText('View evidence · step 3');
+  await expect(p.getByTestId('rule-findings')).toContainText('Uncached input for this request: 1,200 tokens');
+  await expect(p.getByTestId('rule-findings')).toContainText('Rule findings');
+  await expect(p.getByTestId('rule-findings').locator('[data-finding=context]')).toContainText('Peak input per request: 799,111 tokens');
+  await expect(p.getByTestId('rule-findings')).not.toContainText('attributable input');
+  await expect(p.locator('body')).not.toContainText('roundInsights.');
+  assert.equal(advice[0].language,'en');
+  await shot(p,'57-advice-en-dark');
+});
+fixture('advice-mobile','advice-ready&lang=en',async p=>{
+  await expect(ai(p)).toHaveAttribute('data-ai-state','ready');
+  await expect(p.getByTestId('round-ranking')).toBeVisible();
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await shot(p,'58-advice-mobile');
+},{width:390,height:844});
+fixture('advice-round','advice-round',async(p,requests,{advice})=>{
+  await tab(p,'overview');
+  await expect(ai(p)).toHaveAttribute('data-ai-state','ready');
+  assert.deepEqual([advice[0].session,advice[0].roundID,advice[0].since],[false,'synthetic-round',undefined]);
+  await checkComposition(p);
+  await expect(p.getByTestId('rule-findings').locator('li')).toHaveCount(5);
+  await shot(p,'59-advice-round');
+  await ai(p).locator('[data-advice-evidence]').first().click();
+  await expect(p.getByLabel('切换请求',{exact:true}).first()).toHaveValue('2');
+});
+
+fixture('platform-ai','platform-ai-ready',async p=>{
+  const form=p.getByTestId('platform-ai-form');
+  await expect(form.getByTestId('platform-ai-key-state')).toContainText('已配置（不可查看）');
+  await expect(form.locator('input[type=password]')).toHaveCount(0);
+  await expect(p.getByTestId('platform-ai-key-warning')).toHaveCount(0);
+  await expect(p.getByTestId('platform-ai-usage')).toContainText('今日用量');
+  await expect(p.getByTestId('platform-ai-usage')).toContainText('48,210 / 6,120');
+  await expect(p.getByTestId('platform-ai-last-error')).toHaveText('upstream timeout');
+  await shot(p,'60-platform-ai');
+  await p.locator('#platform-ai-contextWindow').fill('12.5');
+  await p.locator('#platform-ai-baseURL').fill('ftp://x');
+  await click(p,'保存');
+  await expect(p.locator('[data-field-error=contextWindow]')).toContainText('8,192 到 2,000,000');
+  await expect(p.locator('[data-field-error=baseURL]')).toBeVisible();
+  await shot(p,'61-platform-ai-errors');
+  assert.equal(await p.evaluate(()=>window.__saved.length),0);
+  await p.locator('#platform-ai-contextWindow').fill('128000');
+  await p.locator('#platform-ai-baseURL').fill('https://other.example.com/v1');
+  await click(p,'保存');
+  await expect(p.locator('[data-field-error=apiKey]')).toContainText('接口地址已变更');
+  assert.equal(await p.evaluate(()=>window.__saved.length),0);
+  await p.locator('#platform-ai-baseURL').fill('https://ai.example.com/v1');
+  await form.locator('[data-key-action=clear]').click();
+  await expect(form.getByTestId('platform-ai-key-state')).toContainText('保存后将清除已配置的密钥');
+  await click(p,'保存');
+  await expect(p.locator('[data-field-error=apiKey]')).toContainText('已启用时不能清除密钥');
+  await form.locator('[data-key-action=undo]').click();
+  await form.locator('[data-key-action=replace]').click();
+  const key=form.locator('input[type=password]');await expect(key).toBeVisible();
+  await key.fill('sk-test-123');
+  await click(p,'保存');
+  await expect.poll(()=>p.evaluate(()=>window.__saved.length)).toBe(1);
+  const saved=await p.evaluate(()=>window.__saved[0]);
+  assert.deepEqual([saved.apiKey,saved.enabled,saved.contextWindow,saved.baseURL,saved.model,'clearAPIKey' in saved],['sk-test-123',true,128000,'https://ai.example.com/v1','demo-model',false]);
+  await click(p,'测试连接');
+  const result=p.getByTestId('platform-ai-test-result');
+  await expect(result).toContainText('连接成功');await expect(result).toContainText('输出格式合格');await expect(result).toContainText('1.8 s');
+  await shot(p,'62-platform-ai-test');
+});
+fixture('platform-ai-nostore','platform-ai-nostore',async p=>{
+  await expect(p.getByTestId('platform-ai-key-warning')).toContainText('无法保存 API 密钥');
+  await expect(p.locator('[data-key-action=replace]')).toBeDisabled();
+  await shot(p,'63-platform-ai-nostore');
+});
+fixture('platform-ai-new','platform-ai-new&lang=en',async p=>{
+  const key=p.locator('#platform-ai-apiKey');
+  await expect(key).toHaveAttribute('type','password');
+  await p.getByRole('switch').first().click();
+  await click(p,'Save');
+  for(const field of ['baseURL','model','apiKey'])await expect(p.locator('[data-field-error='+field+']')).toContainText('Required before enabling.');
+  await expect(p.getByText('Enter it manually: the system does not guess.',{exact:false})).toBeVisible();
+  await expect(p.locator('body')).not.toContainText('system.platformAI');
+  assert.equal(await p.evaluate(()=>window.__saved.length),0);
+  await shot(p,'64-platform-ai-new-en');
+});
+
 const switchStep = (page, oneBased) => page.getByLabel('切换请求',{exact:true}).first().selectOption(String(oneBased-1));
 const byNumber = (page, n) => page.locator(`button[aria-label="#${n}"]`);
 async function checkPeak(page) {
@@ -584,4 +944,99 @@ if(process.env.IQ_REPLAY_METADATA)fixture('long-replay','long-replay',async(p,re
   await click(p,'计量依据');await expect(p.locator('[data-context-basis]')).toContainText('416,909');
   await expect(p.locator('button[title^="图片 ·"]')).toHaveCount(0);await shot(p,'37-replay-token');
   await click(p,'内容体积');await expect(p.locator('button[title^="图片 ·"]')).toHaveCount(1);await shot(p,'36-replay-volume');assert.equal(requests.length,0);
+});
+fixture('platform-ai-purge','platform-ai-purge',async p=>{
+  const danger=p.getByTestId('platform-ai-danger');
+  await expect(danger).toContainText('已保存的建议');
+  await expect(danger).toContainText('已定稿的轮次（所有请求已结束且 30 分钟无变化）会长期保存');
+  await expect(danger).toContainText('建议保留 90 天，每次被打开都会续期');
+  await expect(p.locator('#platform-ai-regenerateMinutes').locator('xpath=ancestor::div[2]')).toContainText('已定稿的轮次不会自动重新生成');
+  await shot(p,'65-platform-ai-danger');
+  // Cancel never calls the server.
+  await p.getByTestId('platform-ai-purge').click();
+  const dialog=p.getByRole('alertdialog');
+  await expect(dialog).toContainText('清空已保存的 AI 建议？');
+  await expect(dialog).toContainText('已定稿轮次的建议会长期保存，更换模型或提示词后不会自动重新生成。清空后，客户下次打开页面时会重新生成，并产生模型调用费用。此操作不可撤销。');
+  await shot(p,'66-platform-ai-purge-dialog');
+  await dialog.getByRole('button',{name:'取消'}).click();
+  await expect(dialog).toHaveCount(0);
+  assert.equal(await p.evaluate(()=>window.__purged??0),0);
+  await expect(p.locator('[data-sonner-toast]')).toHaveCount(0);
+  // Confirm: the other actions are locked while the request runs, then the toast names the count.
+  await p.getByTestId('platform-ai-purge').click();
+  await p.getByTestId('platform-ai-purge-confirm').click();
+  await expect.poll(()=>p.evaluate(()=>window.__purged)).toBe(1);
+  await expect(p.getByTestId('platform-ai-save')).toBeDisabled();
+  await expect(p.getByTestId('platform-ai-test')).toBeDisabled();
+  await expect(p.getByTestId('platform-ai-purge-confirm')).toBeDisabled();
+  await p.evaluate(()=>window.__finishPurge());
+  await expect(dialog).toHaveCount(0);
+  await expect(p.locator('[data-sonner-toast]')).toContainText('已清空 7 条');
+  await expect(p.getByTestId('platform-ai-save')).toBeEnabled();
+  await expect(p.getByTestId('platform-ai-test')).toBeEnabled();
+  assert.equal(await p.evaluate(()=>window.__purged),1);
+  await shot(p,'67-platform-ai-purged');
+});
+fixture('platform-ai-purgefail','platform-ai-purgefail&lang=en',async p=>{
+  await p.getByTestId('platform-ai-purge').click();
+  const dialog=p.getByRole('alertdialog');
+  await expect(dialog).toContainText('Clear saved AI advice?');
+  await expect(dialog).toContainText('This cannot be undone.');
+  await p.getByTestId('platform-ai-purge-confirm').click();
+  await expect(dialog).toHaveCount(0);
+  // Only a generic error is shown, never the server's detail.
+  await expect(p.locator('[data-sonner-toast]')).toContainText('Failed to update system settings');
+  await expect(p.locator('body')).not.toContainText('secret detail');
+  await expect(p.locator('body')).not.toContainText('system.platformAI');
+  await expect(p.getByTestId('platform-ai-purge')).toBeEnabled();
+  assert.equal(await p.evaluate(()=>window.__purged),1);
+  await shot(p,'68-platform-ai-purge-failed-en');
+});
+fixture('advice-kinds','advice-kinds',async(p,requests,{advice})=>{
+  const rules=p.getByTestId('rule-findings');
+  await expect(rules.locator('li')).toHaveCount(5);
+  await expect(rules.locator('[data-rules-toggle]')).toContainText('展开全部 10 条');
+  await rules.locator('[data-rules-toggle]').click();
+  await expect(rules.locator('li')).toHaveCount(10);
+  const text=id=>rules.locator('[data-finding-id='+id+']');
+  await expect(text('f-retry')).toContainText('read · 识别到 5 个疑似失败结果');
+  await expect(text('f-failed')).toContainText('exec · 识别到 4 个疑似失败结果');
+  await expect(text('f-churn')).toContainText('file-2 · 尝试修改 6 次');
+  await expect(text('f-explore')).toContainText('连续 7 步以读取和搜索为主');
+  await expect(text('f-slow')).toContainText('单次请求耗时 95 秒');
+  await expect(text('f-result')).toContainText('read · 返回内容累计约 4,500 Token（含历史携带）');
+  await expect(text('f-growth')).toContainText('输入净增长 2,500 Token');
+  await expect(text('f-file')).toContainText('同名文件读取 3 次（内容可能不同）');
+  await expect(text('f-single')).toContainText('识别到 2 个疑似失败结果');
+  await expect(text('f-single')).not.toContainText('–');
+  await expect(text('f-unknown').locator('[data-observation]')).toHaveText('abc');
+  await expect(p.getByTestId('advice-section')).not.toContainText(/连续失败|同一个命令|重试|%|slow_step|exploration/);
+  await expect(text('f-retry').locator('[data-attribution-locate]')).toHaveText('查看证据 · 第 4–6 步');
+  await expect(text('f-slow').locator('[data-attribution-locate]')).toHaveText('查看证据 · 第 12 步');
+  await expect(text('f-single').locator('[data-attribution-locate]')).toHaveText('查看证据 · 第 8 步');
+  await shot(p,'69-advice-kinds');
+  // AI evidence: ranges show a span but still locate the first step.
+  const buttons=ai(p).locator('[data-advice-evidence]');
+  await expect(buttons).toHaveText(['查看证据 · 第 4–6 步','查看证据 · 第 3 步','查看证据 · 第 7 步']);
+  await expect(ai(p).locator('[data-observation]')).toHaveText(['read · 识别到 5 个疑似失败结果','read · 返回内容累计约 4,500 Token（含历史携带）','相关记录']);
+  await buttons.first().click();
+  await expect(p.locator('body')).toHaveAttribute('data-evidence','sample-r2:4');
+  await text('f-churn').locator('[data-attribution-locate]').click();
+  await expect(p.locator('body')).toHaveAttribute('data-evidence','sample-r2:10');
+});
+fixture('advice-kinds-en','advice-kinds&lang=en&dark',async p=>{
+  const rules=p.getByTestId('rule-findings');
+  await rules.locator('[data-rules-toggle]').click();
+  const text=id=>rules.locator('[data-finding-id='+id+']');
+  await expect(text('f-retry')).toContainText('read · Results indicating possible failure: 5');
+  await expect(text('f-failed')).toContainText('exec · Results indicating possible failure: 4');
+  await expect(text('f-churn')).toContainText('file-2 · Edit attempts: 6');
+  await expect(text('f-explore')).toContainText('Consecutive steps focused on reading and searching: 7');
+  await expect(text('f-slow')).toContainText('Request duration: 95 seconds');
+  await expect(text('f-single')).toContainText('Results indicating possible failure: 2');
+  await expect(rules).not.toContainText(/%|retried|failed in a row/);
+  await expect(text('f-retry').locator('[data-attribution-locate]')).toHaveText('View evidence · steps 4–6');
+  await expect(ai(p).locator('[data-advice-evidence]').first()).toHaveText('View evidence · steps 4–6');
+  await expect(p.locator('body')).not.toContainText('roundInsights.');
+  await shot(p,'70-advice-kinds-en-dark');
 });
