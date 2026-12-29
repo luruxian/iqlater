@@ -46,6 +46,11 @@ func (r *projectBudgetResolver) ProjectID(ctx context.Context, obj *biz.ProjectB
 	return &objects.GUID{Type: ent.TypeProject, ID: obj.ProjectID}, nil
 }
 
+// CompanyMonthCosts is the resolver for the companyMonthCosts field.
+func (r *queryResolver) CompanyMonthCosts(ctx context.Context) (*biz.CompanyMonthCosts, error) {
+	return r.projectService.CompanyMonthCosts(ctx, r.systemService.TimeLocation(ctx))
+}
+
 // ProjectBudgets is the resolver for the projectBudgets field.
 func (r *queryResolver) ProjectBudgets(ctx context.Context) ([]*biz.ProjectBudget, error) {
 	items, err := r.projectService.ListProjectBudgets(ctx, r.systemService.TimeLocation(ctx))

@@ -19,7 +19,23 @@ type ProjectBudget {
   level: ProjectBudgetLevel!
 }
 
+"""One category of a company's spend this month."""
+type CompanyCostLine {
+  """departments, archived_departments, deleted_departments, token_diagnosis, channel_test or other."""
+  kind: String!
+  cost: Float!
+  unpricedCount: Int!
+}
+
+type CompanyMonthCosts {
+  lines: [CompanyCostLine!]!
+  totalCost: Float!
+  unpricedCount: Int!
+}
+
 extend type Query {
+  """This month's spend of the whole company by category. Company admins only."""
+  companyMonthCosts: CompanyMonthCosts!
   """Budget and this month's spend of every active department in the company. Company admins only."""
   projectBudgets: [ProjectBudget!]!
   """Budget and this month's spend of the current department (X-Project-ID). Department owners and company admins."""

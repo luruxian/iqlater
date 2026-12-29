@@ -117,3 +117,15 @@ func TestSetProjectSpendSuspended_ForeignViewRejected(t *testing.T) {
 		require.Equal(t, "permission denied", resp.Errors[0].Message)
 	}
 }
+
+func TestCompanyMonthCosts_AdminOnly(t *testing.T) {
+	fx := newPluginEndpointFixture(t, "company_month_costs_admin_only")
+	org := newCustomerOrg(t, fx, "alpha")
+	query := `{ companyMonthCosts { totalCost unpricedCount lines { kind cost unpricedCount } } }`
+
+	// Without a company scope the summary fails closed, as projectBudgets does. The positive path is covered in biz.
+	for _, token := range []string{fx.ownerToken, org.ownerJWT, org.employeeJWT} {
+		payload, raw := postAs(t, fx, token, org.project.ID, query)
+		require.Equal(t, "FORBIDDEN", graphqlErrorCode(t, payload), raw)
+	}
+}

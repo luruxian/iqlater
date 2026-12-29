@@ -123,23 +123,35 @@ func (s *ProjectService) ListProjectBudgets(ctx context.Context, loc *time.Locat
 	return s.listProjectBudgetsAt(ctx, xtime.UTCNow(), loc)
 }
 
-func (s *ProjectService) listProjectBudgetsAt(ctx context.Context, now time.Time, loc *time.Location) ([]ProjectBudget, error) {
+// requireCompanyCostViewer returns the current company if the caller may read its spending:
+// the company admin, or a platform admin viewing the company read-only.
+func (s *ProjectService) requireCompanyCostViewer(ctx context.Context) (int, error) {
 	if err := authz.RequireDirectUser(ctx); err != nil {
-		return nil, xerrors.ForbiddenError("permission denied: a signed-in user is required")
+		return 0, xerrors.ForbiddenError("permission denied: a signed-in user is required")
 	}
 
 	// A platform admin viewing another company is read-only, never that company's owner.
 	if !contexts.IsForeignCompanyView(ctx) {
 		if _, err := s.requireCompanyAdminCaller(ctx); err != nil {
-			return nil, err
+			return 0, err
 		}
 	}
 
-	// RunAsHost strips the company scope, so capture it here.
-	companyID, hasCompany := contexts.GetCompanyID(ctx)
-	if !hasCompany {
-		return nil, xerrors.ForbiddenError("permission denied")
+	companyID, ok := contexts.GetCompanyID(ctx)
+	if !ok {
+		return 0, xerrors.ForbiddenError("permission denied")
 	}
+
+	return companyID, nil
+}
+
+func (s *ProjectService) listProjectBudgetsAt(ctx context.Context, now time.Time, loc *time.Location) ([]ProjectBudget, error) {
+	// RunAsHost strips the company scope, so capture it here.
+	companyID, err := s.requireCompanyCostViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	client := s.entFromContext(ctx)
 
 	projects, err := authz.RunAsHost(ctx, client, "project-budget-list", func(hostCtx context.Context) ([]*ent.Project, error) {
@@ -194,8 +206,8 @@ func (s *ProjectService) GetProjectBudget(ctx context.Context, projectID int, lo
 	return &rows[0], nil
 }
 
-// buildProjectBudgets joins the projects with this month's spend, aggregated in one query.
-func (s *ProjectService) buildProjectBudgets(ctx context.Context, projects []*ent.Project, now time.Time, loc *time.Location) ([]ProjectBudget, error) {
+// budgetMonthWindow returns the calendar month of now in loc; end is exclusive.
+func budgetMonthWindow(now time.Time, loc *time.Location) (start, end time.Time, err error) {
 	window, err := quotaWindow(now, objects.APIKeyQuotaPeriod{
 		Type: objects.APIKeyQuotaPeriodTypeCalendarDuration,
 		CalendarDuration: &objects.APIKeyQuotaCalendarDuration{
@@ -203,7 +215,21 @@ func (s *ProjectService) buildProjectBudgets(ctx context.Context, projects []*en
 		},
 	}, loc)
 	if err != nil {
-		return nil, fmt.Errorf("failed to compute month window: %w", err)
+		return time.Time{}, time.Time{}, fmt.Errorf("failed to compute month window: %w", err)
+	}
+
+	if window.Start == nil || window.End == nil {
+		return time.Time{}, time.Time{}, errors.New("month window has no bounds")
+	}
+
+	return window.Start.UTC(), window.End.UTC(), nil
+}
+
+// buildProjectBudgets joins the projects with this month's spend, aggregated in one query.
+func (s *ProjectService) buildProjectBudgets(ctx context.Context, projects []*ent.Project, now time.Time, loc *time.Location) ([]ProjectBudget, error) {
+	start, end, err := budgetMonthWindow(now, loc)
+	if err != nil {
+		return nil, err
 	}
 
 	type spendRow struct {
@@ -219,14 +245,7 @@ func (s *ProjectService) buildProjectBudgets(ctx context.Context, projects []*en
 		ids := lo.Map(projects, func(p *ent.Project, _ int) int { return p.ID })
 
 		_, err = authz.RunAsHost(ctx, client, "project-budget-spend", func(hostCtx context.Context) (struct{}, error) {
-			q := client.UsageLog.Query().Where(usagelog.ProjectIDIn(ids...))
-			if window.Start != nil {
-				q = q.Where(usagelog.CreatedAtGTE(window.Start.UTC()))
-			}
-
-			if window.End != nil {
-				q = q.Where(usagelog.CreatedAtLT(window.End.UTC()))
-			}
+			q := client.UsageLog.Query().Where(usagelog.ProjectIDIn(ids...), usagelog.CreatedAtGTE(start), usagelog.CreatedAtLT(end))
 
 			return struct{}{}, q.Modify(func(sel *sql.Selector) {
 				sel.Select(

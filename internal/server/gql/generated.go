@@ -846,6 +846,18 @@ type ComplexityRoot struct {
 		UpdatedAt   func(childComplexity int) int
 	}
 
+	CompanyCostLine struct {
+		Cost          func(childComplexity int) int
+		Kind          func(childComplexity int) int
+		UnpricedCount func(childComplexity int) int
+	}
+
+	CompanyMonthCosts struct {
+		Lines         func(childComplexity int) int
+		TotalCost     func(childComplexity int) int
+		UnpricedCount func(childComplexity int) int
+	}
+
 	CompanySummary struct {
 		Company   func(childComplexity int) int
 		UserCount func(childComplexity int) int
@@ -1885,6 +1897,7 @@ type ComplexityRoot struct {
 		CodexCompatibilityEnabled       func(childComplexity int) int
 		CodexCompatibilitySettings      func(childComplexity int) int
 		Companies                       func(childComplexity int) int
+		CompanyMonthCosts               func(childComplexity int) int
 		CostStatsByAPIKey               func(childComplexity int, timeWindow *string) int
 		CostStatsByChannel              func(childComplexity int, timeWindow *string) int
 		CostStatsByModel                func(childComplexity int, timeWindow *string) int
@@ -3388,6 +3401,7 @@ type QueryResolver interface {
 	PluginUIEntries(ctx context.Context) (*plugin.UIEntries, error)
 	MyMemberBudget(ctx context.Context) (*MyMemberBudget, error)
 	ProjectMemberBudgets(ctx context.Context) ([]*biz.ProjectMemberBudget, error)
+	CompanyMonthCosts(ctx context.Context) (*biz.CompanyMonthCosts, error)
 	ProjectBudgets(ctx context.Context) ([]*biz.ProjectBudget, error)
 	CurrentProjectBudget(ctx context.Context) (*biz.ProjectBudget, error)
 	Companies(ctx context.Context) ([]*biz.CompanySummary, error)
@@ -6386,6 +6400,44 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Company.UpdatedAt(childComplexity), true
+
+	case "CompanyCostLine.cost":
+		if e.complexity.CompanyCostLine.Cost == nil {
+			break
+		}
+
+		return e.complexity.CompanyCostLine.Cost(childComplexity), true
+	case "CompanyCostLine.kind":
+		if e.complexity.CompanyCostLine.Kind == nil {
+			break
+		}
+
+		return e.complexity.CompanyCostLine.Kind(childComplexity), true
+	case "CompanyCostLine.unpricedCount":
+		if e.complexity.CompanyCostLine.UnpricedCount == nil {
+			break
+		}
+
+		return e.complexity.CompanyCostLine.UnpricedCount(childComplexity), true
+
+	case "CompanyMonthCosts.lines":
+		if e.complexity.CompanyMonthCosts.Lines == nil {
+			break
+		}
+
+		return e.complexity.CompanyMonthCosts.Lines(childComplexity), true
+	case "CompanyMonthCosts.totalCost":
+		if e.complexity.CompanyMonthCosts.TotalCost == nil {
+			break
+		}
+
+		return e.complexity.CompanyMonthCosts.TotalCost(childComplexity), true
+	case "CompanyMonthCosts.unpricedCount":
+		if e.complexity.CompanyMonthCosts.UnpricedCount == nil {
+			break
+		}
+
+		return e.complexity.CompanyMonthCosts.UnpricedCount(childComplexity), true
 
 	case "CompanySummary.company":
 		if e.complexity.CompanySummary.Company == nil {
@@ -11531,6 +11583,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.Companies(childComplexity), true
+	case "Query.companyMonthCosts":
+		if e.complexity.Query.CompanyMonthCosts == nil {
+			break
+		}
+
+		return e.complexity.Query.CompanyMonthCosts(childComplexity), true
 	case "Query.costStatsByAPIKey":
 		if e.complexity.Query.CostStatsByAPIKey == nil {
 			break
@@ -36316,6 +36374,188 @@ func (ec *executionContext) fieldContext_Company_isPlatform(_ context.Context, f
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CompanyCostLine_kind(ctx context.Context, field graphql.CollectedField, obj *biz.CompanyCostLine) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CompanyCostLine_kind,
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CompanyCostLine_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CompanyCostLine",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CompanyCostLine_cost(ctx context.Context, field graphql.CollectedField, obj *biz.CompanyCostLine) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CompanyCostLine_cost,
+		func(ctx context.Context) (any, error) {
+			return obj.Cost, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CompanyCostLine_cost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CompanyCostLine",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CompanyCostLine_unpricedCount(ctx context.Context, field graphql.CollectedField, obj *biz.CompanyCostLine) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CompanyCostLine_unpricedCount,
+		func(ctx context.Context) (any, error) {
+			return obj.UnpricedCount, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CompanyCostLine_unpricedCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CompanyCostLine",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CompanyMonthCosts_lines(ctx context.Context, field graphql.CollectedField, obj *biz.CompanyMonthCosts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CompanyMonthCosts_lines,
+		func(ctx context.Context) (any, error) {
+			return obj.Lines, nil
+		},
+		nil,
+		ec.marshalNCompanyCostLine2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanyCostLineᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CompanyMonthCosts_lines(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CompanyMonthCosts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "kind":
+				return ec.fieldContext_CompanyCostLine_kind(ctx, field)
+			case "cost":
+				return ec.fieldContext_CompanyCostLine_cost(ctx, field)
+			case "unpricedCount":
+				return ec.fieldContext_CompanyCostLine_unpricedCount(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CompanyCostLine", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CompanyMonthCosts_totalCost(ctx context.Context, field graphql.CollectedField, obj *biz.CompanyMonthCosts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CompanyMonthCosts_totalCost,
+		func(ctx context.Context) (any, error) {
+			return obj.TotalCost, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CompanyMonthCosts_totalCost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CompanyMonthCosts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CompanyMonthCosts_unpricedCount(ctx context.Context, field graphql.CollectedField, obj *biz.CompanyMonthCosts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CompanyMonthCosts_unpricedCount,
+		func(ctx context.Context) (any, error) {
+			return obj.UnpricedCount, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CompanyMonthCosts_unpricedCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CompanyMonthCosts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -65134,6 +65374,43 @@ func (ec *executionContext) fieldContext_Query_projectMemberBudgets(_ context.Co
 				return ec.fieldContext_ProjectMemberBudget_suspended(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type ProjectMemberBudget", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_companyMonthCosts(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_companyMonthCosts,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().CompanyMonthCosts(ctx)
+		},
+		nil,
+		ec.marshalNCompanyMonthCosts2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanyMonthCosts,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_companyMonthCosts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "lines":
+				return ec.fieldContext_CompanyMonthCosts_lines(ctx, field)
+			case "totalCost":
+				return ec.fieldContext_CompanyMonthCosts_totalCost(ctx, field)
+			case "unpricedCount":
+				return ec.fieldContext_CompanyMonthCosts_unpricedCount(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CompanyMonthCosts", field.Name)
 		},
 	}
 	return fc, nil
@@ -126387,6 +126664,104 @@ func (ec *executionContext) _Company(ctx context.Context, sel ast.SelectionSet, 
 	return out
 }
 
+var companyCostLineImplementors = []string{"CompanyCostLine"}
+
+func (ec *executionContext) _CompanyCostLine(ctx context.Context, sel ast.SelectionSet, obj *biz.CompanyCostLine) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, companyCostLineImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("CompanyCostLine")
+		case "kind":
+			out.Values[i] = ec._CompanyCostLine_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cost":
+			out.Values[i] = ec._CompanyCostLine_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "unpricedCount":
+			out.Values[i] = ec._CompanyCostLine_unpricedCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var companyMonthCostsImplementors = []string{"CompanyMonthCosts"}
+
+func (ec *executionContext) _CompanyMonthCosts(ctx context.Context, sel ast.SelectionSet, obj *biz.CompanyMonthCosts) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, companyMonthCostsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("CompanyMonthCosts")
+		case "lines":
+			out.Values[i] = ec._CompanyMonthCosts_lines(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "totalCost":
+			out.Values[i] = ec._CompanyMonthCosts_totalCost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "unpricedCount":
+			out.Values[i] = ec._CompanyMonthCosts_unpricedCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var companySummaryImplementors = []string{"CompanySummary"}
 
 func (ec *executionContext) _CompanySummary(ctx context.Context, sel ast.SelectionSet, obj *biz.CompanySummary) graphql.Marshaler {
@@ -136924,6 +137299,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_projectMemberBudgets(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "companyMonthCosts":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_companyMonthCosts(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -149518,6 +149915,68 @@ func (ec *executionContext) marshalNCompany2ᚖgithubᚗcomᚋloopljᚋaxonhub�
 		return graphql.Null
 	}
 	return ec._Company(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNCompanyCostLine2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanyCostLine(ctx context.Context, sel ast.SelectionSet, v biz.CompanyCostLine) graphql.Marshaler {
+	return ec._CompanyCostLine(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNCompanyCostLine2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanyCostLineᚄ(ctx context.Context, sel ast.SelectionSet, v []biz.CompanyCostLine) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNCompanyCostLine2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanyCostLine(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNCompanyMonthCosts2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanyMonthCosts(ctx context.Context, sel ast.SelectionSet, v biz.CompanyMonthCosts) graphql.Marshaler {
+	return ec._CompanyMonthCosts(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNCompanyMonthCosts2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐCompanyMonthCosts(ctx context.Context, sel ast.SelectionSet, v *biz.CompanyMonthCosts) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._CompanyMonthCosts(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNCompanyOrderField2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐCompanyOrderField(ctx context.Context, v any) (*ent.CompanyOrderField, error) {
