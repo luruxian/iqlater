@@ -427,7 +427,8 @@ func (s *RoundInsightService) loadCalls(ctx context.Context, client *ent.Client,
 	)
 
 	for _, chunk := range chunkInts(traceIDs, roundInsightChunk) {
-		q := client.Request.Query().Where(request.TraceIDIn(chunk...))
+		// Requests of no department, such as the advisor's own, are never part of a round.
+		q := client.Request.Query().Where(request.TraceIDIn(chunk...), request.ProjectIDNEQ(0))
 		q.Select(
 			request.FieldID, request.FieldCreatedAt, request.FieldUpdatedAt, request.FieldAPIKeyID, request.FieldUserID,
 			request.FieldProjectID, request.FieldTraceID, request.FieldModelID, request.FieldFormat, request.FieldStatus,

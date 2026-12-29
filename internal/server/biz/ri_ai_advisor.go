@@ -34,6 +34,8 @@ import (
 
 	lru "github.com/hashicorp/golang-lru/v2"
 
+	"github.com/looplj/axonhub/internal/authz/identity"
+	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/scopes"
@@ -412,6 +414,15 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 	}
 	if running {
 		return pending(), nil
+	}
+
+	// Only the company's own staff may spend its money. Read-only viewers see what is already stored.
+	if contexts.IsForeignCompanyView(ctx) || identity.IsPlugin(ctx) {
+		if prior != nil {
+			return pending(), nil
+		}
+
+		return with(&RoundAIAdvice{Status: RoundAIAdviceDisabled}), nil
 	}
 
 	att, err := attFn(ctx, req.Anchor, req.Session, req.Since, req.Until)
