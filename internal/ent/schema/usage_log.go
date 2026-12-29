@@ -78,7 +78,7 @@ func (UsageLog) Fields() []ent.Field {
 		field.Int64("completion_rejected_prediction_tokens").Default(0).Optional().Comment("Number of rejected prediction tokens"),
 
 		// Additional metadata
-		field.Enum("source").Values("api", "playground", "test").Default("api").Immutable().Comment("Source of the request"),
+		field.Enum("source").Values("api", "playground", "test", "ai_advisor").Default("api").Immutable().Comment("Source of the request"),
 		field.String("format").Immutable().Default("openai/chat_completions").Comment("Request format used"),
 
 		// Cost fields

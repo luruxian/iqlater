@@ -5244,6 +5244,7 @@ enum RequestSource @goModel(model: "github.com/looplj/axonhub/internal/ent/reque
   api
   playground
   test
+  ai_advisor
 }
 """
 RequestStatus is enum for the field status
@@ -7035,6 +7036,7 @@ enum UsageLogSource @goModel(model: "github.com/looplj/axonhub/internal/ent/usag
   api
   playground
   test
+  ai_advisor
 }
 """
 UsageLogWhereInput is used for filtering UsageLog objects.

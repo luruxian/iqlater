@@ -359,6 +359,8 @@ func (r *queryResolver) TopRequestsProjects(ctx context.Context) ([]*TopRequests
 
 	// Use database aggregation without ordering (GroupBy doesn't support Order)
 	err := r.client.UsageLog.Query().
+		// Channel tests and Token diagnosis have no department.
+		Where(usagelog.ProjectIDNEQ(0)).
 		Limit(limitCount).
 		Modify(func(s *sql.Selector) {
 			s.Select(

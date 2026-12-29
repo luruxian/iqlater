@@ -8,5 +8,6 @@
   "usageLogs.modelLibraryPriceHint": "成本取自「模型」菜单的模型价格（该渠道未单独配置该模型的价格）",
   "usageLogs.source.api": "API",
   "usageLogs.source.playground": "测试场",
-  "usageLogs.source.test": "测试"
+  "usageLogs.source.test": "测试",
+  "usageLogs.source.ai_advisor": "Token 诊断"
 }
