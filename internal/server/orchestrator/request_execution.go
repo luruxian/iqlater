@@ -9,6 +9,7 @@ import (
 
 	"github.com/tidwall/gjson"
 
+	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent/requestexecution"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/pkg/xcontext"
@@ -275,9 +276,8 @@ func (m *persistRequestExecutionMiddleware) OnOutboundRawError(ctx context.Conte
 			logFields = append(logFields, log.String("model_id", modelID))
 		}
 		// Add response body for HTTP errors to help debug 400 errors (sanitized for PII)
-		if httpErr, ok := xerrors.As[*httpclient.Error](err); ok && len(httpErr.Body) > 0 {
-			sanitizedBody := sanitizeResponseBody(httpErr.Body, 1024)
-			logFields = append(logFields, log.ByteString("response_body", sanitizedBody))
+		if body := upstreamErrorLogBody(ctx, err); len(body) > 0 {
+			logFields = append(logFields, log.ByteString("response_body", body))
 		}
 
 		log.Warn(ctx, "request process failed", logFields...)
@@ -363,4 +363,15 @@ func ExtractErrorMessage(err error) string {
 	}
 
 	return httpErr.Error()
+}
+
+// upstreamErrorLogBody returns the sanitized upstream error body for logging. Upstreams may echo the prompt, so a
+// request that opted out of body storage gets none.
+func upstreamErrorLogBody(ctx context.Context, err error) []byte {
+	httpErr, ok := xerrors.As[*httpclient.Error](err)
+	if !ok || len(httpErr.Body) == 0 || contexts.BodyStorageDisabled(ctx) {
+		return nil
+	}
+
+	return sanitizeResponseBody(httpErr.Body, 1024)
 }

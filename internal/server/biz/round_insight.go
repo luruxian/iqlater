@@ -70,8 +70,10 @@ type RoundInsightService struct {
 	parsers        *lru.Cache[riCacheRound, *riParseCache]
 	// system stores the platform AI advisor settings; nil disables the advisor.
 	system *SystemService
-	aiOnce sync.Once
-	ai     *riAIState
+	// aiCaller sends diagnosis requests through a company channel; nil makes the advisor unavailable.
+	aiCaller AIAdvisorCaller
+	aiOnce   sync.Once
+	ai       *riAIState
 }
 
 // NewRoundInsightService creates a RoundInsightService.

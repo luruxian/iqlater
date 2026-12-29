@@ -1,0 +1,294 @@
+// 职责: 验证 Token 诊断经指定渠道调用时的归属、格式、截断、公司隔离和错误脱敏。
+// 关联文件:
+//   internal/server/orchestrator/ai_advisor.go
+//   internal/server/biz/ai_advisor_caller.go
+
+package orchestrator
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/require"
+
+	"github.com/looplj/axonhub/internal/contexts"
+	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/channel"
+	"github.com/looplj/axonhub/internal/ent/request"
+	"github.com/looplj/axonhub/internal/ent/usagelog"
+	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/llm/httpclient"
+)
+
+const (
+	advisorOpenAIReply    = `{"id":"test","model":"test-model","choices":[{"index":0,"message":{"role":"assistant","content":"REPLY-MARK"},"finish_reason":"stop"}],"usage":{"prompt_tokens":11,"completion_tokens":7,"total_tokens":18}}`
+	advisorAnthropicReply = `{"id":"test","type":"message","role":"assistant","model":"test-model","content":[{"type":"text","text":"REPLY-MARK"}],"stop_reason":"end_turn","usage":{"input_tokens":11,"output_tokens":7}}`
+	advisorStreamReply    = "data: {\"id\":\"test\",\"model\":\"test-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"REPLY-\"}}]}\n\n" +
+		"data: {\"id\":\"test\",\"model\":\"test-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"MARK\"}}]}\n\n" +
+		"data: {\"id\":\"test\",\"model\":\"test-model\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":11,\"completion_tokens\":7,\"total_tokens\":18}}\n\ndata: [DONE]\n\n"
+)
+
+type advisorFixture struct {
+	ctx     context.Context
+	client  *ent.Client
+	caller  *AIAdvisorCaller
+	usage   *biz.UsageLogService
+	channel *ent.Channel
+	call    biz.AIAdvisorCall
+
+	mu     sync.Mutex
+	bodies []map[string]any
+}
+
+func (f *advisorFixture) received() []map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]map[string]any(nil), f.bodies...)
+}
+
+func newAdvisorFixture(t *testing.T, typ channel.Type, stream bool, reply http.HandlerFunc) *advisorFixture {
+	t.Helper()
+
+	ctx, client := setupTest(t)
+	f := &advisorFixture{ctx: ctx, client: client}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+
+		var body map[string]any
+
+		_ = json.Unmarshal(raw, &body)
+
+		f.mu.Lock()
+		f.bodies = append(f.bodies, body)
+		f.mu.Unlock()
+		reply(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	policies := objects.ChannelPolicies{}
+	if stream {
+		policies.Stream = objects.CapabilityPolicyRequire
+	}
+
+	f.channel = client.Channel.Create().SetType(typ).SetName("advisor").SetBaseURL(server.URL + "/v1").
+		SetCredentials(objects.ChannelCredentials{APIKeys: []string{"test-key"}}).
+		SetSupportedModels([]string{"test-model"}).SetDefaultTestModel("test-model").
+		SetStatus(channel.StatusEnabled).SetPolicies(policies).SaveX(ctx)
+
+	channelService, requestService, systemService, usageLogService := setupTestServices(t, client)
+	require.NoError(t, systemService.SetRetryPolicy(ctx, &biz.RetryPolicy{}))
+
+	protection := biz.NewPromptProtectionRuleService(biz.PromptProtectionRuleServiceParams{Ent: client})
+	t.Cleanup(protection.Stop)
+
+	f.usage = usageLogService
+	f.caller = NewAIAdvisorCaller(channelService, requestService, systemService, usageLogService, protection, httpclient.NewHttpClient(), NewChannelLimiterManager())
+
+	companyID, _ := contexts.GetCompanyID(ctx)
+	f.call = biz.AIAdvisorCall{
+		CompanyID: companyID, ChannelID: f.channel.ID, Model: "test-model",
+		System: "SYSTEM-MARK", User: "USER-MARK", MaxOutputTokens: 1234, Timeout: 20 * time.Second,
+	}
+
+	return f
+}
+
+func advisorReply(contentType string, status int, body string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", contentType)
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}
+}
+
+func TestAIAdvisorCaller_RecordsProjectlessUsage(t *testing.T) {
+	f := newAdvisorFixture(t, channel.TypeOpenai, false, advisorReply("application/json", http.StatusOK, advisorOpenAIReply))
+
+	unit := decimal.NewFromFloat(0.01)
+	f.client.ChannelModelPrice.Create().SetChannelID(f.channel.ID).SetModelID("test-model").SetReferenceID("ref-1").
+		SetPrice(objects.ModelPrice{Items: []objects.ModelPriceItem{
+			{ItemCode: objects.PriceItemCodeUsage, Pricing: objects.Pricing{Mode: objects.PricingModeUsagePerUnit, UsagePerUnit: &unit}},
+			{ItemCode: objects.PriceItemCodeCompletion, Pricing: objects.Pricing{Mode: objects.PricingModeUsagePerUnit, UsagePerUnit: &unit}},
+		}}).SaveX(f.ctx)
+
+	priced, err := f.usage.ChannelService.GetChannel(f.ctx, f.channel.ID)
+	require.NoError(t, err)
+	f.usage.ChannelService.PreloadModelPricesForTest(f.ctx, priced)
+	f.usage.ChannelService.SetEnabledChannelsForTest([]*biz.Channel{priced})
+
+	// The person who triggers the call belongs to another company; nothing of theirs may reach the rows.
+	other := f.client.Company.Create().SetName("Other Company").SaveX(f.ctx)
+	otherCtx := contexts.WithCompany(f.ctx, contexts.CompanyScope{CompanyID: other.ID})
+	project := createTestProject(t, otherCtx, f.client)
+	user := f.client.User.Create().SetEmail("trigger@example.com").SetPassword("x").SaveX(otherCtx)
+	key := f.client.APIKey.Create().SetName("k").SetKey("ah-trigger").SetUserID(user.ID).SetProjectID(project.ID).SaveX(otherCtx)
+	trace := f.client.Trace.Create().SetTraceID("trigger-trace").SetProjectID(project.ID).SaveX(otherCtx)
+
+	trigger := contexts.WithProjectID(otherCtx, project.ID)
+	trigger = contexts.WithUser(trigger, user)
+	trigger = contexts.WithAPIKey(trigger, key)
+	trigger = contexts.WithTrace(trigger, trace)
+
+	reply, err := f.caller.CallAIAdvisor(trigger, f.call)
+	require.NoError(t, err)
+	require.Equal(t, "REPLY-MARK", reply.Content)
+
+	req := f.client.Request.Query().OnlyX(f.ctx)
+	require.Zero(t, req.ProjectID)
+	require.Zero(t, req.UserID)
+	require.Zero(t, req.APIKeyID)
+	require.Zero(t, req.TraceID)
+	require.Equal(t, request.SourceAiAdvisor, req.Source)
+	require.Equal(t, f.channel.ID, req.ChannelID)
+	require.Equal(t, request.StatusCompleted, req.Status)
+
+	usage := f.client.UsageLog.Query().OnlyX(f.ctx)
+	require.Zero(t, usage.ProjectID)
+	require.Zero(t, usage.UserID)
+	require.Zero(t, usage.APIKeyID)
+	require.Equal(t, usagelog.SourceAiAdvisor, usage.Source)
+	require.Equal(t, f.channel.ID, usage.ChannelID)
+	require.NotNil(t, usage.TotalCost)
+	// 18 tokens at 0.01 per million.
+	require.InDelta(t, 1.8e-7, *usage.TotalCost, 1e-12)
+
+	// Queries are limited to the company on the context, so check both.
+	require.Zero(t, f.client.Trace.Query().CountX(f.ctx))
+	require.Equal(t, 1, f.client.Trace.Query().CountX(otherCtx))
+	require.Zero(t, f.client.Request.Query().CountX(otherCtx))
+	require.Zero(t, f.client.UsageLog.Query().CountX(otherCtx))
+	for _, ctx := range []context.Context{f.ctx, otherCtx} {
+		require.Zero(t, f.client.Thread.Query().CountX(ctx))
+	}
+
+	exec := f.client.RequestExecution.Query().OnlyX(f.ctx)
+	for _, row := range []any{req, exec} {
+		stored, err := json.Marshal(row)
+		require.NoError(t, err)
+
+		for _, mark := range []string{"SYSTEM-MARK", "USER-MARK", "REPLY-MARK"} {
+			require.NotContains(t, string(stored), mark)
+		}
+	}
+}
+
+func TestAIAdvisorCaller_Formats(t *testing.T) {
+	tests := []struct {
+		name   string
+		typ    channel.Type
+		stream bool
+		mime   string
+		reply  string
+		check  func(t *testing.T, body map[string]any)
+	}{
+		{"openai", channel.TypeOpenai, false, "application/json", advisorOpenAIReply, func(t *testing.T, body map[string]any) {
+			format, _ := body["response_format"].(map[string]any)
+			require.Equal(t, "json_schema", format["type"])
+			schema, _ := format["json_schema"].(map[string]any)
+			require.Equal(t, "advice", schema["name"])
+			require.Equal(t, true, schema["strict"])
+			require.NotEmpty(t, schema["schema"])
+		}},
+		{"anthropic", channel.TypeAnthropic, false, "application/json", advisorAnthropicReply, func(t *testing.T, body map[string]any) {
+			require.EqualValues(t, 1234, body["max_tokens"])
+		}},
+		{"stream_required", channel.TypeOpenai, true, "text/event-stream", advisorStreamReply, func(t *testing.T, body map[string]any) {
+			require.Equal(t, true, body["stream"])
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newAdvisorFixture(t, tt.typ, tt.stream, advisorReply(tt.mime, http.StatusOK, tt.reply))
+
+			reply, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+			require.NoError(t, err)
+			require.Equal(t, "REPLY-MARK", reply.Content)
+			require.Positive(t, reply.PromptTokens)
+			require.Positive(t, reply.CompletionTokens)
+
+			bodies := f.received()
+			require.Len(t, bodies, 1)
+			tt.check(t, bodies[0])
+			require.Equal(t, 1, f.client.UsageLog.Query().CountX(f.ctx))
+			// Without a stored body the gateway must still recognize a complete stream.
+			require.Equal(t, request.StatusCompleted, f.client.Request.Query().OnlyX(f.ctx).Status)
+		})
+	}
+}
+
+func TestAIAdvisorCaller_TruncatedOutput(t *testing.T) {
+	const (
+		plain  = `{"id":"test","model":"test-model","choices":[{"index":0,"message":{"role":"assistant","content":"half"},"finish_reason":"length"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`
+		stream = "data: {\"id\":\"test\",\"model\":\"test-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"half\"}}]}\n\n" +
+			"data: {\"id\":\"test\",\"model\":\"test-model\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n"
+	)
+
+	t.Run("plain", func(t *testing.T) {
+		f := newAdvisorFixture(t, channel.TypeOpenai, false, advisorReply("application/json", http.StatusOK, plain))
+		_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+		require.ErrorContains(t, err, "invalid_output")
+	})
+	t.Run("stream", func(t *testing.T) {
+		f := newAdvisorFixture(t, channel.TypeOpenai, true, advisorReply("text/event-stream", http.StatusOK, stream))
+		_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+		require.ErrorContains(t, err, "invalid_output")
+	})
+	t.Run("stream without terminal event", func(t *testing.T) {
+		cut := "data: {\"id\":\"test\",\"model\":\"test-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"half\"}}]}\n\n"
+		f := newAdvisorFixture(t, channel.TypeOpenai, true, advisorReply("text/event-stream", http.StatusOK, cut))
+		_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+		require.ErrorContains(t, err, "unavailable")
+	})
+}
+
+func TestAIAdvisorCaller_WrongCompany(t *testing.T) {
+	f := newAdvisorFixture(t, channel.TypeOpenai, false, advisorReply("application/json", http.StatusOK, advisorOpenAIReply))
+	f.call.CompanyID = f.client.Company.Create().SetName("Other Company").SaveX(f.ctx).ID
+
+	// The trigger's own context still points at the channel's company.
+	_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+	require.ErrorContains(t, err, "unavailable")
+	require.Empty(t, f.received())
+	require.Zero(t, f.client.Request.Query().CountX(f.ctx))
+}
+
+func TestAIAdvisorCaller_ErrorsAreSanitized(t *testing.T) {
+	t.Run("upstream error", func(t *testing.T) {
+		f := newAdvisorFixture(t, channel.TypeOpenai, false, advisorReply("application/json", http.StatusInternalServerError, `{"error":{"message":"SENTINEL"}}`))
+		_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+		require.ErrorContains(t, err, "upstream_error (http 500)")
+		require.NotContains(t, err.Error(), "SENTINEL")
+	})
+	t.Run("timeout", func(t *testing.T) {
+		release := make(chan struct{})
+		f := newAdvisorFixture(t, channel.TypeOpenai, false, func(_ http.ResponseWriter, r *http.Request) {
+			select {
+			case <-release:
+			case <-r.Context().Done():
+			}
+		})
+		// Runs before the server's own cleanup, which waits for open handlers.
+		t.Cleanup(func() { close(release) })
+
+		f.call.Timeout = time.Second
+		_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+		require.ErrorContains(t, err, "timeout")
+	})
+}
+
+func TestUpstreamErrorLogBody(t *testing.T) {
+	err := &httpclient.Error{StatusCode: http.StatusBadRequest, Body: []byte(`{"error":{"message":"SENTINEL"}}`)}
+
+	require.Contains(t, string(upstreamErrorLogBody(context.Background(), err)), "SENTINEL")
+	require.Empty(t, upstreamErrorLogBody(contexts.WithoutBodyStorage(context.Background()), err))
+}
