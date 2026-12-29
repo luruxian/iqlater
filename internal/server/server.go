@@ -167,6 +167,7 @@ func Run(opts ...fx.Option) {
 			fx.Invoke(func(cfg log.Config) {
 				log.SetGlobalConfig(cfg)
 				tracing.SetupLogger(log.GetGlobalLogger())
+				orchestrator.SetupLogger(log.GetGlobalLogger())
 				slog.SetDefault(log.GetGlobalLogger().AsSlog())
 			}),
 			fx.Invoke(func(usageLogSvc *biz.UsageLogService) {

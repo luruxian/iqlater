@@ -8,9 +8,14 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -23,9 +28,12 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channel"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
+	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/server/biz"
+	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
+	"github.com/looplj/axonhub/llm/pipeline"
 )
 
 const (
@@ -286,9 +294,99 @@ func TestAIAdvisorCaller_ErrorsAreSanitized(t *testing.T) {
 	})
 }
 
+// captureGlobalLogs writes both the main module's logs and the llm module's slog output to a file, wired as in server.go.
+func captureGlobalLogs(t *testing.T) func() string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "gateway.log")
+	previous := slog.Default()
+
+	log.SetGlobalConfig(log.Config{Output: "file", File: log.FileConfig{Path: path}})
+	SetupLogger(log.GetGlobalLogger())
+	slog.SetDefault(log.GetGlobalLogger().AsSlog())
+	t.Cleanup(func() {
+		slog.SetDefault(previous)
+		log.SetGlobalConfig(log.Config{})
+	})
+
+	return func() string {
+		raw, err := os.ReadFile(path)
+		require.NoError(t, err)
+
+		return string(raw)
+	}
+}
+
+// The gateway's retry loop logs the error of every failed attempt; an upstream may echo the prompt in it.
+func TestAIAdvisorCaller_RetriesWithoutLoggingUpstreamText(t *testing.T) {
+	errorBody := `{"error":{"message":"echo SENTINEL busy-marker","type":"SENTINEL","code":"SENTINEL"}}`
+	cases := map[string]struct {
+		stream   bool
+		reply    http.HandlerFunc
+		patterns []objects.RetryableErrorPattern
+		calls    int
+	}{
+		"server error":           {reply: advisorReply("application/json", http.StatusInternalServerError, errorBody), calls: 3},
+		"plain text error":       {reply: advisorReply("text/plain", http.StatusBadGateway, "SENTINEL"), calls: 3},
+		"stream server error":    {stream: true, reply: advisorReply("application/json", http.StatusInternalServerError, errorBody), calls: 3},
+		"error event in stream":  {stream: true, reply: advisorReply("text/event-stream", http.StatusOK, "data: "+errorBody+"\n\n")},
+		"error body with 200":    {reply: advisorReply("application/json", http.StatusOK, errorBody)},
+		"undecodable body":       {reply: advisorReply("application/json", http.StatusOK, "SENTINEL")},
+		"channel's text pattern": {reply: advisorReply("application/json", http.StatusBadRequest, errorBody), patterns: []objects.RetryableErrorPattern{{Pattern: "busy-marker"}}, calls: 3},
+		"no matching pattern":    {reply: advisorReply("application/json", http.StatusBadRequest, errorBody), patterns: []objects.RetryableErrorPattern{{Pattern: "other"}}, calls: 1},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := newAdvisorFixture(t, channel.TypeOpenai, tc.stream, tc.reply)
+			require.NoError(t, f.caller.systemService.SetRetryPolicy(f.ctx, &biz.RetryPolicy{Enabled: true, MaxSingleChannelRetries: 2}))
+
+			if tc.patterns != nil {
+				f.channel.Update().SetSettings(&objects.ChannelSettings{RetryableErrorPatterns: tc.patterns}).ExecX(f.ctx)
+			}
+
+			logs := captureGlobalLogs(t)
+
+			_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+			require.Error(t, err)
+			require.NotContains(t, err.Error(), "SENTINEL")
+			// A 200 answer without choices is a finished request to the gateway, so it logs no failure.
+			if name != "error body with 200" {
+				require.Contains(t, logs(), "request process failed")
+			}
+
+			require.NotContains(t, logs(), "SENTINEL")
+
+			if tc.calls > 0 {
+				require.Len(t, f.received(), tc.calls)
+			}
+
+			for _, execution := range f.client.RequestExecution.Query().AllX(f.ctx) {
+				require.NotContains(t, execution.ErrorMessage, "SENTINEL")
+			}
+		})
+	}
+}
+
 func TestUpstreamErrorLogBody(t *testing.T) {
 	err := &httpclient.Error{StatusCode: http.StatusBadRequest, Body: []byte(`{"error":{"message":"SENTINEL"}}`)}
 
 	require.Contains(t, string(upstreamErrorLogBody(context.Background(), err)), "SENTINEL")
 	require.Empty(t, upstreamErrorLogBody(contexts.WithoutBodyStorage(context.Background()), err))
+}
+
+func TestLogRedaction_KeepsOtherErrorsAndRequests(t *testing.T) {
+	logs := captureGlobalLogs(t)
+	upstream := fmt.Errorf("attempt: %w", pipeline.WrapUpstreamError(&llm.ResponseError{StatusCode: http.StatusBadGateway, Detail: llm.ErrorDetail{Message: "UPSTREAM-TEXT"}}))
+	private := contexts.WithoutBodyStorage(context.Background())
+
+	log.Warn(private, "private upstream", log.Cause(upstream))
+	require.NotContains(t, logs(), "UPSTREAM-TEXT")
+	require.Contains(t, logs(), "upstream error (http 502)")
+
+	log.Warn(private, "private internal", log.Cause(errors.New("DATABASE-TEXT")))
+	require.Contains(t, logs(), "DATABASE-TEXT")
+
+	log.Warn(context.Background(), "ordinary upstream", log.Cause(upstream))
+	require.Contains(t, logs(), "UPSTREAM-TEXT")
 }
