@@ -44,6 +44,7 @@ import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
 import { Route as AuthenticatedSystemIndexRouteImport } from './routes/_authenticated/system/index'
 import { Route as AuthenticatedSystemSectionRouteImport } from './routes/_authenticated/system/$section'
+import { Route as AuthenticatedTokenDiagnosisSettingsIndexRouteImport } from './routes/_authenticated/token-diagnosis-settings/index'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as OauthOidcIdpCallbackRouteImport } from './routes/oauth/oidc/idp-callback'
 import { Route as AuthenticatedProjectApiKeysIndexRouteImport } from './routes/_authenticated/project/api-keys/index'
@@ -257,6 +258,12 @@ const AuthenticatedSystemSectionRoute =
     path: '/system/$section',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedTokenDiagnosisSettingsIndexRoute =
+  AuthenticatedTokenDiagnosisSettingsIndexRouteImport.update({
+    id: '/token-diagnosis-settings/',
+    path: '/token-diagnosis-settings/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -394,6 +401,7 @@ export interface FileRoutesByFullPath {
   '/roles/': typeof AuthenticatedRolesIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/system/': typeof AuthenticatedSystemIndexRoute
+  '/token-diagnosis-settings/': typeof AuthenticatedTokenDiagnosisSettingsIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/project/requests/$requestId': typeof AuthenticatedProjectRequestsRequestIdRoute
   '/project/round-insights/$traceId': typeof AuthenticatedProjectRoundInsightsTraceIdRoute
@@ -446,6 +454,7 @@ export interface FileRoutesByTo {
   '/roles': typeof AuthenticatedRolesIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/system': typeof AuthenticatedSystemIndexRoute
+  '/token-diagnosis-settings': typeof AuthenticatedTokenDiagnosisSettingsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/project/requests/$requestId': typeof AuthenticatedProjectRequestsRequestIdRoute
   '/project/round-insights/$traceId': typeof AuthenticatedProjectRoundInsightsTraceIdRoute
@@ -501,6 +510,7 @@ export interface FileRoutesById {
   '/_authenticated/roles/': typeof AuthenticatedRolesIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/system/': typeof AuthenticatedSystemIndexRoute
+  '/_authenticated/token-diagnosis-settings/': typeof AuthenticatedTokenDiagnosisSettingsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/project/requests/$requestId': typeof AuthenticatedProjectRequestsRequestIdRoute
   '/_authenticated/project/round-insights/$traceId': typeof AuthenticatedProjectRoundInsightsTraceIdRoute
@@ -556,6 +566,7 @@ export interface FileRouteTypes {
     | '/roles/'
     | '/settings/'
     | '/system/'
+    | '/token-diagnosis-settings/'
     | '/users/'
     | '/project/requests/$requestId'
     | '/project/round-insights/$traceId'
@@ -608,6 +619,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/settings'
     | '/system'
+    | '/token-diagnosis-settings'
     | '/users'
     | '/project/requests/$requestId'
     | '/project/round-insights/$traceId'
@@ -662,6 +674,7 @@ export interface FileRouteTypes {
     | '/_authenticated/roles/'
     | '/_authenticated/settings/'
     | '/_authenticated/system/'
+    | '/_authenticated/token-diagnosis-settings/'
     | '/_authenticated/users/'
     | '/_authenticated/project/requests/$requestId'
     | '/_authenticated/project/round-insights/$traceId'
@@ -941,6 +954,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSystemSectionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/token-diagnosis-settings/': {
+      id: '/_authenticated/token-diagnosis-settings/'
+      path: '/token-diagnosis-settings'
+      fullPath: '/token-diagnosis-settings/'
+      preLoaderRoute: typeof AuthenticatedTokenDiagnosisSettingsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/users/': {
       id: '/_authenticated/users/'
       path: '/users'
@@ -1107,6 +1127,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPromptProtectionRulesIndexRoute: typeof AuthenticatedPromptProtectionRulesIndexRoute
   AuthenticatedRolesIndexRoute: typeof AuthenticatedRolesIndexRoute
   AuthenticatedSystemIndexRoute: typeof AuthenticatedSystemIndexRoute
+  AuthenticatedTokenDiagnosisSettingsIndexRoute: typeof AuthenticatedTokenDiagnosisSettingsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedProjectRequestsRequestIdRoute: typeof AuthenticatedProjectRequestsRequestIdRoute
   AuthenticatedProjectRoundInsightsTraceIdRoute: typeof AuthenticatedProjectRoundInsightsTraceIdRoute
@@ -1148,6 +1169,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedPromptProtectionRulesIndexRoute,
   AuthenticatedRolesIndexRoute: AuthenticatedRolesIndexRoute,
   AuthenticatedSystemIndexRoute: AuthenticatedSystemIndexRoute,
+  AuthenticatedTokenDiagnosisSettingsIndexRoute:
+    AuthenticatedTokenDiagnosisSettingsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedProjectRequestsRequestIdRoute:
     AuthenticatedProjectRequestsRequestIdRoute,

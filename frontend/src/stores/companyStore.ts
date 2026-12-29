@@ -10,7 +10,7 @@
 //   普通用户带别家公司的头会被后端一律 403，残留的选择不能把整个会话变成 403。
 //   选中别家公司时后端只读，切换公司由切换器负责清空部门选择和查询缓存。
 import { create } from 'zustand';
-import { resolveForeignCompanyId } from '@/lib/company-access';
+import { isCompanyAdminUser, resolveForeignCompanyId } from '@/lib/company-access';
 import { useAuthStore } from '@/stores/authStore';
 
 const COMPANY_STORAGE_KEY = 'axonhub_selected_company_id';
@@ -58,4 +58,10 @@ export function useForeignCompanyId(): string | null {
   const user = useAuthStore((state) => state.auth.user);
   const selectedCompanyId = useCompanyStore((state) => state.selectedCompanyId);
   return resolveForeignCompanyId(user, selectedCompanyId);
+}
+
+// Whether the user is the admin of the company on screen; false while viewing another company.
+export function useIsCompanyAdmin(): boolean {
+  const user = useAuthStore((state) => state.auth.user);
+  return isCompanyAdminUser(user, useForeignCompanyId());
 }

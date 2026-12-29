@@ -1,6 +1,6 @@
-// 职责: 读取平台 AI 建议，在生成中按固定间隔轮询，并产出可直接展示的状态。
+// 职责: 读取 AI 建议，在生成中按固定间隔轮询，并产出可直接展示的状态。
 // 关联文件:
-//   internal/server/gql/platform_ai.graphql
+//   internal/server/gql/ai_advisor.graphql
 //   frontend/src/features/round-insights/data/ai-advice-model.ts
 //   frontend/src/features/round-insights/components/ai-advice.tsx
 // 注意事项:

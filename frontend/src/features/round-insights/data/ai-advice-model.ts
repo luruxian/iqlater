@@ -1,6 +1,6 @@
-// 职责: 规范化平台 AI 建议，并决定卡片展示状态与轮询节奏（纯函数，不含网络请求）。
+// 职责: 规范化 AI 建议，并决定卡片展示状态与轮询节奏（纯函数，不含网络请求）。
 // 关联文件:
-//   internal/server/gql/platform_ai.graphql
+//   internal/server/gql/ai_advisor.graphql
 //   frontend/src/features/round-insights/data/ai-advice.ts
 //   frontend/src/features/round-insights/data/attribution-facts.ts
 //   frontend/src/features/round-insights/components/ai-advice.tsx
@@ -119,16 +119,17 @@ export function normalizeAdvice(raw: RawAdvice | null | undefined): Advice {
   };
 }
 
-export type NoteKey = 'tooSmall' | 'quota' | 'digestTooLarge' | 'noFindings' | 'unavailable';
+export type NoteKey = 'tooSmall' | 'digestTooLarge' | 'noFindings' | 'unavailable';
 export type AdviceView =
   | { kind: 'hidden' }
+  | { kind: 'disabled' }
   | { kind: 'pending' }
   | { kind: 'note'; note: NoteKey }
   | { kind: 'failed' }
   | { kind: 'ready'; summary: string; items: AdviceItem[]; stale: boolean; timedOut: boolean; trimmed: boolean };
 
 export function noteKey(reason: string): NoteKey {
-  return reason === 'too_small' ? 'tooSmall' : reason === 'quota' ? 'quota' : reason === 'digest_too_large' ? 'digestTooLarge' : reason === 'no_findings' ? 'noFindings' : 'unavailable';
+  return reason === 'too_small' ? 'tooSmall' : reason === 'digest_too_large' ? 'digestTooLarge' : reason === 'no_findings' ? 'noFindings' : 'unavailable';
 }
 
 export type AdviceContext = {
@@ -147,7 +148,7 @@ export function adviceView(advice: Advice | undefined, ctx: AdviceContext): Advi
   if (!advice) return !ctx.loading ? { kind: 'hidden' } : ctx.timedOut ? { kind: 'failed' } : { kind: 'pending' };
   switch (advice.status) {
     case 'disabled':
-      return { kind: 'hidden' };
+      return { kind: 'disabled' };
     case 'ineligible': {
       const note = noteKey(advice.reason);
       return note === 'unavailable' ? { kind: 'failed' } : { kind: 'note', note };

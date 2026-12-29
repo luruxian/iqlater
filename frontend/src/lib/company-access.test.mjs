@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isScopeEffective, resolveForeignCompanyId } from './company-access.ts';
+import { isCompanyAdminUser, isScopeEffective, resolveForeignCompanyId } from './company-access.ts';
 
 const platformAdmin = { companyID: 'gid://axonhub/Company/1', isPlatformAdmin: true, companyIsPlatform: true };
 const customerOwner = { companyID: 'gid://axonhub/Company/2', isPlatformAdmin: false, companyIsPlatform: false };
@@ -21,4 +21,11 @@ test('only a platform admin viewing another company is in a foreign view', () =>
   assert.equal(resolveForeignCompanyId(platformAdmin, null), null);
   assert.equal(resolveForeignCompanyId(customerOwner, 'gid://axonhub/Company/3'), null, 'stale selection of a non-admin is ignored');
   assert.equal(resolveForeignCompanyId(null, 'gid://axonhub/Company/3'), null);
+});
+
+test('a company admin has no admin rights in a foreign company view', () => {
+  assert.equal(isCompanyAdminUser({ isOwner: true }, null), true);
+  assert.equal(isCompanyAdminUser({ isOwner: true }, 'gid://axonhub/Company/3'), false);
+  assert.equal(isCompanyAdminUser({ isOwner: false }, null), false);
+  assert.equal(isCompanyAdminUser(null, null), false);
 });

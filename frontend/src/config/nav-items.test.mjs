@@ -20,6 +20,7 @@ test('resolveNavModule maps routes to their module', () => {
   assert.equal(resolveNavModule('/projects'), 'admin');
   assert.equal(resolveNavModule('/system'), 'admin');
   assert.equal(resolveNavModule('/system/requests'), 'admin');
+  assert.equal(resolveNavModule('/token-diagnosis-settings'), 'admin');
   assert.equal(resolveNavModule('/dashboard/channel-success-rates'), 'admin');
   assert.equal(resolveNavModule('/project/requests'), 'project');
   assert.equal(resolveNavModule('/project/traces/abc?tab=spans'), 'project');
@@ -77,6 +78,7 @@ test('flattened nav urls keep the full set of sidebar routes', () => {
       '/system/integrations',
       '/system/operations',
       '/system/requests',
+      '/token-diagnosis-settings',
       '/users',
     ]
   );

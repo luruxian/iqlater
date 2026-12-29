@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { routeConfigs, type RouteConfig, type RouteGroup, type ScopeLevel } from '@/config/route-permission';
 import { useAuthStore } from '@/stores/authStore';
+import { useForeignCompanyId } from '@/stores/companyStore';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { type NavGroup, type NavItem } from '@/components/layout/types';
 import { useMe } from '@/features/auth/data/auth';
-import { isPlatformAdminUser, isScopeEffective } from '@/lib/company-access';
+import { isCompanyAdminUser, isPlatformAdminUser, isScopeEffective } from '@/lib/company-access';
 
 export function useRoutePermissions() {
   const { user: authUser } = useAuthStore((state) => state.auth);
@@ -16,6 +17,7 @@ export function useRoutePermissions() {
   const systemScopes = user?.scopes || [];
   const isOwner = user?.isOwner || false;
   const isPlatformAdmin = isPlatformAdminUser(user);
+  const isCompanyAdmin = isCompanyAdminUser(user, useForeignCompanyId());
 
   // Get project-level scopes for the selected project
   const projectScopes = useMemo(() => {
@@ -40,6 +42,10 @@ export function useRoutePermissions() {
   // 检查路由权限（根据 scopeLevel 决定检查哪个级别的权限）
   const hasRouteAccess = (routeConfig: RouteConfig, groupScopeLevel?: ScopeLevel): boolean => {
     if (routeConfig.requirePlatformAdmin && !isPlatformAdmin) {
+      return false;
+    }
+
+    if (routeConfig.requireCompanyAdmin && !isCompanyAdmin) {
       return false;
     }
 
@@ -112,14 +118,14 @@ export function useRoutePermissions() {
         mode: routeConfig.mode,
       };
     };
-  }, [systemScopes, projectScopes, isOwner, isProjectOwner, isPlatformAdmin, user]);
+  }, [systemScopes, projectScopes, isOwner, isProjectOwner, isPlatformAdmin, isCompanyAdmin, user]);
 
   // 检查路由组权限
   const checkGroupAccess = useMemo(() => {
     return (group: RouteGroup): boolean => {
       return hasGroupAccess(group);
     };
-  }, [systemScopes, projectScopes, isOwner, isProjectOwner, isPlatformAdmin, user]);
+  }, [systemScopes, projectScopes, isOwner, isProjectOwner, isPlatformAdmin, isCompanyAdmin, user]);
 
   // 过滤导航项
   const filterNavItems = useMemo(() => {
@@ -180,6 +186,7 @@ export function useRoutePermissions() {
     isOwner,
     isProjectOwner,
     isPlatformAdmin,
+    isCompanyAdmin,
     user,
     checkRouteAccess,
     checkGroupAccess,

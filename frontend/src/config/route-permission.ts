@@ -9,6 +9,7 @@ export interface RouteConfig {
   children?: RouteConfig[];
   requireProjectOwner?: boolean; // 是否需要 project owner (或 system owner)
   requirePlatformAdmin?: boolean; // 只有平台管理员可访问（公司管理）
+  requireCompanyAdmin?: boolean; // 只有本公司的公司管理员可访问，查看其他公司时不可访问
 }
 
 export interface RouteGroup {
@@ -91,6 +92,11 @@ export const routeConfigs: RouteGroup[] = [
       {
         path: '/system/operations',
         requiredScopes: ['read_settings'],
+        mode: 'hidden',
+      },
+      {
+        path: '/token-diagnosis-settings',
+        requireCompanyAdmin: true,
         mode: 'hidden',
       },
       {

@@ -17,7 +17,9 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { ContextWorkbench } from '@/features/round-insights/components/context-workbench';
 import { SessionSnapshots } from '@/features/round-insights/components/session-snapshots';
 import { SessionAttribution } from '@/features/round-insights/components/attribution-view';
-import { PlatformAIView } from '@/features/system/components/platform-ai-form-view';
+import { AIAdvisorView } from '@/features/token-diagnosis-settings/components/ai-advisor-form-view';
+import { useAuthStore } from '@/stores/authStore';
+import { RouterContextProvider, createMemoryHistory, createRootRoute, createRouter } from '@tanstack/react-router';
 import { Toaster } from '@/components/ui/sonner';
 import zhCurrency from '@/locales/zh-CN/currencies.json';
 import enCurrency from '@/locales/en/currencies.json';
@@ -40,17 +42,28 @@ const sessionView=scenario==='session'||scenario==='tail-missing';
 const sessionAnalysis=scenario==='attribution-session'||/^(scope|advice)-/.test(scenario)&&scenario!=='advice-round';
 const range=scenario==='attribution-session'?undefined:{since:'2026-12-21T02:30:00.000Z',until:'2026-12-28T02:30:00.000Z'};
 const windowStats=range?{rounds:22,calls:481}:undefined;
-const platformSettings={enabled:false,baseURL:'',model:'',hasAPIKey:scenario!=='platform-ai-new',keyStorageReady:scenario!=='platform-ai-nostore',contextWindow:128000,maxOutputTokens:4096,inputBudgetPercent:70,timeoutSeconds:60,concurrency:2,dailyCallLimit:500,dailyTokenLimit:5000000,minRequests:5,minInputTokens:20000,regenerateMinutes:30,sendNames:false,promptSuffix:'',usage:{callsToday:12,cacheHitsToday:30,failuresToday:1,promptTokens:48210,completionTokens:6120,avgLatencyMs:8400,lastError:'upstream timeout'}};
-function PlatformAI() {
+const advisorChannels=[
+  {id:'gid://axonhub/Channel/1',name:'主渠道',models:[{model:'demo-model',priced:true,contextLength:128000},{model:'free-model',priced:false,contextLength:0}]},
+  {id:'gid://axonhub/Channel/2',name:'备用渠道',models:[{model:'big-model',priced:true,contextLength:200000}]},
+];
+const noCost={cost:0,calls:0,unpricedCalls:0};
+const advisorSettings={enabled:false,channelID:null as string|null,model:'',problem:'' as '' | 'channel_missing' | 'channel_disabled' | 'model_missing',contextWindow:0,maxOutputTokens:4096,inputBudgetPercent:70,timeoutSeconds:60,concurrency:2,minRequests:5,minInputTokens:20000,regenerateMinutes:30,sendNames:false,promptSuffix:'',usage:{callsToday:12,cacheHitsToday:30,failuresToday:1,promptTokens:48210,completionTokens:6120,avgLatencyMs:8400,lastError:'upstream timeout'},costToday:noCost,costLast30Days:noCost};
+const advisorReady={...advisorSettings,enabled:true,channelID:'gid://axonhub/Channel/1',model:'demo-model',contextWindow:128000,costToday:{cost:0.35,calls:12,unpricedCalls:2},costLast30Days:{cost:0,calls:4,unpricedCalls:4}};
+const advisorScenario=scenario==='ai-advisor-ready'?advisorReady:scenario==='ai-advisor-problem'?{...advisorReady,channelID:'gid://axonhub/Channel/9',problem:'channel_disabled' as const}:advisorSettings;
+// The company admin sees the entry to the settings on the advice card.
+if(params.has('admin'))useAuthStore.setState(state=>({auth:{...state.auth,user:{isOwner:true} as typeof state.auth.user}}));
+const router=createRouter({routeTree:createRootRoute(),history:createMemoryHistory()});
+function AIAdvisor() {
   const [saved,setSaved]=useState<unknown[]>([]);
   const [tested,setTested]=useState(false);
   (window as any).__saved=saved;
-  return <PlatformAIView settings={{...platformSettings,...(scenario==='platform-ai-ready'?{enabled:true,baseURL:'https://ai.example.com/v1',model:'demo-model'}:{})}} saving={false} testing={false}
+  const [settings,setSettings]=useState(advisorScenario);
+  return <AIAdvisorView settings={settings} channels={scenario==='ai-advisor-nochannel'?[]:advisorChannels} saving={false} testing={false}
     testResult={tested?{success:true,latencyMs:1800,promptTokens:120,completionTokens:64,outputValid:true,message:'OK'}:undefined}
-    onSave={async(input)=>{setSaved(prev=>[...prev,input]);}} onTest={()=>setTested(true)}
+    onSave={async(input)=>{setSaved(prev=>[...prev,input]);}} onTest={()=>{setTested(true);setSettings(prev=>({...prev,usage:{...prev.usage,callsToday:prev.usage.callsToday+1}}));}}
     onPurge={async()=>{
       const w=window as any;w.__purged=(w.__purged||0)+1;
-      if(scenario==='platform-ai-purgefail')throw new Error('purge failed with secret detail');
+      if(scenario==='ai-advisor-purgefail')throw new Error('purge failed with secret detail');
       // Hold the request so the test can check the locked state; the test releases it.
       await new Promise<void>(r=>{w.__finishPurge=r});
       return 7;
@@ -84,11 +97,11 @@ const client = new QueryClient({ defaultOptions:{queries:{retry:false}} });
 const translations = import.meta.glob('../../src/locales/{zh-CN,en}/*context*.json',{eager:true,import:'default'});
 const merge = (lang:string) => Object.assign({},...Object.entries(translations).filter(([p])=>p.includes('/'+lang+'/')).map(([,v])=>v));
 i18n.use(initReactI18next).init({lng:params.get('lang')||'zh-CN',fallbackLng:'en',keySeparator:false,interpolation:{escapeValue:false},resources:{'zh-CN':{translation:{...zhBase,...zhSystem,...zh,...zhCurrency,...merge('zh-CN')}},en:{translation:{...enBase,...enSystem,...en,...enCurrency,...merge('en')}}}}).then(()=>{
-  createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><TooltipProvider>
-    {scenario.startsWith('platform-ai') ? <><PlatformAI/><Toaster/></> : sessionAnalysis ? (
+  createRoot(document.getElementById('root')!).render(<RouterContextProvider router={router}><QueryClientProvider client={client}><TooltipProvider>
+    {scenario.startsWith('ai-advisor') ? <><AIAdvisor/><Toaster/></> : sessionAnalysis ? (
       <SessionAttribution roundID='sample-1' range={range} windowStats={windowStats} onLocate={(r)=>{document.body.dataset.evidence=`${r.roundID}:${r.step}`}}/>
     ) : sessionView ? <SessionSnapshots anchor='sample-1' openDetail={()=>null}/> : (
       <ContextWorkbench {...props} onTechnical={()=>{document.body.dataset.technical='opened'}}><Technical/></ContextWorkbench>
     )}
-  </TooltipProvider></QueryClientProvider>);
+  </TooltipProvider></QueryClientProvider></RouterContextProvider>);
 });

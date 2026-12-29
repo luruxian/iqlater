@@ -1,23 +1,24 @@
-// 职责: 用同一套观测短句和证据定位展示规则发现与平台 AI 分析。
+// 职责: 用同一套观测短句和证据定位展示规则发现与 AI 分析。
 // 关联文件:
 //   frontend/src/features/round-insights/data/ai-advice.ts
 //   frontend/src/features/round-insights/data/ai-advice-model.ts
 //   frontend/src/features/round-insights/data/attribution-facts.ts
 //   frontend/src/features/round-insights/components/token-attribution.tsx
+//   frontend/src/stores/companyStore.ts
 //   frontend/src/locales/zh-CN/roundInsights.json
 //   frontend/src/locales/en/roundInsights.json
-//   frontend/src/locales/en.json
-//   frontend/src/locales/zh.json
 // 遵循的 Rules:
 //   .agents/rules/frontend-ui.md
 //   .agents/rules/frontend-i18n.md
 // 注意事项:
 //   AI 内容和名称一律作为纯文本渲染，不解析 Markdown、HTML 或链接；界面不出现模型名、地址或提示词。
-//   规则发现不依赖 AI，AI 不可用或被禁用时仍然显示；disabled 时整张 AI 卡片不渲染。
+//   规则发现不依赖 AI，AI 不可用或被禁用时仍然显示；disabled 时只有本公司的公司管理员看到设置入口，其他人不显示卡片。
 import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useIsCompanyAdmin } from '@/stores/companyStore';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -141,11 +142,12 @@ function Item({ item, onLocate }: { item: AdviceItem; onLocate: Locate }) {
   );
 }
 
-/** The platform AI card. Renders nothing when AI analysis is disabled. */
+/** The AI analysis card. When the company has not enabled it, only its admin sees a link to the settings. */
 export function AIAnalysis({ scope, enabled, onLocate }: { scope: AdviceScope; enabled: boolean; onLocate: Locate }) {
   const { t, i18n } = useTranslation();
   const { view } = useRoundAIAdvice(scope, adviceLanguage(i18n.language), enabled);
-  if (view.kind === 'hidden') return null;
+  const canConfigure = useIsCompanyAdmin();
+  if (view.kind === 'hidden' || (view.kind === 'disabled' && !canConfigure)) return null;
   return (
     <section className='bg-muted/30 space-y-2 rounded-lg border p-3' data-testid='ai-analysis' data-ai-state={view.kind}>
       <div className='flex flex-wrap items-center gap-2'>
@@ -170,6 +172,14 @@ export function AIAnalysis({ scope, enabled, onLocate }: { scope: AdviceScope; e
           <Skeleton className='h-4 w-3/4' />
           <Skeleton className='h-4 w-1/2' />
         </div>
+      )}
+      {view.kind === 'disabled' && (
+        <p className='text-muted-foreground text-sm' data-ai-note='disabled'>
+          {t(`${prefix}.disabled`)}{' '}
+          <Link to='/token-diagnosis-settings' className='text-primary underline underline-offset-4'>
+            {t(`${prefix}.openSettings`)}
+          </Link>
+        </p>
       )}
       {view.kind === 'note' && (
         <p className='text-muted-foreground text-sm' data-ai-note={view.note}>

@@ -19,6 +19,7 @@ import {
   IconRobot,
   IconSettings,
   IconShield,
+  IconSparkles,
   IconStethoscope,
   IconUserShield,
   IconUsers,
@@ -101,6 +102,8 @@ export const NAV_MODULE_DEFS: NavModuleDef[] = [
           { titleKey: 'system.pages.requests.title', url: '/system/requests', icon: IconRefresh },
           { titleKey: 'system.pages.integrations.title', url: '/system/integrations', icon: IconPlugConnected },
           { titleKey: 'system.pages.operations.title', url: '/system/operations', icon: IconDatabaseCog },
+          // Company admins only; route-permission.ts hides it from everyone else.
+          { titleKey: 'system.aiAdvisor.title', url: '/token-diagnosis-settings', icon: IconSparkles },
         ],
       },
     ],

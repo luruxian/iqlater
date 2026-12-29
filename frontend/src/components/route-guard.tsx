@@ -16,17 +16,20 @@ interface RouteGuardProps {
   showForbidden?: boolean;
   requireProjectOwner?: boolean; // 是否需要项目所有者权限
   requirePlatformAdmin?: boolean; // 只有平台管理员可访问
+  requireCompanyAdmin?: boolean; // 只有本公司的公司管理员可访问
 }
 
-export function RouteGuard({ children, requiredScopes = [], scopeLevel, fallbackPath = '/', showForbidden = true, requireProjectOwner = false, requirePlatformAdmin = false }: RouteGuardProps) {
+export function RouteGuard({ children, requiredScopes = [], scopeLevel, fallbackPath = '/', showForbidden = true, requireProjectOwner = false, requirePlatformAdmin = false, requireCompanyAdmin = false }: RouteGuardProps) {
   const router = useRouter();
-  const { userScopes, systemScopes, projectScopes, isOwner, isProjectOwner, isPlatformAdmin, user } = useRoutePermissions();
+  const { userScopes, systemScopes, projectScopes, isOwner, isProjectOwner, isPlatformAdmin, isCompanyAdmin, user } = useRoutePermissions();
 
   // Platform scopes only take effect inside the platform company, even for owners.
   const effectiveScopes = requiredScopes.filter((scope) => isScopeEffective(user, scope));
 
   let hasAccess = true;
   if (requirePlatformAdmin && !isPlatformAdmin) {
+    hasAccess = false;
+  } else if (requireCompanyAdmin && !isCompanyAdmin) {
     hasAccess = false;
   } else if (requiredScopes.length > 0 && effectiveScopes.length === 0) {
     hasAccess = false;

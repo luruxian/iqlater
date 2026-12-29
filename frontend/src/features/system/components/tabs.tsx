@@ -16,11 +16,8 @@ interface SystemSettingsTabsProps {
 
 export function SystemSettingsTabs({ page, initialTab }: SystemSettingsTabsProps) {
   const { t } = useTranslation();
-  const { isOwner, isPlatformAdmin } = usePermissions();
-  const tabs = useMemo(
-    () => SYSTEM_PAGES[page].tabs.filter((tab) => (isOwner || !tab.ownerOnly) && (isPlatformAdmin || !tab.platformAdminOnly)),
-    [page, isOwner, isPlatformAdmin]
-  );
+  const { isOwner } = usePermissions();
+  const tabs = useMemo(() => SYSTEM_PAGES[page].tabs.filter((tab) => isOwner || !tab.ownerOnly), [page, isOwner]);
   const defaultTab = tabs[0].key;
   const [activeTab, setActiveTab] = useState<SystemTabKey>(defaultTab);
   const tabListRef = useRef<HTMLDivElement>(null);

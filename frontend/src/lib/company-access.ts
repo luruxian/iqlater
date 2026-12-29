@@ -1,4 +1,4 @@
-// 职责: 公司相关的纯判断：平台级 scope 是否对用户生效、用户是否平台公司 / 平台管理员、当前是否在别家公司的只读视图。
+// 职责: 公司相关的纯判断：平台级 scope 是否对用户生效、用户是否平台公司 / 平台管理员 / 本公司的公司管理员、当前是否在别家公司的只读视图。
 // 关联文件:
 //   internal/scopes/platform.go
 //   frontend/src/hooks/usePermissions.ts
@@ -23,6 +23,7 @@ interface CompanyAwareUser {
   companyID?: string;
   companyIsPlatform?: boolean;
   isPlatformAdmin?: boolean;
+  isOwner?: boolean;
 }
 
 export function isPlatformScope(scope: string): boolean {
@@ -48,4 +49,9 @@ export function resolveForeignCompanyId(user: CompanyAwareUser | null | undefine
     return null;
   }
   return selectedCompanyId;
+}
+
+// The company admin of the company on screen. The flag never carries over to a foreign company view.
+export function isCompanyAdminUser(user: CompanyAwareUser | null | undefined, foreignCompanyId: string | null): boolean {
+  return user?.isOwner === true && !foreignCompanyId;
 }

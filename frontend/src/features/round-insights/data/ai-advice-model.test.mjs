@@ -90,8 +90,8 @@ test('an unknown status is treated as a failure and items only come with ready',
   assert.equal(normalizeAdvice(raw()).items.length, 1);
 });
 
-test('disabled hides the card and an unanswered request shows progress', () => {
-  assert.deepEqual(adviceView(normalizeAdvice(raw({ status: 'disabled' })), ctx()), { kind: 'hidden' });
+test('disabled is reported as such and an unanswered request shows progress', () => {
+  assert.deepEqual(adviceView(normalizeAdvice(raw({ status: 'disabled' })), ctx()), { kind: 'disabled' });
   assert.deepEqual(adviceView(undefined, ctx({ loading: true })), { kind: 'pending' });
   assert.deepEqual(adviceView(undefined, ctx({ loading: true, timedOut: true })), { kind: 'failed' });
   assert.deepEqual(adviceView(undefined, ctx()), { kind: 'hidden' });
@@ -100,7 +100,6 @@ test('disabled hides the card and an unanswered request shows progress', () => {
 test('ineligible maps the reason to a fixed note', () => {
   const view = (reason) => adviceView(normalizeAdvice(raw({ status: 'ineligible', reason })), ctx());
   assert.deepEqual(view('too_small'), { kind: 'note', note: 'tooSmall' });
-  assert.deepEqual(view('quota'), { kind: 'note', note: 'quota' });
   assert.deepEqual(view('digest_too_large'), { kind: 'note', note: 'digestTooLarge' });
   assert.deepEqual(view('no_findings'), { kind: 'note', note: 'noFindings' });
   assert.deepEqual(view('something else'), { kind: 'failed' });
@@ -146,7 +145,7 @@ test('polling runs every 3 seconds for at most 3 minutes and retries a failure o
   assert.equal(NETWORK_RETRY_MS, 5000);
   assert.equal(nextPollDelay(failed, POLL_LIMIT_MS - RETRY_MS, 1), false);
   assert.equal(nextPollDelay(failed, 1000, 2), false);
-  assert.equal(nextPollDelay(normalizeAdvice(raw({ status: 'ineligible', reason: 'quota' })), 0, 0), false);
+  assert.equal(nextPollDelay(normalizeAdvice(raw({ status: 'ineligible', reason: 'too_small' })), 0, 0), false);
   assert.equal(nextPollDelay(undefined, 0, 0), false);
 });
 

@@ -89,7 +89,6 @@ function adviceReply(mode,n,roundID){
     case 'trimmed':return {...ready,trimmed:true};
     case 'toosmall':return {...base,status:'ineligible',reason:'too_small'};
     case 'nofindings':return {...base,status:'ineligible',reason:'no_findings'};
-    case 'quota':return {...base,status:'ineligible',reason:'quota'};
     case 'large':return {...base,status:'ineligible',reason:'digest_too_large'};
     case 'failed':return {...base,status:'failed',reason:'upstream_error 502 sk-secret'};
     case 'disabled':return base;
@@ -550,7 +549,7 @@ fixture('technical-tools','technical',async(p,requests)=>{
   await shot(p,'24-timeline-tooltip');
 });
 
-// Session token analysis: scope, missing-data notes, round ranking, rule findings and the platform AI card.
+// Session token analysis: scope, missing-data notes, round ranking, rule findings and the AI analysis card.
 const analysis=p=>p.getByTestId('session-attribution');
 const ai=p=>p.getByTestId('ai-analysis');
 async function tickUntil(p,check,ms=3000){
@@ -684,7 +683,13 @@ fixture('advice-disabled','advice-disabled',async(p,requests,{advice})=>{
   await expect(p.getByTestId('rule-findings').locator('li')).toHaveCount(5);
   await expect(analysis(p)).not.toContainText('AI 分析');
 });
-for(const [mode,note,text] of [['toosmall','tooSmall','会话较小，暂不需要 AI 分析'],['quota','quota','今日 AI 分析额度已用完，已显示规则建议'],['large','digestTooLarge','会话过大，已显示规则建议'],['nofindings','noFindings','未发现需要处理的明显浪费']]){
+fixture('advice-disabled-admin','advice-disabled&admin',async(p,requests,{advice})=>{
+  await expect.poll(()=>advice.length).toBe(1);
+  await expect(ai(p)).toContainText('尚未启用 AI 分析');
+  await expect(ai(p).getByRole('link',{name:'前往 Token 诊断设置'})).toHaveAttribute('href','/token-diagnosis-settings');
+  await shot(p,'53-advice-disabled-admin');
+});
+for(const [mode,note,text] of [['toosmall','tooSmall','会话较小，暂不需要 AI 分析'],['large','digestTooLarge','会话过大，已显示规则建议'],['nofindings','noFindings','未发现需要处理的明显浪费']]){
   fixture('advice-'+mode,'advice-'+mode,async(p,requests,{advice})=>{
     await expect(ai(p).locator('[data-ai-note='+note+']')).toHaveText(text);
     if(mode==='nofindings'){
@@ -771,60 +776,74 @@ fixture('advice-round','advice-round',async(p,requests,{advice})=>{
   await expect(p.getByLabel('切换请求',{exact:true}).first()).toHaveValue('2');
 });
 
-fixture('platform-ai','platform-ai-ready',async p=>{
-  const form=p.getByTestId('platform-ai-form');
-  await expect(form.getByTestId('platform-ai-key-state')).toContainText('已配置（不可查看）');
-  await expect(form.locator('input[type=password]')).toHaveCount(0);
-  await expect(p.getByTestId('platform-ai-key-warning')).toHaveCount(0);
-  await expect(p.getByTestId('platform-ai-usage')).toContainText('今日用量');
-  await expect(p.getByTestId('platform-ai-usage')).toContainText('48,210 / 6,120');
-  await expect(p.getByTestId('platform-ai-last-error')).toHaveText('upstream timeout');
-  await shot(p,'60-platform-ai');
-  await p.locator('#platform-ai-contextWindow').fill('12.5');
-  await p.locator('#platform-ai-baseURL').fill('ftp://x');
+const pick=async(p,field,name)=>{await p.locator('#ai-advisor-'+field).click();await p.getByRole('option',{name,exact:true}).click()};
+fixture('ai-advisor','ai-advisor-ready',async p=>{
+  const usage=p.getByTestId('ai-advisor-usage');
+  await expect(p.locator('#ai-advisor-channelID')).toContainText('主渠道');
+  await expect(p.locator('#ai-advisor-model')).toContainText('demo-model');
+  await expect(p.getByTestId('ai-advisor-price')).toHaveText('价格：已配置');
+  await expect(usage).toContainText('48,210 / 6,120');
+  await expect(usage.locator('[data-cost=today]')).toContainText('0.35');
+  await expect(usage.locator('[data-cost=today]')).toContainText('另有 2 次未定价');
+  await expect(usage.locator('[data-cost=last30Days]')).toContainText('未配置价格');
+  await expect(p.getByTestId('ai-advisor-last-error')).toHaveText('upstream timeout');
+  // The other limits stay folded until asked for.
+  await expect(p.locator('#ai-advisor-timeoutSeconds')).toHaveCount(0);
+  await shot(p,'60-ai-advisor');
+  await pick(p,'model','free-model');
+  await expect(p.getByTestId('ai-advisor-price')).toContainText('费用无法统计');
+  await expect(p.locator('#ai-advisor-contextWindow')).toHaveValue('');
+  await pick(p,'channelID','备用渠道');
+  await expect(p.locator('#ai-advisor-model')).toContainText('选择模型');
   await click(p,'保存');
+  await expect(p.locator('[data-field-error=model]')).toContainText('启用前必须填写此项');
   await expect(p.locator('[data-field-error=contextWindow]')).toContainText('8,192 到 2,000,000');
-  await expect(p.locator('[data-field-error=baseURL]')).toBeVisible();
-  await shot(p,'61-platform-ai-errors');
+  await shot(p,'61-ai-advisor-errors');
   assert.equal(await p.evaluate(()=>window.__saved.length),0);
-  await p.locator('#platform-ai-contextWindow').fill('128000');
-  await p.locator('#platform-ai-baseURL').fill('https://other.example.com/v1');
-  await click(p,'保存');
-  await expect(p.locator('[data-field-error=apiKey]')).toContainText('接口地址已变更');
-  assert.equal(await p.evaluate(()=>window.__saved.length),0);
-  await p.locator('#platform-ai-baseURL').fill('https://ai.example.com/v1');
-  await form.locator('[data-key-action=clear]').click();
-  await expect(form.getByTestId('platform-ai-key-state')).toContainText('保存后将清除已配置的密钥');
-  await click(p,'保存');
-  await expect(p.locator('[data-field-error=apiKey]')).toContainText('已启用时不能清除密钥');
-  await form.locator('[data-key-action=undo]').click();
-  await form.locator('[data-key-action=replace]').click();
-  const key=form.locator('input[type=password]');await expect(key).toBeVisible();
-  await key.fill('sk-test-123');
+  await pick(p,'model','big-model');
+  await expect(p.locator('#ai-advisor-contextWindow')).toHaveValue('200000');
+  // A refresh of the usage after a test must not drop the unsaved choice.
+  await click(p,'测试连接');
+  const result=p.getByTestId('ai-advisor-test-result');
+  await expect(result).toContainText('连接成功');await expect(result).toContainText('输出格式合格');await expect(result).toContainText('1.8 s');
+  await expect(usage).toContainText('13');
+  await expect(p.locator('#ai-advisor-model')).toContainText('big-model');
   await click(p,'保存');
   await expect.poll(()=>p.evaluate(()=>window.__saved.length)).toBe(1);
   const saved=await p.evaluate(()=>window.__saved[0]);
-  assert.deepEqual([saved.apiKey,saved.enabled,saved.contextWindow,saved.baseURL,saved.model,'clearAPIKey' in saved],['sk-test-123',true,128000,'https://ai.example.com/v1','demo-model',false]);
-  await click(p,'测试连接');
-  const result=p.getByTestId('platform-ai-test-result');
-  await expect(result).toContainText('连接成功');await expect(result).toContainText('输出格式合格');await expect(result).toContainText('1.8 s');
-  await shot(p,'62-platform-ai-test');
+  assert.deepEqual([saved.enabled,saved.channelID,saved.model,saved.contextWindow],[true,'gid://axonhub/Channel/2','big-model',200000]);
+  await shot(p,'62-ai-advisor-test');
 });
-fixture('platform-ai-nostore','platform-ai-nostore',async p=>{
-  await expect(p.getByTestId('platform-ai-key-warning')).toContainText('无法保存 API 密钥');
-  await expect(p.locator('[data-key-action=replace]')).toBeDisabled();
-  await shot(p,'63-platform-ai-nostore');
+fixture('ai-advisor-advanced','ai-advisor-ready',async p=>{
+  await p.getByTestId('ai-advisor-advanced').click();
+  await p.locator('#ai-advisor-timeoutSeconds').fill('5');
+  await p.getByTestId('ai-advisor-advanced').click();
+  await expect(p.locator('#ai-advisor-timeoutSeconds')).toHaveCount(0);
+  await click(p,'保存');
+  // The folded section opens to show its error.
+  await expect(p.locator('[data-field-error=timeoutSeconds]')).toContainText('10 到 300');
+  assert.equal(await p.evaluate(()=>window.__saved.length),0);
+  await shot(p,'63-ai-advisor-advanced');
 });
-fixture('platform-ai-new','platform-ai-new&lang=en',async p=>{
-  const key=p.locator('#platform-ai-apiKey');
-  await expect(key).toHaveAttribute('type','password');
+fixture('ai-advisor-problem','ai-advisor-problem',async p=>{
+  await expect(p.getByTestId('ai-advisor-problem')).toContainText('已保存的渠道已停用');
+  await expect(p.locator('#ai-advisor-channelID')).toContainText('已保存的渠道不可用');
+  await shot(p,'63-ai-advisor-problem');
+  await pick(p,'channelID','主渠道');
+  await expect(p.getByTestId('ai-advisor-problem')).toHaveCount(0);
+});
+fixture('ai-advisor-nochannel','ai-advisor-nochannel',async p=>{
+  await expect(p.getByTestId('ai-advisor-form')).toContainText('本公司没有已启用的渠道');
+  await expect(p.locator('#ai-advisor-model')).toBeDisabled();
+});
+fixture('ai-advisor-new','ai-advisor-new&lang=en',async p=>{
   await p.getByRole('switch').first().click();
   await click(p,'Save');
-  for(const field of ['baseURL','model','apiKey'])await expect(p.locator('[data-field-error='+field+']')).toContainText('Required before enabling.');
-  await expect(p.getByText('Enter it manually: the system does not guess.',{exact:false})).toBeVisible();
-  await expect(p.locator('body')).not.toContainText('system.platformAI');
+  await expect(p.locator('[data-field-error=channelID]')).toContainText('Required before enabling.');
+  await expect(p.locator('[data-field-error=contextWindow]')).toBeVisible();
+  await expect(p.locator('body')).not.toContainText('system.aiAdvisor');
   assert.equal(await p.evaluate(()=>window.__saved.length),0);
-  await shot(p,'64-platform-ai-new-en');
+  await shot(p,'64-ai-advisor-new-en');
 });
 
 const switchStep = (page, oneBased) => page.getByLabel('切换请求',{exact:true}).first().selectOption(String(oneBased-1));
@@ -945,52 +964,53 @@ if(process.env.IQ_REPLAY_METADATA)fixture('long-replay','long-replay',async(p,re
   await expect(p.locator('button[title^="图片 ·"]')).toHaveCount(0);await shot(p,'37-replay-token');
   await click(p,'内容体积');await expect(p.locator('button[title^="图片 ·"]')).toHaveCount(1);await shot(p,'36-replay-volume');assert.equal(requests.length,0);
 });
-fixture('platform-ai-purge','platform-ai-purge',async p=>{
-  const danger=p.getByTestId('platform-ai-danger');
+fixture('ai-advisor-purge','ai-advisor-purge',async p=>{
+  const danger=p.getByTestId('ai-advisor-danger');
   await expect(danger).toContainText('已保存的建议');
   await expect(danger).toContainText('已定稿的轮次（所有请求已结束且 30 分钟无变化）会长期保存');
   await expect(danger).toContainText('建议保留 90 天，每次被打开都会续期');
-  await expect(p.locator('#platform-ai-regenerateMinutes').locator('xpath=ancestor::div[2]')).toContainText('已定稿的轮次不会自动重新生成');
-  await shot(p,'65-platform-ai-danger');
+  await p.getByTestId('ai-advisor-advanced').click();
+  await expect(p.locator('#ai-advisor-regenerateMinutes').locator('xpath=ancestor::div[2]')).toContainText('已定稿的轮次不会自动重新生成');
+  await shot(p,'65-ai-advisor-danger');
   // Cancel never calls the server.
-  await p.getByTestId('platform-ai-purge').click();
+  await p.getByTestId('ai-advisor-purge').click();
   const dialog=p.getByRole('alertdialog');
   await expect(dialog).toContainText('清空已保存的 AI 建议？');
-  await expect(dialog).toContainText('已定稿轮次的建议会长期保存，更换模型或提示词后不会自动重新生成。清空后，客户下次打开页面时会重新生成，并产生模型调用费用。此操作不可撤销。');
-  await shot(p,'66-platform-ai-purge-dialog');
+  await expect(dialog).toContainText('已定稿轮次的建议会长期保存，更换模型或提示词后不会自动重新生成。清空后，员工下次打开页面时会重新生成，并产生模型调用费用。此操作不可撤销。');
+  await shot(p,'66-ai-advisor-purge-dialog');
   await dialog.getByRole('button',{name:'取消'}).click();
   await expect(dialog).toHaveCount(0);
   assert.equal(await p.evaluate(()=>window.__purged??0),0);
   await expect(p.locator('[data-sonner-toast]')).toHaveCount(0);
   // Confirm: the other actions are locked while the request runs, then the toast names the count.
-  await p.getByTestId('platform-ai-purge').click();
-  await p.getByTestId('platform-ai-purge-confirm').click();
+  await p.getByTestId('ai-advisor-purge').click();
+  await p.getByTestId('ai-advisor-purge-confirm').click();
   await expect.poll(()=>p.evaluate(()=>window.__purged)).toBe(1);
-  await expect(p.getByTestId('platform-ai-save')).toBeDisabled();
-  await expect(p.getByTestId('platform-ai-test')).toBeDisabled();
-  await expect(p.getByTestId('platform-ai-purge-confirm')).toBeDisabled();
+  await expect(p.getByTestId('ai-advisor-save')).toBeDisabled();
+  await expect(p.getByTestId('ai-advisor-test')).toBeDisabled();
+  await expect(p.getByTestId('ai-advisor-purge-confirm')).toBeDisabled();
   await p.evaluate(()=>window.__finishPurge());
   await expect(dialog).toHaveCount(0);
   await expect(p.locator('[data-sonner-toast]')).toContainText('已清空 7 条');
-  await expect(p.getByTestId('platform-ai-save')).toBeEnabled();
-  await expect(p.getByTestId('platform-ai-test')).toBeEnabled();
+  await expect(p.getByTestId('ai-advisor-save')).toBeEnabled();
+  await expect(p.getByTestId('ai-advisor-test')).toBeEnabled();
   assert.equal(await p.evaluate(()=>window.__purged),1);
-  await shot(p,'67-platform-ai-purged');
+  await shot(p,'67-ai-advisor-purged');
 });
-fixture('platform-ai-purgefail','platform-ai-purgefail&lang=en',async p=>{
-  await p.getByTestId('platform-ai-purge').click();
+fixture('ai-advisor-purgefail','ai-advisor-purgefail&lang=en',async p=>{
+  await p.getByTestId('ai-advisor-purge').click();
   const dialog=p.getByRole('alertdialog');
   await expect(dialog).toContainText('Clear saved AI advice?');
   await expect(dialog).toContainText('This cannot be undone.');
-  await p.getByTestId('platform-ai-purge-confirm').click();
+  await p.getByTestId('ai-advisor-purge-confirm').click();
   await expect(dialog).toHaveCount(0);
   // Only a generic error is shown, never the server's detail.
   await expect(p.locator('[data-sonner-toast]')).toContainText('Failed to update system settings');
   await expect(p.locator('body')).not.toContainText('secret detail');
-  await expect(p.locator('body')).not.toContainText('system.platformAI');
-  await expect(p.getByTestId('platform-ai-purge')).toBeEnabled();
+  await expect(p.locator('body')).not.toContainText('system.aiAdvisor');
+  await expect(p.getByTestId('ai-advisor-purge')).toBeEnabled();
   assert.equal(await p.evaluate(()=>window.__purged),1);
-  await shot(p,'68-platform-ai-purge-failed-en');
+  await shot(p,'68-ai-advisor-purge-failed-en');
 });
 fixture('advice-kinds','advice-kinds',async(p,requests,{advice})=>{
   const rules=p.getByTestId('rule-findings');
