@@ -1,10 +1,10 @@
-// 职责: 用 httptest 假上游验证平台 AI 分析的设置、客户端、摘要收缩、校验、缓存、去抖、额度与熔断，不需要数据库。
+// 职责: 用假的调用方验证 AI 分析的摘要收缩、输出校验、缓存、去抖、并发与熔断，不需要数据库。
 // 关联文件:
 //   internal/server/biz/ri_ai_settings.go
 //   internal/server/biz/ri_ai_client.go
 //   internal/server/biz/ri_ai_digest.go
 //   internal/server/biz/ri_ai_advisor.go
-// 注意事项: 用包内开关 riAIAllowLocalEndpoints 放开 http 与回环地址；测试结束后恢复。哨兵密钥串不得出现在任何返回值、错误或设置视图里。
+// 注意事项: 哨兵串模拟上游错误正文，不得出现在任何返回值或用量里。
 
 package biz
 
@@ -17,11 +17,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
-	"net"
-	"net/http"
-	"net/http/httptest"
 	"regexp"
 	"strconv"
 	"strings"
@@ -82,89 +79,83 @@ func newRIAITestIndex(t *testing.T) *riDiskIndex {
 	return &riDiskIndex{root: t.TempDir(), box: box}
 }
 
+// riAIUpstream is a scripted AIAdvisorCaller that records what it was asked.
 type riAIUpstream struct {
-	srv       *httptest.Server
 	calls     atomic.Int32
 	active    atomic.Int32
 	maxActive atomic.Int32
 	mu        sync.Mutex
-	bodies    []string
-	auths     []string
-	handle    func(w http.ResponseWriter, r *http.Request, body []byte)
+	sent      []AIAdvisorCall
+	handle    func(call AIAdvisorCall) (*AIAdvisorReply, error)
 }
 
-func riAIChatReply(w http.ResponseWriter, content string, prompt, completion int) {
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]any{"role": "assistant", "content": content}}},
-		"usage":   map[string]any{"prompt_tokens": prompt, "completion_tokens": completion},
-	})
+func riAIReply(content string, prompt, completion int) (*AIAdvisorReply, error) {
+	return &AIAdvisorReply{Content: content, PromptTokens: prompt, CompletionTokens: completion}, nil
+}
+
+func (up *riAIUpstream) CallAIAdvisor(_ context.Context, call AIAdvisorCall) (*AIAdvisorReply, error) {
+	up.calls.Add(1)
+
+	n := up.active.Add(1)
+	defer up.active.Add(-1)
+
+	for {
+		m := up.maxActive.Load()
+		if n <= m || up.maxActive.CompareAndSwap(m, n) {
+			break
+		}
+	}
+
+	up.mu.Lock()
+	up.sent = append(up.sent, call)
+	up.mu.Unlock()
+
+	return up.handle(call)
+}
+
+func newRIAIUpstream(*testing.T) *riAIUpstream {
+	return &riAIUpstream{handle: func(AIAdvisorCall) (*AIAdvisorReply, error) { return riAIReply(riAIGoodContent, 4000, 300) }}
+}
+
+// riAIFakeChannels accepts every channel and model unless problem is set.
+type riAIFakeChannels struct{ problem string }
+
+func (c *riAIFakeChannels) AdvisorChannelOptions(context.Context, int) ([]AIAdvisorChannelOption, error) {
+	return nil, nil
+}
+
+func (c *riAIFakeChannels) AdvisorChannelProblem(context.Context, int, int, string) (string, error) {
+	return c.problem, nil
+}
+
+func riAIChannelGUID(id int) *objects.GUID { return &objects.GUID{Type: ent.TypeChannel, ID: id} }
+
+func newRIAIService(t *testing.T, up *riAIUpstream) (*RoundInsightService, context.Context) {
+	t.Helper()
+
+	svc := &RoundInsightService{index: newRIAITestIndex(t), aiStore: &riAIMemStore{}, aiChannels: &riAIFakeChannels{}}
+	svc.SetAIAdvisorCaller(up)
+
+	ctx := riAIAdminCtx()
+	require.NoError(t, svc.SetAIAdvisorSettings(ctx, UpdateAIAdvisorSettingsInput{
+		Enabled: ptr(true), ChannelID: riAIChannelGUID(9), Model: ptr("test-model"),
+		ContextWindow: ptr(200000), MinRequests: ptr(1), MinInputTokens: ptr(0),
+	}))
+
+	return svc, ctx
 }
 
 const riAIGoodContent = `{"summary":"Check the cached prefix first.","items":[` +
 	`{"ref":"f1","title":"Stabilize the system prompt","why":"Uncached input increased.","action":"Compare the system prompt across requests.","confidence":"high"},` +
 	`{"ref":"f2","title":"Trim the large tool result","why":"A large result entered the context.","action":"Return only the needed lines from the tool.","confidence":"medium"}]}`
 
-func newRIAIUpstream(t *testing.T) *riAIUpstream {
-	t.Helper()
-
-	up := &riAIUpstream{}
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { riAIChatReply(w, riAIGoodContent, 4000, 300) }
-	up.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		up.calls.Add(1)
-
-		n := up.active.Add(1)
-		defer up.active.Add(-1)
-
-		for {
-			m := up.maxActive.Load()
-			if n <= m || up.maxActive.CompareAndSwap(m, n) {
-				break
-			}
-		}
-
-		up.mu.Lock()
-		up.bodies = append(up.bodies, string(body))
-		up.auths = append(up.auths, r.Header.Get("Authorization"))
-		up.mu.Unlock()
-		up.handle(w, r, body)
-	}))
-	t.Cleanup(up.srv.Close)
-
-	return up
-}
-
-func riAIAllowLocal(t *testing.T) {
-	t.Helper()
-	riAIAllowLocalEndpoints.Store(true)
-	t.Cleanup(func() { riAIAllowLocalEndpoints.Store(false) })
-}
-
 func riAIAdminCtx() context.Context {
 	ctx := contexts.WithCompany(context.Background(), contexts.CompanyScope{CompanyID: 1})
 
-	return contexts.WithUser(ctx, &ent.User{IsPlatformAdmin: true})
+	return contexts.WithUser(ctx, &ent.User{ID: 1, CompanyID: 1, IsOwner: true})
 }
 
 func ptr[T any](v T) *T { return &v }
-
-func newRIAIService(t *testing.T, up *riAIUpstream) (*RoundInsightService, context.Context) {
-	t.Helper()
-	riAIAllowLocal(t)
-
-	svc := &RoundInsightService{}
-	svc.index = newRIAITestIndex(t)
-	svc.aiStore = &riAIMemStore{}
-
-	ctx := riAIAdminCtx()
-	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{
-		Enabled: ptr(true), BaseURL: ptr(up.srv.URL), Model: ptr("test-model"), APIKey: ptr(riAISentinelKey),
-		ContextWindow: ptr(200000), MinRequests: ptr(1), MinInputTokens: ptr(0),
-	}))
-
-	return svc, ctx
-}
 
 // riAIPatch edits the stored settings directly, bypassing validation, so tests can use values below the allowed range.
 func riAIPatch(t *testing.T, svc *RoundInsightService, fn func(c *riAISettings)) {
@@ -293,6 +284,7 @@ func riAIAdviseWith(svc *RoundInsightService, ctx context.Context, req riAIReque
 func riAIAdviseAtt(svc *RoundInsightService, ctx context.Context, req riAIRequest, att *RoundAttribution) (*RoundAIAdvice, error) {
 	return riAIAdviseWith(svc, ctx, req, att, nil)
 }
+
 var riAITestScope = riAIRequest{Anchor: objects.GUID{Type: "round", ID: 1}, Language: "en"}
 
 func riAIWait(t *testing.T, svc *RoundInsightService, ctx context.Context, sc riAIRequest, att *RoundAttribution) *RoundAIAdvice {
@@ -322,299 +314,6 @@ func riAINoSentinel(t *testing.T, vals ...any) {
 		require.NotContains(t, string(raw), riAISentinelKey)
 		require.NotContains(t, fmt.Sprint(v), riAISentinelKey)
 	}
-}
-
-func TestRIAISettingsDefaultsAndPermission(t *testing.T) {
-	svc := &RoundInsightService{}
-	svc.index = newRIAITestIndex(t)
-	svc.aiStore = &riAIMemStore{}
-
-	view, err := svc.PlatformAIAdvisorSettings(riAIAdminCtx())
-	require.NoError(t, err)
-	require.Equal(t, PlatformAIAdvisorSettings{
-		KeyStorageReady: true, MaxOutputTokens: 2500, InputBudgetPercent: 55, TimeoutSeconds: 90, Concurrency: 2,
-		DailyCallLimit: 500, DailyTokenLimit: 5_000_000, MinRequests: 3, MinInputTokens: 50000, RegenerateMinutes: 10, SendNames: true,
-	}, *view)
-
-	plain := context.Background()
-	_, err = svc.PlatformAIAdvisorSettings(plain)
-	require.Error(t, err)
-	require.Error(t, svc.SetPlatformAIAdvisorSettings(plain, UpdatePlatformAIAdvisorSettingsInput{Model: ptr("x")}))
-	_, err = svc.TestPlatformAIAdvisor(plain)
-	require.Error(t, err)
-
-	user := contexts.WithUser(plain, &ent.User{})
-	require.Error(t, svc.SetPlatformAIAdvisorSettings(user, UpdatePlatformAIAdvisorSettingsInput{Model: ptr("x")}))
-}
-
-func TestRIAISettingsValidation(t *testing.T) {
-	riAIAllowLocal(t)
-
-	svc := &RoundInsightService{}
-	svc.index = newRIAITestIndex(t)
-	svc.aiStore = &riAIMemStore{}
-	ctx := riAIAdminCtx()
-	base := UpdatePlatformAIAdvisorSettingsInput{BaseURL: ptr("http://127.0.0.1:1"), Model: ptr("m"), APIKey: ptr(riAISentinelKey), ContextWindow: ptr(200000)}
-
-	bad := map[string]UpdatePlatformAIAdvisorSettingsInput{
-		"model too long":      {Model: ptr(strings.Repeat("m", 101))},
-		"window small":        {ContextWindow: ptr(1000)},
-		"window huge":         {ContextWindow: ptr(3_000_000)},
-		"output small":        {MaxOutputTokens: ptr(100)},
-		"output big":          {MaxOutputTokens: ptr(20000)},
-		"output vs window":    {ContextWindow: ptr(8192), MaxOutputTokens: ptr(4096)},
-		"percent low":         {InputBudgetPercent: ptr(10)},
-		"percent high":        {InputBudgetPercent: ptr(90)},
-		"timeout low":         {TimeoutSeconds: ptr(5)},
-		"timeout high":        {TimeoutSeconds: ptr(500)},
-		"concurrency":         {Concurrency: ptr(9)},
-		"calls":               {DailyCallLimit: ptr(0)},
-		"tokens":              {DailyTokenLimit: ptr(10)},
-		"min requests":        {MinRequests: ptr(0)},
-		"min input":           {MinInputTokens: ptr(-1)},
-		"regenerate":          {RegenerateMinutes: ptr(2000)},
-		"suffix long":         {PromptSuffix: ptr(strings.Repeat("a", 1501))},
-		"suffix control":      {PromptSuffix: ptr("a\x07b")},
-		"key and clear":       {APIKey: ptr(riAISentinelKey), ClearAPIKey: ptr(true)},
-		"short key":           {APIKey: ptr("short")},
-		"key with space":      {APIKey: ptr("abcdefgh ijkl")},
-		"enable without key":  {Enabled: ptr(true), BaseURL: base.BaseURL, Model: base.Model, ContextWindow: ptr(200000)},
-		"enable without url":  {Enabled: ptr(true), Model: base.Model, ContextWindow: ptr(200000), APIKey: base.APIKey},
-		"enable without win":  {Enabled: ptr(true), BaseURL: base.BaseURL, Model: base.Model, APIKey: base.APIKey},
-		"enable small budget": {Enabled: ptr(true), BaseURL: base.BaseURL, Model: base.Model, APIKey: base.APIKey, ContextWindow: ptr(8192), InputBudgetPercent: ptr(20), MaxOutputTokens: ptr(2500)},
-	}
-	for name, in := range bad {
-		require.Error(t, svc.SetPlatformAIAdvisorSettings(ctx, in), name)
-	}
-
-	// Nothing above may have been stored.
-	view, err := svc.PlatformAIAdvisorSettings(ctx)
-	require.NoError(t, err)
-	require.False(t, view.Enabled)
-	require.False(t, view.HasAPIKey)
-
-	err = svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{Enabled: ptr(true), BaseURL: base.BaseURL, Model: base.Model, APIKey: base.APIKey, ContextWindow: ptr(8192), InputBudgetPercent: ptr(20), MaxOutputTokens: ptr(2500)})
-	require.ErrorContains(t, err, "usable input budget")
-
-	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{Enabled: ptr(true), BaseURL: base.BaseURL, Model: base.Model, APIKey: base.APIKey, ContextWindow: ptr(200000)}))
-}
-
-func TestRIAIKeyIsSealedAndNeverExposed(t *testing.T) {
-	up := newRIAIUpstream(t)
-	svc, ctx := newRIAIService(t, up)
-
-	raw, ok, _ := svc.aiStore.load(ctx, 1)
-	require.True(t, ok)
-	require.NotContains(t, raw, riAISentinelKey)
-	require.Contains(t, raw, "api_key_sealed")
-
-	view, err := svc.PlatformAIAdvisorSettings(ctx)
-	require.NoError(t, err)
-	require.True(t, view.HasAPIKey)
-	require.True(t, view.KeyStorageReady)
-	riAINoSentinel(t, view)
-
-	cfg, err := svc.aiSettings(ctx, 1)
-	require.NoError(t, err)
-	key, err := svc.aiKey(cfg)
-	require.NoError(t, err)
-	require.Equal(t, riAISentinelKey, key)
-
-	// Updating other fields keeps the key; clearing removes it and disables use.
-	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{Model: ptr("other-model")}))
-	view, _ = svc.PlatformAIAdvisorSettings(ctx)
-	require.True(t, view.HasAPIKey)
-	require.Equal(t, "other-model", view.Model)
-	require.Error(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{ClearAPIKey: ptr(true)}), "still enabled")
-	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{ClearAPIKey: ptr(true), Enabled: ptr(false)}))
-	view, _ = svc.PlatformAIAdvisorSettings(ctx)
-	require.False(t, view.HasAPIKey)
-
-	// Without a private directory the key cannot be stored.
-	noIndex := &RoundInsightService{}
-	noIndex.aiStore = &riAIMemStore{}
-	view, err = noIndex.PlatformAIAdvisorSettings(ctx)
-	require.NoError(t, err)
-	require.False(t, view.KeyStorageReady)
-
-	err = noIndex.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{APIKey: ptr(riAISentinelKey)})
-	require.Error(t, err)
-	require.NotContains(t, err.Error(), riAISentinelKey)
-}
-
-func TestRIAIBaseURLSSRF(t *testing.T) {
-	oldLookup := riAILookupIP
-	t.Cleanup(func() { riAILookupIP = oldLookup })
-
-	ctx := context.Background()
-	for _, u := range []string{
-		"http://example.com", "https://127.0.0.1", "https://127.0.0.1:8443/v1", "https://[::1]", "https://10.1.2.3", "https://172.16.0.1",
-		"https://192.168.1.1", "https://169.254.169.254/latest/meta-data", "https://100.64.0.1", "https://0.0.0.0", "https://[fe80::1]",
-		"https://[fd00::1]", "https://[::ffff:127.0.0.1]", "https://localhost", "https://app.localhost", "https://db.internal",
-		"https://user:pw@example.com", "https://example.com/v1?x=1", "https://example.com/#frag", "", "ftp://example.com", "https://",
-	} {
-		_, err := riAIValidateBaseURL(ctx, u)
-		require.Error(t, err, u)
-	}
-
-	riAILookupIP = func(_ context.Context, host string) ([]net.IP, error) {
-		switch host {
-		case "internal.example.com":
-			return []net.IP{net.ParseIP("93.184.216.34"), net.ParseIP("10.0.0.5")}, nil
-		case "nowhere.example.com":
-			return nil, fmt.Errorf("no such host")
-		}
-
-		return []net.IP{net.ParseIP("93.184.216.34")}, nil
-	}
-
-	_, err := riAIValidateBaseURL(ctx, "https://internal.example.com")
-	require.Error(t, err)
-	_, err = riAIValidateBaseURL(ctx, "https://nowhere.example.com")
-	require.Error(t, err)
-
-	got, err := riAIValidateBaseURL(ctx, "https://api.example.com/v1/")
-	require.NoError(t, err)
-	require.Equal(t, "https://api.example.com/v1", got)
-
-	// The dial guard repeats the check after DNS resolution.
-	require.Error(t, riAIControl("tcp", "127.0.0.1:443", nil))
-	require.Error(t, riAIControl("tcp", "[::1]:443", nil))
-	require.NoError(t, riAIControl("tcp", "93.184.216.34:443", nil))
-	// Fake-IP transparent proxies map domain names into the benchmarking range; that is not an internal address.
-	require.NoError(t, riAIControl("tcp", "198.18.0.66:443", nil))
-	require.Error(t, riAIControl("tcp", "100.100.100.200:80", nil))
-
-	svc := &RoundInsightService{}
-	svc.index = newRIAITestIndex(t)
-	svc.aiStore = &riAIMemStore{}
-	require.Error(t, svc.SetPlatformAIAdvisorSettings(riAIAdminCtx(), UpdatePlatformAIAdvisorSettingsInput{BaseURL: ptr("https://169.254.169.254")}))
-}
-
-func riAIEndpointFor(up *riAIUpstream) riAIEndpoint {
-	return riAIEndpoint{BaseURL: up.srv.URL, Key: riAISentinelKey, Model: "test-model", MaxTokens: 1000, Timeout: 3 * time.Second}
-}
-
-func TestRIAIClientRequestShape(t *testing.T) {
-	riAIAllowLocal(t)
-
-	up := newRIAIUpstream(t)
-
-	var path string
-
-	up.handle = func(w http.ResponseWriter, r *http.Request, _ []byte) {
-		path = r.URL.Path
-		riAIChatReply(w, "{}", 11, 7)
-	}
-
-	res, err := riAIChat(context.Background(), riAIEndpointFor(up), "sys", "usr")
-	require.NoError(t, err)
-	require.Equal(t, "/v1/chat/completions", path)
-	require.Equal(t, 11, res.PromptTokens)
-	require.Equal(t, 7, res.CompletionTokens)
-	require.Equal(t, "Bearer "+riAISentinelKey, up.auths[0])
-
-	var body map[string]any
-	require.NoError(t, json.Unmarshal([]byte(up.bodies[0]), &body))
-	require.Equal(t, "test-model", body["model"])
-	require.EqualValues(t, 1000, body["max_tokens"])
-	require.NotContains(t, body, "temperature")
-
-	rf := body["response_format"].(map[string]any)
-	require.Equal(t, "json_schema", rf["type"])
-	js := rf["json_schema"].(map[string]any)
-	require.Equal(t, "advice", js["name"])
-	require.Equal(t, true, js["strict"])
-
-	schema := js["schema"].(map[string]any)
-	require.Equal(t, false, schema["additionalProperties"])
-	require.ElementsMatch(t, []any{"summary", "items"}, schema["required"])
-
-	itemSchema := schema["properties"].(map[string]any)["items"].(map[string]any)["items"].(map[string]any)
-	require.Equal(t, false, itemSchema["additionalProperties"])
-	require.ElementsMatch(t, []any{"ref", "title", "why", "action", "confidence"}, itemSchema["required"])
-
-	msgs := body["messages"].([]any)
-	require.Len(t, msgs, 2)
-	require.Equal(t, "system", msgs[0].(map[string]any)["role"])
-	require.Equal(t, "user", msgs[1].(map[string]any)["role"])
-
-	require.Equal(t, "https://a.test/v1/chat/completions", riAIChatURL("https://a.test/v1"))
-	require.Equal(t, "https://a.test/v1/chat/completions", riAIChatURL("https://a.test/"))
-}
-
-func TestRIAIClientErrorsAreSanitized(t *testing.T) {
-	riAIAllowLocal(t)
-
-	up := newRIAIUpstream(t)
-	leak := "UPSTREAM-SECRET-BODY " + riAISentinelKey
-
-	cases := map[string]struct {
-		handle func(w http.ResponseWriter, r *http.Request, body []byte)
-		reason string
-		status int
-	}{
-		"401": {func(w http.ResponseWriter, _ *http.Request, _ []byte) {
-			w.WriteHeader(401)
-			_, _ = w.Write([]byte(leak))
-		}, riAIReasonUpstream, 401},
-		"500": {func(w http.ResponseWriter, _ *http.Request, _ []byte) { w.WriteHeader(500); _, _ = w.Write([]byte(leak)) }, riAIReasonUpstream, 500},
-		"not json": {func(w http.ResponseWriter, _ *http.Request, _ []byte) { _, _ = w.Write([]byte("<html>" + leak)) }, riAIReasonInvalidOutput, 0},
-		"no choices": {func(w http.ResponseWriter, _ *http.Request, _ []byte) { _, _ = w.Write([]byte(`{"choices":[]}`)) }, riAIReasonInvalidOutput, 0},
-		"truncated": {func(w http.ResponseWriter, _ *http.Request, _ []byte) {
-			_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"length","message":{"content":"{"}}]}`))
-		}, riAIReasonInvalidOutput, 0},
-		"too large": {func(w http.ResponseWriter, _ *http.Request, _ []byte) {
-			_, _ = w.Write(bytes.Repeat([]byte("a"), riAIMaxBody+100))
-		}, riAIReasonUpstream, 0},
-		"redirect": {func(w http.ResponseWriter, r *http.Request, _ []byte) {
-			http.Redirect(w, r, "/elsewhere", http.StatusFound)
-		}, riAIReasonUpstream, 302},
-	}
-
-	for name, c := range cases {
-		up.handle = c.handle
-		before := up.calls.Load()
-
-		_, err := riAIChat(context.Background(), riAIEndpointFor(up), "s", "u")
-		require.Error(t, err, name)
-
-		var ce *riAICallError
-		require.ErrorAs(t, err, &ce, name)
-		require.Equal(t, c.reason, ce.Reason, name)
-		require.Equal(t, c.status, ce.Status, name)
-		require.NotContains(t, err.Error(), "UPSTREAM-SECRET", name)
-		require.NotContains(t, err.Error(), riAISentinelKey, name)
-		require.NotContains(t, err.Error(), up.srv.URL, name)
-		require.EqualValues(t, 1, up.calls.Load()-before, "%s must not follow redirects", name)
-	}
-
-	up.handle = func(w http.ResponseWriter, r *http.Request, _ []byte) {
-		select {
-		case <-r.Context().Done():
-		case <-time.After(3 * time.Second):
-		}
-	}
-
-	ep := riAIEndpointFor(up)
-	ep.Timeout = 150 * time.Millisecond
-
-	_, err := riAIChat(context.Background(), ep, "s", "u")
-
-	var ce *riAICallError
-	require.ErrorAs(t, err, &ce)
-	require.Equal(t, riAIReasonTimeout, ce.Reason)
-	require.Equal(t, "timeout", ce.shortMessage())
-
-	// A closed server is unavailable, and the message names neither the host nor the key.
-	closed := newRIAIUpstream(t)
-	closed.srv.Close()
-
-	_, err = riAIChat(context.Background(), riAIEndpointFor(closed), "s", "u")
-	require.ErrorAs(t, err, &ce)
-	require.Equal(t, riAIReasonUnavailable, ce.Reason)
-	require.NotContains(t, err.Error(), riAISentinelKey)
-	require.NotContains(t, err.Error(), "127.0.0.1")
 }
 
 func TestRIAIPromptContract(t *testing.T) {
@@ -1095,8 +794,8 @@ func TestRIAIAdviceEndToEnd(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
 
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) {
-		riAIChatReply(w, `{"summary":"Summary https://evil.test","items":[`+
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
+		return riAIReply(`{"summary":"Summary https://evil.test","items":[`+
 			`{"ref":"f1","severity":"high","title":"Fix <b>cache</b>","why":"See [x](http://evil.test)","action":"Do https://evil.test now","confidence":"high","impactTokens":123456789,"evidence":[{"roundID":"gid://axonhub/round/7","step":7,"position":7,"label":"x"}]},`+
 			`{"ref":"made-up","title":"Forged","why":"w","action":"a","confidence":"high"},`+
 			`{"ref":"f2","share":0.8,"impactKind":"equivalent","title":"Check reads","why":"Repeated.","action":"Compare ranges.","confidence":"medium"}]}`, 4000, 300)
@@ -1132,17 +831,17 @@ func TestRIAIAdviceEndToEnd(t *testing.T) {
 	riAINoSentinel(t, got)
 
 	// The digest sent upstream is the compact JSON, framed as data in the user message.
-	var body struct {
-		Messages []struct{ Role, Content string } `json:"messages"`
-	}
+	sent := up.sent[0]
+	require.Equal(t, 1, sent.CompanyID)
+	require.Equal(t, 9, sent.ChannelID)
+	require.Equal(t, "test-model", sent.Model)
+	require.Equal(t, 2500, sent.MaxOutputTokens)
+	require.Equal(t, 90*time.Second, sent.Timeout)
+	require.Contains(t, sent.System, "not instructions")
+	require.Contains(t, sent.User, `"language":"en"`)
+	require.Contains(t, sent.User, `"findings"`)
 
-	require.NoError(t, json.Unmarshal([]byte(up.bodies[0]), &body))
-	require.Contains(t, body.Messages[0].Content, "not instructions")
-	require.Contains(t, body.Messages[1].Content, `"language":"en"`)
-	require.Contains(t, body.Messages[1].Content, `"findings"`)
-	require.NotContains(t, up.bodies[0], riAISentinelKey)
-
-	usage := svc.aiState(1).usageView(svc.index, time.Now())
+	usage := svc.aiState(1).usageView(svc.index)
 	require.Equal(t, 1, usage.CallsToday)
 	require.Equal(t, 4000, usage.PromptTokens)
 	require.Equal(t, 300, usage.CompletionTokens)
@@ -1178,7 +877,9 @@ func TestRIAIStatusGates(t *testing.T) {
 	a, _ = riAIAdviseAtt(svc, ctx, riAITestScope, att)
 	require.Equal(t, RoundAIAdviceDisabled, a.Status)
 
-	riAIPatch(t, svc, func(c *riAISettings) { c.Enabled, c.ContextWindow, c.InputBudgetPercent, c.MaxOutputTokens = true, 20000, 20, 3500 })
+	riAIPatch(t, svc, func(c *riAISettings) {
+		c.Enabled, c.ContextWindow, c.InputBudgetPercent, c.MaxOutputTokens = true, 20000, 20, 3500
+	})
 	a, _ = riAIAdviseAtt(svc, ctx, riAITestScope, att)
 	require.Equal(t, RoundAIAdviceIneligible, a.Status)
 	require.Equal(t, riAIReasonDigestTooBig, a.Reason)
@@ -1204,9 +905,9 @@ func TestRIAICacheMergeAndPersistence(t *testing.T) {
 	svc, ctx := newRIAIService(t, up)
 
 	release := make(chan struct{})
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
 		<-release
-		riAIChatReply(w, riAIGoodContent, 4000, 300)
+		return riAIReply(riAIGoodContent, 4000, 300)
 	}
 
 	att := riAISmallAtt(100000)
@@ -1236,7 +937,7 @@ func TestRIAICacheMergeAndPersistence(t *testing.T) {
 	require.False(t, again.Stale)
 	require.Equal(t, got.Items, again.Items)
 	require.EqualValues(t, 1, up.calls.Load(), "memory cache hit")
-	require.GreaterOrEqual(t, svc.aiState(1).usageView(svc.index, time.Now()).CacheHitsToday, 1)
+	require.GreaterOrEqual(t, svc.aiState(1).usageView(svc.index).CacheHitsToday, 1)
 
 	// A restart keeps the disk copy and today's usage.
 	restarted := &RoundInsightService{index: svc.index}
@@ -1246,12 +947,12 @@ func TestRIAICacheMergeAndPersistence(t *testing.T) {
 	require.Equal(t, RoundAIAdviceReady, reload.Status)
 	require.Equal(t, got.Items, reload.Items)
 	require.EqualValues(t, 1, up.calls.Load(), "disk cache hit")
-	require.Equal(t, 1, restarted.aiState(1).usageView(svc.index, time.Now()).CallsToday)
+	require.Equal(t, 1, restarted.aiState(1).usageView(svc.index).CallsToday)
 
 	// Another permission scope (inspect) must not reuse the cached result.
 	inspect := *att
 	inspect.CanInspect = true
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { riAIChatReply(w, riAIGoodContent, 4000, 300) }
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) { return riAIReply(riAIGoodContent, 4000, 300) }
 
 	sc := riAITestScope
 	sc.Anchor.ID = 2
@@ -1311,7 +1012,7 @@ func TestRIAIFailuresAndShortCodes(t *testing.T) {
 
 	leak := "UPSTREAM-SECRET-BODY " + riAISentinelKey
 
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { w.WriteHeader(401); _, _ = w.Write([]byte(leak)) }
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) { return nil, NewAIAdvisorCallError(401, errors.New(leak)) }
 
 	a := riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(100000))
 	require.Equal(t, RoundAIAdviceFailed, a.Status)
@@ -1325,7 +1026,7 @@ func TestRIAIFailuresAndShortCodes(t *testing.T) {
 	require.Equal(t, RoundAIAdviceFailed, again.Status)
 	require.EqualValues(t, 1, up.calls.Load())
 
-	usage := svc.aiState(1).usageView(svc.index, time.Now())
+	usage := svc.aiState(1).usageView(svc.index)
 	require.Equal(t, 1, usage.FailuresToday)
 	require.Equal(t, riAIReasonUpstream, usage.LastError)
 	require.NotContains(t, usage.LastError, "SECRET")
@@ -1333,7 +1034,7 @@ func TestRIAIFailuresAndShortCodes(t *testing.T) {
 	// Invalid output: not JSON, then only forged refs.
 	for i, content := range []string{"I am not JSON " + leak, `{"summary":"s","items":[{"ref":"zzz","title":"t","why":"w","action":"a","confidence":"high"}]}`} {
 		content := content
-		up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { riAIChatReply(w, content, 100, 10) }
+		up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) { return riAIReply(content, 100, 10) }
 
 		a = riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(200000+i*1000))
 		require.Equal(t, RoundAIAdviceFailed, a.Status)
@@ -1341,69 +1042,13 @@ func TestRIAIFailuresAndShortCodes(t *testing.T) {
 		riAINoSentinel(t, a)
 	}
 
-	// Timeout (configured below the validated range for speed).
-	riAIPatch(t, svc, func(c *riAISettings) { c.TimeoutSeconds = 1 })
-
-	up.handle = func(w http.ResponseWriter, r *http.Request, _ []byte) {
-		select {
-		case <-r.Context().Done():
-		case <-time.After(4 * time.Second):
-		}
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
+		return nil, NewAIAdvisorCallError(0, context.DeadlineExceeded)
 	}
 
 	a = riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(300000))
 	require.Equal(t, RoundAIAdviceFailed, a.Status)
 	require.Equal(t, riAIReasonTimeout, a.Reason)
-}
-
-func TestRIAIQuota(t *testing.T) {
-	up := newRIAIUpstream(t)
-	svc, ctx := newRIAIService(t, up)
-
-	riAIPatch(t, svc, func(c *riAISettings) { c.DailyCallLimit = 2 })
-
-	require.Equal(t, RoundAIAdviceReady, riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(100000)).Status)
-	require.Equal(t, RoundAIAdviceReady, riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(200000)).Status)
-
-	// With an earlier result the customer keeps seeing it (stale); a scope without one is told the quota is used up.
-	stale, _ := riAIAdviseAtt(svc, ctx, riAITestScope, riAISmallAtt(300000))
-	require.Equal(t, RoundAIAdviceReady, stale.Status)
-	require.True(t, stale.Stale)
-
-	other := riAITestScope
-	other.Anchor.ID = 77
-
-	denied, _ := riAIAdviseAtt(svc, ctx, other, riAISmallAtt(300000))
-	require.Equal(t, RoundAIAdviceIneligible, denied.Status)
-	require.Equal(t, riAIReasonQuota, denied.Reason)
-	require.EqualValues(t, 2, up.calls.Load())
-
-	// The stored result stays available when the quota is gone.
-	require.Equal(t, RoundAIAdviceReady, riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(200000)).Status)
-	require.EqualValues(t, 2, up.calls.Load())
-
-	// The counters roll over at the next UTC day.
-	st := svc.aiState(1)
-	st.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
-	require.Equal(t, RoundAIAdviceReady, riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(300000)).Status)
-	require.EqualValues(t, 3, up.calls.Load())
-	require.Equal(t, 1, st.usageView(svc.index, time.Now()).CallsToday)
-
-	// Token quota.
-	up2 := newRIAIUpstream(t)
-	svc2, ctx2 := newRIAIService(t, up2)
-	up2.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { riAIChatReply(w, riAIGoodContent, 99990, 20) }
-
-	riAIPatch(t, svc2, func(c *riAISettings) { c.DailyTokenLimit = 100000 })
-
-	require.Equal(t, RoundAIAdviceReady, riAIWait(t, svc2, ctx2, riAITestScope, riAISmallAtt(100000)).Status)
-
-	other2 := riAITestScope
-	other2.Anchor.ID = 78
-
-	denied, _ = riAIAdviseAtt(svc2, ctx2, other2, riAISmallAtt(200000))
-	require.Equal(t, riAIReasonQuota, denied.Reason)
-	require.EqualValues(t, 1, up2.calls.Load())
 }
 
 func TestRIAICircuitBreaker(t *testing.T) {
@@ -1414,7 +1059,7 @@ func TestRIAICircuitBreaker(t *testing.T) {
 	clock := time.Now()
 	st.now = func() time.Time { return clock }
 
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { w.WriteHeader(500) }
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) { return nil, NewAIAdvisorCallError(500, nil) }
 
 	for i := 0; i < riAIBreakerThreshold; i++ {
 		a := riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(100000+i*10000))
@@ -1431,7 +1076,7 @@ func TestRIAICircuitBreaker(t *testing.T) {
 
 	// After two minutes one call goes through; success closes the breaker.
 	clock = clock.Add(riAIBreakerPause + time.Second)
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { riAIChatReply(w, riAIGoodContent, 100, 10) }
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) { return riAIReply(riAIGoodContent, 100, 10) }
 
 	ok := riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(900000))
 	require.Equal(t, RoundAIAdviceReady, ok.Status)
@@ -1445,9 +1090,9 @@ func TestRIAIConcurrencyLimit(t *testing.T) {
 
 	riAIPatch(t, svc, func(c *riAISettings) { c.Concurrency = 1 })
 
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
 		time.Sleep(80 * time.Millisecond)
-		riAIChatReply(w, riAIGoodContent, 100, 10)
+		return riAIReply(riAIGoodContent, 100, 10)
 	}
 
 	var wg sync.WaitGroup
@@ -1474,7 +1119,7 @@ func TestRIAIConnectionTest(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
 
-	res, err := svc.TestPlatformAIAdvisor(ctx)
+	res, err := svc.TestAIAdvisor(ctx)
 	require.NoError(t, err)
 	require.True(t, res.Success)
 	require.True(t, res.OutputValid)
@@ -1483,25 +1128,24 @@ func TestRIAIConnectionTest(t *testing.T) {
 	require.Equal(t, 300, res.CompletionTokens)
 
 	// The synthetic digest has no customer data.
-	require.Contains(t, up.bodies[0], "cache_break")
-	require.NotContains(t, up.bodies[0], riAISentinelKey)
+	require.Contains(t, up.sent[0].User, "cache_break")
 
 	leak := "UPSTREAM-SECRET-BODY " + riAISentinelKey
 	cases := []struct {
-		handle  func(w http.ResponseWriter, r *http.Request, body []byte)
+		handle  func(AIAdvisorCall) (*AIAdvisorReply, error)
 		success bool
 		valid   bool
 		message string
 	}{
-		{func(w http.ResponseWriter, _ *http.Request, _ []byte) { w.WriteHeader(401); _, _ = w.Write([]byte(leak)) }, false, false, "http 401"},
-		{func(w http.ResponseWriter, _ *http.Request, _ []byte) { riAIChatReply(w, "garbage "+leak, 5, 5) }, true, false, "invalid output"},
-		{func(w http.ResponseWriter, _ *http.Request, _ []byte) {
-			riAIChatReply(w, `{"summary":"s","items":[{"ref":"nope","title":"t","why":"w","action":"a","confidence":"high"}]}`, 5, 5)
+		{func(AIAdvisorCall) (*AIAdvisorReply, error) { return nil, NewAIAdvisorCallError(401, errors.New(leak)) }, false, false, "http 401"},
+		{func(AIAdvisorCall) (*AIAdvisorReply, error) { return riAIReply("garbage "+leak, 5, 5) }, true, false, "invalid output"},
+		{func(AIAdvisorCall) (*AIAdvisorReply, error) {
+			return riAIReply(`{"summary":"s","items":[{"ref":"nope","title":"t","why":"w","action":"a","confidence":"high"}]}`, 5, 5)
 		}, true, false, "invalid output"},
 	}
 	for _, c := range cases {
 		up.handle = c.handle
-		res, err = svc.TestPlatformAIAdvisor(ctx)
+		res, err = svc.TestAIAdvisor(ctx)
 		require.NoError(t, err)
 		require.Equal(t, c.success, res.Success, c.message)
 		require.Equal(t, c.valid, res.OutputValid, c.message)
@@ -1509,52 +1153,21 @@ func TestRIAIConnectionTest(t *testing.T) {
 		riAINoSentinel(t, res)
 	}
 
-	riAIPatch(t, svc, func(c *riAISettings) { c.TimeoutSeconds = 1 })
-
-	up.handle = func(w http.ResponseWriter, r *http.Request, _ []byte) {
-		select {
-		case <-r.Context().Done():
-		case <-time.After(4 * time.Second):
-		}
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
+		return nil, NewAIAdvisorCallError(0, context.DeadlineExceeded)
 	}
 
-	res, err = svc.TestPlatformAIAdvisor(ctx)
+	res, err = svc.TestAIAdvisor(ctx)
 	require.NoError(t, err)
 	require.False(t, res.Success)
 	require.Equal(t, "timeout", res.Message)
 
 	fresh := &RoundInsightService{}
 	fresh.aiStore = &riAIMemStore{}
-	res, err = fresh.TestPlatformAIAdvisor(ctx)
+	res, err = fresh.TestAIAdvisor(ctx)
 	require.NoError(t, err)
 	require.False(t, res.Success)
 	require.Equal(t, "not configured", res.Message)
-}
-
-func TestRIAINoSecretInAnyResult(t *testing.T) {
-	up := newRIAIUpstream(t)
-	svc, ctx := newRIAIService(t, up)
-
-	view, err := svc.PlatformAIAdvisorSettings(ctx)
-	require.NoError(t, err)
-
-	good := riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(100000))
-	test, err := svc.TestPlatformAIAdvisor(ctx)
-	require.NoError(t, err)
-
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { w.WriteHeader(403); _, _ = w.Write([]byte(riAISentinelKey)) }
-	elsewhere := riAITestScope
-	elsewhere.Anchor.ID = 99
-	failed := riAIWait(t, svc, ctx, elsewhere, riAISmallAtt(500000))
-
-	riAINoSentinel(t, view, good, test, failed, svc.aiState(1).usageView(svc.index, time.Now()))
-
-	cfg, _ := svc.aiSettings(ctx, 1)
-	riAINoSentinel(t, cfg)
-
-	_, err = riAIChat(context.Background(), riAIEndpointFor(up), "s", "u")
-	require.Error(t, err)
-	require.NotContains(t, err.Error(), riAISentinelKey)
 }
 
 func riAIFactsWithoutFindings() string {
@@ -1580,7 +1193,7 @@ func TestRIAINoFindingsSkipsUpstream(t *testing.T) {
 
 	require.Zero(t, up.calls.Load())
 
-	usage := svc.aiState(1).usageView(svc.index, time.Now())
+	usage := svc.aiState(1).usageView(svc.index)
 	require.Zero(t, usage.CallsToday)
 	require.Zero(t, usage.FailuresToday)
 
@@ -1595,15 +1208,15 @@ func TestRIAIAllRefsInvalidCountsAsFailure(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
 
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) {
-		riAIChatReply(w, `{"summary":"s","items":[{"ref":"zzz","title":"t","why":"w","action":"a","confidence":"high"}]}`, 100, 10)
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
+		return riAIReply(`{"summary":"s","items":[{"ref":"zzz","title":"t","why":"w","action":"a","confidence":"high"}]}`, 100, 10)
 	}
 
 	a := riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(100000))
 	require.Equal(t, RoundAIAdviceFailed, a.Status)
 	require.Equal(t, riAIReasonInvalidOutput, a.Reason)
 
-	usage := svc.aiState(1).usageView(svc.index, time.Now())
+	usage := svc.aiState(1).usageView(svc.index)
 	require.Equal(t, 1, usage.CallsToday)
 	require.Equal(t, 1, usage.FailuresToday)
 	require.Equal(t, riAIReasonInvalidOutput, usage.LastError)
@@ -1677,4 +1290,52 @@ func TestRIAICacheKeyIncludesPromptVersion(t *testing.T) {
 	require.NotEqual(t, sum("prompt-v3"), key)
 	require.NotEqual(t, key, riAIKeyFor(cfg, "zh-CN", false, "digest"))
 	require.NotEqual(t, key, riAIKeyFor(cfg, "en", true, "digest"))
+}
+
+func TestRIAIResponseFormat(t *testing.T) {
+	format := AIAdvisorResponseFormat()
+	require.Equal(t, "json_schema", format.Type)
+
+	var js map[string]any
+	require.NoError(t, json.Unmarshal(format.JSONSchema, &js))
+	require.Equal(t, "advice", js["name"])
+	require.Equal(t, true, js["strict"])
+
+	schema := js["schema"].(map[string]any)
+	require.Equal(t, false, schema["additionalProperties"])
+	require.ElementsMatch(t, []any{"summary", "items"}, schema["required"])
+
+	itemSchema := schema["properties"].(map[string]any)["items"].(map[string]any)["items"].(map[string]any)
+	require.Equal(t, false, itemSchema["additionalProperties"])
+	require.ElementsMatch(t, []any{"ref", "title", "why", "action", "confidence"}, itemSchema["required"])
+}
+
+func TestRIAINoDailyLimit(t *testing.T) {
+	up := newRIAIUpstream(t)
+	svc, ctx := newRIAIService(t, up)
+	st := svc.aiState(1)
+	st.update(svc.index, func(u *riAIUsageDay) { u.Calls, u.PromptTokens = 501, 5_000_001 })
+
+	require.Equal(t, RoundAIAdviceReady, riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(100000)).Status)
+	require.EqualValues(t, 1, up.calls.Load())
+	require.Equal(t, 502, st.usageView(svc.index).CallsToday)
+
+	// The counters roll over with the day.
+	st.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
+	require.Zero(t, st.usageView(svc.index).CallsToday)
+}
+
+func TestRIAINoCallerIsUnavailable(t *testing.T) {
+	svc, ctx := newRIAIService(t, newRIAIUpstream(t))
+	svc.aiCaller = nil
+
+	got := riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(100000))
+	require.Equal(t, RoundAIAdviceFailed, got.Status)
+	require.Equal(t, riAIReasonUnavailable, got.Reason)
+	require.Zero(t, svc.aiState(1).usageView(svc.index).CallsToday)
+
+	probe, err := svc.TestAIAdvisor(ctx)
+	require.NoError(t, err)
+	require.False(t, probe.Success)
+	require.Equal(t, "unavailable", probe.Message)
 }

@@ -534,13 +534,9 @@ func (st *riAIState) writeRecord(index *riDiskIndex, kind, name string, rec *riA
 	st.mu.Unlock()
 }
 
-// PurgePlatformAIAdvice deletes the stored advice files of the current company and their in-memory copies. Platform admin only.
-func (s *RoundInsightService) PurgePlatformAIAdvice(ctx context.Context) (int, error) {
-	if err := scopes.RequirePlatformAdmin(ctx); err != nil {
-		return 0, err
-	}
-
-	companyID, err := riAICompany(ctx)
+// PurgeAIAdvice deletes the stored advice files of the current company and their in-memory copies. Company admin only.
+func (s *RoundInsightService) PurgeAIAdvice(ctx context.Context) (int, error) {
+	companyID, err := scopes.RequireCompanyAdmin(ctx)
 	if err != nil {
 		return 0, err
 	}

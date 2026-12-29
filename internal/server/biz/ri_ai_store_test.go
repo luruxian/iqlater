@@ -11,7 +11,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -66,7 +65,7 @@ func riAIWaitCounted(t *testing.T, svc *RoundInsightService, ctx context.Context
 
 func riAIRestart(svc *RoundInsightService) *RoundInsightService {
 	next := &RoundInsightService{index: svc.index}
-	next.aiStore = svc.aiStore
+	next.aiStore, next.aiChannels, next.aiCaller = svc.aiStore, svc.aiChannels, svc.aiCaller
 
 	return next
 }
@@ -114,9 +113,9 @@ func TestRIAIStoreFinalRoundReopensWithoutAnalysis(t *testing.T) {
 	// Hold the upstream open so polling while the worker is running is not
 	// dependent on CPU scheduling or the speed of the isolated database runner.
 	release := make(chan struct{})
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
 		<-release
-		riAIChatReply(w, riAIGoodContent, 100, 10)
+		return riAIReply(riAIGoodContent, 100, 10)
 	}
 	func() {
 		defer close(release)
@@ -273,7 +272,7 @@ func TestRIAIStoreFinalSurvivesPromptVersionChange(t *testing.T) {
 	// An older prompt generated this record, and the model setting changed since.
 	rec.PromptVersion = "prompt-v0"
 	require.True(t, svc.index.saveAdvice(1, riAIKindRound, name, rec))
-	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{Model: ptr("another-model")}))
+	require.NoError(t, svc.SetAIAdvisorSettings(ctx, UpdateAIAdvisorSettingsInput{Model: ptr("another-model")}))
 
 	restarted := riAIRestart(svc)
 
@@ -522,12 +521,12 @@ func TestRIAIAdviceLateWorker(t *testing.T) {
 			started, release := make(chan struct{}), make(chan struct{})
 			unblock := sync.OnceFunc(func() { close(release) })
 			defer unblock()
-			up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+			up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
 				if up.calls.Load() == 1 {
 					close(started)
 					<-release
 				}
-				riAIChatReply(w, riAIGoodContent, 100, 10)
+				return riAIReply(riAIGoodContent, 100, 10)
 			}
 			req := riAITestScope
 			req.Session = true
@@ -543,7 +542,7 @@ func TestRIAIAdviceLateWorker(t *testing.T) {
 			case "newer":
 				require.Equal(t, RoundAIAdviceReady, riAIWait(t, svc, ctx, req, newer).Status)
 			case "purge":
-				_, err := svc.PurgePlatformAIAdvice(ctx)
+				_, err := svc.PurgeAIAdvice(ctx)
 				require.NoError(t, err)
 			case "disable":
 				_, err := riAIAdviseAtt(svc, ctx, req, newer)
@@ -803,7 +802,7 @@ func TestRIAIStoreRefusesSymlinks(t *testing.T) {
 	require.Zero(t, index.removeAdvice(0, 0, time.Now()))
 }
 
-func TestRIAIPurgePlatformAIAdvice(t *testing.T) {
+func TestRIAIPurgeAIAdvice(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
 	att := riAISmallAtt(100000)
@@ -824,15 +823,15 @@ func TestRIAIPurgePlatformAIAdvice(t *testing.T) {
 	keep := filepath.Join(svc.index.root, "advice", "c1", "round", "keep.txt")
 	require.NoError(t, os.WriteFile(keep, []byte("x"), 0o600))
 
-	// Only a platform admin may purge.
-	_, err := svc.PurgePlatformAIAdvice(context.Background())
+	// Only a company administrator may purge.
+	_, err := svc.PurgeAIAdvice(context.Background())
 	require.Error(t, err)
 
-	_, err = svc.PurgePlatformAIAdvice(contexts.WithUser(context.Background(), &ent.User{}))
+	_, err = svc.PurgeAIAdvice(contexts.WithUser(context.Background(), &ent.User{}))
 	require.Error(t, err)
 	require.Len(t, riAIAdviceFiles(t, svc.index, "round"), 3, "a denied purge deletes nothing")
 
-	n, err := svc.PurgePlatformAIAdvice(ctx)
+	n, err := svc.PurgeAIAdvice(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 3, n)
 	require.Equal(t, []string{"keep.txt"}, riAIAdviceFiles(t, svc.index, "round"))
@@ -849,7 +848,7 @@ func TestRIAIPurgePlatformAIAdvice(t *testing.T) {
 	// Let the regeneration finish (it writes one file), then purge again.
 	require.Equal(t, RoundAIAdviceReady, riAIWaitCounted(t, svc, ctx, riAITestScope, att, riAIFinishedLongAgo, &again).Status)
 
-	n, err = svc.PurgePlatformAIAdvice(ctx)
+	n, err = svc.PurgeAIAdvice(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, n)
 
@@ -857,7 +856,7 @@ func TestRIAIPurgePlatformAIAdvice(t *testing.T) {
 	bare := &RoundInsightService{}
 	bare.aiStore = &riAIMemStore{}
 
-	n, err = bare.PurgePlatformAIAdvice(ctx)
+	n, err = bare.PurgeAIAdvice(ctx)
 	require.NoError(t, err)
 	require.Zero(t, n)
 }

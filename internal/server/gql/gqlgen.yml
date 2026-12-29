@@ -24,7 +24,7 @@ schema:
   - company.graphql
   - thread_consumption.graphql
   - round_insight.graphql
-  - platform_ai.graphql
+  - ai_advisor.graphql
 
 omit_gqlgen_version_in_file_notice: true
 
@@ -452,18 +452,27 @@ models:
   RoundAIAdvice:
     model:
       - github.com/looplj/axonhub/internal/server/biz.RoundAIAdvice
-  PlatformAIAdvisorUsage:
+  AIAdvisorModelOption:
     model:
-      - github.com/looplj/axonhub/internal/server/biz.PlatformAIAdvisorUsage
-  PlatformAIAdvisorSettings:
+      - github.com/looplj/axonhub/internal/server/biz.AIAdvisorModelOption
+  AIAdvisorChannelOption:
     model:
-      - github.com/looplj/axonhub/internal/server/biz.PlatformAIAdvisorSettings
-  UpdatePlatformAIAdvisorSettingsInput:
+      - github.com/looplj/axonhub/internal/server/biz.AIAdvisorChannelOption
+  AIAdvisorCost:
     model:
-      - github.com/looplj/axonhub/internal/server/biz.UpdatePlatformAIAdvisorSettingsInput
-  PlatformAIAdvisorTestResult:
+      - github.com/looplj/axonhub/internal/server/biz.AIAdvisorCost
+  AIAdvisorUsage:
     model:
-      - github.com/looplj/axonhub/internal/server/biz.PlatformAIAdvisorTestResult
+      - github.com/looplj/axonhub/internal/server/biz.AIAdvisorUsage
+  AIAdvisorSettings:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.AIAdvisorSettings
+  UpdateAIAdvisorSettingsInput:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.UpdateAIAdvisorSettingsInput
+  AIAdvisorTestResult:
+    model:
+      - github.com/looplj/axonhub/internal/server/biz.AIAdvisorTestResult
   RoundSnapshot:
     model:
       - github.com/looplj/axonhub/internal/server/biz.RoundSnapshot

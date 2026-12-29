@@ -113,3 +113,18 @@ func RequireCompanyManagementAdmin(ctx context.Context) error {
 
 	return nil
 }
+
+// RequireCompanyAdmin allows only a direct (non-plugin) administrator of the current company and returns that
+// company. A platform admin viewing another company is read-only there and is refused.
+func RequireCompanyAdmin(ctx context.Context) (int, error) {
+	companyID, ok := contexts.GetCompanyID(ctx)
+	if !ok || companyID <= 0 || contexts.IsForeignCompanyView(ctx) || !IsDirectOwner(ctx) {
+		return 0, xerrors.ForbiddenError("permission denied")
+	}
+
+	if user, _ := contexts.GetUser(ctx); user.CompanyID != companyID {
+		return 0, xerrors.ForbiddenError("permission denied")
+	}
+
+	return companyID, nil
+}

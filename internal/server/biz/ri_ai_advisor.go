@@ -1,19 +1,19 @@
-// 职责: 平台自有 AI 分析服务：缓存、去抖、合并并发、额度、熔断、用量统计，以及对模型输出的服务端校验。
+// 职责: AI 分析服务：缓存、去抖、合并并发、熔断、用量统计，以及对模型输出的服务端校验。
 // 关联文件:
 //   internal/server/biz/ri_ai_settings.go
 //   internal/server/biz/ri_ai_client.go
 //   internal/server/biz/ri_ai_digest.go
 //   internal/server/biz/ri_attribution.go
-//   internal/server/biz/ri_disk_index.go
+//   internal/server/biz/ai_advisor_caller.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md
 //   .agents/rules/biz-services.md
 //   .agents/rules/logging.md
 // 注意事项:
 //   设置、熔断、并发、用量、缓存和诊断文件都按被诊断部门所属的公司拆开；只有在途任务总数由所有公司共享。
-//   不写 ent 的 Request / UsageLog / Trace，不触发任何客户配额；后台 goroutine 只做 HTTP，不访问数据库。
+//   调用经公司选定的渠道发出，费用由该公司承担；渠道失效时不计次数，也不触发熔断。后台任务的渠道检查读数据库，不用启用渠道的缓存。
 //   模型只能引用 findings 的 id；证据及排查顺序由服务端从原始 findings 填入，不采用模型给出的数字或位置。
-//   失败结果只带短码（unavailable/timeout/invalid_output/upstream_error），上游正文与密钥不进入返回值、错误或日志。
+//   失败结果只带短码（unavailable/timeout/invalid_output/upstream_error），上游正文不进入返回值、错误或日志。
 //   AdviseRound 先过可见性检查并取请求行算指纹，命中 ri_ai_store.go 里的已存建议就直接返回，不跑 TokenAttribution、不调模型；
 //   指纹变了才跑归因，仅当授权快照追加时把旧建议标为 Stale 返回。同一 (文件名+指纹) 的重复请求合并；失败结果只在内存里短期缓存。
 
@@ -122,7 +122,6 @@ type riAIState struct {
 	fails        int
 	breakerUntil time.Time
 	usage        riAIUsageDay
-	reserved     int // estimates for concurrent in-flight calls, not reported as actual usage
 
 	persistMu sync.Mutex
 	storeMu   sync.Mutex // serializes disk/cache publication and purge; acquire before mu
@@ -204,13 +203,13 @@ func (st *riAIState) ensureUsage(index *riDiskIndex) {
 }
 
 // update applies fn to today's usage and persists it best-effort.
-func (st *riAIState) update(index *riDiskIndex, fn func(u *riAIUsageDay) bool) bool {
+func (st *riAIState) update(index *riDiskIndex, fn func(u *riAIUsageDay)) {
 	st.persistMu.Lock()
 	defer st.persistMu.Unlock()
 
 	st.mu.Lock()
 	st.ensureUsage(index)
-	ok := fn(&st.usage)
+	fn(&st.usage)
 	snap := st.usage
 	st.mu.Unlock()
 
@@ -219,11 +218,9 @@ func (st *riAIState) update(index *riDiskIndex, fn func(u *riAIUsageDay) bool) b
 			index.saveBlob("advuse", st.usageKey(snap.Date), raw)
 		}
 	}
-
-	return ok
 }
 
-func (st *riAIState) usageView(index *riDiskIndex, _ time.Time) PlatformAIAdvisorUsage {
+func (st *riAIState) usageView(index *riDiskIndex) AIAdvisorUsage {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 
@@ -236,7 +233,7 @@ func (st *riAIState) usageView(index *riDiskIndex, _ time.Time) PlatformAIAdviso
 		avg = int(u.LatencyMs / int64(u.LatencyCalls))
 	}
 
-	return PlatformAIAdvisorUsage{
+	return AIAdvisorUsage{
 		CallsToday:       u.Calls,
 		CacheHitsToday:   u.CacheHits,
 		FailuresToday:    u.Failures,
@@ -247,39 +244,12 @@ func (st *riAIState) usageView(index *riDiskIndex, _ time.Time) PlatformAIAdviso
 	}
 }
 
-// The upstream tokenizer is not known. Reserve the estimated input plus the
-// output ceiling before dispatch, then settle against the returned usage.
-// The caller of canReserve holds mu and has loaded today's counters.
-func (st *riAIState) canReserve(cfg riAISettings, tokens int) bool {
-	u := &st.usage
-	return u.Calls < cfg.DailyCallLimit && tokens <= cfg.DailyTokenLimit-u.PromptTokens-u.CompletionTokens-st.reserved
+func (st *riAIState) startCall(index *riDiskIndex) {
+	st.update(index, func(u *riAIUsageDay) { u.Calls++ })
 }
 
-func (st *riAIState) quotaLeft(index *riDiskIndex, cfg riAISettings, tokens int) bool {
-	st.mu.Lock()
-	defer st.mu.Unlock()
-
-	st.ensureUsage(index)
-
-	return st.canReserve(cfg, tokens)
-}
-
-func (st *riAIState) reserve(index *riDiskIndex, cfg riAISettings, tokens int) bool {
-	return st.update(index, func(u *riAIUsageDay) bool {
-		if !st.canReserve(cfg, tokens) {
-			return false
-		}
-
-		u.Calls++
-		st.reserved += tokens
-
-		return true
-	})
-}
-
-func (st *riAIState) finishCall(index *riDiskIndex, reserved int, latency time.Duration, prompt, completion int, code string) {
-	st.update(index, func(u *riAIUsageDay) bool {
-		st.reserved -= reserved
+func (st *riAIState) finishCall(index *riDiskIndex, latency time.Duration, prompt, completion int, code string) {
+	st.update(index, func(u *riAIUsageDay) {
 		u.PromptTokens += prompt
 		u.CompletionTokens += completion
 		u.LatencyMs += latency.Milliseconds()
@@ -289,13 +259,11 @@ func (st *riAIState) finishCall(index *riDiskIndex, reserved int, latency time.D
 			u.Failures++
 			u.LastError = code
 		}
-
-		return true
 	})
 }
 
 func (st *riAIState) countCacheHit(index *riDiskIndex) {
-	st.update(index, func(u *riAIUsageDay) bool { u.CacheHits++; return true })
+	st.update(index, func(u *riAIUsageDay) { u.CacheHits++ })
 }
 
 func (st *riAIState) breakerOpen() bool {
@@ -383,7 +351,7 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 
 	cfg, err := s.aiSettings(ctx, info.Company)
 	if err != nil {
-		log.Warn(ctx, "failed to load platform ai advisor settings")
+		log.Warn(ctx, "failed to load ai advisor settings")
 
 		return with(riAIFailed(riAIReasonUnavailable)), nil
 	}
@@ -471,7 +439,7 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 		return with(riAIFailed(riAIReasonUnavailable)), nil
 	}
 
-	// Nothing to cite means nothing to ask: no model call, no quota, no usage record.
+	// Nothing to cite means nothing to ask: no model call, no usage record.
 	if len(digest.Findings) == 0 {
 		return with(&RoundAIAdvice{Status: RoundAIAdviceIneligible, Reason: riAIReasonNoFindings}), nil
 	}
@@ -506,15 +474,6 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 		}
 
 		return with(&RoundAIAdvice{Status: fail.outcome.Status, Reason: fail.outcome.Reason}), nil
-	}
-
-	estimate := digest.Tokens + riAIPromptTokens(cfg.PromptSuffix)
-	if !st.quotaLeft(s.index, cfg, estimate+cfg.MaxOutputTokens) {
-		if prior != nil {
-			return pending(), nil
-		}
-
-		return with(&RoundAIAdvice{Status: RoundAIAdviceIneligible, Reason: riAIReasonQuota}), nil
 	}
 
 	if st.breakerOpen() || busy {
@@ -564,7 +523,7 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 		language:     lang,
 		trimmed:      digest.Trimmed,
 		coveredInput: att.CoveredInput,
-		estimate:     estimate,
+		estimate:     digest.Tokens + riAIPromptTokens(cfg.PromptSuffix),
 	}
 
 	async = true
@@ -603,7 +562,7 @@ type riAIJob struct {
 	language     string
 	trimmed      bool
 	coveredInput int
-	estimate     int
+	estimate     int // prompt tokens to report when the upstream returns no usage
 }
 
 func (s *RoundInsightService) runAdvice(ctx context.Context, job riAIJob) {
@@ -620,7 +579,7 @@ func (s *RoundInsightService) runAdvice(ctx context.Context, job riAIJob) {
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
-				log.Error(ctx, "platform ai advisor panicked", log.Any("panic", fmt.Sprint(r)))
+				log.Error(ctx, "ai advisor panicked", log.Any("panic", fmt.Sprint(r)))
 
 				outcome = riAIOutcome{Status: RoundAIAdviceFailed, Reason: riAIReasonUnavailable}
 			}
@@ -647,7 +606,7 @@ func (s *RoundInsightService) runAdvice(ctx context.Context, job riAIJob) {
 
 	if outcome.Status == RoundAIAdviceReady {
 		delete(st.failures, job.key)
-	} else if outcome.Reason != riAIReasonQuota && job.writer.epoch == st.epoch {
+	} else if job.writer.epoch == st.epoch {
 		if len(st.failures) > riAIStateLimit {
 			for k, v := range st.failures {
 				if now.After(v.until) {
@@ -689,31 +648,33 @@ func (s *RoundInsightService) generateAdvice(ctx context.Context, job riAIJob) (
 		return fail(riAIReasonUnavailable)
 	}
 
-	key, err := s.aiKey(cfg)
-	if err != nil {
+	// A broken configuration is not an upstream failure: it neither counts as a call nor feeds the breaker.
+	problem, err := s.aiChannelProblem(ctx, job.company, cfg)
+	if err != nil || problem != "" || s.aiCaller == nil {
+		log.Warn(ctx, "ai advisor channel is not usable", log.Int("company_id", job.company), log.Int("channel_id", cfg.ChannelID), log.String("problem", problem))
+
 		return fail(riAIReasonUnavailable)
 	}
 
-	reserved := job.estimate + cfg.MaxOutputTokens
-	if !st.reserve(s.index, cfg, reserved) {
-		return riAIResult{}, riAIOutcome{Status: RoundAIAdviceIneligible, Reason: riAIReasonQuota}
-	}
-	var latency time.Duration
-	prompt, completion, outcomeCode := job.estimate, 0, riAIReasonUnavailable
-	defer func() { st.finishCall(s.index, reserved, latency, prompt, completion, outcomeCode) }()
+	st.startCall(s.index)
 
-	resp, err := riAIChat(ctx, riAIEndpoint{BaseURL: cfg.BaseURL, Key: key, Model: cfg.Model, MaxTokens: cfg.MaxOutputTokens, Timeout: timeout}, job.system, job.user)
+	start := time.Now()
+	prompt, completion, outcomeCode := 0, 0, riAIReasonUnavailable
+
+	defer func() { st.finishCall(s.index, time.Since(start), prompt, completion, outcomeCode) }()
+
+	resp, err := s.aiCaller.CallAIAdvisor(ctx, cfg.call(job.company, job.system, job.user))
 	if err != nil {
 		var status int
-		outcomeCode, status, latency = riAIErrorParts(err)
+		outcomeCode, status = riAIErrorParts(err)
 
 		st.noteResult(false)
-		log.Warn(ctx, "platform ai advisor call failed", log.String("reason", outcomeCode), log.Int("status", status), log.Duration("duration", latency))
+		log.Warn(ctx, "ai advisor call failed", log.String("reason", outcomeCode), log.Int("status", status), log.Duration("duration", time.Since(start)))
 
 		return fail(outcomeCode)
 	}
 
-	latency, prompt, completion = resp.Latency, resp.PromptTokens, resp.CompletionTokens
+	prompt, completion = resp.PromptTokens, resp.CompletionTokens
 	if prompt == 0 {
 		prompt = job.estimate
 	}
@@ -726,7 +687,7 @@ func (s *RoundInsightService) generateAdvice(ctx context.Context, job riAIJob) (
 	if err != nil {
 		outcomeCode = riAIReasonInvalidOutput
 		st.noteResult(false)
-		log.Warn(ctx, "platform ai advisor output rejected", log.String("reason", riAIReasonInvalidOutput), log.Duration("duration", resp.Latency))
+		log.Warn(ctx, "ai advisor output rejected", log.String("reason", riAIReasonInvalidOutput), log.Duration("duration", time.Since(start)))
 
 		return fail(riAIReasonInvalidOutput)
 	}
@@ -738,13 +699,21 @@ func (s *RoundInsightService) generateAdvice(ctx context.Context, job riAIJob) (
 		riAIOutcome{Status: RoundAIAdviceReady}
 }
 
-func riAIErrorParts(err error) (code string, status int, latency time.Duration) {
+func riAIErrorParts(err error) (code string, status int) {
 	var ce *riAICallError
 	if errors.As(err, &ce) {
-		return ce.Reason, ce.Status, ce.Latency
+		return ce.Reason, ce.Status
 	}
 
-	return riAIReasonUnavailable, 0, 0
+	return riAIReasonUnavailable, 0
+}
+
+// call builds the request for a company's configured channel.
+func (c riAISettings) call(companyID int, system, user string) AIAdvisorCall {
+	return AIAdvisorCall{
+		CompanyID: companyID, ChannelID: c.ChannelID, Model: c.Model, System: system, User: user,
+		MaxOutputTokens: c.MaxOutputTokens, Timeout: time.Duration(c.TimeoutSeconds) * time.Second,
+	}
 }
 
 type riAIModelItem struct {
@@ -927,85 +896,71 @@ const riAITestFacts = `{"scope":"round","cache":{"breaks":[{"roundID":"gid://axo
 	`{"id":"f1","kind":"cache_break","observedTokens":21000,"roundID":"gid://axonhub/round/1","step":4,"position":2,"label":"unknown"},` +
 	`{"id":"f2","kind":"big_block","observedTokens":14000,"roundID":"gid://axonhub/round/1","step":2,"position":7,"label":"tool_result"}]}`
 
-// TestPlatformAIAdvisor sends one synthetic digest through the same client and validation. Platform admin only.
-func (s *RoundInsightService) TestPlatformAIAdvisor(ctx context.Context) (*PlatformAIAdvisorTestResult, error) {
-	if err := scopes.RequirePlatformAdmin(ctx); err != nil {
-		return nil, err
-	}
-
-	companyID, err := riAICompany(ctx)
+// TestAIAdvisor sends one synthetic digest through the configured channel and the same validation. Company admin
+// only. The call is real: it is recorded and billed to the company like any other diagnosis.
+func (s *RoundInsightService) TestAIAdvisor(ctx context.Context) (*AIAdvisorTestResult, error) {
+	companyID, err := scopes.RequireCompanyAdmin(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	cfg, err := s.aiSettings(ctx, companyID)
 	if err != nil {
-		return &PlatformAIAdvisorTestResult{Message: "settings unavailable"}, nil
+		return &AIAdvisorTestResult{Message: "settings unavailable"}, nil
 	}
 
 	if !cfg.configured() {
-		return &PlatformAIAdvisorTestResult{Message: "not configured"}, nil
+		return &AIAdvisorTestResult{Message: "not configured"}, nil
 	}
 
-	key, err := s.aiKey(cfg)
+	problem, err := s.aiChannelProblem(ctx, companyID, cfg)
 	if err != nil {
-		return &PlatformAIAdvisorTestResult{Message: "key unavailable"}, nil
+		return nil, err
+	}
+
+	if problem != "" {
+		return &AIAdvisorTestResult{Message: problem}, nil
 	}
 
 	att := &RoundAttribution{Total: 12, Processed: 12, Rounds: 1, Input: 120000, Cached: 90000, CoveredInput: 100000, First: 30000, Repeated: 70000, Facts: objects.JSONRawMessage(riAITestFacts)}
 
 	digest, err := riAIBuildDigest(att, true, 1<<30)
-	if err != nil {
-		return &PlatformAIAdvisorTestResult{Message: "unavailable"}, nil
+	if err != nil || s.aiCaller == nil {
+		return &AIAdvisorTestResult{Message: "unavailable"}, nil
 	}
 
 	st := s.aiState(companyID)
-	timeout := time.Duration(cfg.TimeoutSeconds) * time.Second
+	st.startCall(s.index)
 
-	reserved := digest.Tokens + riAIPromptTokens(cfg.PromptSuffix) + cfg.MaxOutputTokens
-	if !st.reserve(s.index, cfg, reserved) {
-		return &PlatformAIAdvisorTestResult{Message: "daily quota exceeded"}, nil
-	}
+	start := time.Now()
 
-	resp, err := riAIChat(ctx, riAIEndpoint{BaseURL: cfg.BaseURL, Key: key, Model: cfg.Model, MaxTokens: cfg.MaxOutputTokens, Timeout: timeout},
-		riAISystemPrompt("en", cfg.PromptSuffix), riAIUserMessage("en", digest.Text))
+	resp, err := s.aiCaller.CallAIAdvisor(ctx, cfg.call(companyID, riAISystemPrompt("en", cfg.PromptSuffix), riAIUserMessage("en", digest.Text)))
+	latency := time.Since(start)
+
 	if err != nil {
-		code, status, latency := riAIErrorParts(err)
+		code, status := riAIErrorParts(err)
 
-		st.finishCall(s.index, reserved, latency, 0, 0, code)
-		log.Warn(ctx, "platform ai advisor test failed", log.String("reason", code), log.Int("status", status), log.Duration("duration", latency))
+		st.finishCall(s.index, latency, 0, 0, code)
+		log.Warn(ctx, "ai advisor test failed", log.String("reason", code), log.Int("status", status), log.Duration("duration", latency))
 
-		msg := "unavailable"
-
-		var ce *riAICallError
-		if errors.As(err, &ce) {
-			msg = ce.shortMessage()
-		}
-
-		return &PlatformAIAdvisorTestResult{LatencyMs: int(latency.Milliseconds()), Message: msg}, nil
+		return &AIAdvisorTestResult{LatencyMs: int(latency.Milliseconds()), Message: (&riAICallError{Reason: code, Status: status}).shortMessage()}, nil
 	}
 
-	_, _, verr := riAIValidateOutput(resp.Content, digest.Findings)
-	valid := verr == nil
+	code, msg := "", "ok"
 
-	code := ""
-	if !valid {
-		code = riAIReasonInvalidOutput
+	_, _, invalid := riAIValidateOutput(resp.Content, digest.Findings)
+	if invalid != nil {
+		code, msg = riAIReasonInvalidOutput, "invalid output"
 	}
 
-	st.finishCall(s.index, reserved, resp.Latency, resp.PromptTokens, resp.CompletionTokens, code)
+	st.finishCall(s.index, latency, resp.PromptTokens, resp.CompletionTokens, code)
 
-	msg := "ok"
-	if !valid {
-		msg = "invalid output"
-	}
-
-	return &PlatformAIAdvisorTestResult{
+	return &AIAdvisorTestResult{
 		Success:          true,
-		LatencyMs:        int(resp.Latency.Milliseconds()),
+		LatencyMs:        int(latency.Milliseconds()),
 		PromptTokens:     resp.PromptTokens,
 		CompletionTokens: resp.CompletionTokens,
-		OutputValid:      valid,
+		OutputValid:      invalid == nil,
 		Message:          msg,
 	}, nil
 }

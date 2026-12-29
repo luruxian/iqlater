@@ -220,22 +220,6 @@ const riBlobMaxSize = 4 << 20
 
 var riBlobKind = regexp.MustCompile(`^[a-z][a-z0-9-]{0,23}$`)
 
-// seal and open encrypt small private values (for example the platform AI key)
-// with the same private-directory key. aad binds a value to its purpose.
-func (d *riDiskIndex) seal(aad string, plain []byte) []byte {
-	if d == nil {
-		return nil
-	}
-	return d.box.Seal(nil, nil, plain, []byte(aad))
-}
-
-func (d *riDiskIndex) open(aad string, sealed []byte) ([]byte, error) {
-	if d == nil {
-		return nil, fmt.Errorf("index unavailable")
-	}
-	return d.box.Open(nil, nil, sealed, []byte(aad))
-}
-
 func (d *riDiskIndex) blobName(kind, key string) (string, bool) {
 	if !riBlobKind.MatchString(kind) {
 		return "", false

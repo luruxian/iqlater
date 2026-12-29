@@ -110,6 +110,63 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	AIAdvisorChannelOption struct {
+		ID     func(childComplexity int) int
+		Models func(childComplexity int) int
+		Name   func(childComplexity int) int
+	}
+
+	AIAdvisorCost struct {
+		Calls         func(childComplexity int) int
+		Cost          func(childComplexity int) int
+		UnpricedCalls func(childComplexity int) int
+	}
+
+	AIAdvisorModelOption struct {
+		ContextLength func(childComplexity int) int
+		Model         func(childComplexity int) int
+		Priced        func(childComplexity int) int
+	}
+
+	AIAdvisorSettings struct {
+		ChannelID          func(childComplexity int) int
+		Concurrency        func(childComplexity int) int
+		ContextWindow      func(childComplexity int) int
+		CostLast30Days     func(childComplexity int) int
+		CostToday          func(childComplexity int) int
+		Enabled            func(childComplexity int) int
+		InputBudgetPercent func(childComplexity int) int
+		MaxOutputTokens    func(childComplexity int) int
+		MinInputTokens     func(childComplexity int) int
+		MinRequests        func(childComplexity int) int
+		Model              func(childComplexity int) int
+		Problem            func(childComplexity int) int
+		PromptSuffix       func(childComplexity int) int
+		RegenerateMinutes  func(childComplexity int) int
+		SendNames          func(childComplexity int) int
+		TimeoutSeconds     func(childComplexity int) int
+		Usage              func(childComplexity int) int
+	}
+
+	AIAdvisorTestResult struct {
+		CompletionTokens func(childComplexity int) int
+		LatencyMs        func(childComplexity int) int
+		Message          func(childComplexity int) int
+		OutputValid      func(childComplexity int) int
+		PromptTokens     func(childComplexity int) int
+		Success          func(childComplexity int) int
+	}
+
+	AIAdvisorUsage struct {
+		AvgLatencyMs     func(childComplexity int) int
+		CacheHitsToday   func(childComplexity int) int
+		CallsToday       func(childComplexity int) int
+		CompletionTokens func(childComplexity int) int
+		FailuresToday    func(childComplexity int) int
+		LastError        func(childComplexity int) int
+		PromptTokens     func(childComplexity int) int
+	}
+
 	APIKey struct {
 		AllowedIps func(childComplexity int) int
 		CreatedAt  func(childComplexity int) int
@@ -1255,7 +1312,7 @@ type ComplexityRoot struct {
 		LoadAPIKeyProfileTemplate             func(childComplexity int, input LoadAPIKeyProfileTemplateInput) int
 		PluginTableOperation                  func(childComplexity int, table string, operation PluginTableCommand, args []objects.JSONRawMessage) int
 		PreviewPromptProtectionRule           func(childComplexity int, input PromptProtectionRulePreviewInput) int
-		PurgePlatformAIAdvice                 func(childComplexity int) int
+		PurgeAIAdvice                         func(childComplexity int) int
 		RemoveUserFromProject                 func(childComplexity int, input RemoveUserFromProjectInput) int
 		ResetChannelQuotaNow                  func(childComplexity int, channelID objects.GUID, resetID *string) int
 		ResetClaudeCodeSafeguardsSettings     func(childComplexity int) int
@@ -1272,11 +1329,11 @@ type ComplexityRoot struct {
 		SetProjectMemberSuspended             func(childComplexity int, userID objects.GUID, suspended bool) int
 		SetProjectSpendSuspended              func(childComplexity int, projectID objects.GUID, suspended bool) int
 		SyncChannelModels                     func(childComplexity int, channelID objects.GUID, pattern *string) int
+		TestAIAdvisor                         func(childComplexity int) int
 		TestChannel                           func(childComplexity int, input TestChannelInput) int
 		TestChannelAPIKey                     func(childComplexity int, channelID objects.GUID, key string, modelID *string) int
 		TestChannelAPIKeys                    func(childComplexity int, channelID objects.GUID, modelID *string) int
 		TestCodexCatalog                      func(childComplexity int, channelID int) int
-		TestPlatformAIAdvisor                 func(childComplexity int) int
 		TriggerAutoBackup                     func(childComplexity int) int
 		TriggerGcCleanup                      func(childComplexity int, input gc.TriggerGcCleanupInput) int
 		UnarchiveThread                       func(childComplexity int, id objects.GUID) int
@@ -1284,6 +1341,7 @@ type ComplexityRoot struct {
 		UnlinkOIDCIdentity                    func(childComplexity int, id objects.GUID) int
 		UnretainThread                        func(childComplexity int, id objects.GUID) int
 		UnretainTrace                         func(childComplexity int, id objects.GUID) int
+		UpdateAIAdvisorSettings               func(childComplexity int, input biz.UpdateAIAdvisorSettingsInput) int
 		UpdateAPIKey                          func(childComplexity int, id objects.GUID, input ent.UpdateAPIKeyInput) int
 		UpdateAPIKeyProfileTemplate           func(childComplexity int, id objects.GUID, input ent.UpdateAPIKeyProfileTemplateInput, profile *objects.APIKeyProfile) int
 		UpdateAPIKeyProfiles                  func(childComplexity int, id objects.GUID, input objects.APIKeyProfiles) int
@@ -1305,7 +1363,6 @@ type ComplexityRoot struct {
 		UpdateModelStatus                     func(childComplexity int, id objects.GUID, status model.Status) int
 		UpdateMyPassword                      func(childComplexity int, input UpdateMyPasswordInput) int
 		UpdatePassThroughSettings             func(childComplexity int, input UpdatePassThroughSettingsInput) int
-		UpdatePlatformAIAdvisorSettings       func(childComplexity int, input biz.UpdatePlatformAIAdvisorSettingsInput) int
 		UpdatePluginSettings                  func(childComplexity int, id objects.GUID, priority int, config map[string]any) int
 		UpdatePluginTask                      func(childComplexity int, id objects.GUID, key string, paused bool, cron *string, timezone *string) int
 		UpdateProject                         func(childComplexity int, id objects.GUID, input ent.UpdateProjectInput) int
@@ -1425,46 +1482,6 @@ type ComplexityRoot struct {
 
 	PassThroughSettings struct {
 		Enabled func(childComplexity int) int
-	}
-
-	PlatformAIAdvisorSettings struct {
-		BaseURL            func(childComplexity int) int
-		Concurrency        func(childComplexity int) int
-		ContextWindow      func(childComplexity int) int
-		DailyCallLimit     func(childComplexity int) int
-		DailyTokenLimit    func(childComplexity int) int
-		Enabled            func(childComplexity int) int
-		HasAPIKey          func(childComplexity int) int
-		InputBudgetPercent func(childComplexity int) int
-		KeyStorageReady    func(childComplexity int) int
-		MaxOutputTokens    func(childComplexity int) int
-		MinInputTokens     func(childComplexity int) int
-		MinRequests        func(childComplexity int) int
-		Model              func(childComplexity int) int
-		PromptSuffix       func(childComplexity int) int
-		RegenerateMinutes  func(childComplexity int) int
-		SendNames          func(childComplexity int) int
-		TimeoutSeconds     func(childComplexity int) int
-		Usage              func(childComplexity int) int
-	}
-
-	PlatformAIAdvisorTestResult struct {
-		CompletionTokens func(childComplexity int) int
-		LatencyMs        func(childComplexity int) int
-		Message          func(childComplexity int) int
-		OutputValid      func(childComplexity int) int
-		PromptTokens     func(childComplexity int) int
-		Success          func(childComplexity int) int
-	}
-
-	PlatformAIAdvisorUsage struct {
-		AvgLatencyMs     func(childComplexity int) int
-		CacheHitsToday   func(childComplexity int) int
-		CallsToday       func(childComplexity int) int
-		CompletionTokens func(childComplexity int) int
-		FailuresToday    func(childComplexity int) int
-		LastError        func(childComplexity int) int
-		PromptTokens     func(childComplexity int) int
 	}
 
 	Plugin struct {
@@ -1844,6 +1861,8 @@ type ComplexityRoot struct {
 		APIKeyQuotaUsages               func(childComplexity int, apiKeyID objects.GUID) int
 		APIKeyTokenUsageStats           func(childComplexity int, input *APIKeyTokenUsageStatsInput) int
 		APIKeys                         func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.APIKeyOrder, where *ent.APIKeyWhereInput) int
+		AiAdvisorChannels               func(childComplexity int) int
+		AiAdvisorSettings               func(childComplexity int) int
 		AllChannelSummarys              func(childComplexity int, includeArchived *bool) int
 		AllChannelTags                  func(childComplexity int) int
 		AllScopes                       func(childComplexity int, level *string) int
@@ -1891,7 +1910,6 @@ type ComplexityRoot struct {
 		OidcIdentities                  func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.OIDCIdentityOrder, where *ent.OIDCIdentityWhereInput) int
 		OnboardingInfo                  func(childComplexity int) int
 		PassThroughSettings             func(childComplexity int) int
-		PlatformAIAdvisorSettings       func(childComplexity int) int
 		PluginCountersArePerInstance    func(childComplexity int) int
 		PluginKVList                    func(childComplexity int, namespace *string, prefix *string, first *int, after *string) int
 		PluginKv                        func(childComplexity int, namespace *string, key string) int
@@ -3232,9 +3250,9 @@ type MutationResolver interface {
 	SetCompanyStatus(ctx context.Context, id objects.GUID, status company.Status) (bool, error)
 	CreateCompanyAdminInvitation(ctx context.Context, companyID objects.GUID, expiresInHours *int) (*biz.CreatedInvitation, error)
 	UpdateHighConsumptionSettings(ctx context.Context, input UpdateHighConsumptionSettingsInput) (bool, error)
-	UpdatePlatformAIAdvisorSettings(ctx context.Context, input biz.UpdatePlatformAIAdvisorSettingsInput) (bool, error)
-	TestPlatformAIAdvisor(ctx context.Context) (*biz.PlatformAIAdvisorTestResult, error)
-	PurgePlatformAIAdvice(ctx context.Context) (int, error)
+	UpdateAIAdvisorSettings(ctx context.Context, input biz.UpdateAIAdvisorSettingsInput) (bool, error)
+	TestAIAdvisor(ctx context.Context) (*biz.AIAdvisorTestResult, error)
+	PurgeAIAdvice(ctx context.Context) (int, error)
 }
 type OIDCIdentityResolver interface {
 	ID(ctx context.Context, obj *ent.OIDCIdentity) (*objects.GUID, error)
@@ -3383,7 +3401,8 @@ type QueryResolver interface {
 	RoundInsight(ctx context.Context, traceID objects.GUID) (*biz.RoundInsightDetail, error)
 	RoundToolDiagnostic(ctx context.Context, traceID objects.GUID, requestID objects.GUID, toolIndex int) (*biz.RoundToolDiagnostic, error)
 	RoundAIAdvice(ctx context.Context, roundID objects.GUID, session bool, since *time.Time, until *time.Time, language string) (*biz.RoundAIAdvice, error)
-	PlatformAIAdvisorSettings(ctx context.Context) (*biz.PlatformAIAdvisorSettings, error)
+	AiAdvisorSettings(ctx context.Context) (*biz.AIAdvisorSettings, error)
+	AiAdvisorChannels(ctx context.Context) ([]*biz.AIAdvisorChannelOption, error)
 }
 type RequestResolver interface {
 	ID(ctx context.Context, obj *ent.Request) (*objects.GUID, error)
@@ -3512,6 +3531,246 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := executionContext{nil, e, 0, 0, nil}
 	_ = ec
 	switch typeName + "." + field {
+
+	case "AIAdvisorChannelOption.id":
+		if e.complexity.AIAdvisorChannelOption.ID == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorChannelOption.ID(childComplexity), true
+	case "AIAdvisorChannelOption.models":
+		if e.complexity.AIAdvisorChannelOption.Models == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorChannelOption.Models(childComplexity), true
+	case "AIAdvisorChannelOption.name":
+		if e.complexity.AIAdvisorChannelOption.Name == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorChannelOption.Name(childComplexity), true
+
+	case "AIAdvisorCost.calls":
+		if e.complexity.AIAdvisorCost.Calls == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorCost.Calls(childComplexity), true
+	case "AIAdvisorCost.cost":
+		if e.complexity.AIAdvisorCost.Cost == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorCost.Cost(childComplexity), true
+	case "AIAdvisorCost.unpricedCalls":
+		if e.complexity.AIAdvisorCost.UnpricedCalls == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorCost.UnpricedCalls(childComplexity), true
+
+	case "AIAdvisorModelOption.contextLength":
+		if e.complexity.AIAdvisorModelOption.ContextLength == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorModelOption.ContextLength(childComplexity), true
+	case "AIAdvisorModelOption.model":
+		if e.complexity.AIAdvisorModelOption.Model == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorModelOption.Model(childComplexity), true
+	case "AIAdvisorModelOption.priced":
+		if e.complexity.AIAdvisorModelOption.Priced == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorModelOption.Priced(childComplexity), true
+
+	case "AIAdvisorSettings.channelID":
+		if e.complexity.AIAdvisorSettings.ChannelID == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.ChannelID(childComplexity), true
+	case "AIAdvisorSettings.concurrency":
+		if e.complexity.AIAdvisorSettings.Concurrency == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.Concurrency(childComplexity), true
+	case "AIAdvisorSettings.contextWindow":
+		if e.complexity.AIAdvisorSettings.ContextWindow == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.ContextWindow(childComplexity), true
+	case "AIAdvisorSettings.costLast30Days":
+		if e.complexity.AIAdvisorSettings.CostLast30Days == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.CostLast30Days(childComplexity), true
+	case "AIAdvisorSettings.costToday":
+		if e.complexity.AIAdvisorSettings.CostToday == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.CostToday(childComplexity), true
+	case "AIAdvisorSettings.enabled":
+		if e.complexity.AIAdvisorSettings.Enabled == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.Enabled(childComplexity), true
+	case "AIAdvisorSettings.inputBudgetPercent":
+		if e.complexity.AIAdvisorSettings.InputBudgetPercent == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.InputBudgetPercent(childComplexity), true
+	case "AIAdvisorSettings.maxOutputTokens":
+		if e.complexity.AIAdvisorSettings.MaxOutputTokens == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.MaxOutputTokens(childComplexity), true
+	case "AIAdvisorSettings.minInputTokens":
+		if e.complexity.AIAdvisorSettings.MinInputTokens == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.MinInputTokens(childComplexity), true
+	case "AIAdvisorSettings.minRequests":
+		if e.complexity.AIAdvisorSettings.MinRequests == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.MinRequests(childComplexity), true
+	case "AIAdvisorSettings.model":
+		if e.complexity.AIAdvisorSettings.Model == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.Model(childComplexity), true
+	case "AIAdvisorSettings.problem":
+		if e.complexity.AIAdvisorSettings.Problem == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.Problem(childComplexity), true
+	case "AIAdvisorSettings.promptSuffix":
+		if e.complexity.AIAdvisorSettings.PromptSuffix == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.PromptSuffix(childComplexity), true
+	case "AIAdvisorSettings.regenerateMinutes":
+		if e.complexity.AIAdvisorSettings.RegenerateMinutes == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.RegenerateMinutes(childComplexity), true
+	case "AIAdvisorSettings.sendNames":
+		if e.complexity.AIAdvisorSettings.SendNames == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.SendNames(childComplexity), true
+	case "AIAdvisorSettings.timeoutSeconds":
+		if e.complexity.AIAdvisorSettings.TimeoutSeconds == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.TimeoutSeconds(childComplexity), true
+	case "AIAdvisorSettings.usage":
+		if e.complexity.AIAdvisorSettings.Usage == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorSettings.Usage(childComplexity), true
+
+	case "AIAdvisorTestResult.completionTokens":
+		if e.complexity.AIAdvisorTestResult.CompletionTokens == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorTestResult.CompletionTokens(childComplexity), true
+	case "AIAdvisorTestResult.latencyMs":
+		if e.complexity.AIAdvisorTestResult.LatencyMs == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorTestResult.LatencyMs(childComplexity), true
+	case "AIAdvisorTestResult.message":
+		if e.complexity.AIAdvisorTestResult.Message == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorTestResult.Message(childComplexity), true
+	case "AIAdvisorTestResult.outputValid":
+		if e.complexity.AIAdvisorTestResult.OutputValid == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorTestResult.OutputValid(childComplexity), true
+	case "AIAdvisorTestResult.promptTokens":
+		if e.complexity.AIAdvisorTestResult.PromptTokens == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorTestResult.PromptTokens(childComplexity), true
+	case "AIAdvisorTestResult.success":
+		if e.complexity.AIAdvisorTestResult.Success == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorTestResult.Success(childComplexity), true
+
+	case "AIAdvisorUsage.avgLatencyMs":
+		if e.complexity.AIAdvisorUsage.AvgLatencyMs == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorUsage.AvgLatencyMs(childComplexity), true
+	case "AIAdvisorUsage.cacheHitsToday":
+		if e.complexity.AIAdvisorUsage.CacheHitsToday == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorUsage.CacheHitsToday(childComplexity), true
+	case "AIAdvisorUsage.callsToday":
+		if e.complexity.AIAdvisorUsage.CallsToday == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorUsage.CallsToday(childComplexity), true
+	case "AIAdvisorUsage.completionTokens":
+		if e.complexity.AIAdvisorUsage.CompletionTokens == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorUsage.CompletionTokens(childComplexity), true
+	case "AIAdvisorUsage.failuresToday":
+		if e.complexity.AIAdvisorUsage.FailuresToday == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorUsage.FailuresToday(childComplexity), true
+	case "AIAdvisorUsage.lastError":
+		if e.complexity.AIAdvisorUsage.LastError == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorUsage.LastError(childComplexity), true
+	case "AIAdvisorUsage.promptTokens":
+		if e.complexity.AIAdvisorUsage.PromptTokens == nil {
+			break
+		}
+
+		return e.complexity.AIAdvisorUsage.PromptTokens(childComplexity), true
 
 	case "APIKey.allowedIps":
 		if e.complexity.APIKey.AllowedIps == nil {
@@ -8398,12 +8657,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.PreviewPromptProtectionRule(childComplexity, args["input"].(PromptProtectionRulePreviewInput)), true
-	case "Mutation.purgePlatformAIAdvice":
-		if e.complexity.Mutation.PurgePlatformAIAdvice == nil {
+	case "Mutation.purgeAIAdvice":
+		if e.complexity.Mutation.PurgeAIAdvice == nil {
 			break
 		}
 
-		return e.complexity.Mutation.PurgePlatformAIAdvice(childComplexity), true
+		return e.complexity.Mutation.PurgeAIAdvice(childComplexity), true
 	case "Mutation.removeUserFromProject":
 		if e.complexity.Mutation.RemoveUserFromProject == nil {
 			break
@@ -8575,6 +8834,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.SyncChannelModels(childComplexity, args["channelID"].(objects.GUID), args["pattern"].(*string)), true
+	case "Mutation.testAIAdvisor":
+		if e.complexity.Mutation.TestAIAdvisor == nil {
+			break
+		}
+
+		return e.complexity.Mutation.TestAIAdvisor(childComplexity), true
 	case "Mutation.testChannel":
 		if e.complexity.Mutation.TestChannel == nil {
 			break
@@ -8619,12 +8884,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.TestCodexCatalog(childComplexity, args["channelID"].(int)), true
-	case "Mutation.testPlatformAIAdvisor":
-		if e.complexity.Mutation.TestPlatformAIAdvisor == nil {
-			break
-		}
-
-		return e.complexity.Mutation.TestPlatformAIAdvisor(childComplexity), true
 	case "Mutation.triggerAutoBackup":
 		if e.complexity.Mutation.TriggerAutoBackup == nil {
 			break
@@ -8697,6 +8956,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.UnretainTrace(childComplexity, args["id"].(objects.GUID)), true
+	case "Mutation.updateAIAdvisorSettings":
+		if e.complexity.Mutation.UpdateAIAdvisorSettings == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateAIAdvisorSettings_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.UpdateAIAdvisorSettings(childComplexity, args["input"].(biz.UpdateAIAdvisorSettingsInput)), true
 	case "Mutation.updateAPIKey":
 		if e.complexity.Mutation.UpdateAPIKey == nil {
 			break
@@ -8928,17 +9198,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.UpdatePassThroughSettings(childComplexity, args["input"].(UpdatePassThroughSettingsInput)), true
-	case "Mutation.updatePlatformAIAdvisorSettings":
-		if e.complexity.Mutation.UpdatePlatformAIAdvisorSettings == nil {
-			break
-		}
-
-		args, err := ec.field_Mutation_updatePlatformAIAdvisorSettings_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.complexity.Mutation.UpdatePlatformAIAdvisorSettings(childComplexity, args["input"].(biz.UpdatePlatformAIAdvisorSettingsInput)), true
 	case "Mutation.updatePluginSettings":
 		if e.complexity.Mutation.UpdatePluginSettings == nil {
 			break
@@ -9567,195 +9826,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PassThroughSettings.Enabled(childComplexity), true
-
-	case "PlatformAIAdvisorSettings.baseURL":
-		if e.complexity.PlatformAIAdvisorSettings.BaseURL == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.BaseURL(childComplexity), true
-	case "PlatformAIAdvisorSettings.concurrency":
-		if e.complexity.PlatformAIAdvisorSettings.Concurrency == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.Concurrency(childComplexity), true
-	case "PlatformAIAdvisorSettings.contextWindow":
-		if e.complexity.PlatformAIAdvisorSettings.ContextWindow == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.ContextWindow(childComplexity), true
-	case "PlatformAIAdvisorSettings.dailyCallLimit":
-		if e.complexity.PlatformAIAdvisorSettings.DailyCallLimit == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.DailyCallLimit(childComplexity), true
-	case "PlatformAIAdvisorSettings.dailyTokenLimit":
-		if e.complexity.PlatformAIAdvisorSettings.DailyTokenLimit == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.DailyTokenLimit(childComplexity), true
-	case "PlatformAIAdvisorSettings.enabled":
-		if e.complexity.PlatformAIAdvisorSettings.Enabled == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.Enabled(childComplexity), true
-	case "PlatformAIAdvisorSettings.hasAPIKey":
-		if e.complexity.PlatformAIAdvisorSettings.HasAPIKey == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.HasAPIKey(childComplexity), true
-	case "PlatformAIAdvisorSettings.inputBudgetPercent":
-		if e.complexity.PlatformAIAdvisorSettings.InputBudgetPercent == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.InputBudgetPercent(childComplexity), true
-	case "PlatformAIAdvisorSettings.keyStorageReady":
-		if e.complexity.PlatformAIAdvisorSettings.KeyStorageReady == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.KeyStorageReady(childComplexity), true
-	case "PlatformAIAdvisorSettings.maxOutputTokens":
-		if e.complexity.PlatformAIAdvisorSettings.MaxOutputTokens == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.MaxOutputTokens(childComplexity), true
-	case "PlatformAIAdvisorSettings.minInputTokens":
-		if e.complexity.PlatformAIAdvisorSettings.MinInputTokens == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.MinInputTokens(childComplexity), true
-	case "PlatformAIAdvisorSettings.minRequests":
-		if e.complexity.PlatformAIAdvisorSettings.MinRequests == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.MinRequests(childComplexity), true
-	case "PlatformAIAdvisorSettings.model":
-		if e.complexity.PlatformAIAdvisorSettings.Model == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.Model(childComplexity), true
-	case "PlatformAIAdvisorSettings.promptSuffix":
-		if e.complexity.PlatformAIAdvisorSettings.PromptSuffix == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.PromptSuffix(childComplexity), true
-	case "PlatformAIAdvisorSettings.regenerateMinutes":
-		if e.complexity.PlatformAIAdvisorSettings.RegenerateMinutes == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.RegenerateMinutes(childComplexity), true
-	case "PlatformAIAdvisorSettings.sendNames":
-		if e.complexity.PlatformAIAdvisorSettings.SendNames == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.SendNames(childComplexity), true
-	case "PlatformAIAdvisorSettings.timeoutSeconds":
-		if e.complexity.PlatformAIAdvisorSettings.TimeoutSeconds == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.TimeoutSeconds(childComplexity), true
-	case "PlatformAIAdvisorSettings.usage":
-		if e.complexity.PlatformAIAdvisorSettings.Usage == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorSettings.Usage(childComplexity), true
-
-	case "PlatformAIAdvisorTestResult.completionTokens":
-		if e.complexity.PlatformAIAdvisorTestResult.CompletionTokens == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorTestResult.CompletionTokens(childComplexity), true
-	case "PlatformAIAdvisorTestResult.latencyMs":
-		if e.complexity.PlatformAIAdvisorTestResult.LatencyMs == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorTestResult.LatencyMs(childComplexity), true
-	case "PlatformAIAdvisorTestResult.message":
-		if e.complexity.PlatformAIAdvisorTestResult.Message == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorTestResult.Message(childComplexity), true
-	case "PlatformAIAdvisorTestResult.outputValid":
-		if e.complexity.PlatformAIAdvisorTestResult.OutputValid == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorTestResult.OutputValid(childComplexity), true
-	case "PlatformAIAdvisorTestResult.promptTokens":
-		if e.complexity.PlatformAIAdvisorTestResult.PromptTokens == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorTestResult.PromptTokens(childComplexity), true
-	case "PlatformAIAdvisorTestResult.success":
-		if e.complexity.PlatformAIAdvisorTestResult.Success == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorTestResult.Success(childComplexity), true
-
-	case "PlatformAIAdvisorUsage.avgLatencyMs":
-		if e.complexity.PlatformAIAdvisorUsage.AvgLatencyMs == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorUsage.AvgLatencyMs(childComplexity), true
-	case "PlatformAIAdvisorUsage.cacheHitsToday":
-		if e.complexity.PlatformAIAdvisorUsage.CacheHitsToday == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorUsage.CacheHitsToday(childComplexity), true
-	case "PlatformAIAdvisorUsage.callsToday":
-		if e.complexity.PlatformAIAdvisorUsage.CallsToday == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorUsage.CallsToday(childComplexity), true
-	case "PlatformAIAdvisorUsage.completionTokens":
-		if e.complexity.PlatformAIAdvisorUsage.CompletionTokens == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorUsage.CompletionTokens(childComplexity), true
-	case "PlatformAIAdvisorUsage.failuresToday":
-		if e.complexity.PlatformAIAdvisorUsage.FailuresToday == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorUsage.FailuresToday(childComplexity), true
-	case "PlatformAIAdvisorUsage.lastError":
-		if e.complexity.PlatformAIAdvisorUsage.LastError == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorUsage.LastError(childComplexity), true
-	case "PlatformAIAdvisorUsage.promptTokens":
-		if e.complexity.PlatformAIAdvisorUsage.PromptTokens == nil {
-			break
-		}
-
-		return e.complexity.PlatformAIAdvisorUsage.PromptTokens(childComplexity), true
 
 	case "Plugin.builtin":
 		if e.complexity.Plugin.Builtin == nil {
@@ -11262,6 +11332,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.APIKeys(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].(*ent.APIKeyOrder), args["where"].(*ent.APIKeyWhereInput)), true
+	case "Query.aiAdvisorChannels":
+		if e.complexity.Query.AiAdvisorChannels == nil {
+			break
+		}
+
+		return e.complexity.Query.AiAdvisorChannels(childComplexity), true
+	case "Query.aiAdvisorSettings":
+		if e.complexity.Query.AiAdvisorSettings == nil {
+			break
+		}
+
+		return e.complexity.Query.AiAdvisorSettings(childComplexity), true
 	case "Query.allChannelSummarys":
 		if e.complexity.Query.AllChannelSummarys == nil {
 			break
@@ -11664,12 +11746,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.PassThroughSettings(childComplexity), true
-	case "Query.platformAIAdvisorSettings":
-		if e.complexity.Query.PlatformAIAdvisorSettings == nil {
-			break
-		}
-
-		return e.complexity.Query.PlatformAIAdvisorSettings(childComplexity), true
 	case "Query.pluginCountersArePerInstance":
 		if e.complexity.Query.PluginCountersArePerInstance == nil {
 			break
@@ -16757,6 +16833,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputTraceWhereInput,
 		ec.unmarshalInputTransformOptionsInput,
 		ec.unmarshalInputTriggerGcCleanupInput,
+		ec.unmarshalInputUpdateAIAdvisorSettingsInput,
 		ec.unmarshalInputUpdateAPIKeyInput,
 		ec.unmarshalInputUpdateAPIKeyProfileTemplateInput,
 		ec.unmarshalInputUpdateAPIKeyProfilesInput,
@@ -16779,7 +16856,6 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputUpdateMyPasswordInput,
 		ec.unmarshalInputUpdateOIDCIdentityInput,
 		ec.unmarshalInputUpdatePassThroughSettingsInput,
-		ec.unmarshalInputUpdatePlatformAIAdvisorSettingsInput,
 		ec.unmarshalInputUpdateProjectInput,
 		ec.unmarshalInputUpdateProjectProfilesInput,
 		ec.unmarshalInputUpdateProjectUserInput,
@@ -16912,7 +16988,7 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 	return introspection.WrapTypeFromDef(ec.Schema(), ec.Schema().Types[name]), nil
 }
 
-//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql" "project_members.graphql" "project_member_budget.graphql" "project_budget.graphql" "company.graphql" "thread_consumption.graphql" "round_insight.graphql" "platform_ai.graphql"
+//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql" "project_members.graphql" "project_member_budget.graphql" "project_budget.graphql" "company.graphql" "thread_consumption.graphql" "round_insight.graphql" "ai_advisor.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -16946,7 +17022,7 @@ var sources = []*ast.Source{
 	{Name: "company.graphql", Input: sourceData("company.graphql"), BuiltIn: false},
 	{Name: "thread_consumption.graphql", Input: sourceData("thread_consumption.graphql"), BuiltIn: false},
 	{Name: "round_insight.graphql", Input: sourceData("round_insight.graphql"), BuiltIn: false},
-	{Name: "platform_ai.graphql", Input: sourceData("platform_ai.graphql"), BuiltIn: false},
+	{Name: "ai_advisor.graphql", Input: sourceData("ai_advisor.graphql"), BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -18536,6 +18612,17 @@ func (ec *executionContext) field_Mutation_unretainTrace_args(ctx context.Contex
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_updateAIAdvisorSettings_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateAIAdvisorSettingsInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐUpdateAIAdvisorSettingsInput)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_updateAPIKeyProfiles_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -18830,17 +18917,6 @@ func (ec *executionContext) field_Mutation_updatePassThroughSettings_args(ctx co
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdatePassThroughSettingsInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚐUpdatePassThroughSettingsInput)
-	if err != nil {
-		return nil, err
-	}
-	args["input"] = arg0
-	return args, nil
-}
-
-func (ec *executionContext) field_Mutation_updatePlatformAIAdvisorSettings_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdatePlatformAIAdvisorSettingsInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐUpdatePlatformAIAdvisorSettingsInput)
 	if err != nil {
 		return nil, err
 	}
@@ -21157,6 +21233,1177 @@ func (ec *executionContext) field___Type_fields_args(ctx context.Context, rawArg
 // endregion ************************** directives.gotpl **************************
 
 // region    **************************** field.gotpl *****************************
+
+func (ec *executionContext) _AIAdvisorChannelOption_id(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorChannelOption) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorChannelOption_id,
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		ec.marshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorChannelOption_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorChannelOption",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorChannelOption_name(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorChannelOption) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorChannelOption_name,
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorChannelOption_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorChannelOption",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorChannelOption_models(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorChannelOption) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorChannelOption_models,
+		func(ctx context.Context) (any, error) {
+			return obj.Models, nil
+		},
+		nil,
+		ec.marshalNAIAdvisorModelOption2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorModelOptionᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorChannelOption_models(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorChannelOption",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "model":
+				return ec.fieldContext_AIAdvisorModelOption_model(ctx, field)
+			case "priced":
+				return ec.fieldContext_AIAdvisorModelOption_priced(ctx, field)
+			case "contextLength":
+				return ec.fieldContext_AIAdvisorModelOption_contextLength(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type AIAdvisorModelOption", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorCost_cost(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorCost) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorCost_cost,
+		func(ctx context.Context) (any, error) {
+			return obj.Cost, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorCost_cost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorCost",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorCost_calls(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorCost) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorCost_calls,
+		func(ctx context.Context) (any, error) {
+			return obj.Calls, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorCost_calls(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorCost",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorCost_unpricedCalls(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorCost) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorCost_unpricedCalls,
+		func(ctx context.Context) (any, error) {
+			return obj.UnpricedCalls, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorCost_unpricedCalls(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorCost",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorModelOption_model(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorModelOption) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorModelOption_model,
+		func(ctx context.Context) (any, error) {
+			return obj.Model, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorModelOption_model(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorModelOption",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorModelOption_priced(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorModelOption) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorModelOption_priced,
+		func(ctx context.Context) (any, error) {
+			return obj.Priced, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorModelOption_priced(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorModelOption",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorModelOption_contextLength(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorModelOption) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorModelOption_contextLength,
+		func(ctx context.Context) (any, error) {
+			return obj.ContextLength, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorModelOption_contextLength(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorModelOption",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_enabled(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_enabled,
+		func(ctx context.Context) (any, error) {
+			return obj.Enabled, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_channelID(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_channelID,
+		func(ctx context.Context) (any, error) {
+			return obj.ChannelID, nil
+		},
+		nil,
+		ec.marshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_channelID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_model(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_model,
+		func(ctx context.Context) (any, error) {
+			return obj.Model, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_model(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_problem(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_problem,
+		func(ctx context.Context) (any, error) {
+			return obj.Problem, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_problem(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_contextWindow(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_contextWindow,
+		func(ctx context.Context) (any, error) {
+			return obj.ContextWindow, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_contextWindow(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_maxOutputTokens(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_maxOutputTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.MaxOutputTokens, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_maxOutputTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_inputBudgetPercent(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_inputBudgetPercent,
+		func(ctx context.Context) (any, error) {
+			return obj.InputBudgetPercent, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_inputBudgetPercent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_timeoutSeconds(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_timeoutSeconds,
+		func(ctx context.Context) (any, error) {
+			return obj.TimeoutSeconds, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_timeoutSeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_concurrency(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_concurrency,
+		func(ctx context.Context) (any, error) {
+			return obj.Concurrency, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_concurrency(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_minRequests(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_minRequests,
+		func(ctx context.Context) (any, error) {
+			return obj.MinRequests, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_minRequests(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_minInputTokens(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_minInputTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.MinInputTokens, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_minInputTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_regenerateMinutes(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_regenerateMinutes,
+		func(ctx context.Context) (any, error) {
+			return obj.RegenerateMinutes, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_regenerateMinutes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_sendNames(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_sendNames,
+		func(ctx context.Context) (any, error) {
+			return obj.SendNames, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_sendNames(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_promptSuffix(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_promptSuffix,
+		func(ctx context.Context) (any, error) {
+			return obj.PromptSuffix, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_promptSuffix(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_usage(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_usage,
+		func(ctx context.Context) (any, error) {
+			return obj.Usage, nil
+		},
+		nil,
+		ec.marshalNAIAdvisorUsage2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorUsage,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_usage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "callsToday":
+				return ec.fieldContext_AIAdvisorUsage_callsToday(ctx, field)
+			case "cacheHitsToday":
+				return ec.fieldContext_AIAdvisorUsage_cacheHitsToday(ctx, field)
+			case "failuresToday":
+				return ec.fieldContext_AIAdvisorUsage_failuresToday(ctx, field)
+			case "promptTokens":
+				return ec.fieldContext_AIAdvisorUsage_promptTokens(ctx, field)
+			case "completionTokens":
+				return ec.fieldContext_AIAdvisorUsage_completionTokens(ctx, field)
+			case "avgLatencyMs":
+				return ec.fieldContext_AIAdvisorUsage_avgLatencyMs(ctx, field)
+			case "lastError":
+				return ec.fieldContext_AIAdvisorUsage_lastError(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type AIAdvisorUsage", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_costToday(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_costToday,
+		func(ctx context.Context) (any, error) {
+			return obj.CostToday, nil
+		},
+		nil,
+		ec.marshalNAIAdvisorCost2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorCost,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_costToday(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "cost":
+				return ec.fieldContext_AIAdvisorCost_cost(ctx, field)
+			case "calls":
+				return ec.fieldContext_AIAdvisorCost_calls(ctx, field)
+			case "unpricedCalls":
+				return ec.fieldContext_AIAdvisorCost_unpricedCalls(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type AIAdvisorCost", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorSettings_costLast30Days(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorSettings_costLast30Days,
+		func(ctx context.Context) (any, error) {
+			return obj.CostLast30Days, nil
+		},
+		nil,
+		ec.marshalNAIAdvisorCost2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorCost,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorSettings_costLast30Days(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "cost":
+				return ec.fieldContext_AIAdvisorCost_cost(ctx, field)
+			case "calls":
+				return ec.fieldContext_AIAdvisorCost_calls(ctx, field)
+			case "unpricedCalls":
+				return ec.fieldContext_AIAdvisorCost_unpricedCalls(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type AIAdvisorCost", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorTestResult_success(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorTestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorTestResult_success,
+		func(ctx context.Context) (any, error) {
+			return obj.Success, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorTestResult_success(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorTestResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorTestResult_latencyMs(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorTestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorTestResult_latencyMs,
+		func(ctx context.Context) (any, error) {
+			return obj.LatencyMs, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorTestResult_latencyMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorTestResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorTestResult_promptTokens(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorTestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorTestResult_promptTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.PromptTokens, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorTestResult_promptTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorTestResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorTestResult_completionTokens(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorTestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorTestResult_completionTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.CompletionTokens, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorTestResult_completionTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorTestResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorTestResult_outputValid(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorTestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorTestResult_outputValid,
+		func(ctx context.Context) (any, error) {
+			return obj.OutputValid, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorTestResult_outputValid(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorTestResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorTestResult_message(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorTestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorTestResult_message,
+		func(ctx context.Context) (any, error) {
+			return obj.Message, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorTestResult_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorTestResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorUsage_callsToday(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorUsage_callsToday,
+		func(ctx context.Context) (any, error) {
+			return obj.CallsToday, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorUsage_callsToday(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorUsage_cacheHitsToday(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorUsage_cacheHitsToday,
+		func(ctx context.Context) (any, error) {
+			return obj.CacheHitsToday, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorUsage_cacheHitsToday(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorUsage_failuresToday(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorUsage_failuresToday,
+		func(ctx context.Context) (any, error) {
+			return obj.FailuresToday, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorUsage_failuresToday(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorUsage_promptTokens(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorUsage_promptTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.PromptTokens, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorUsage_promptTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorUsage_completionTokens(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorUsage_completionTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.CompletionTokens, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorUsage_completionTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorUsage_avgLatencyMs(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorUsage_avgLatencyMs,
+		func(ctx context.Context) (any, error) {
+			return obj.AvgLatencyMs, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorUsage_avgLatencyMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AIAdvisorUsage_lastError(ctx context.Context, field graphql.CollectedField, obj *biz.AIAdvisorUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AIAdvisorUsage_lastError,
+		func(ctx context.Context) (any, error) {
+			return obj.LastError, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AIAdvisorUsage_lastError(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AIAdvisorUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
 
 func (ec *executionContext) _APIKey_id(ctx context.Context, field graphql.CollectedField, obj *ent.APIKey) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
@@ -50279,15 +51526,15 @@ func (ec *executionContext) fieldContext_Mutation_updateHighConsumptionSettings(
 	return fc, nil
 }
 
-func (ec *executionContext) _Mutation_updatePlatformAIAdvisorSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+func (ec *executionContext) _Mutation_updateAIAdvisorSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
-		ec.fieldContext_Mutation_updatePlatformAIAdvisorSettings,
+		ec.fieldContext_Mutation_updateAIAdvisorSettings,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.resolvers.Mutation().UpdatePlatformAIAdvisorSettings(ctx, fc.Args["input"].(biz.UpdatePlatformAIAdvisorSettingsInput))
+			return ec.resolvers.Mutation().UpdateAIAdvisorSettings(ctx, fc.Args["input"].(biz.UpdateAIAdvisorSettingsInput))
 		},
 		nil,
 		ec.marshalNBoolean2bool,
@@ -50296,7 +51543,7 @@ func (ec *executionContext) _Mutation_updatePlatformAIAdvisorSettings(ctx contex
 	)
 }
 
-func (ec *executionContext) fieldContext_Mutation_updatePlatformAIAdvisorSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Mutation_updateAIAdvisorSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Mutation",
 		Field:      field,
@@ -50313,30 +51560,30 @@ func (ec *executionContext) fieldContext_Mutation_updatePlatformAIAdvisorSetting
 		}
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Mutation_updatePlatformAIAdvisorSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+	if fc.Args, err = ec.field_Mutation_updateAIAdvisorSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
 	return fc, nil
 }
 
-func (ec *executionContext) _Mutation_testPlatformAIAdvisor(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+func (ec *executionContext) _Mutation_testAIAdvisor(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
-		ec.fieldContext_Mutation_testPlatformAIAdvisor,
+		ec.fieldContext_Mutation_testAIAdvisor,
 		func(ctx context.Context) (any, error) {
-			return ec.resolvers.Mutation().TestPlatformAIAdvisor(ctx)
+			return ec.resolvers.Mutation().TestAIAdvisor(ctx)
 		},
 		nil,
-		ec.marshalNPlatformAIAdvisorTestResult2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐPlatformAIAdvisorTestResult,
+		ec.marshalNAIAdvisorTestResult2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorTestResult,
 		true,
 		true,
 	)
 }
 
-func (ec *executionContext) fieldContext_Mutation_testPlatformAIAdvisor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Mutation_testAIAdvisor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Mutation",
 		Field:      field,
@@ -50345,32 +51592,32 @@ func (ec *executionContext) fieldContext_Mutation_testPlatformAIAdvisor(_ contex
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
 			case "success":
-				return ec.fieldContext_PlatformAIAdvisorTestResult_success(ctx, field)
+				return ec.fieldContext_AIAdvisorTestResult_success(ctx, field)
 			case "latencyMs":
-				return ec.fieldContext_PlatformAIAdvisorTestResult_latencyMs(ctx, field)
+				return ec.fieldContext_AIAdvisorTestResult_latencyMs(ctx, field)
 			case "promptTokens":
-				return ec.fieldContext_PlatformAIAdvisorTestResult_promptTokens(ctx, field)
+				return ec.fieldContext_AIAdvisorTestResult_promptTokens(ctx, field)
 			case "completionTokens":
-				return ec.fieldContext_PlatformAIAdvisorTestResult_completionTokens(ctx, field)
+				return ec.fieldContext_AIAdvisorTestResult_completionTokens(ctx, field)
 			case "outputValid":
-				return ec.fieldContext_PlatformAIAdvisorTestResult_outputValid(ctx, field)
+				return ec.fieldContext_AIAdvisorTestResult_outputValid(ctx, field)
 			case "message":
-				return ec.fieldContext_PlatformAIAdvisorTestResult_message(ctx, field)
+				return ec.fieldContext_AIAdvisorTestResult_message(ctx, field)
 			}
-			return nil, fmt.Errorf("no field named %q was found under type PlatformAIAdvisorTestResult", field.Name)
+			return nil, fmt.Errorf("no field named %q was found under type AIAdvisorTestResult", field.Name)
 		},
 	}
 	return fc, nil
 }
 
-func (ec *executionContext) _Mutation_purgePlatformAIAdvice(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+func (ec *executionContext) _Mutation_purgeAIAdvice(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
-		ec.fieldContext_Mutation_purgePlatformAIAdvice,
+		ec.fieldContext_Mutation_purgeAIAdvice,
 		func(ctx context.Context) (any, error) {
-			return ec.resolvers.Mutation().PurgePlatformAIAdvice(ctx)
+			return ec.resolvers.Mutation().PurgeAIAdvice(ctx)
 		},
 		nil,
 		ec.marshalNInt2int,
@@ -50379,7 +51626,7 @@ func (ec *executionContext) _Mutation_purgePlatformAIAdvice(ctx context.Context,
 	)
 }
 
-func (ec *executionContext) fieldContext_Mutation_purgePlatformAIAdvice(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Mutation_purgeAIAdvice(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Mutation",
 		Field:      field,
@@ -52036,921 +53283,6 @@ func (ec *executionContext) fieldContext_PassThroughSettings_enabled(_ context.C
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_enabled(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_enabled,
-		func(ctx context.Context) (any, error) {
-			return obj.Enabled, nil
-		},
-		nil,
-		ec.marshalNBoolean2bool,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_baseURL(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_baseURL,
-		func(ctx context.Context) (any, error) {
-			return obj.BaseURL, nil
-		},
-		nil,
-		ec.marshalNString2string,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_baseURL(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_model(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_model,
-		func(ctx context.Context) (any, error) {
-			return obj.Model, nil
-		},
-		nil,
-		ec.marshalNString2string,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_model(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_hasAPIKey(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_hasAPIKey,
-		func(ctx context.Context) (any, error) {
-			return obj.HasAPIKey, nil
-		},
-		nil,
-		ec.marshalNBoolean2bool,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_hasAPIKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_keyStorageReady(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_keyStorageReady,
-		func(ctx context.Context) (any, error) {
-			return obj.KeyStorageReady, nil
-		},
-		nil,
-		ec.marshalNBoolean2bool,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_keyStorageReady(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_contextWindow(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_contextWindow,
-		func(ctx context.Context) (any, error) {
-			return obj.ContextWindow, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_contextWindow(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_maxOutputTokens(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_maxOutputTokens,
-		func(ctx context.Context) (any, error) {
-			return obj.MaxOutputTokens, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_maxOutputTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_inputBudgetPercent(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_inputBudgetPercent,
-		func(ctx context.Context) (any, error) {
-			return obj.InputBudgetPercent, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_inputBudgetPercent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_timeoutSeconds(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_timeoutSeconds,
-		func(ctx context.Context) (any, error) {
-			return obj.TimeoutSeconds, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_timeoutSeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_concurrency(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_concurrency,
-		func(ctx context.Context) (any, error) {
-			return obj.Concurrency, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_concurrency(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_dailyCallLimit(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_dailyCallLimit,
-		func(ctx context.Context) (any, error) {
-			return obj.DailyCallLimit, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_dailyCallLimit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_dailyTokenLimit(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_dailyTokenLimit,
-		func(ctx context.Context) (any, error) {
-			return obj.DailyTokenLimit, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_dailyTokenLimit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_minRequests(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_minRequests,
-		func(ctx context.Context) (any, error) {
-			return obj.MinRequests, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_minRequests(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_minInputTokens(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_minInputTokens,
-		func(ctx context.Context) (any, error) {
-			return obj.MinInputTokens, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_minInputTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_regenerateMinutes(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_regenerateMinutes,
-		func(ctx context.Context) (any, error) {
-			return obj.RegenerateMinutes, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_regenerateMinutes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_sendNames(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_sendNames,
-		func(ctx context.Context) (any, error) {
-			return obj.SendNames, nil
-		},
-		nil,
-		ec.marshalNBoolean2bool,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_sendNames(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_promptSuffix(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_promptSuffix,
-		func(ctx context.Context) (any, error) {
-			return obj.PromptSuffix, nil
-		},
-		nil,
-		ec.marshalNString2string,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_promptSuffix(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings_usage(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorSettings) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorSettings_usage,
-		func(ctx context.Context) (any, error) {
-			return obj.Usage, nil
-		},
-		nil,
-		ec.marshalNPlatformAIAdvisorUsage2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐPlatformAIAdvisorUsage,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorSettings_usage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorSettings",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "callsToday":
-				return ec.fieldContext_PlatformAIAdvisorUsage_callsToday(ctx, field)
-			case "cacheHitsToday":
-				return ec.fieldContext_PlatformAIAdvisorUsage_cacheHitsToday(ctx, field)
-			case "failuresToday":
-				return ec.fieldContext_PlatformAIAdvisorUsage_failuresToday(ctx, field)
-			case "promptTokens":
-				return ec.fieldContext_PlatformAIAdvisorUsage_promptTokens(ctx, field)
-			case "completionTokens":
-				return ec.fieldContext_PlatformAIAdvisorUsage_completionTokens(ctx, field)
-			case "avgLatencyMs":
-				return ec.fieldContext_PlatformAIAdvisorUsage_avgLatencyMs(ctx, field)
-			case "lastError":
-				return ec.fieldContext_PlatformAIAdvisorUsage_lastError(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type PlatformAIAdvisorUsage", field.Name)
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorTestResult_success(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorTestResult) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorTestResult_success,
-		func(ctx context.Context) (any, error) {
-			return obj.Success, nil
-		},
-		nil,
-		ec.marshalNBoolean2bool,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorTestResult_success(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorTestResult",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorTestResult_latencyMs(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorTestResult) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorTestResult_latencyMs,
-		func(ctx context.Context) (any, error) {
-			return obj.LatencyMs, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorTestResult_latencyMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorTestResult",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorTestResult_promptTokens(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorTestResult) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorTestResult_promptTokens,
-		func(ctx context.Context) (any, error) {
-			return obj.PromptTokens, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorTestResult_promptTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorTestResult",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorTestResult_completionTokens(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorTestResult) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorTestResult_completionTokens,
-		func(ctx context.Context) (any, error) {
-			return obj.CompletionTokens, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorTestResult_completionTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorTestResult",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorTestResult_outputValid(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorTestResult) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorTestResult_outputValid,
-		func(ctx context.Context) (any, error) {
-			return obj.OutputValid, nil
-		},
-		nil,
-		ec.marshalNBoolean2bool,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorTestResult_outputValid(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorTestResult",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorTestResult_message(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorTestResult) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorTestResult_message,
-		func(ctx context.Context) (any, error) {
-			return obj.Message, nil
-		},
-		nil,
-		ec.marshalNString2string,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorTestResult_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorTestResult",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorUsage_callsToday(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorUsage) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorUsage_callsToday,
-		func(ctx context.Context) (any, error) {
-			return obj.CallsToday, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorUsage_callsToday(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorUsage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorUsage_cacheHitsToday(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorUsage) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorUsage_cacheHitsToday,
-		func(ctx context.Context) (any, error) {
-			return obj.CacheHitsToday, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorUsage_cacheHitsToday(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorUsage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorUsage_failuresToday(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorUsage) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorUsage_failuresToday,
-		func(ctx context.Context) (any, error) {
-			return obj.FailuresToday, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorUsage_failuresToday(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorUsage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorUsage_promptTokens(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorUsage) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorUsage_promptTokens,
-		func(ctx context.Context) (any, error) {
-			return obj.PromptTokens, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorUsage_promptTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorUsage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorUsage_completionTokens(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorUsage) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorUsage_completionTokens,
-		func(ctx context.Context) (any, error) {
-			return obj.CompletionTokens, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorUsage_completionTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorUsage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorUsage_avgLatencyMs(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorUsage) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorUsage_avgLatencyMs,
-		func(ctx context.Context) (any, error) {
-			return obj.AvgLatencyMs, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorUsage_avgLatencyMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorUsage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _PlatformAIAdvisorUsage_lastError(ctx context.Context, field graphql.CollectedField, obj *biz.PlatformAIAdvisorUsage) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_PlatformAIAdvisorUsage_lastError,
-		func(ctx context.Context) (any, error) {
-			return obj.LastError, nil
-		},
-		nil,
-		ec.marshalNString2string,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_PlatformAIAdvisorUsage_lastError(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "PlatformAIAdvisorUsage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
 		},
 	}
 	return fc, nil
@@ -65496,23 +65828,23 @@ func (ec *executionContext) fieldContext_Query_roundAIAdvice(ctx context.Context
 	return fc, nil
 }
 
-func (ec *executionContext) _Query_platformAIAdvisorSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+func (ec *executionContext) _Query_aiAdvisorSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
-		ec.fieldContext_Query_platformAIAdvisorSettings,
+		ec.fieldContext_Query_aiAdvisorSettings,
 		func(ctx context.Context) (any, error) {
-			return ec.resolvers.Query().PlatformAIAdvisorSettings(ctx)
+			return ec.resolvers.Query().AiAdvisorSettings(ctx)
 		},
 		nil,
-		ec.marshalNPlatformAIAdvisorSettings2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐPlatformAIAdvisorSettings,
+		ec.marshalNAIAdvisorSettings2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorSettings,
 		true,
 		true,
 	)
 }
 
-func (ec *executionContext) fieldContext_Query_platformAIAdvisorSettings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Query_aiAdvisorSettings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Query",
 		Field:      field,
@@ -65521,43 +65853,78 @@ func (ec *executionContext) fieldContext_Query_platformAIAdvisorSettings(_ conte
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
 			case "enabled":
-				return ec.fieldContext_PlatformAIAdvisorSettings_enabled(ctx, field)
-			case "baseURL":
-				return ec.fieldContext_PlatformAIAdvisorSettings_baseURL(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_enabled(ctx, field)
+			case "channelID":
+				return ec.fieldContext_AIAdvisorSettings_channelID(ctx, field)
 			case "model":
-				return ec.fieldContext_PlatformAIAdvisorSettings_model(ctx, field)
-			case "hasAPIKey":
-				return ec.fieldContext_PlatformAIAdvisorSettings_hasAPIKey(ctx, field)
-			case "keyStorageReady":
-				return ec.fieldContext_PlatformAIAdvisorSettings_keyStorageReady(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_model(ctx, field)
+			case "problem":
+				return ec.fieldContext_AIAdvisorSettings_problem(ctx, field)
 			case "contextWindow":
-				return ec.fieldContext_PlatformAIAdvisorSettings_contextWindow(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_contextWindow(ctx, field)
 			case "maxOutputTokens":
-				return ec.fieldContext_PlatformAIAdvisorSettings_maxOutputTokens(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_maxOutputTokens(ctx, field)
 			case "inputBudgetPercent":
-				return ec.fieldContext_PlatformAIAdvisorSettings_inputBudgetPercent(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_inputBudgetPercent(ctx, field)
 			case "timeoutSeconds":
-				return ec.fieldContext_PlatformAIAdvisorSettings_timeoutSeconds(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_timeoutSeconds(ctx, field)
 			case "concurrency":
-				return ec.fieldContext_PlatformAIAdvisorSettings_concurrency(ctx, field)
-			case "dailyCallLimit":
-				return ec.fieldContext_PlatformAIAdvisorSettings_dailyCallLimit(ctx, field)
-			case "dailyTokenLimit":
-				return ec.fieldContext_PlatformAIAdvisorSettings_dailyTokenLimit(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_concurrency(ctx, field)
 			case "minRequests":
-				return ec.fieldContext_PlatformAIAdvisorSettings_minRequests(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_minRequests(ctx, field)
 			case "minInputTokens":
-				return ec.fieldContext_PlatformAIAdvisorSettings_minInputTokens(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_minInputTokens(ctx, field)
 			case "regenerateMinutes":
-				return ec.fieldContext_PlatformAIAdvisorSettings_regenerateMinutes(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_regenerateMinutes(ctx, field)
 			case "sendNames":
-				return ec.fieldContext_PlatformAIAdvisorSettings_sendNames(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_sendNames(ctx, field)
 			case "promptSuffix":
-				return ec.fieldContext_PlatformAIAdvisorSettings_promptSuffix(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_promptSuffix(ctx, field)
 			case "usage":
-				return ec.fieldContext_PlatformAIAdvisorSettings_usage(ctx, field)
+				return ec.fieldContext_AIAdvisorSettings_usage(ctx, field)
+			case "costToday":
+				return ec.fieldContext_AIAdvisorSettings_costToday(ctx, field)
+			case "costLast30Days":
+				return ec.fieldContext_AIAdvisorSettings_costLast30Days(ctx, field)
 			}
-			return nil, fmt.Errorf("no field named %q was found under type PlatformAIAdvisorSettings", field.Name)
+			return nil, fmt.Errorf("no field named %q was found under type AIAdvisorSettings", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_aiAdvisorChannels(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_aiAdvisorChannels,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().AiAdvisorChannels(ctx)
+		},
+		nil,
+		ec.marshalNAIAdvisorChannelOption2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorChannelOptionᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_aiAdvisorChannels(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_AIAdvisorChannelOption_id(ctx, field)
+			case "name":
+				return ec.fieldContext_AIAdvisorChannelOption_name(ctx, field)
+			case "models":
+				return ec.fieldContext_AIAdvisorChannelOption_models(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type AIAdvisorChannelOption", field.Name)
 		},
 	}
 	return fc, nil
@@ -112752,6 +113119,117 @@ func (ec *executionContext) unmarshalInputTriggerGcCleanupInput(ctx context.Cont
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputUpdateAIAdvisorSettingsInput(ctx context.Context, obj any) (biz.UpdateAIAdvisorSettingsInput, error) {
+	var it biz.UpdateAIAdvisorSettingsInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"enabled", "channelID", "model", "contextWindow", "maxOutputTokens", "inputBudgetPercent", "timeoutSeconds", "concurrency", "minRequests", "minInputTokens", "regenerateMinutes", "sendNames", "promptSuffix"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "enabled":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enabled"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Enabled = data
+		case "channelID":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("channelID"))
+			data, err := ec.unmarshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ChannelID = data
+		case "model":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("model"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Model = data
+		case "contextWindow":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("contextWindow"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ContextWindow = data
+		case "maxOutputTokens":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("maxOutputTokens"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MaxOutputTokens = data
+		case "inputBudgetPercent":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("inputBudgetPercent"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.InputBudgetPercent = data
+		case "timeoutSeconds":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("timeoutSeconds"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TimeoutSeconds = data
+		case "concurrency":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("concurrency"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Concurrency = data
+		case "minRequests":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minRequests"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MinRequests = data
+		case "minInputTokens":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minInputTokens"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MinInputTokens = data
+		case "regenerateMinutes":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("regenerateMinutes"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.RegenerateMinutes = data
+		case "sendNames":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("sendNames"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.SendNames = data
+		case "promptSuffix":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("promptSuffix"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PromptSuffix = data
+		}
+	}
+
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputUpdateAPIKeyInput(ctx context.Context, obj any) (ent.UpdateAPIKeyInput, error) {
 	var it ent.UpdateAPIKeyInput
 	asMap := map[string]any{}
@@ -114159,145 +114637,6 @@ func (ec *executionContext) unmarshalInputUpdatePassThroughSettingsInput(ctx con
 				return it, err
 			}
 			it.Enabled = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputUpdatePlatformAIAdvisorSettingsInput(ctx context.Context, obj any) (biz.UpdatePlatformAIAdvisorSettingsInput, error) {
-	var it biz.UpdatePlatformAIAdvisorSettingsInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"enabled", "baseURL", "model", "apiKey", "clearAPIKey", "contextWindow", "maxOutputTokens", "inputBudgetPercent", "timeoutSeconds", "concurrency", "dailyCallLimit", "dailyTokenLimit", "minRequests", "minInputTokens", "regenerateMinutes", "sendNames", "promptSuffix"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "enabled":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enabled"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Enabled = data
-		case "baseURL":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("baseURL"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.BaseURL = data
-		case "model":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("model"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Model = data
-		case "apiKey":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("apiKey"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.APIKey = data
-		case "clearAPIKey":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearAPIKey"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearAPIKey = data
-		case "contextWindow":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("contextWindow"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ContextWindow = data
-		case "maxOutputTokens":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("maxOutputTokens"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.MaxOutputTokens = data
-		case "inputBudgetPercent":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("inputBudgetPercent"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.InputBudgetPercent = data
-		case "timeoutSeconds":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("timeoutSeconds"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.TimeoutSeconds = data
-		case "concurrency":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("concurrency"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Concurrency = data
-		case "dailyCallLimit":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("dailyCallLimit"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.DailyCallLimit = data
-		case "dailyTokenLimit":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("dailyTokenLimit"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.DailyTokenLimit = data
-		case "minRequests":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minRequests"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.MinRequests = data
-		case "minInputTokens":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minInputTokens"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.MinInputTokens = data
-		case "regenerateMinutes":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("regenerateMinutes"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.RegenerateMinutes = data
-		case "sendNames":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("sendNames"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.SendNames = data
-		case "promptSuffix":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("promptSuffix"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PromptSuffix = data
 		}
 	}
 
@@ -119566,6 +119905,402 @@ func (ec *executionContext) _Node(ctx context.Context, sel ast.SelectionSet, obj
 // endregion ************************** interface.gotpl ***************************
 
 // region    **************************** object.gotpl ****************************
+
+var aIAdvisorChannelOptionImplementors = []string{"AIAdvisorChannelOption"}
+
+func (ec *executionContext) _AIAdvisorChannelOption(ctx context.Context, sel ast.SelectionSet, obj *biz.AIAdvisorChannelOption) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, aIAdvisorChannelOptionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AIAdvisorChannelOption")
+		case "id":
+			out.Values[i] = ec._AIAdvisorChannelOption_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._AIAdvisorChannelOption_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "models":
+			out.Values[i] = ec._AIAdvisorChannelOption_models(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var aIAdvisorCostImplementors = []string{"AIAdvisorCost"}
+
+func (ec *executionContext) _AIAdvisorCost(ctx context.Context, sel ast.SelectionSet, obj *biz.AIAdvisorCost) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, aIAdvisorCostImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AIAdvisorCost")
+		case "cost":
+			out.Values[i] = ec._AIAdvisorCost_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "calls":
+			out.Values[i] = ec._AIAdvisorCost_calls(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "unpricedCalls":
+			out.Values[i] = ec._AIAdvisorCost_unpricedCalls(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var aIAdvisorModelOptionImplementors = []string{"AIAdvisorModelOption"}
+
+func (ec *executionContext) _AIAdvisorModelOption(ctx context.Context, sel ast.SelectionSet, obj *biz.AIAdvisorModelOption) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, aIAdvisorModelOptionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AIAdvisorModelOption")
+		case "model":
+			out.Values[i] = ec._AIAdvisorModelOption_model(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "priced":
+			out.Values[i] = ec._AIAdvisorModelOption_priced(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "contextLength":
+			out.Values[i] = ec._AIAdvisorModelOption_contextLength(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var aIAdvisorSettingsImplementors = []string{"AIAdvisorSettings"}
+
+func (ec *executionContext) _AIAdvisorSettings(ctx context.Context, sel ast.SelectionSet, obj *biz.AIAdvisorSettings) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, aIAdvisorSettingsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AIAdvisorSettings")
+		case "enabled":
+			out.Values[i] = ec._AIAdvisorSettings_enabled(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "channelID":
+			out.Values[i] = ec._AIAdvisorSettings_channelID(ctx, field, obj)
+		case "model":
+			out.Values[i] = ec._AIAdvisorSettings_model(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "problem":
+			out.Values[i] = ec._AIAdvisorSettings_problem(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "contextWindow":
+			out.Values[i] = ec._AIAdvisorSettings_contextWindow(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "maxOutputTokens":
+			out.Values[i] = ec._AIAdvisorSettings_maxOutputTokens(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "inputBudgetPercent":
+			out.Values[i] = ec._AIAdvisorSettings_inputBudgetPercent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "timeoutSeconds":
+			out.Values[i] = ec._AIAdvisorSettings_timeoutSeconds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "concurrency":
+			out.Values[i] = ec._AIAdvisorSettings_concurrency(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minRequests":
+			out.Values[i] = ec._AIAdvisorSettings_minRequests(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minInputTokens":
+			out.Values[i] = ec._AIAdvisorSettings_minInputTokens(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "regenerateMinutes":
+			out.Values[i] = ec._AIAdvisorSettings_regenerateMinutes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sendNames":
+			out.Values[i] = ec._AIAdvisorSettings_sendNames(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "promptSuffix":
+			out.Values[i] = ec._AIAdvisorSettings_promptSuffix(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "usage":
+			out.Values[i] = ec._AIAdvisorSettings_usage(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "costToday":
+			out.Values[i] = ec._AIAdvisorSettings_costToday(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "costLast30Days":
+			out.Values[i] = ec._AIAdvisorSettings_costLast30Days(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var aIAdvisorTestResultImplementors = []string{"AIAdvisorTestResult"}
+
+func (ec *executionContext) _AIAdvisorTestResult(ctx context.Context, sel ast.SelectionSet, obj *biz.AIAdvisorTestResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, aIAdvisorTestResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AIAdvisorTestResult")
+		case "success":
+			out.Values[i] = ec._AIAdvisorTestResult_success(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "latencyMs":
+			out.Values[i] = ec._AIAdvisorTestResult_latencyMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "promptTokens":
+			out.Values[i] = ec._AIAdvisorTestResult_promptTokens(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "completionTokens":
+			out.Values[i] = ec._AIAdvisorTestResult_completionTokens(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "outputValid":
+			out.Values[i] = ec._AIAdvisorTestResult_outputValid(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "message":
+			out.Values[i] = ec._AIAdvisorTestResult_message(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var aIAdvisorUsageImplementors = []string{"AIAdvisorUsage"}
+
+func (ec *executionContext) _AIAdvisorUsage(ctx context.Context, sel ast.SelectionSet, obj *biz.AIAdvisorUsage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, aIAdvisorUsageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AIAdvisorUsage")
+		case "callsToday":
+			out.Values[i] = ec._AIAdvisorUsage_callsToday(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cacheHitsToday":
+			out.Values[i] = ec._AIAdvisorUsage_cacheHitsToday(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "failuresToday":
+			out.Values[i] = ec._AIAdvisorUsage_failuresToday(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "promptTokens":
+			out.Values[i] = ec._AIAdvisorUsage_promptTokens(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "completionTokens":
+			out.Values[i] = ec._AIAdvisorUsage_completionTokens(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "avgLatencyMs":
+			out.Values[i] = ec._AIAdvisorUsage_avgLatencyMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastError":
+			out.Values[i] = ec._AIAdvisorUsage_lastError(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
 
 var aPIKeyImplementors = []string{"APIKey", "Node"}
 
@@ -129912,23 +130647,23 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "updatePlatformAIAdvisorSettings":
+		case "updateAIAdvisorSettings":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-				return ec._Mutation_updatePlatformAIAdvisorSettings(ctx, field)
+				return ec._Mutation_updateAIAdvisorSettings(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "testPlatformAIAdvisor":
+		case "testAIAdvisor":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-				return ec._Mutation_testPlatformAIAdvisor(ctx, field)
+				return ec._Mutation_testAIAdvisor(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "purgePlatformAIAdvice":
+		case "purgeAIAdvice":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-				return ec._Mutation_purgePlatformAIAdvice(ctx, field)
+				return ec._Mutation_purgeAIAdvice(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -130646,263 +131381,6 @@ func (ec *executionContext) _PassThroughSettings(ctx context.Context, sel ast.Se
 			out.Values[i] = graphql.MarshalString("PassThroughSettings")
 		case "enabled":
 			out.Values[i] = ec._PassThroughSettings_enabled(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
-
-	for label, dfs := range deferred {
-		ec.processDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
-	}
-
-	return out
-}
-
-var platformAIAdvisorSettingsImplementors = []string{"PlatformAIAdvisorSettings"}
-
-func (ec *executionContext) _PlatformAIAdvisorSettings(ctx context.Context, sel ast.SelectionSet, obj *biz.PlatformAIAdvisorSettings) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, platformAIAdvisorSettingsImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("PlatformAIAdvisorSettings")
-		case "enabled":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_enabled(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "baseURL":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_baseURL(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "model":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_model(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "hasAPIKey":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_hasAPIKey(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "keyStorageReady":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_keyStorageReady(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "contextWindow":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_contextWindow(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "maxOutputTokens":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_maxOutputTokens(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "inputBudgetPercent":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_inputBudgetPercent(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "timeoutSeconds":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_timeoutSeconds(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "concurrency":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_concurrency(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "dailyCallLimit":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_dailyCallLimit(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "dailyTokenLimit":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_dailyTokenLimit(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "minRequests":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_minRequests(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "minInputTokens":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_minInputTokens(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "regenerateMinutes":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_regenerateMinutes(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "sendNames":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_sendNames(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "promptSuffix":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_promptSuffix(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "usage":
-			out.Values[i] = ec._PlatformAIAdvisorSettings_usage(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
-
-	for label, dfs := range deferred {
-		ec.processDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
-	}
-
-	return out
-}
-
-var platformAIAdvisorTestResultImplementors = []string{"PlatformAIAdvisorTestResult"}
-
-func (ec *executionContext) _PlatformAIAdvisorTestResult(ctx context.Context, sel ast.SelectionSet, obj *biz.PlatformAIAdvisorTestResult) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, platformAIAdvisorTestResultImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("PlatformAIAdvisorTestResult")
-		case "success":
-			out.Values[i] = ec._PlatformAIAdvisorTestResult_success(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "latencyMs":
-			out.Values[i] = ec._PlatformAIAdvisorTestResult_latencyMs(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "promptTokens":
-			out.Values[i] = ec._PlatformAIAdvisorTestResult_promptTokens(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "completionTokens":
-			out.Values[i] = ec._PlatformAIAdvisorTestResult_completionTokens(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "outputValid":
-			out.Values[i] = ec._PlatformAIAdvisorTestResult_outputValid(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "message":
-			out.Values[i] = ec._PlatformAIAdvisorTestResult_message(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
-
-	for label, dfs := range deferred {
-		ec.processDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
-	}
-
-	return out
-}
-
-var platformAIAdvisorUsageImplementors = []string{"PlatformAIAdvisorUsage"}
-
-func (ec *executionContext) _PlatformAIAdvisorUsage(ctx context.Context, sel ast.SelectionSet, obj *biz.PlatformAIAdvisorUsage) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, platformAIAdvisorUsageImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("PlatformAIAdvisorUsage")
-		case "callsToday":
-			out.Values[i] = ec._PlatformAIAdvisorUsage_callsToday(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "cacheHitsToday":
-			out.Values[i] = ec._PlatformAIAdvisorUsage_cacheHitsToday(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "failuresToday":
-			out.Values[i] = ec._PlatformAIAdvisorUsage_failuresToday(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "promptTokens":
-			out.Values[i] = ec._PlatformAIAdvisorUsage_promptTokens(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "completionTokens":
-			out.Values[i] = ec._PlatformAIAdvisorUsage_completionTokens(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "avgLatencyMs":
-			out.Values[i] = ec._PlatformAIAdvisorUsage_avgLatencyMs(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "lastError":
-			out.Values[i] = ec._PlatformAIAdvisorUsage_lastError(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -136723,7 +137201,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
-		case "platformAIAdvisorSettings":
+		case "aiAdvisorSettings":
 			field := field
 
 			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
@@ -136732,7 +137210,29 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
-				res = ec._Query_platformAIAdvisorSettings(ctx, field)
+				res = ec._Query_aiAdvisorSettings(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "aiAdvisorChannels":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_aiAdvisorChannels(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -146528,6 +147028,144 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
+func (ec *executionContext) marshalNAIAdvisorChannelOption2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorChannelOptionᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.AIAdvisorChannelOption) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNAIAdvisorChannelOption2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorChannelOption(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNAIAdvisorChannelOption2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorChannelOption(ctx context.Context, sel ast.SelectionSet, v *biz.AIAdvisorChannelOption) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._AIAdvisorChannelOption(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNAIAdvisorCost2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorCost(ctx context.Context, sel ast.SelectionSet, v biz.AIAdvisorCost) graphql.Marshaler {
+	return ec._AIAdvisorCost(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNAIAdvisorModelOption2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorModelOption(ctx context.Context, sel ast.SelectionSet, v biz.AIAdvisorModelOption) graphql.Marshaler {
+	return ec._AIAdvisorModelOption(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNAIAdvisorModelOption2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorModelOptionᚄ(ctx context.Context, sel ast.SelectionSet, v []biz.AIAdvisorModelOption) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNAIAdvisorModelOption2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorModelOption(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNAIAdvisorSettings2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorSettings(ctx context.Context, sel ast.SelectionSet, v biz.AIAdvisorSettings) graphql.Marshaler {
+	return ec._AIAdvisorSettings(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNAIAdvisorSettings2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorSettings(ctx context.Context, sel ast.SelectionSet, v *biz.AIAdvisorSettings) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._AIAdvisorSettings(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNAIAdvisorTestResult2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorTestResult(ctx context.Context, sel ast.SelectionSet, v biz.AIAdvisorTestResult) graphql.Marshaler {
+	return ec._AIAdvisorTestResult(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNAIAdvisorTestResult2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorTestResult(ctx context.Context, sel ast.SelectionSet, v *biz.AIAdvisorTestResult) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._AIAdvisorTestResult(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNAIAdvisorUsage2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐAIAdvisorUsage(ctx context.Context, sel ast.SelectionSet, v biz.AIAdvisorUsage) graphql.Marshaler {
+	return ec._AIAdvisorUsage(ctx, sel, &v)
+}
+
 func (ec *executionContext) marshalNAPIKey2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐAPIKey(ctx context.Context, sel ast.SelectionSet, v ent.APIKey) graphql.Marshaler {
 	return ec._APIKey(ctx, sel, &v)
 }
@@ -151035,38 +151673,6 @@ func (ec *executionContext) marshalNPassThroughSettings2ᚖgithubᚗcomᚋlooplj
 	return ec._PassThroughSettings(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNPlatformAIAdvisorSettings2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐPlatformAIAdvisorSettings(ctx context.Context, sel ast.SelectionSet, v biz.PlatformAIAdvisorSettings) graphql.Marshaler {
-	return ec._PlatformAIAdvisorSettings(ctx, sel, &v)
-}
-
-func (ec *executionContext) marshalNPlatformAIAdvisorSettings2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐPlatformAIAdvisorSettings(ctx context.Context, sel ast.SelectionSet, v *biz.PlatformAIAdvisorSettings) graphql.Marshaler {
-	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
-		return graphql.Null
-	}
-	return ec._PlatformAIAdvisorSettings(ctx, sel, v)
-}
-
-func (ec *executionContext) marshalNPlatformAIAdvisorTestResult2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐPlatformAIAdvisorTestResult(ctx context.Context, sel ast.SelectionSet, v biz.PlatformAIAdvisorTestResult) graphql.Marshaler {
-	return ec._PlatformAIAdvisorTestResult(ctx, sel, &v)
-}
-
-func (ec *executionContext) marshalNPlatformAIAdvisorTestResult2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐPlatformAIAdvisorTestResult(ctx context.Context, sel ast.SelectionSet, v *biz.PlatformAIAdvisorTestResult) graphql.Marshaler {
-	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
-		return graphql.Null
-	}
-	return ec._PlatformAIAdvisorTestResult(ctx, sel, v)
-}
-
-func (ec *executionContext) marshalNPlatformAIAdvisorUsage2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐPlatformAIAdvisorUsage(ctx context.Context, sel ast.SelectionSet, v biz.PlatformAIAdvisorUsage) graphql.Marshaler {
-	return ec._PlatformAIAdvisorUsage(ctx, sel, &v)
-}
-
 func (ec *executionContext) marshalNPlugin2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋpluginᚐInstalledPlugin(ctx context.Context, sel ast.SelectionSet, v plugin.InstalledPlugin) graphql.Marshaler {
 	return ec._Plugin(ctx, sel, &v)
 }
@@ -154667,6 +155273,11 @@ func (ec *executionContext) marshalNUnassociatedChannel2ᚖgithubᚗcomᚋlooplj
 	return ec._UnassociatedChannel(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNUpdateAIAdvisorSettingsInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐUpdateAIAdvisorSettingsInput(ctx context.Context, v any) (biz.UpdateAIAdvisorSettingsInput, error) {
+	res, err := ec.unmarshalInputUpdateAIAdvisorSettingsInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNUpdateAPIKeyInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋentᚐUpdateAPIKeyInput(ctx context.Context, v any) (ent.UpdateAPIKeyInput, error) {
 	res, err := ec.unmarshalInputUpdateAPIKeyInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -154754,11 +155365,6 @@ func (ec *executionContext) unmarshalNUpdateMyPasswordInput2githubᚗcomᚋloopl
 
 func (ec *executionContext) unmarshalNUpdatePassThroughSettingsInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚐUpdatePassThroughSettingsInput(ctx context.Context, v any) (UpdatePassThroughSettingsInput, error) {
 	res, err := ec.unmarshalInputUpdatePassThroughSettingsInput(ctx, v)
-	return res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalNUpdatePlatformAIAdvisorSettingsInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐUpdatePlatformAIAdvisorSettingsInput(ctx context.Context, v any) (biz.UpdatePlatformAIAdvisorSettingsInput, error) {
-	res, err := ec.unmarshalInputUpdatePlatformAIAdvisorSettingsInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 

@@ -1,8 +1,8 @@
-// 职责: 定义平台自有 AI 分析的设置视图、用量、测试结果、建议结果及更新输入。
+// 职责: 定义公司 AI 分析的设置视图、渠道选项、用量、费用、测试结果、建议结果及更新输入。
 // 关联文件:
-//   internal/server/gql/platform_ai.graphql
+//   internal/server/gql/ai_advisor.graphql
 //   internal/server/gql/gqlgen.yml
-// 注意事项: 设置视图永远不含 API 密钥明文，也不含模型地址以外的凭据；建议条目是经过校验的 JSON，只含统计与位置，不含会话正文。
+// 注意事项: 建议结果面向员工，不含模型、渠道和提示词；建议条目是经过校验的 JSON，只含统计与位置，不含会话正文。
 
 package biz
 
@@ -14,14 +14,14 @@ import (
 
 // Status values of RoundAIAdvice. Only "ready" carries items.
 const (
-	RoundAIAdviceDisabled   = "disabled"   // platform AI is off or not configured
-	RoundAIAdviceIneligible = "ineligible" // too small to analyze, or quota exhausted; Reason says which
+	RoundAIAdviceDisabled   = "disabled"   // the company has not enabled or configured the advisor
+	RoundAIAdviceIneligible = "ineligible" // nothing worth analyzing; Reason says why
 	RoundAIAdvicePending    = "pending"    // generation queued or running, poll again
 	RoundAIAdviceReady      = "ready"
 	RoundAIAdviceFailed     = "failed" // Reason is a short machine code, never an upstream message
 )
 
-// RoundAIAdvice is what a customer sees. It never reveals the model, the endpoint or the prompt.
+// RoundAIAdvice is what an employee sees. It never reveals the model, the channel or the prompt.
 type RoundAIAdvice struct {
 	Status      string
 	Reason      string
@@ -35,8 +35,8 @@ type RoundAIAdvice struct {
 	Language string
 }
 
-// PlatformAIAdvisorUsage is today's platform-side accounting. It is never written to customer usage logs.
-type PlatformAIAdvisorUsage struct {
+// AIAdvisorUsage is today's activity of one company's advisor, connection tests included. Costs come from usage logs.
+type AIAdvisorUsage struct {
 	CallsToday       int
 	CacheHitsToday   int
 	FailuresToday    int
@@ -46,43 +46,65 @@ type PlatformAIAdvisorUsage struct {
 	LastError        string
 }
 
-// PlatformAIAdvisorSettings is the platform-admin view of the configuration.
-type PlatformAIAdvisorSettings struct {
+// Values of AIAdvisorSettings.Problem. Empty means the configured channel can be used.
+const (
+	AIAdvisorProblemChannelMissing  = "channel_missing"
+	AIAdvisorProblemChannelDisabled = "channel_disabled"
+	AIAdvisorProblemModelMissing    = "model_missing"
+)
+
+// AIAdvisorModelOption is one model of a channel. ContextLength 0 means unknown.
+type AIAdvisorModelOption struct {
+	Model         string
+	Priced        bool
+	ContextLength int
+}
+
+// AIAdvisorChannelOption is one enabled channel of the company.
+type AIAdvisorChannelOption struct {
+	ID     objects.GUID
+	Name   string
+	Models []AIAdvisorModelOption
+}
+
+// AIAdvisorCost sums the recorded cost of a period. Calls without a price count in UnpricedCalls and add nothing to Cost.
+type AIAdvisorCost struct {
+	Cost          float64
+	Calls         int
+	UnpricedCalls int
+}
+
+// AIAdvisorSettings is the company-admin view of the configuration.
+type AIAdvisorSettings struct {
 	Enabled            bool
-	BaseURL            string
+	ChannelID          *objects.GUID
 	Model              string
-	HasAPIKey          bool
-	KeyStorageReady    bool
+	Problem            string
 	ContextWindow      int
 	MaxOutputTokens    int
 	InputBudgetPercent int
 	TimeoutSeconds     int
 	Concurrency        int
-	DailyCallLimit     int
-	DailyTokenLimit    int
 	MinRequests        int
 	MinInputTokens     int
 	RegenerateMinutes  int
 	SendNames          bool
 	PromptSuffix       string
-	Usage              PlatformAIAdvisorUsage
+	Usage              AIAdvisorUsage
+	CostToday          AIAdvisorCost
+	CostLast30Days     AIAdvisorCost
 }
 
-// UpdatePlatformAIAdvisorSettingsInput changes only the fields that are set.
-// APIKey is write-only: nil keeps the stored key, ClearAPIKey removes it.
-type UpdatePlatformAIAdvisorSettingsInput struct {
+// UpdateAIAdvisorSettingsInput changes only the fields that are set.
+type UpdateAIAdvisorSettingsInput struct {
 	Enabled            *bool
-	BaseURL            *string
+	ChannelID          *objects.GUID
 	Model              *string
-	APIKey             *string
-	ClearAPIKey        *bool
 	ContextWindow      *int
 	MaxOutputTokens    *int
 	InputBudgetPercent *int
 	TimeoutSeconds     *int
 	Concurrency        *int
-	DailyCallLimit     *int
-	DailyTokenLimit    *int
 	MinRequests        *int
 	MinInputTokens     *int
 	RegenerateMinutes  *int
@@ -90,8 +112,8 @@ type UpdatePlatformAIAdvisorSettingsInput struct {
 	PromptSuffix       *string
 }
 
-// PlatformAIAdvisorTestResult is the outcome of the admin "test connection" action.
-type PlatformAIAdvisorTestResult struct {
+// AIAdvisorTestResult is the outcome of the admin "test connection" action.
+type AIAdvisorTestResult struct {
 	Success          bool
 	LatencyMs        int
 	PromptTokens     int

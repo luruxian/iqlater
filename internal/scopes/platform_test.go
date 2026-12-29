@@ -167,3 +167,42 @@ func requirePermissionDenied(t *testing.T, err error) {
 	require.Contains(t, err.Error(), "permission denied")
 	require.False(t, errors.Is(err, privacy.Allow))
 }
+
+func TestRequireCompanyAdmin(t *testing.T) {
+	scoped := func(u *ent.User, scope contexts.CompanyScope) context.Context {
+		return contexts.WithUser(contexts.WithCompany(context.Background(), scope), u)
+	}
+	customer := contexts.CompanyScope{CompanyID: testCustomerCompany.ID}
+	platform := contexts.CompanyScope{CompanyID: testPlatformCompany.ID}
+
+	companyID, err := RequireCompanyAdmin(scoped(companyUser(1, testCustomerCompany, true), customer))
+	require.NoError(t, err)
+	require.Equal(t, testCustomerCompany.ID, companyID)
+
+	departmentAdmin := companyUser(2, testCustomerCompany, false)
+	departmentAdmin.Edges.ProjectUsers = []*ent.UserProject{{ProjectID: 1, IsOwner: true}}
+
+	platformAdmin := companyUser(3, testPlatformCompany, false)
+	platformAdmin.IsPlatformAdmin = true
+
+	viewer := companyUser(4, testPlatformCompany, true)
+	viewer.IsPlatformAdmin = true
+
+	owner := companyUser(5, testCustomerCompany, true)
+
+	for name, ctx := range map[string]context.Context{
+		"employee":                  scoped(companyUser(6, testCustomerCompany, false), customer),
+		"department admin":          scoped(departmentAdmin, customer),
+		"platform admin, not owner": scoped(platformAdmin, platform),
+		"viewing another company":   scoped(viewer, contexts.CompanyScope{CompanyID: testCustomerCompany.ID, Foreign: true}),
+		"plugin":                    contexts.WithCompany(delegatedPluginContext(t, owner, nil), customer),
+		"service account key":       contexts.WithAPIKey(contexts.WithCompany(context.Background(), customer), &ent.APIKey{ID: 1}),
+		"no company":                contexts.WithUser(context.Background(), owner),
+		"owner of another company":  scoped(owner, platform),
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := RequireCompanyAdmin(ctx)
+			requirePermissionDenied(t, err)
+		})
+	}
+}

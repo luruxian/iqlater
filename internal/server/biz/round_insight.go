@@ -73,6 +73,8 @@ type RoundInsightService struct {
 	system *SystemService
 	// aiStore holds the advisor settings of every company; nil disables the advisor.
 	aiStore riAISettingsStore
+	// aiChannels reads the channels a company can choose for the advisor.
+	aiChannels aiAdvisorChannels
 	// aiCaller sends diagnosis requests through a company channel; nil makes the advisor unavailable.
 	aiCaller AIAdvisorCaller
 	aiMu     sync.Mutex
@@ -100,11 +102,12 @@ func NewRoundInsightService(client *ent.Client, requestService *RequestService) 
 	return s
 }
 
-// NewRoundInsightServiceWithSystem also wires the system settings used by the platform AI advisor.
-func NewRoundInsightServiceWithSystem(client *ent.Client, requestService *RequestService, system *SystemService) *RoundInsightService {
+// NewRoundInsightServiceWithSystem also wires the settings and channels used by the AI advisor.
+func NewRoundInsightServiceWithSystem(client *ent.Client, requestService *RequestService, system *SystemService, channelService *ChannelService) *RoundInsightService {
 	s := NewRoundInsightService(client, requestService)
 	s.system = system
 	s.aiStore = riAISystemStore{system: system}
+	s.aiChannels = advisorChannelStore{channels: channelService}
 	return s
 }
 

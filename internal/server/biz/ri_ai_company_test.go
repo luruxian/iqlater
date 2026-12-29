@@ -10,7 +10,6 @@ package biz
 import (
 	"context"
 	"encoding/json"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,7 +61,7 @@ func TestRIAICompanyIsolation(t *testing.T) {
 	require.NotSame(t, one, two)
 	require.Same(t, one, svc.aiState(1))
 
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) { w.WriteHeader(http.StatusInternalServerError) }
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) { return nil, NewAIAdvisorCallError(500, nil) }
 
 	var c riAICounters
 	for i := range riAIBreakerThreshold {
@@ -72,20 +71,20 @@ func TestRIAICompanyIsolation(t *testing.T) {
 
 	require.True(t, two.breakerOpen())
 	require.False(t, one.breakerOpen())
-	require.Equal(t, 1, one.usageView(svc.index, time.Now()).CallsToday)
-	require.Equal(t, riAIBreakerThreshold, two.usageView(svc.index, time.Now()).CallsToday)
+	require.Equal(t, 1, one.usageView(svc.index).CallsToday)
+	require.Equal(t, riAIBreakerThreshold, two.usageView(svc.index).CallsToday)
 
 	// The persisted day is per company too.
 	restarted := riAIRestart(svc)
-	require.Equal(t, 1, restarted.aiState(1).usageView(svc.index, time.Now()).CallsToday)
-	require.Equal(t, riAIBreakerThreshold, restarted.aiState(2).usageView(svc.index, time.Now()).CallsToday)
+	require.Equal(t, 1, restarted.aiState(1).usageView(svc.index).CallsToday)
+	require.Equal(t, riAIBreakerThreshold, restarted.aiState(2).usageView(svc.index).CallsToday)
 
 	epoch, cached := one.epoch, one.cache.Len()
 	before, err := svc.aiSettings(ctx, 1)
 	require.NoError(t, err)
 
-	ctx2 := contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: 2})
-	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx2, UpdatePlatformAIAdvisorSettingsInput{Model: ptr("other-model")}))
+	ctx2 := contexts.WithUser(contexts.WithCompany(ctx, contexts.CompanyScope{CompanyID: 2}), &ent.User{ID: 2, CompanyID: 2, IsOwner: true})
+	require.NoError(t, svc.SetAIAdvisorSettings(ctx2, UpdateAIAdvisorSettingsInput{Model: ptr("other-model")}))
 
 	after, err := svc.aiSettings(ctx, 1)
 	require.NoError(t, err)
@@ -101,7 +100,7 @@ func TestRIAICompanyIsolation(t *testing.T) {
 	rec := &riAIRecord{V: riAIRecordVersion, FP: "fp", Items: json.RawMessage(`[]`)}
 	require.True(t, svc.index.saveAdvice(2, riAIKindRound, strings.Repeat("a", 32)+".adv", rec))
 
-	n, err := svc.PurgePlatformAIAdvice(ctx2)
+	n, err := svc.PurgeAIAdvice(ctx2)
 	require.NoError(t, err)
 	require.Equal(t, 1, n)
 	require.Len(t, riAIAdviceFiles(t, svc.index, riAIKindRound), 1)
@@ -118,9 +117,9 @@ func TestRIAICompanyConcurrency(t *testing.T) {
 	unblock := sync.OnceFunc(func() { close(release) })
 	defer unblock()
 
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
 		<-release
-		riAIChatReply(w, riAIGoodContent, 100, 10)
+		return riAIReply(riAIGoodContent, 100, 10)
 	}
 
 	att := riAISmallAtt(100000)
@@ -153,9 +152,9 @@ func TestRIAIGlobalInflightLimit(t *testing.T) {
 	stop := sync.OnceFunc(func() { close(step) })
 	defer stop()
 
-	up.handle = func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+	up.handle = func(AIAdvisorCall) (*AIAdvisorReply, error) {
 		<-step
-		riAIChatReply(w, riAIGoodContent, 100, 10)
+		return riAIReply(riAIGoodContent, 100, 10)
 	}
 
 	att := riAISmallAtt(100000)

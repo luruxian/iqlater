@@ -1,0 +1,120 @@
+# AI analysis of token diagnostics. Each company chooses one of its own channels and pays for the calls. They
+# belong to no department, employee or key, and the diagnostics never count them.
+
+"""What an employee sees. Never includes the model, channel or prompt."""
+type RoundAIAdvice {
+  """disabled | ineligible | pending | ready | failed"""
+  status: String!
+  """Machine code for ineligible and failed, empty otherwise."""
+  reason: String!
+  summary: String!
+  """Validated actions with server-derived observations and locations. Findings may overlap and do not allocate cost."""
+  items: JSONRawMessage
+  generatedAt: Time
+  stale: Boolean!
+  trimmed: Boolean!
+  language: String!
+}
+
+type AIAdvisorUsage {
+  callsToday: Int!
+  cacheHitsToday: Int!
+  failuresToday: Int!
+  promptTokens: Int!
+  completionTokens: Int!
+  avgLatencyMs: Int!
+  lastError: String!
+}
+
+type AIAdvisorModelOption {
+  model: String!
+  """False when neither the channel nor the model library has a price; such calls cannot be costed."""
+  priced: Boolean!
+  """From the company's model library; 0 when unknown."""
+  contextLength: Int!
+}
+
+type AIAdvisorChannelOption {
+  id: ID!
+  name: String!
+  models: [AIAdvisorModelOption!]!
+}
+
+type AIAdvisorCost {
+  cost: Float!
+  calls: Int!
+  """Calls recorded without a price; they add nothing to cost."""
+  unpricedCalls: Int!
+}
+
+"""Company admin only."""
+type AIAdvisorSettings {
+  enabled: Boolean!
+  channelID: ID
+  model: String!
+  """Empty, or channel_missing | channel_disabled | model_missing."""
+  problem: String!
+  contextWindow: Int!
+  maxOutputTokens: Int!
+  inputBudgetPercent: Int!
+  timeoutSeconds: Int!
+  concurrency: Int!
+  minRequests: Int!
+  minInputTokens: Int!
+  regenerateMinutes: Int!
+  sendNames: Boolean!
+  promptSuffix: String!
+  usage: AIAdvisorUsage!
+  costToday: AIAdvisorCost!
+  costLast30Days: AIAdvisorCost!
+}
+
+input UpdateAIAdvisorSettingsInput {
+  enabled: Boolean
+  channelID: ID
+  model: String
+  contextWindow: Int
+  maxOutputTokens: Int
+  inputBudgetPercent: Int
+  timeoutSeconds: Int
+  concurrency: Int
+  minRequests: Int
+  minInputTokens: Int
+  regenerateMinutes: Int
+  sendNames: Boolean
+  promptSuffix: String
+}
+
+type AIAdvisorTestResult {
+  success: Boolean!
+  latencyMs: Int!
+  promptTokens: Int!
+  completionTokens: Int!
+  outputValid: Boolean!
+  """Sanitized, never contains the raw upstream body."""
+  message: String!
+}
+
+extend type Query {
+  """
+  Starts generation when needed and returns the current state; poll while status is pending.
+  Auto-triggered by opening the page. Employees cannot choose the model or see its configuration.
+  """
+  roundAIAdvice(roundID: ID!, session: Boolean!, since: Time, until: Time, language: String!): RoundAIAdvice
+  """Company admin only."""
+  aiAdvisorSettings: AIAdvisorSettings!
+  """Company admin only. Enabled channels of the current company."""
+  aiAdvisorChannels: [AIAdvisorChannelOption!]!
+}
+
+extend type Mutation {
+  """Company admin only."""
+  updateAIAdvisorSettings(input: UpdateAIAdvisorSettingsInput!): Boolean!
+  """Company admin only. Sends a synthetic digest, never request data. The call is billed to the company."""
+  testAIAdvisor: AIAdvisorTestResult!
+  """
+  Company admin only. Deletes the stored AI advice of the current company (rounds and sessions) and returns how many were removed.
+  Use after changing the model or prompt: finished rounds keep their old advice until purged.
+  """
+  purgeAIAdvice: Int!
+}
