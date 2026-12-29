@@ -1,4 +1,4 @@
-// 职责: 把已校验的 AI 建议按轮次/会话身份存成加密文件（advice/round、advice/session），并用指纹判断是否仍然有效。
+// 职责: 把已校验的 AI 建议按轮次/会话身份存成加密文件（advice/c<公司 ID>/round、advice/c<公司 ID>/session），并用指纹判断是否仍然有效。
 // 关联文件:
 //   internal/server/biz/ri_ai_advisor.go
 //   internal/server/biz/ri_disk_index.go
@@ -29,12 +29,15 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/samber/lo"
 
 	"github.com/looplj/axonhub/internal/authz"
+	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/project"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/scopes"
@@ -58,6 +61,7 @@ const (
 var (
 	riAIAdviceKinds = [...]string{riAIKindRound, riAIKindSession}
 	riAIAdviceName  = regexp.MustCompile(`^[0-9a-f]{32}\.adv$`)
+	riAICompanyDir  = regexp.MustCompile(`^c([1-9][0-9]*)$`)
 )
 
 // riAIRecord is the content of one advice file.
@@ -83,6 +87,7 @@ func (r *riAIRecord) result() riAIResult {
 
 // riAIScopeInfo is what the fingerprint and file name are made of. It holds no request bodies.
 type riAIScopeInfo struct {
+	Company     int // owner of Project; pays for the call
 	Project     int
 	Kind        string
 	Identity    string
@@ -160,6 +165,7 @@ func (s *RoundInsightService) aiScopeInfo(ctx context.Context, req riAIRequest, 
 	}
 
 	*snapshot = riAISnapshot{calls, rounds, truncated}
+	projectID := calls[0].call.req.ProjectID // the window below may select nothing
 	if req.Since != nil || req.Until != nil {
 		calls, _ = riAttributionWindow(calls, req.Since, req.Until)
 	}
@@ -172,6 +178,20 @@ func (s *RoundInsightService) aiScopeInfo(ctx context.Context, req riAIRequest, 
 	}
 	info := riAIScopeFromCalls(calls, identity, req.Session)
 	info.Inspect = riCanInspect(ctx)
+	info.Project = projectID
+
+	// The rows above passed the caller's own checks; the owner of their department is a host fact.
+	info.Company, err = authz.RunAsHost(ctx, s.entFromContext(ctx), "ai-advisor-company", func(hostCtx context.Context) (int, error) {
+		p, err := ent.FromContext(hostCtx).Project.Query().Where(project.IDEQ(projectID)).Select(project.FieldCompanyID).Only(hostCtx)
+		if err != nil {
+			return 0, err
+		}
+
+		return p.CompanyID, nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve the company of the round: %w", err)
+	}
 
 	if req.Session {
 		info.Viewer = fmt.Sprintf("%d:%d:%d:%d", lo.FromPtr(p.UserID), lo.FromPtr(p.APIKeyID), int(p.Type), p.PluginInstallationID)
@@ -211,19 +231,20 @@ func (i *riAIScopeInfo) final(now time.Time) bool {
 
 // adviceDir returns the verified advice subdirectory, creating it when asked. A symlink or a directory open
 // to other users is refused.
-func (d *riDiskIndex) adviceDir(kind string, create bool) (string, bool) {
-	if d == nil || (kind != riAIKindRound && kind != riAIKindSession) {
+func (d *riDiskIndex) adviceDir(companyID int, kind string, create bool) (string, bool) {
+	if d == nil || companyID <= 0 || (kind != riAIKindRound && kind != riAIKindSession) {
 		return "", false
 	}
 
 	root := filepath.Join(d.root, "advice")
-	dir := filepath.Join(root, kind)
+	company := filepath.Join(root, fmt.Sprintf("c%d", companyID))
+	dir := filepath.Join(company, kind)
 
 	if create && os.MkdirAll(dir, 0700) != nil {
 		return "", false
 	}
 
-	for _, p := range []string{root, dir} {
+	for _, p := range []string{root, company, dir} {
 		info, err := os.Lstat(p)
 		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 			return "", false
@@ -238,12 +259,12 @@ func (d *riDiskIndex) adviceDir(kind string, create bool) (string, bool) {
 }
 
 // loadAdvice reads one record. Missing, expired, oversized, non-regular, undecryptable and malformed files are misses.
-func (d *riDiskIndex) loadAdvice(kind, name string, now time.Time) (*riAIRecord, time.Time, bool) {
+func (d *riDiskIndex) loadAdvice(companyID int, kind, name string, now time.Time) (*riAIRecord, time.Time, bool) {
 	if !riAIAdviceName.MatchString(name) {
 		return nil, time.Time{}, false
 	}
 
-	dir, ok := d.adviceDir(kind, false)
+	dir, ok := d.adviceDir(companyID, kind, false)
 	if !ok {
 		return nil, time.Time{}, false
 	}
@@ -274,7 +295,7 @@ func (d *riDiskIndex) loadAdvice(kind, name string, now time.Time) (*riAIRecord,
 }
 
 // saveAdvice replaces the file atomically.
-func (d *riDiskIndex) saveAdvice(kind, name string, rec *riAIRecord) bool {
+func (d *riDiskIndex) saveAdvice(companyID int, kind, name string, rec *riAIRecord) bool {
 	if d == nil || !riAIAdviceName.MatchString(name) {
 		return false
 	}
@@ -284,7 +305,7 @@ func (d *riDiskIndex) saveAdvice(kind, name string, rec *riAIRecord) bool {
 		return false
 	}
 
-	dir, ok := d.adviceDir(kind, true)
+	dir, ok := d.adviceDir(companyID, kind, true)
 	if !ok {
 		return false
 	}
@@ -305,12 +326,12 @@ func (d *riDiskIndex) saveAdvice(kind, name string, rec *riAIRecord) bool {
 	return os.Rename(tmp, filepath.Join(dir, name)) == nil
 }
 
-func (d *riDiskIndex) touchAdvice(kind, name string, now time.Time) {
+func (d *riDiskIndex) touchAdvice(companyID int, kind, name string, now time.Time) {
 	if !riAIAdviceName.MatchString(name) {
 		return
 	}
 
-	dir, ok := d.adviceDir(kind, false)
+	dir, ok := d.adviceDir(companyID, kind, false)
 	if !ok {
 		return
 	}
@@ -321,34 +342,44 @@ func (d *riDiskIndex) touchAdvice(kind, name string, now time.Time) {
 	}
 }
 
-// removeAdvice deletes advice files; with olderThan > 0 only those whose mtime is older than that.
-func (d *riDiskIndex) removeAdvice(olderThan time.Duration, now time.Time) int {
+// adviceCompanies lists the companies that have an advice directory.
+func (d *riDiskIndex) adviceCompanies() []int {
+	if d == nil {
+		return nil
+	}
+
+	entries, err := os.ReadDir(filepath.Join(d.root, "advice"))
+	if err != nil {
+		return nil
+	}
+
+	var ids []int
+
+	for _, e := range entries {
+		if m := riAICompanyDir.FindStringSubmatch(e.Name()); m != nil && e.IsDir() {
+			if id, err := strconv.Atoi(m[1]); err == nil {
+				ids = append(ids, id)
+			}
+		}
+	}
+
+	return ids
+}
+
+// removeAdvice deletes the advice files of one company, or of every company when companyID is 0; with
+// olderThan > 0 only those whose mtime is older than that.
+func (d *riDiskIndex) removeAdvice(companyID int, olderThan time.Duration, now time.Time) int {
+	companies := []int{companyID}
+	if companyID == 0 {
+		companies = d.adviceCompanies()
+	}
+
 	removed := 0
 
-	for _, kind := range riAIAdviceKinds {
-		dir, ok := d.adviceDir(kind, false)
-		if !ok {
-			continue
-		}
-
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
-
-		for _, e := range entries {
-			if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".adv") {
-				continue
-			}
-
-			if olderThan > 0 {
-				if info, err := e.Info(); err != nil || now.Sub(info.ModTime()) <= olderThan {
-					continue
-				}
-			}
-
-			if os.Remove(filepath.Join(dir, e.Name())) == nil {
-				removed++
+	for _, id := range companies {
+		for _, kind := range riAIAdviceKinds {
+			if dir, ok := d.adviceDir(id, kind, false); ok {
+				removed += riAIRemoveFiles(dir, olderThan, now)
 			}
 		}
 	}
@@ -356,8 +387,35 @@ func (d *riDiskIndex) removeAdvice(olderThan time.Duration, now time.Time) int {
 	return removed
 }
 
+func riAIRemoveFiles(dir string, olderThan time.Duration, now time.Time) int {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0
+	}
+
+	removed := 0
+
+	for _, e := range entries {
+		if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".adv") {
+			continue
+		}
+
+		if olderThan > 0 {
+			if info, err := e.Info(); err != nil || now.Sub(info.ModTime()) <= olderThan {
+				continue
+			}
+		}
+
+		if os.Remove(filepath.Join(dir, e.Name())) == nil {
+			removed++
+		}
+	}
+
+	return removed
+}
+
 // pruneAdvice drops advice files that were not written or read within the retention.
-func (d *riDiskIndex) pruneAdvice() { d.removeAdvice(riAIAdviceRetention, time.Now()) }
+func (d *riDiskIndex) pruneAdvice() { d.removeAdvice(0, riAIAdviceRetention, time.Now()) }
 
 // pruneDue reports whether prune would do work now, so callers can skip starting a goroutine.
 func (d *riDiskIndex) pruneDue() bool {
@@ -435,7 +493,7 @@ func (st *riAIState) readRecord(index *riDiskIndex, kind, name string) (*riAIRec
 	}
 	st.mu.Unlock()
 
-	rec, mtime, ok := index.loadAdvice(kind, name, now)
+	rec, mtime, ok := index.loadAdvice(st.company, kind, name, now)
 	if !ok {
 		return nil, false
 	}
@@ -461,7 +519,7 @@ func (st *riAIState) touchRecord(index *riDiskIndex, kind, name string) {
 	st.mu.Unlock()
 
 	if due {
-		index.touchAdvice(kind, name, now)
+		index.touchAdvice(st.company, kind, name, now)
 	}
 }
 
@@ -469,20 +527,25 @@ func (st *riAIState) touchRecord(index *riDiskIndex, kind, name string) {
 func (st *riAIState) writeRecord(index *riDiskIndex, kind, name string, rec *riAIRecord) {
 	now := st.now()
 
-	index.saveAdvice(kind, name, rec)
+	index.saveAdvice(st.company, kind, name, rec)
 
 	st.mu.Lock()
 	st.cache.Add(riAIStoreKey(kind, name), &riAIStoreEntry{rec: rec, loaded: now, touched: now})
 	st.mu.Unlock()
 }
 
-// PurgePlatformAIAdvice deletes every stored advice file and the in-memory copies. Platform admin only.
+// PurgePlatformAIAdvice deletes the stored advice files of the current company and their in-memory copies. Platform admin only.
 func (s *RoundInsightService) PurgePlatformAIAdvice(ctx context.Context) (int, error) {
 	if err := scopes.RequirePlatformAdmin(ctx); err != nil {
 		return 0, err
 	}
 
-	st := s.aiState()
+	companyID, err := riAICompany(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	st := s.aiState(companyID)
 
 	st.storeMu.Lock()
 	defer st.storeMu.Unlock()
@@ -492,5 +555,5 @@ func (s *RoundInsightService) PurgePlatformAIAdvice(ctx context.Context) (int, e
 	st.failures = map[string]riAIFailure{}
 	st.mu.Unlock()
 
-	return s.index.removeAdvice(0, time.Now()), nil
+	return s.index.removeAdvice(companyID, 0, time.Now()), nil
 }

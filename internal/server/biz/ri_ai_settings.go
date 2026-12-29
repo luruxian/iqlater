@@ -30,12 +30,24 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/looplj/axonhub/internal/authz"
+	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/scopes"
 )
 
-// SystemKeyPlatformAIAdvisor stores the JSON-encoded platform AI advisor settings.
-const SystemKeyPlatformAIAdvisor = "platform_ai_advisor"
+// riAISettingsKey is the system key of one company's JSON-encoded advisor settings.
+func riAISettingsKey(companyID int) string { return fmt.Sprintf("ai_advisor:company:%d", companyID) }
+
+// riAICompany returns the company on the context, whose advisor an administrator manages.
+func riAICompany(ctx context.Context) (int, error) {
+	companyID, ok := contexts.GetCompanyID(ctx)
+	if !ok || companyID <= 0 {
+		return 0, errors.New("company is required")
+	}
+
+	return companyID, nil
+}
 
 const (
 	riAIKeyAAD         = "platform-ai-key"
@@ -333,18 +345,18 @@ func riAIValidateEnabled(c riAISettings) error {
 
 // riAISettingsStore abstracts the system table so tests need no database.
 type riAISettingsStore interface {
-	load(ctx context.Context) (string, bool, error)
-	save(ctx context.Context, value string) error
+	load(ctx context.Context, companyID int) (string, bool, error)
+	save(ctx context.Context, companyID int, value string) error
 }
 
 type riAISystemStore struct{ system *SystemService }
 
-func (st riAISystemStore) load(ctx context.Context) (string, bool, error) {
+func (st riAISystemStore) load(ctx context.Context, companyID int) (string, bool, error) {
 	if st.system == nil {
 		return "", false, nil
 	}
 
-	value, err := st.system.getSystemValue(ctx, SystemKeyPlatformAIAdvisor)
+	value, err := st.system.getSystemValue(ctx, riAISettingsKey(companyID))
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return "", false, nil
@@ -356,19 +368,25 @@ func (st riAISystemStore) load(ctx context.Context) (string, bool, error) {
 	return value, true, nil
 }
 
-func (st riAISystemStore) save(ctx context.Context, value string) error {
+func (st riAISystemStore) save(ctx context.Context, companyID int, value string) error {
 	if st.system == nil {
 		return errors.New("settings storage is unavailable")
 	}
 
-	return st.system.setSystemValue(ctx, SystemKeyPlatformAIAdvisor, value)
+	// The caller has authorized the company administrator, who holds no system scope.
+	return authz.RunWithSystemBypassVoid(ctx, "ai-advisor-settings-write", func(ctx context.Context) error {
+		return st.system.setSystemValue(ctx, riAISettingsKey(companyID), value)
+	})
 }
 
-// aiSettings loads the stored settings over the defaults. Host read: callers authorize at their own boundary.
-func (s *RoundInsightService) aiSettings(ctx context.Context) (riAISettings, error) {
+// aiSettings loads a company's stored settings over the defaults. Host read: callers authorize at their own boundary.
+func (s *RoundInsightService) aiSettings(ctx context.Context, companyID int) (riAISettings, error) {
 	cfg := defaultRIAISettings()
+	if s.aiStore == nil {
+		return cfg, nil
+	}
 
-	raw, ok, err := s.aiState().store.load(ctx)
+	raw, ok, err := s.aiStore.load(ctx, companyID)
 	if err != nil {
 		return cfg, errors.New("failed to load platform AI settings")
 	}
@@ -407,7 +425,12 @@ func (s *RoundInsightService) PlatformAIAdvisorSettings(ctx context.Context) (*P
 		return nil, err
 	}
 
-	cfg, err := s.aiSettings(ctx)
+	companyID, err := riAICompany(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	cfg, err := s.aiSettings(ctx, companyID)
 	if err != nil {
 		return nil, err
 	}
@@ -430,7 +453,7 @@ func (s *RoundInsightService) PlatformAIAdvisorSettings(ctx context.Context) (*P
 		RegenerateMinutes:  cfg.RegenerateMinutes,
 		SendNames:          cfg.SendNames,
 		PromptSuffix:       cfg.PromptSuffix,
-		Usage:              s.aiState().usageView(s.index, time.Now()),
+		Usage:              s.aiState(companyID).usageView(s.index, time.Now()),
 	}, nil
 }
 
@@ -440,11 +463,16 @@ func (s *RoundInsightService) SetPlatformAIAdvisorSettings(ctx context.Context, 
 		return err
 	}
 
-	st := s.aiState()
+	companyID, err := riAICompany(ctx)
+	if err != nil {
+		return err
+	}
+
+	st := s.aiState(companyID)
 	st.settingsMu.Lock()
 	defer st.settingsMu.Unlock()
 
-	cfg, err := s.aiSettings(ctx)
+	cfg, err := s.aiSettings(ctx, companyID)
 	if err != nil {
 		return err
 	}
@@ -535,11 +563,20 @@ func (s *RoundInsightService) SetPlatformAIAdvisorSettings(ctx context.Context, 
 		return errors.New("failed to encode platform AI settings")
 	}
 
-	if err := st.store.save(ctx, string(raw)); err != nil {
+	if s.aiStore == nil {
+		return errors.New("settings storage is unavailable")
+	}
+
+	if err := s.aiStore.save(ctx, companyID, string(raw)); err != nil {
 		return errors.New("failed to save platform AI settings")
 	}
 
 	st.settingsChanged()
+
+	// Until the transaction commits, other requests still load the old settings and may cache results made with them.
+	if ent.TxFromContext(ctx) != nil {
+		runAfterCommit(ctx, func(context.Context) { st.settingsChanged() })
+	}
 
 	return nil
 }

@@ -26,6 +26,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	lru "github.com/hashicorp/golang-lru/v2"
@@ -68,12 +69,16 @@ type RoundInsightService struct {
 	attribution    *riAttributionCache
 	index          *riDiskIndex
 	parsers        *lru.Cache[riCacheRound, *riParseCache]
-	// system stores the platform AI advisor settings; nil disables the advisor.
+	// system supplies the time zone of the advisor's usage day; nil means UTC.
 	system *SystemService
+	// aiStore holds the advisor settings of every company; nil disables the advisor.
+	aiStore riAISettingsStore
 	// aiCaller sends diagnosis requests through a company channel; nil makes the advisor unavailable.
 	aiCaller AIAdvisorCaller
-	aiOnce   sync.Once
-	ai       *riAIState
+	aiMu     sync.Mutex
+	aiStates map[int]*riAIState // by company ID
+	// aiInflight counts running advice tasks of all companies.
+	aiInflight atomic.Int32
 }
 
 // NewRoundInsightService creates a RoundInsightService.
@@ -99,6 +104,7 @@ func NewRoundInsightService(client *ent.Client, requestService *RequestService) 
 func NewRoundInsightServiceWithSystem(client *ent.Client, requestService *RequestService, system *SystemService) *RoundInsightService {
 	s := NewRoundInsightService(client, requestService)
 	s.system = system
+	s.aiStore = riAISystemStore{system: system}
 	return s
 }
 

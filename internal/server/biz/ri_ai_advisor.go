@@ -10,6 +10,7 @@
 //   .agents/rules/biz-services.md
 //   .agents/rules/logging.md
 // 注意事项:
+//   设置、熔断、并发、用量、缓存和诊断文件都按被诊断部门所属的公司拆开；只有在途任务总数由所有公司共享。
 //   不写 ent 的 Request / UsageLog / Trace，不触发任何客户配额；后台 goroutine 只做 HTTP，不访问数据库。
 //   模型只能引用 findings 的 id；证据及排查顺序由服务端从原始 findings 填入，不采用模型给出的数字或位置。
 //   失败结果只带短码（unavailable/timeout/invalid_output/upstream_error），上游正文与密钥不进入返回值、错误或日志。
@@ -105,8 +106,10 @@ type riAIUsageDay struct {
 	LastError        string `json:"lastError"`
 }
 
+// riAIState is the running state of one company. Nothing in it is shared with another company.
 type riAIState struct {
-	store      riAISettingsStore
+	company    int
+	location   func() *time.Location // time zone of the usage day, the same one cost reports use
 	settingsMu sync.Mutex
 	now        func() time.Time
 
@@ -127,11 +130,12 @@ type riAIState struct {
 	writers   map[string]*riAIWriter
 }
 
-func newRIAIState(store riAISettingsStore) *riAIState {
+func newRIAIState(company int, location func() *time.Location) *riAIState {
 	cache, _ := lru.New[string, *riAIStoreEntry](riAICacheSize)
 
 	return &riAIState{
-		store:    store,
+		company:  company,
+		location: location,
 		now:      time.Now,
 		cache:    cache,
 		inflight: map[string]struct{}{},
@@ -140,10 +144,29 @@ func newRIAIState(store riAISettingsStore) *riAIState {
 	}
 }
 
-func (s *RoundInsightService) aiState() *riAIState {
-	s.aiOnce.Do(func() { s.ai = newRIAIState(riAISystemStore{system: s.system}) })
+// aiState returns the state of one company, creating it on first use.
+func (s *RoundInsightService) aiState(companyID int) *riAIState {
+	s.aiMu.Lock()
+	defer s.aiMu.Unlock()
 
-	return s.ai
+	st := s.aiStates[companyID]
+	if st == nil {
+		st = newRIAIState(companyID, func() *time.Location {
+			if s.system == nil {
+				return time.UTC
+			}
+
+			return s.system.TimeLocation(context.Background())
+		})
+
+		if s.aiStates == nil {
+			s.aiStates = map[int]*riAIState{}
+		}
+
+		s.aiStates[companyID] = st
+	}
+
+	return st
 }
 
 // settingsChanged forgets state that depended on the previous configuration.
@@ -159,7 +182,9 @@ func (st *riAIState) settingsChanged() {
 	st.cache.Purge()
 }
 
-func (st *riAIState) today() string { return st.now().UTC().Format("2006-01-02") }
+func (st *riAIState) today() string { return st.now().In(st.location()).Format("2006-01-02") }
+
+func (st *riAIState) usageKey(date string) string { return fmt.Sprintf("%d|%s", st.company, date) }
 
 // ensureUsage rolls the usage counters over to today, loading the persisted day on first use. Caller holds mu.
 func (st *riAIState) ensureUsage(index *riDiskIndex) {
@@ -170,7 +195,7 @@ func (st *riAIState) ensureUsage(index *riDiskIndex) {
 
 	st.usage = riAIUsageDay{Date: date}
 
-	if raw, ok := index.loadBlob("advuse", date, 0); ok {
+	if raw, ok := index.loadBlob("advuse", st.usageKey(date), 0); ok {
 		var u riAIUsageDay
 		if json.Unmarshal(raw, &u) == nil && u.Date == date {
 			st.usage = u
@@ -191,7 +216,7 @@ func (st *riAIState) update(index *riDiskIndex, fn func(u *riAIUsageDay) bool) b
 
 	if index != nil {
 		if raw, err := json.Marshal(snap); err == nil {
-			index.saveBlob("advuse", snap.Date, raw)
+			index.saveBlob("advuse", st.usageKey(snap.Date), raw)
 		}
 	}
 
@@ -341,12 +366,7 @@ func (s *RoundInsightService) AdviseRound(ctx context.Context, anchor objects.GU
 }
 
 func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scopeFn riAIScopeFunc, attFn riAIAttributionFunc) (*RoundAIAdvice, error) {
-	st := s.aiState()
 	lang := riAILanguage(req.Language)
-	st.storeMu.Lock()
-	epoch := st.epoch
-	st.storeMu.Unlock()
-
 	with := func(a *RoundAIAdvice) *RoundAIAdvice { a.Language = lang; return a }
 
 	// Authorization and the request rows come first; nothing below runs for a target the caller cannot see.
@@ -355,7 +375,13 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 		return nil, err
 	}
 
-	cfg, err := s.aiSettings(ctx)
+	// Read the epoch before the settings, so that a change in between invalidates this request.
+	st := s.aiState(info.Company)
+	st.storeMu.Lock()
+	epoch := st.epoch
+	st.storeMu.Unlock()
+
+	cfg, err := s.aiSettings(ctx, info.Company)
 	if err != nil {
 		log.Warn(ctx, "failed to load platform ai advisor settings")
 
@@ -465,7 +491,7 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 
 	st.mu.Lock()
 	fail, hasFail := st.failures[flight]
-	busy := len(st.inflight) >= riAIMaxInflight
+	busy := s.aiInflight.Load() >= riAIMaxInflight
 	st.mu.Unlock()
 
 	if prior != nil && now.Sub(prior.GeneratedAt) < time.Duration(cfg.RegenerateMinutes)*time.Minute && riAIChangeRatio(prior.CoveredInput, att.CoveredInput) < riAIDebounceChange {
@@ -513,8 +539,10 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 		return pending(), nil
 	}
 
-	if len(st.inflight) >= riAIMaxInflight {
+	if s.aiInflight.Add(1) > riAIMaxInflight {
+		s.aiInflight.Add(-1)
 		st.mu.Unlock()
+
 		return pending(), nil
 	}
 	st.inflight[flight] = struct{}{}
@@ -522,6 +550,7 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 
 	info.PrefixHash = nil
 	job := riAIJob{
+		company:      info.Company,
 		writer:       writer,
 		key:          flight,
 		kind:         kind,
@@ -562,6 +591,7 @@ func riAIChangeRatio(old, now int) float64 {
 }
 
 type riAIJob struct {
+	company      int
 	writer       riAIWriter
 	key          string
 	kind         string
@@ -577,7 +607,9 @@ type riAIJob struct {
 }
 
 func (s *RoundInsightService) runAdvice(ctx context.Context, job riAIJob) {
-	st := s.aiState()
+	defer s.aiInflight.Add(-1)
+
+	st := s.aiState(job.company)
 	defer st.endWrite(job.writer)
 
 	var (
@@ -629,7 +661,7 @@ func (s *RoundInsightService) runAdvice(ctx context.Context, job riAIJob) {
 	st.mu.Unlock()
 }
 func (s *RoundInsightService) generateAdvice(ctx context.Context, job riAIJob) (riAIResult, riAIOutcome) {
-	st := s.aiState()
+	st := s.aiState(job.company)
 	cfg := job.cfg
 	timeout := time.Duration(cfg.TimeoutSeconds) * time.Second
 
@@ -901,7 +933,12 @@ func (s *RoundInsightService) TestPlatformAIAdvisor(ctx context.Context) (*Platf
 		return nil, err
 	}
 
-	cfg, err := s.aiSettings(ctx)
+	companyID, err := riAICompany(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	cfg, err := s.aiSettings(ctx, companyID)
 	if err != nil {
 		return &PlatformAIAdvisorTestResult{Message: "settings unavailable"}, nil
 	}
@@ -922,7 +959,7 @@ func (s *RoundInsightService) TestPlatformAIAdvisor(ctx context.Context) (*Platf
 		return &PlatformAIAdvisorTestResult{Message: "unavailable"}, nil
 	}
 
-	st := s.aiState()
+	st := s.aiState(companyID)
 	timeout := time.Duration(cfg.TimeoutSeconds) * time.Second
 
 	reserved := digest.Tokens + riAIPromptTokens(cfg.PromptSuffix) + cfg.MaxOutputTokens

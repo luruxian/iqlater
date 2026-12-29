@@ -15,13 +15,13 @@ import (
 func TestRIAIChangingEndpointRequiresKeyDecision(t *testing.T) {
 	first, second := newRIAIUpstream(t), newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, first)
-	before, err := svc.aiSettings(ctx)
+	before, err := svc.aiSettings(ctx, 1)
 	require.NoError(t, err)
 	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{BaseURL: ptr(first.srv.URL + "/")}))
 	for _, url := range []string{first.srv.URL + "/other", second.srv.URL, ""} {
 		err := svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{BaseURL: &url, Enabled: ptr(false), APIKey: ptr(" ")})
 		require.ErrorContains(t, err, "replace or clear")
-		after, err := svc.aiSettings(ctx)
+		after, err := svc.aiSettings(ctx, 1)
 		require.NoError(t, err)
 		require.Equal(t, before, after)
 	}
@@ -30,7 +30,7 @@ func TestRIAIChangingEndpointRequiresKeyDecision(t *testing.T) {
 		require.Error(t, err)
 	}
 	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{BaseURL: ptr(second.srv.URL), APIKey: ptr("replacement-test-value")}))
-	updated, err := svc.aiSettings(ctx)
+	updated, err := svc.aiSettings(ctx, 1)
 	require.NoError(t, err)
 	require.Equal(t, second.srv.URL, updated.BaseURL)
 	require.NotEqual(t, before.APIKeySealed, updated.APIKeySealed)
@@ -45,9 +45,9 @@ func TestRIAIReserveBeforeDispatch(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
 	riAIPatch(t, svc, func(c *riAISettings) { c.DailyTokenLimit = 100000 })
-	cfg, err := svc.aiSettings(ctx)
+	cfg, err := svc.aiSettings(ctx, 1)
 	require.NoError(t, err)
-	st := svc.aiState()
+	st := svc.aiState(1)
 	require.True(t, st.reserve(svc.index, cfg, 99999))
 	require.False(t, st.reserve(svc.index, cfg, 2))
 	advice, err := riAIAdviseAtt(svc, ctx, riAITestScope, riAISmallAtt(100000))

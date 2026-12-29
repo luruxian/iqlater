@@ -66,7 +66,7 @@ func riAIWaitCounted(t *testing.T, svc *RoundInsightService, ctx context.Context
 
 func riAIRestart(svc *RoundInsightService) *RoundInsightService {
 	next := &RoundInsightService{index: svc.index}
-	next.aiState().store = svc.aiState().store
+	next.aiStore = svc.aiStore
 
 	return next
 }
@@ -74,7 +74,7 @@ func riAIRestart(svc *RoundInsightService) *RoundInsightService {
 func riAIAdviceFiles(t *testing.T, index *riDiskIndex, kind string) []string {
 	t.Helper()
 
-	entries, err := os.ReadDir(filepath.Join(index.root, "advice", kind))
+	entries, err := os.ReadDir(filepath.Join(index.root, "advice", "c1", kind))
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -97,7 +97,7 @@ func riAIStored(t *testing.T, svc *RoundInsightService, req riAIRequest, att *Ro
 	require.NoError(t, err)
 
 	name := info.fileName(riAILanguage(req.Language))
-	rec, _, ok := svc.index.loadAdvice(info.Kind, name, time.Now())
+	rec, _, ok := svc.index.loadAdvice(1, info.Kind, name, time.Now())
 	require.True(t, ok, "no stored record")
 
 	return rec, name
@@ -144,7 +144,7 @@ func TestRIAIStoreFinalRoundReopensWithoutAnalysis(t *testing.T) {
 	require.Empty(t, riAIAdviceFiles(t, svc.index, "session"))
 
 	// The file is encrypted and holds neither the key nor readable advice.
-	raw, err := os.ReadFile(filepath.Join(svc.index.root, "advice", "round", name))
+	raw, err := os.ReadFile(filepath.Join(svc.index.root, "advice", "c1", "round", name))
 	require.NoError(t, err)
 	require.NotContains(t, string(raw), riAISentinelKey)
 	require.NotContains(t, string(raw), "Stabilize")
@@ -212,7 +212,7 @@ func TestRIAIStoreNonFinalRoundRegeneratesWhenFingerprintMoves(t *testing.T) {
 func TestRIAIStoreFinalIsDecidedWhenWritten(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
-	st := svc.aiState()
+	st := svc.aiState(1)
 
 	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	st.now = func() time.Time { return clock }
@@ -272,7 +272,7 @@ func TestRIAIStoreFinalSurvivesPromptVersionChange(t *testing.T) {
 
 	// An older prompt generated this record, and the model setting changed since.
 	rec.PromptVersion = "prompt-v0"
-	require.True(t, svc.index.saveAdvice(riAIKindRound, name, rec))
+	require.True(t, svc.index.saveAdvice(1, riAIKindRound, name, rec))
 	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{Model: ptr("another-model")}))
 
 	restarted := riAIRestart(svc)
@@ -304,9 +304,9 @@ func TestRIAIStoreLegacyAdviceIsNeverFinalOrStale(t *testing.T) {
 				rec.FP = "previous"
 			}
 
-			svc.aiState().writeRecord(svc.index, info.Kind, name, rec)
+			svc.aiState(1).writeRecord(svc.index, info.Kind, name, rec)
 			require.Equal(t, []string{name}, riAIAdviceFiles(t, svc.index, info.Kind))
-			_, _, ok := svc.index.loadAdvice(info.Kind, name, time.Now())
+			_, _, ok := svc.index.loadAdvice(1, info.Kind, name, time.Now())
 			require.False(t, ok, "incompatible disk record")
 
 			pending, err := riAIAdviseWith(svc, ctx, riAITestScope, att, riAIFinishedLongAgo)
@@ -339,7 +339,7 @@ func TestRIAIStoreNonFinalNeedsCurrentPromptVersion(t *testing.T) {
 
 	rec, name := riAIStored(t, svc, riAITestScope, att, running)
 	rec.PromptVersion = "prompt-v0"
-	require.True(t, svc.index.saveAdvice(riAIKindRound, name, rec))
+	require.True(t, svc.index.saveAdvice(1, riAIKindRound, name, rec))
 
 	restarted := riAIRestart(svc)
 
@@ -361,7 +361,7 @@ func TestRIAIStoreNonFinalNeedsCurrentPromptVersion(t *testing.T) {
 func TestRIAIStoreSessionStaleAndDebounce(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
-	st := svc.aiState()
+	st := svc.aiState(1)
 
 	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	st.now = func() time.Time { return clock }
@@ -405,7 +405,7 @@ func TestRIAIStoreScopesDoNotOverwriteEachOther(t *testing.T) {
 	svc, ctx := newRIAIService(t, up)
 
 	// Round files ignore the viewer and keep inspect apart.
-	base := &riAIScopeInfo{Project: 1, Kind: riAIKindRound, Identity: "round:5:9", Viewer: "u1"}
+	base := &riAIScopeInfo{Company: 1, Project: 1, Kind: riAIKindRound, Identity: "round:5:9", Viewer: "u1"}
 	other := *base
 	other.Viewer = "u2"
 	require.Equal(t, base.fileName("en"), other.fileName("en"), "everyone allowed to see a round shares its advice")
@@ -415,14 +415,14 @@ func TestRIAIStoreScopesDoNotOverwriteEachOther(t *testing.T) {
 	require.NotEqual(t, base.fileName("en"), inspect.fileName("en"))
 	require.NotEqual(t, base.fileName("en"), base.fileName("zh-CN"))
 	require.NotEqual(t, base.fileName("en"), (&riAIScopeInfo{Project: 2, Kind: riAIKindRound, Identity: "round:5:9"}).fileName("en"))
-	require.NotEqual(t, base.fileName("en"), (&riAIScopeInfo{Project: 1, Kind: riAIKindRound, Identity: "round:5:10"}).fileName("en"))
+	require.NotEqual(t, base.fileName("en"), (&riAIScopeInfo{Company: 1, Project: 1, Kind: riAIKindRound, Identity: "round:5:10"}).fileName("en"))
 
 	// Session files are per viewer.
-	s1 := &riAIScopeInfo{Project: 1, Kind: riAIKindSession, Identity: "thread:3:codex:7:false", Viewer: "1:0:0:0"}
+	s1 := &riAIScopeInfo{Company: 1, Project: 1, Kind: riAIKindSession, Identity: "thread:3:codex:7:false", Viewer: "1:0:0:0"}
 	s2 := *s1
 	s2.Viewer = "2:0:0:0"
 	require.NotEqual(t, s1.fileName("en"), s2.fileName("en"))
-	require.NotEqual(t, s1.fileName("en"), (&riAIScopeInfo{Project: 1, Kind: riAIKindRound, Identity: s1.Identity, Viewer: s1.Viewer}).fileName("en"))
+	require.NotEqual(t, s1.fileName("en"), (&riAIScopeInfo{Company: 1, Project: 1, Kind: riAIKindRound, Identity: s1.Identity, Viewer: s1.Viewer}).fileName("en"))
 
 	// End to end: two viewers of one session and an inspector each keep their own file.
 	sess := riAITestScope
@@ -481,6 +481,7 @@ func TestRIAIAdviceWindowIsolation(t *testing.T) {
 				calls = append(calls, riAttributionCall{round: objects.GUID{ID: id}, call: &riCall{req: &ent.Request{ID: id, ProjectID: 1}}})
 			}
 			*i = *riAIScopeFromCalls(calls, i.Identity, true)
+			i.Company = 1
 		}
 	}
 	var c riAICounters
@@ -550,7 +551,7 @@ func TestRIAIAdviceLateWorker(t *testing.T) {
 				riAIPatch(t, svc, func(cfg *riAISettings) { cfg.Enabled = false })
 			}
 			unblock()
-			st := svc.aiState()
+			st := svc.aiState(1)
 			require.Eventually(t, func() bool {
 				st.storeMu.Lock()
 				defer st.storeMu.Unlock()
@@ -617,13 +618,13 @@ func TestRIAIStoreRetentionAndPrune(t *testing.T) {
 	require.Equal(t, RoundAIAdviceReady, riAIWaitCounted(t, svc, ctx, riAITestScope, att, riAIFinishedLongAgo, &c).Status)
 
 	_, name := riAIStored(t, svc, riAITestScope, att, riAIFinishedLongAgo)
-	path := filepath.Join(svc.index.root, "advice", "round", name)
+	path := filepath.Join(svc.index.root, "advice", "c1", "round", name)
 
 	old := time.Now().Add(-riAIAdviceRetention - time.Hour)
 	require.NoError(t, os.Chtimes(path, old, old))
 
 	// Past the retention the file is ignored, even for a final record.
-	_, _, ok := svc.index.loadAdvice(riAIKindRound, name, time.Now())
+	_, _, ok := svc.index.loadAdvice(1, riAIKindRound, name, time.Now())
 	require.False(t, ok)
 
 	restarted := riAIRestart(svc)
@@ -641,10 +642,10 @@ func TestRIAIStoreRetentionAndPrune(t *testing.T) {
 	rest := riAIAdviceFiles(t, svc.index, "round")
 	require.Len(t, rest, 1)
 
-	oldRound := filepath.Join(svc.index.root, "advice", "round", strings.Repeat("a", 32)+".adv")
-	oldSession := filepath.Join(svc.index.root, "advice", "session", strings.Repeat("b", 32)+".adv")
-	foreign := filepath.Join(svc.index.root, "advice", "round", "notes.txt")
-	dirNamedAdv := filepath.Join(svc.index.root, "advice", "round", strings.Repeat("c", 32)+".adv")
+	oldRound := filepath.Join(svc.index.root, "advice", "c1", "round", strings.Repeat("a", 32)+".adv")
+	oldSession := filepath.Join(svc.index.root, "advice", "c1", "session", strings.Repeat("b", 32)+".adv")
+	foreign := filepath.Join(svc.index.root, "advice", "c1", "round", "notes.txt")
+	dirNamedAdv := filepath.Join(svc.index.root, "advice", "c1", "round", strings.Repeat("c", 32)+".adv")
 
 	require.NoError(t, os.MkdirAll(filepath.Dir(oldSession), 0o700))
 	require.NoError(t, os.WriteFile(oldRound, []byte("x"), 0o600))
@@ -667,7 +668,7 @@ func TestRIAIStoreRetentionAndPrune(t *testing.T) {
 	require.NoFileExists(t, oldSession)
 	require.FileExists(t, foreign)
 	require.DirExists(t, dirNamedAdv)
-	require.FileExists(t, filepath.Join(svc.index.root, "advice", "round", rest[0]), "a fresh file stays")
+	require.FileExists(t, filepath.Join(svc.index.root, "advice", "c1", "round", rest[0]), "a fresh file stays")
 	require.False(t, svc.index.pruneDue(), "prune is throttled")
 }
 
@@ -681,14 +682,14 @@ func TestRIAIStoreTouchIsThrottled(t *testing.T) {
 	require.Equal(t, RoundAIAdviceReady, riAIWaitCounted(t, svc, ctx, riAITestScope, att, riAIFinishedLongAgo, &c).Status)
 
 	_, name := riAIStored(t, svc, riAITestScope, att, riAIFinishedLongAgo)
-	path := filepath.Join(svc.index.root, "advice", "round", name)
+	path := filepath.Join(svc.index.root, "advice", "c1", "round", name)
 
 	clock := time.Now().Truncate(time.Second)
 	aged := clock.Add(-2 * time.Hour)
 	require.NoError(t, os.Chtimes(path, aged, aged))
 
 	restarted := riAIRestart(svc)
-	restarted.aiState().now = func() time.Time { return clock }
+	restarted.aiState(1).now = func() time.Time { return clock }
 
 	mtime := func() time.Time {
 		st, err := os.Stat(path)
@@ -713,7 +714,7 @@ func TestRIAIStoreTouchIsThrottled(t *testing.T) {
 
 	// An hour later it is due again.
 	clock = clock.Add(riAITouchEvery + time.Minute)
-	restarted.aiState().now = func() time.Time { return clock }
+	restarted.aiState(1).now = func() time.Time { return clock }
 
 	_, err = riAIAdviseCounted(restarted, ctx, riAITestScope, att, riAIFinishedLongAgo, &again)
 	require.NoError(t, err)
@@ -725,39 +726,39 @@ func TestRIAIStoreRejectsUnsafePaths(t *testing.T) {
 	rec := &riAIRecord{V: riAIRecordVersion, FP: "fp", PromptVersion: riAIPromptVersion, GeneratedAt: time.Now(), Items: json.RawMessage(`[]`)}
 	good := strings.Repeat("a", 32) + ".adv"
 
-	require.True(t, index.saveAdvice(riAIKindRound, good, rec))
+	require.True(t, index.saveAdvice(1, riAIKindRound, good, rec))
 
 	for _, name := range []string{"../x.adv", `..\x.adv`, "a/b.adv", "abc.adv", strings.Repeat("A", 32) + ".adv", strings.Repeat("a", 32) + ".idx", "", strings.Repeat("a", 31) + "/.adv"} {
-		require.False(t, index.saveAdvice(riAIKindRound, name, rec), name)
+		require.False(t, index.saveAdvice(1, riAIKindRound, name, rec), name)
 
-		_, _, ok := index.loadAdvice(riAIKindRound, name, time.Now())
+		_, _, ok := index.loadAdvice(1, riAIKindRound, name, time.Now())
 		require.False(t, ok, name)
 	}
 
-	require.False(t, index.saveAdvice("../round", good, rec))
-	require.False(t, index.saveAdvice("other", good, rec))
+	require.False(t, index.saveAdvice(1, "../round", good, rec))
+	require.False(t, index.saveAdvice(1, "other", good, rec))
 	require.Equal(t, []string{good}, riAIAdviceFiles(t, index, "round"))
 
 	// A wrong AEAD binding (file copied under another name) does not decrypt.
 	copyName := strings.Repeat("b", 32) + ".adv"
-	data, err := os.ReadFile(filepath.Join(index.root, "advice", "round", good))
+	data, err := os.ReadFile(filepath.Join(index.root, "advice", "c1", "round", good))
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(index.root, "advice", "round", copyName), data, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(index.root, "advice", "c1", "round", copyName), data, 0o600))
 
-	_, _, ok := index.loadAdvice(riAIKindRound, copyName, time.Now())
+	_, _, ok := index.loadAdvice(1, riAIKindRound, copyName, time.Now())
 	require.False(t, ok)
 
 	// Oversized records are refused.
 	huge := *rec
 	huge.Summary = strings.Repeat("x", riAIRecordMax+10)
-	require.False(t, index.saveAdvice(riAIKindRound, strings.Repeat("d", 32)+".adv", &huge))
+	require.False(t, index.saveAdvice(1, riAIKindRound, strings.Repeat("d", 32)+".adv", &huge))
 
 	// A nil index is a quiet miss.
 	var none *riDiskIndex
 
-	_, _, ok = none.loadAdvice(riAIKindRound, good, time.Now())
+	_, _, ok = none.loadAdvice(1, riAIKindRound, good, time.Now())
 	require.False(t, ok)
-	require.False(t, none.saveAdvice(riAIKindRound, good, rec))
+	require.False(t, none.saveAdvice(1, riAIKindRound, good, rec))
 }
 
 func TestRIAIStoreRefusesSymlinks(t *testing.T) {
@@ -766,40 +767,40 @@ func TestRIAIStoreRefusesSymlinks(t *testing.T) {
 	name := strings.Repeat("a", 32) + ".adv"
 
 	// A symlinked file is not followed.
-	require.True(t, index.saveAdvice(riAIKindRound, name, rec))
+	require.True(t, index.saveAdvice(1, riAIKindRound, name, rec))
 
 	outside := filepath.Join(t.TempDir(), "outside.adv")
-	data, err := os.ReadFile(filepath.Join(index.root, "advice", "round", name))
+	data, err := os.ReadFile(filepath.Join(index.root, "advice", "c1", "round", name))
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(outside, data, 0o600))
 
 	linkName := strings.Repeat("e", 32) + ".adv"
 	// Same AEAD binding is needed for a decryptable copy, so link under the original name.
-	require.NoError(t, os.Remove(filepath.Join(index.root, "advice", "round", name)))
+	require.NoError(t, os.Remove(filepath.Join(index.root, "advice", "c1", "round", name)))
 
-	if err := os.Symlink(outside, filepath.Join(index.root, "advice", "round", name)); err != nil {
+	if err := os.Symlink(outside, filepath.Join(index.root, "advice", "c1", "round", name)); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 
-	_, _, ok := index.loadAdvice(riAIKindRound, name, time.Now())
+	_, _, ok := index.loadAdvice(1, riAIKindRound, name, time.Now())
 	require.False(t, ok, "a symlinked advice file is a miss")
 
 	// A symlinked directory is refused for reads and writes, and nothing lands in its target.
-	require.NoError(t, os.Remove(filepath.Join(index.root, "advice", "round", name)))
-	require.NoError(t, os.Remove(filepath.Join(index.root, "advice", "round")))
+	require.NoError(t, os.Remove(filepath.Join(index.root, "advice", "c1", "round", name)))
+	require.NoError(t, os.Remove(filepath.Join(index.root, "advice", "c1", "round")))
 
 	target := t.TempDir()
-	require.NoError(t, os.Symlink(target, filepath.Join(index.root, "advice", "round")))
+	require.NoError(t, os.Symlink(target, filepath.Join(index.root, "advice", "c1", "round")))
 
-	require.False(t, index.saveAdvice(riAIKindRound, linkName, rec))
+	require.False(t, index.saveAdvice(1, riAIKindRound, linkName, rec))
 
 	entries, err := os.ReadDir(target)
 	require.NoError(t, err)
 	require.Empty(t, entries)
 
-	_, ok2 := index.adviceDir(riAIKindRound, true)
+	_, ok2 := index.adviceDir(1, riAIKindRound, true)
 	require.False(t, ok2)
-	require.Zero(t, index.removeAdvice(0, time.Now()))
+	require.Zero(t, index.removeAdvice(0, 0, time.Now()))
 }
 
 func TestRIAIPurgePlatformAIAdvice(t *testing.T) {
@@ -820,7 +821,7 @@ func TestRIAIPurgePlatformAIAdvice(t *testing.T) {
 
 	require.Equal(t, RoundAIAdviceReady, riAIWaitCounted(t, svc, ctx, other, att, nil, &c).Status)
 
-	keep := filepath.Join(svc.index.root, "advice", "round", "keep.txt")
+	keep := filepath.Join(svc.index.root, "advice", "c1", "round", "keep.txt")
 	require.NoError(t, os.WriteFile(keep, []byte("x"), 0o600))
 
 	// Only a platform admin may purge.
@@ -854,7 +855,7 @@ func TestRIAIPurgePlatformAIAdvice(t *testing.T) {
 
 	// Without a private directory there is nothing to delete.
 	bare := &RoundInsightService{}
-	bare.aiState().store = &riAIMemStore{}
+	bare.aiStore = &riAIMemStore{}
 
 	n, err = bare.PurgePlatformAIAdvice(ctx)
 	require.NoError(t, err)
@@ -874,14 +875,14 @@ func TestRIAIStoreConcurrentWritesStayIntact(t *testing.T) {
 			defer wg.Done()
 
 			rec := &riAIRecord{V: riAIRecordVersion, FP: fmt.Sprintf("fp-%d", i), PromptVersion: riAIPromptVersion, GeneratedAt: time.Now(), Summary: strings.Repeat("s", 1000+i), Items: json.RawMessage(`[{"id":"a1"}]`)}
-			index.saveAdvice(riAIKindRound, name, rec)
-			index.loadAdvice(riAIKindRound, name, time.Now())
+			index.saveAdvice(1, riAIKindRound, name, rec)
+			index.loadAdvice(1, riAIKindRound, name, time.Now())
 		}()
 	}
 
 	wg.Wait()
 
-	rec, _, ok := index.loadAdvice(riAIKindRound, name, time.Now())
+	rec, _, ok := index.loadAdvice(1, riAIKindRound, name, time.Now())
 	require.True(t, ok, "the file is always one complete record")
 	require.True(t, strings.HasPrefix(rec.FP, "fp-"))
 	require.Len(t, rec.Summary, 1000+mustAtoi(t, strings.TrimPrefix(rec.FP, "fp-")))

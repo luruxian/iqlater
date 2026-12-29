@@ -41,22 +41,27 @@ const riAISentinelKey = "sk-SENTINEL-do-not-leak-0123456789"
 
 type riAIMemStore struct {
 	mu sync.Mutex
-	v  string
-	ok bool
+	v  map[int]string
 }
 
-func (m *riAIMemStore) load(context.Context) (string, bool, error) {
+func (m *riAIMemStore) load(_ context.Context, companyID int) (string, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	return m.v, m.ok, nil
+	v, ok := m.v[companyID]
+
+	return v, ok, nil
 }
 
-func (m *riAIMemStore) save(_ context.Context, v string) error {
+func (m *riAIMemStore) save(_ context.Context, companyID int, v string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.v, m.ok = v, true
+	if m.v == nil {
+		m.v = map[int]string{}
+	}
+
+	m.v[companyID] = v
 
 	return nil
 }
@@ -137,7 +142,9 @@ func riAIAllowLocal(t *testing.T) {
 }
 
 func riAIAdminCtx() context.Context {
-	return contexts.WithUser(context.Background(), &ent.User{IsPlatformAdmin: true})
+	ctx := contexts.WithCompany(context.Background(), contexts.CompanyScope{CompanyID: 1})
+
+	return contexts.WithUser(ctx, &ent.User{IsPlatformAdmin: true})
 }
 
 func ptr[T any](v T) *T { return &v }
@@ -148,7 +155,7 @@ func newRIAIService(t *testing.T, up *riAIUpstream) (*RoundInsightService, conte
 
 	svc := &RoundInsightService{}
 	svc.index = newRIAITestIndex(t)
-	svc.aiState().store = &riAIMemStore{}
+	svc.aiStore = &riAIMemStore{}
 
 	ctx := riAIAdminCtx()
 	require.NoError(t, svc.SetPlatformAIAdvisorSettings(ctx, UpdatePlatformAIAdvisorSettingsInput{
@@ -163,14 +170,14 @@ func newRIAIService(t *testing.T, up *riAIUpstream) (*RoundInsightService, conte
 func riAIPatch(t *testing.T, svc *RoundInsightService, fn func(c *riAISettings)) {
 	t.Helper()
 
-	cfg, err := svc.aiSettings(context.Background())
+	cfg, err := svc.aiSettings(context.Background(), 1)
 	require.NoError(t, err)
 	fn(&cfg)
 
 	raw, err := json.Marshal(cfg)
 	require.NoError(t, err)
-	require.NoError(t, svc.aiState().store.save(context.Background(), string(raw)))
-	svc.aiState().settingsChanged()
+	require.NoError(t, svc.aiStore.save(context.Background(), 1, string(raw)))
+	svc.aiState(1).settingsChanged()
 }
 
 func riAIFactsJSON(nBreaks, nBlocks, nRounds int) string {
@@ -267,7 +274,7 @@ func riAIFakeScope(att *RoundAttribution, mut func(*riAIScopeInfo)) riAIScopeFun
 			return hex.EncodeToString(sum[:])
 		}
 		count := max(1, att.CoveredInput)
-		info := &riAIScopeInfo{Project: 1, Kind: kind, Identity: fmt.Sprintf("%s:%d", anchor.Type, anchor.ID), Inspect: att.CanInspect, CallsHash: prefix(count), Count: count, PrefixHash: prefix}
+		info := &riAIScopeInfo{Company: 1, Project: 1, Kind: kind, Identity: fmt.Sprintf("%s:%d", anchor.Type, anchor.ID), Inspect: att.CanInspect, CallsHash: prefix(count), Count: count, PrefixHash: prefix}
 
 		if mut != nil {
 			mut(info)
@@ -320,7 +327,7 @@ func riAINoSentinel(t *testing.T, vals ...any) {
 func TestRIAISettingsDefaultsAndPermission(t *testing.T) {
 	svc := &RoundInsightService{}
 	svc.index = newRIAITestIndex(t)
-	svc.aiState().store = &riAIMemStore{}
+	svc.aiStore = &riAIMemStore{}
 
 	view, err := svc.PlatformAIAdvisorSettings(riAIAdminCtx())
 	require.NoError(t, err)
@@ -345,7 +352,7 @@ func TestRIAISettingsValidation(t *testing.T) {
 
 	svc := &RoundInsightService{}
 	svc.index = newRIAITestIndex(t)
-	svc.aiState().store = &riAIMemStore{}
+	svc.aiStore = &riAIMemStore{}
 	ctx := riAIAdminCtx()
 	base := UpdatePlatformAIAdvisorSettingsInput{BaseURL: ptr("http://127.0.0.1:1"), Model: ptr("m"), APIKey: ptr(riAISentinelKey), ContextWindow: ptr(200000)}
 
@@ -396,7 +403,7 @@ func TestRIAIKeyIsSealedAndNeverExposed(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
 
-	raw, ok, _ := svc.aiState().store.load(ctx)
+	raw, ok, _ := svc.aiStore.load(ctx, 1)
 	require.True(t, ok)
 	require.NotContains(t, raw, riAISentinelKey)
 	require.Contains(t, raw, "api_key_sealed")
@@ -407,7 +414,7 @@ func TestRIAIKeyIsSealedAndNeverExposed(t *testing.T) {
 	require.True(t, view.KeyStorageReady)
 	riAINoSentinel(t, view)
 
-	cfg, err := svc.aiSettings(ctx)
+	cfg, err := svc.aiSettings(ctx, 1)
 	require.NoError(t, err)
 	key, err := svc.aiKey(cfg)
 	require.NoError(t, err)
@@ -425,7 +432,7 @@ func TestRIAIKeyIsSealedAndNeverExposed(t *testing.T) {
 
 	// Without a private directory the key cannot be stored.
 	noIndex := &RoundInsightService{}
-	noIndex.aiState().store = &riAIMemStore{}
+	noIndex.aiStore = &riAIMemStore{}
 	view, err = noIndex.PlatformAIAdvisorSettings(ctx)
 	require.NoError(t, err)
 	require.False(t, view.KeyStorageReady)
@@ -480,7 +487,7 @@ func TestRIAIBaseURLSSRF(t *testing.T) {
 
 	svc := &RoundInsightService{}
 	svc.index = newRIAITestIndex(t)
-	svc.aiState().store = &riAIMemStore{}
+	svc.aiStore = &riAIMemStore{}
 	require.Error(t, svc.SetPlatformAIAdvisorSettings(riAIAdminCtx(), UpdatePlatformAIAdvisorSettingsInput{BaseURL: ptr("https://169.254.169.254")}))
 }
 
@@ -1135,7 +1142,7 @@ func TestRIAIAdviceEndToEnd(t *testing.T) {
 	require.Contains(t, body.Messages[1].Content, `"findings"`)
 	require.NotContains(t, up.bodies[0], riAISentinelKey)
 
-	usage := svc.aiState().usageView(svc.index, time.Now())
+	usage := svc.aiState(1).usageView(svc.index, time.Now())
 	require.Equal(t, 1, usage.CallsToday)
 	require.Equal(t, 4000, usage.PromptTokens)
 	require.Equal(t, 300, usage.CompletionTokens)
@@ -1180,7 +1187,7 @@ func TestRIAIStatusGates(t *testing.T) {
 
 	// A service that was never configured is disabled.
 	fresh := &RoundInsightService{}
-	fresh.aiState().store = &riAIMemStore{}
+	fresh.aiStore = &riAIMemStore{}
 	a, _ = riAIAdviseAtt(fresh, ctx, riAITestScope, att)
 	require.Equal(t, RoundAIAdviceDisabled, a.Status)
 	require.Equal(t, "zh-CN", func() string {
@@ -1229,17 +1236,17 @@ func TestRIAICacheMergeAndPersistence(t *testing.T) {
 	require.False(t, again.Stale)
 	require.Equal(t, got.Items, again.Items)
 	require.EqualValues(t, 1, up.calls.Load(), "memory cache hit")
-	require.GreaterOrEqual(t, svc.aiState().usageView(svc.index, time.Now()).CacheHitsToday, 1)
+	require.GreaterOrEqual(t, svc.aiState(1).usageView(svc.index, time.Now()).CacheHitsToday, 1)
 
 	// A restart keeps the disk copy and today's usage.
 	restarted := &RoundInsightService{index: svc.index}
-	restarted.aiState().store = svc.aiState().store
+	restarted.aiStore = svc.aiStore
 
 	reload := riAIWait(t, restarted, ctx, riAITestScope, att)
 	require.Equal(t, RoundAIAdviceReady, reload.Status)
 	require.Equal(t, got.Items, reload.Items)
 	require.EqualValues(t, 1, up.calls.Load(), "disk cache hit")
-	require.Equal(t, 1, restarted.aiState().usageView(svc.index, time.Now()).CallsToday)
+	require.Equal(t, 1, restarted.aiState(1).usageView(svc.index, time.Now()).CallsToday)
 
 	// Another permission scope (inspect) must not reuse the cached result.
 	inspect := *att
@@ -1263,7 +1270,7 @@ func TestRIAICacheMergeAndPersistence(t *testing.T) {
 func TestRIAIDebounce(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
-	st := svc.aiState()
+	st := svc.aiState(1)
 
 	clock := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	st.now = func() time.Time { return clock }
@@ -1318,7 +1325,7 @@ func TestRIAIFailuresAndShortCodes(t *testing.T) {
 	require.Equal(t, RoundAIAdviceFailed, again.Status)
 	require.EqualValues(t, 1, up.calls.Load())
 
-	usage := svc.aiState().usageView(svc.index, time.Now())
+	usage := svc.aiState(1).usageView(svc.index, time.Now())
 	require.Equal(t, 1, usage.FailuresToday)
 	require.Equal(t, riAIReasonUpstream, usage.LastError)
 	require.NotContains(t, usage.LastError, "SECRET")
@@ -1376,7 +1383,7 @@ func TestRIAIQuota(t *testing.T) {
 	require.EqualValues(t, 2, up.calls.Load())
 
 	// The counters roll over at the next UTC day.
-	st := svc.aiState()
+	st := svc.aiState(1)
 	st.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
 	require.Equal(t, RoundAIAdviceReady, riAIWait(t, svc, ctx, riAITestScope, riAISmallAtt(300000)).Status)
 	require.EqualValues(t, 3, up.calls.Load())
@@ -1402,7 +1409,7 @@ func TestRIAIQuota(t *testing.T) {
 func TestRIAICircuitBreaker(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)
-	st := svc.aiState()
+	st := svc.aiState(1)
 
 	clock := time.Now()
 	st.now = func() time.Time { return clock }
@@ -1517,7 +1524,7 @@ func TestRIAIConnectionTest(t *testing.T) {
 	require.Equal(t, "timeout", res.Message)
 
 	fresh := &RoundInsightService{}
-	fresh.aiState().store = &riAIMemStore{}
+	fresh.aiStore = &riAIMemStore{}
 	res, err = fresh.TestPlatformAIAdvisor(ctx)
 	require.NoError(t, err)
 	require.False(t, res.Success)
@@ -1540,9 +1547,9 @@ func TestRIAINoSecretInAnyResult(t *testing.T) {
 	elsewhere.Anchor.ID = 99
 	failed := riAIWait(t, svc, ctx, elsewhere, riAISmallAtt(500000))
 
-	riAINoSentinel(t, view, good, test, failed, svc.aiState().usageView(svc.index, time.Now()))
+	riAINoSentinel(t, view, good, test, failed, svc.aiState(1).usageView(svc.index, time.Now()))
 
-	cfg, _ := svc.aiSettings(ctx)
+	cfg, _ := svc.aiSettings(ctx, 1)
 	riAINoSentinel(t, cfg)
 
 	_, err = riAIChat(context.Background(), riAIEndpointFor(up), "s", "u")
@@ -1573,7 +1580,7 @@ func TestRIAINoFindingsSkipsUpstream(t *testing.T) {
 
 	require.Zero(t, up.calls.Load())
 
-	usage := svc.aiState().usageView(svc.index, time.Now())
+	usage := svc.aiState(1).usageView(svc.index, time.Now())
 	require.Zero(t, usage.CallsToday)
 	require.Zero(t, usage.FailuresToday)
 
@@ -1596,7 +1603,7 @@ func TestRIAIAllRefsInvalidCountsAsFailure(t *testing.T) {
 	require.Equal(t, RoundAIAdviceFailed, a.Status)
 	require.Equal(t, riAIReasonInvalidOutput, a.Reason)
 
-	usage := svc.aiState().usageView(svc.index, time.Now())
+	usage := svc.aiState(1).usageView(svc.index, time.Now())
 	require.Equal(t, 1, usage.CallsToday)
 	require.Equal(t, 1, usage.FailuresToday)
 	require.Equal(t, riAIReasonInvalidOutput, usage.LastError)
