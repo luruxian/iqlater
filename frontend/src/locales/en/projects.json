@@ -78,5 +78,13 @@
   "projects.budget.statusUpdated": "Status updated",
   "projects.budget.suspendTitle": "Suspend calls for {{name}}?",
   "projects.budget.amountPlaceholder": "Empty means no budget",
-  "projects.budget.warnPlaceholder": "Empty means 80"
+  "projects.budget.warnPlaceholder": "Empty means 80",
+  "projects.costs.title": "Company cost this month",
+  "projects.costs.departments": "All departments",
+  "projects.costs.archived_departments": "Archived departments",
+  "projects.costs.deleted_departments": "Deleted departments",
+  "projects.costs.token_diagnosis": "Token diagnosis",
+  "projects.costs.channel_test": "Channel tests",
+  "projects.costs.other": "Other",
+  "projects.costs.total": "Company total this month"
 }

@@ -78,5 +78,13 @@
   "projects.budget.statusUpdated": "状态已更新",
   "projects.budget.suspendTitle": "暂停「{{name}}」的调用？",
   "projects.budget.amountPlaceholder": "留空表示不设预算",
-  "projects.budget.warnPlaceholder": "留空表示 80"
+  "projects.budget.warnPlaceholder": "留空表示 80",
+  "projects.costs.title": "公司本月费用",
+  "projects.costs.departments": "各部门合计",
+  "projects.costs.archived_departments": "已归档部门",
+  "projects.costs.deleted_departments": "已删除部门",
+  "projects.costs.token_diagnosis": "Token 诊断",
+  "projects.costs.channel_test": "测试渠道",
+  "projects.costs.other": "其他",
+  "projects.costs.total": "公司本月合计"
 }

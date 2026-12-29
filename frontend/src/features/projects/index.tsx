@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
+import { CompanyMonthCosts } from './components/company-month-costs';
 import { ProjectsDialogs } from './components/projects-action-dialog';
 import { createColumns } from './components/projects-columns';
 import { ProjectsPrimaryButtons } from './components/projects-primary-buttons';
 import { ProjectsTable } from './components/projects-table';
 import ProjectsProvider from './context/projects-context';
 import { useAuthStore } from '@/stores/authStore';
+import { useForeignCompanyId } from '@/stores/companyStore';
 import { useGeneralSettings } from '@/features/system/data/system';
 import { useProjectBudgets } from './data/project-budgets';
 import { useProjects } from './data/projects';
@@ -20,6 +22,7 @@ import { useProjects } from './data/projects';
 function ProjectsContent() {
   const { t, i18n } = useTranslation();
   const isOwner = useAuthStore((state) => !!state.auth.user?.isOwner);
+  const foreignCompanyId = useForeignCompanyId();
   const { data: generalSettings } = useGeneralSettings();
   const { projectPermissions } = usePermissions();
   const { pageSize, setCursors, setPageSize, resetCursor, paginationArgs } = usePaginationSearch({
@@ -35,22 +38,18 @@ function ProjectsContent() {
   // Memoize columns to prevent infinite re-renders
   const currencyCode = generalSettings?.currencyCode || 'USD';
   const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
-  const budgetOptions = useMemo(
-    () =>
-      isOwner
-        ? {
-            formatCurrency: (val: number) =>
-              t('currencies.format', {
-                val,
-                currency: currencyCode,
-                locale,
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }),
-          }
-        : undefined,
-    [isOwner, t, currencyCode, locale]
+  const formatCurrency = useCallback(
+    (val: number) =>
+      t('currencies.format', {
+        val,
+        currency: currencyCode,
+        locale,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [t, currencyCode, locale]
   );
+  const budgetOptions = useMemo(() => (isOwner ? { formatCurrency } : undefined), [isOwner, formatCurrency]);
   const columns = useMemo(
     () => createColumns(t, projectPermissions.canWrite, budgetOptions),
     [t, projectPermissions.canWrite, budgetOptions]
@@ -122,6 +121,7 @@ function ProjectsContent() {
         searchFilter={searchFilter}
         onSearchFilterChange={setSearchFilter}
       />
+      <CompanyMonthCosts enabled={isOwner || !!foreignCompanyId} formatCurrency={formatCurrency} />
     </div>
   );
 }
