@@ -101,6 +101,9 @@ func harnessTurn(body []byte) harnessTurnInfo {
 	if !info.title && clientsession.IsTitleRequest(body) {
 		info.title, info.query = true, ""
 	}
+	if clientsession.IsSecurityCheck(body) {
+		info.query = ""
+	}
 	// An inherited parent question is not a new question for the child.
 	if info.auxiliary {
 		info.query = ""

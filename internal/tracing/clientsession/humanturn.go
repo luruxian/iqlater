@@ -30,14 +30,25 @@ var displayReminderPattern = regexp.MustCompile(`(?s)<system-reminder(?:\s[^>]*)
 // ideContextPattern matches what an IDE extension puts in front of the words a person typed. Display only, like the above.
 var ideContextPattern = regexp.MustCompile(`(?s)<ide_opened_file>.*?</ide_opened_file>|<ide_selection>.*?</ide_selection>`)
 
+// localCommandPattern matches the record of a command a person ran inside Claude Code, such as /model. Without the caveat
+// the command was sent to the model and may carry the person's words.
+var localCommandPattern = regexp.MustCompile(`(?s)<local-command-caveat>.*?</local-command-caveat>(?:\s*(?:<command-name>.*?</command-name>|` +
+	`<command-message>.*?</command-message>|<command-args>.*?</command-args>|<local-command-stdout>.*?</local-command-stdout>|` +
+	`<local-command-stderr>.*?</local-command-stderr>))*`)
+
+// harnessTimeNote opens the clock reading deepseek-harness appends as its own user message after the question.
+// It is not in openingInjectedPrefixes because that list feeds the thread hash.
+const harnessTimeNote = "time sampled while preparing turn "
+
 // userQueryPattern matches the wrapper some clients put around the words a person typed.
 var userQueryPattern = regexp.MustCompile(`(?s)<user_query>(.*?)</user_query>`)
 
 // HumanText returns what a person actually wrote in one user message, for display.
-// It drops <system-reminder> blocks and IDE context, unwraps <user_query>, and reports false for messages a client injected
-// (reminders only, environment context, task notifications) so the caller can look at an earlier message.
+// It drops <system-reminder> blocks, IDE context and local commands, unwraps <user_query>, and reports false for messages a client injected
+// (reminders only, environment context, task notifications, clock readings) so the caller can look at an earlier message.
 func HumanText(raw string) (string, bool) {
 	text := displayReminderPattern.ReplaceAllString(raw, "")
+	text = localCommandPattern.ReplaceAllString(text, "")
 	text = strings.TrimSpace(ideContextPattern.ReplaceAllString(text, ""))
 
 	if found := userQueryPattern.FindAllStringSubmatch(text, -1); len(found) > 0 {
@@ -57,6 +68,10 @@ func HumanText(raw string) (string, bool) {
 	}
 
 	lower := strings.ToLower(text)
+	if strings.HasPrefix(lower, harnessTimeNote) {
+		return "", false
+	}
+
 	for _, prefix := range openingInjectedPrefixes {
 		if strings.HasPrefix(lower, prefix) {
 			return "", false

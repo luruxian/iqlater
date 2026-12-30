@@ -150,6 +150,33 @@ func TestSessionTitle_ReusesLatestClientTitle(t *testing.T) {
 	require.False(t, sess.TitlePending)
 }
 
+// A long session pushes its newest title request out of the search window; an older one must not replace it.
+func TestSessionTitle_KeepsNewestAfterManyRequests(t *testing.T) {
+	f := newTitleFixture(t)
+	th := f.thread("renamed")
+	at := time.Duration(0)
+	add := func(body, reply string) {
+		at += time.Second
+		f.ask(th, trace.KindUser, callSpec{at: at, body: body}, titleReply(reply))
+	}
+
+	add(ccTitleRequestBody, "旧标题")
+	for range 6 {
+		add(titleQuestion("问题"), "ok")
+	}
+	add(ccTitleRequestBody, "新标题")
+	require.Equal(t, "新标题", f.refresh(f.ctx, th)[th.ID])
+
+	for range sessionTitleNewest {
+		add(titleQuestion("问题"), "ok")
+	}
+	require.Equal(t, "新标题", f.refresh(f.ctx, th)[th.ID])
+	require.Equal(t, thread.TitleSourceClient, f.stored(th).TitleSource)
+
+	add(ccTitleRequestBody, "再次改名")
+	require.Equal(t, "再次改名", f.refresh(f.ctx, th)[th.ID])
+}
+
 func TestSessionTitle_HarnessTitle(t *testing.T) {
 	f := newTitleFixture(t)
 	th := f.thread("harness")

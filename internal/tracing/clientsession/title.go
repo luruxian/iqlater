@@ -1,4 +1,4 @@
-// 职责: 识别客户端自己发出的起标题请求，并从响应中取出标题。
+// 职责: 识别客户端自己发出的起标题请求和安全审查请求，并从起标题响应中取出标题。
 // 关联文件:
 //   internal/tracing/clientsession/opening.go
 //   internal/tracing/clientsession/humanturn.go
@@ -56,6 +56,12 @@ func asksOnlyForTitle(body []byte) bool {
 	_, ok := properties["title"]
 
 	return ok && len(properties) == 1
+}
+
+// IsSecurityCheck reports whether Claude Code's auto mode sent this request to have an action reviewed.
+// The messages quote the conversation, so only the system prompt identifies it.
+func IsSecurityCheck(body []byte) bool {
+	return strings.Contains(contentText(gjson.GetBytes(body, "system")), "You are a security monitor for autonomous AI coding agents")
 }
 
 // TitleFromResponse returns the title in the response to a title request. The caller must sanitize it.

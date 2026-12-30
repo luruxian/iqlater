@@ -8,6 +8,7 @@
 //   .agents/rules/go-general.md
 //   .agents/rules/logging.md
 // 注意事项:
+//   一次调用只能包含同一名员工的首问：模型可能把一条首问写进另一条的标题，编号校验发现不了。
 //   没有单独的开关：跟随“启用 AI 分析”，费用计入本公司的 Token 诊断。
 //   与 AI 分析共用并发上限、熔断和失败记录；失败记录的键带 title: 前缀，修改设置时会一起清空。
 //   占用线程后必须重新读取标题，否则紧跟在上一次调用之后的请求会重复付费。
@@ -21,13 +22,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
 	"github.com/samber/lo"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
@@ -44,8 +48,10 @@ const (
 	sessionTitleShortQuestion = 20
 	// A longer answer ignored the instructions. It is dropped, because cutting it could remove the words that matter.
 	sessionTitleModelMaxRunes = 60
-	sessionTitleOpeningTries  = 10
-	sessionTitleFailureTTL    = 10 * time.Minute
+	// Clients may send many of their own requests before the first question.
+	sessionTitleOpeningTries = 50
+	sessionTitleOpeningChunk = 10
+	sessionTitleFailureTTL   = 10 * time.Minute
 )
 
 // sessionTitleLink matches a markdown link; its text is kept.
@@ -72,6 +78,12 @@ Return exactly one item per session with its id. Reply with one JSON object and 
 type sessionTitleQuestion struct {
 	ID       string `json:"id"`
 	Question string `json:"question"`
+}
+
+// sessionTitleBatch is one model call: the questions of one member. asked maps their ids to thread IDs.
+type sessionTitleBatch struct {
+	questions []sessionTitleQuestion
+	asked     map[string]int
 }
 
 func sessionTitleFlight(threadID int) string { return "title:" + strconv.Itoa(threadID) }
@@ -118,16 +130,16 @@ func (s *RoundInsightService) generateTitles(ctx context.Context, client *ent.Cl
 	defer func() { st.releaseTitles(claimed, failed, epoch) }()
 
 	// Another call may have finished between the caller's read and the claim.
-	threads, err := s.titleThreads(ctx, client, projectID, claimed)
+	threads, owners, err := s.titleThreads(ctx, client, projectID, claimed)
 	if err != nil {
 		log.Warn(ctx, "failed to reload session titles", log.Cause(err))
 		return nil
 	}
 
 	var (
-		titles    = make(map[int]string, len(claimed))
-		asked     = make(map[string]int, len(claimed))
-		questions []sessionTitleQuestion
+		titles  = make(map[int]string, len(claimed))
+		batches = make(map[int]*sessionTitleBatch)
+		asked   []int
 	)
 
 	for _, id := range claimed {
@@ -157,20 +169,49 @@ func (s *RoundInsightService) generateTitles(ctx context.Context, client *ent.Cl
 			continue
 		}
 
-		key := strconv.Itoa(len(questions) + 1)
-		asked[key] = id
-		questions = append(questions, sessionTitleQuestion{ID: key, Question: question})
+		// Unknown senders may be different people, so each of their threads is on its own.
+		member := owners[id]
+		if member == 0 {
+			member = -id
+		}
+
+		batch := batches[member]
+		if batch == nil {
+			batch = &sessionTitleBatch{asked: map[string]int{}}
+			batches[member] = batch
+		}
+
+		key := strconv.Itoa(len(batch.questions) + 1)
+		batch.asked[key] = id
+		batch.questions = append(batch.questions, sessionTitleQuestion{ID: key, Question: question})
+		asked = append(asked, id)
 	}
 
-	if len(questions) == 0 {
-		return titles
+	var (
+		calls errgroup.Group
+		mu    sync.Mutex
+		named = make(map[int]string, len(asked))
+	)
+
+	calls.SetLimit(max(1, cfg.Concurrency))
+
+	for _, batch := range batches {
+		calls.Go(func() error {
+			got, err := s.callTitleModel(ctx, st, cfg, batch.questions, batch.asked)
+			if err != nil {
+				reason, status := riAIErrorParts(err)
+				log.Warn(ctx, "session title generation failed", log.Int("company_id", companyID), log.String("reason", reason), log.Int("status", status))
+			}
+
+			mu.Lock()
+			defer mu.Unlock()
+			maps.Copy(named, got)
+
+			return nil
+		})
 	}
 
-	named, err := s.callTitleModel(ctx, st, cfg, questions, asked)
-	if err != nil {
-		reason, status := riAIErrorParts(err)
-		log.Warn(ctx, "session title generation failed", log.Int("company_id", companyID), log.String("reason", reason), log.Int("status", status))
-	}
+	_ = calls.Wait()
 
 	for _, id := range asked {
 		title := named[id]
@@ -252,14 +293,16 @@ func (s *RoundInsightService) threadOpening(ctx context.Context, client *ent.Cli
 			return "", err
 		}
 
-		infos, _, err := s.turnInfos(host, client, lo.Map(rows, func(r *ent.Request, _ int) *riCall { return &riCall{req: r} }))
-		if err != nil {
-			return "", err
-		}
+		for _, chunk := range lo.Chunk(rows, sessionTitleOpeningChunk) {
+			infos, _, err := s.turnInfos(host, client, lo.Map(chunk, func(r *ent.Request, _ int) *riCall { return &riCall{req: r} }))
+			if err != nil {
+				return "", err
+			}
 
-		for _, r := range rows {
-			if query := strings.TrimSpace(infos[r.ID].query); query != "" {
-				return query, nil
+			for _, r := range chunk {
+				if query := strings.TrimSpace(infos[r.ID].query); query != "" {
+					return query, nil
+				}
 			}
 		}
 
@@ -267,7 +310,7 @@ func (s *RoundInsightService) threadOpening(ctx context.Context, client *ent.Cli
 	})
 }
 
-// callTitleModel sends one request for all questions, under the same limits and statistics as other diagnoses.
+// callTitleModel sends one request for the questions of one member, under the same limits and statistics as other diagnoses.
 func (s *RoundInsightService) callTitleModel(ctx context.Context, st *riAIState, cfg riAISettings, questions []sessionTitleQuestion, asked map[string]int) (map[int]string, error) {
 	if s.aiInflight.Add(1) > riAIMaxInflight {
 		s.aiInflight.Add(-1)

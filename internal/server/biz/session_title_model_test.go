@@ -64,6 +64,8 @@ type titleModelFixture struct {
 	*titleFixture
 	up *riAIUpstream
 	st *riAIState
+	// asker sends the questions of question().
+	asker int
 }
 
 // newTitleModelFixture enables the advisor for the department's company. The model answers "标题<id>" for every session.
@@ -83,6 +85,9 @@ func newTitleModelFixture(t *testing.T) *titleModelFixture {
 	f.st = f.svc.aiState(f.client.Project.GetX(f.ctx, f.projA).CompanyID)
 	f.enable(true)
 
+	asker, _ := f.member("asker@dept.test")
+	f.asker = asker.ID
+
 	return f
 }
 
@@ -96,8 +101,12 @@ func (f *titleModelFixture) enable(on bool) {
 }
 
 func (f *titleModelFixture) question(id, text string) *ent.Thread {
+	return f.questionFrom(f.asker, id, text)
+}
+
+func (f *titleModelFixture) questionFrom(userID int, id, text string) *ent.Thread {
 	th := f.thread(id)
-	f.ask(th, trace.KindUser, callSpec{agent: "codex/1", body: titleQuestion(text)}, "")
+	f.ask(th, trace.KindUser, callSpec{userID: userID, agent: "codex/1", body: titleQuestion(text)}, "")
 
 	return th
 }
@@ -120,6 +129,46 @@ func TestSessionTitleModel_Batch(t *testing.T) {
 	require.Equal(t, got, f.refresh(f.ctx, a, b, c))
 	require.EqualValues(t, 1, f.up.calls.Load())
 	require.Equal(t, 1, f.st.usageView(nil).CallsToday)
+}
+
+// The model could copy one question into another session's title, so members never share a call.
+func TestSessionTitleModel_OneCallPerMember(t *testing.T) {
+	f := newTitleModelFixture(t)
+	other, _ := f.member("other@dept.test")
+	threads := []*ent.Thread{
+		f.question("mine-1", longTitleQuestion+"甲1"), f.questionFrom(other.ID, "theirs", longTitleQuestion+"乙"), f.question("mine-2", longTitleQuestion+"甲2"),
+		// The senders of these are unknown, so they may be different people.
+		f.questionFrom(0, "unknown-1", longTitleQuestion+"丙"), f.questionFrom(0, "unknown-2", longTitleQuestion+"丁"),
+	}
+
+	require.Len(t, f.refresh(f.ctx, threads...), 5)
+
+	var sent []string
+	for _, call := range f.up.sent {
+		var names []string
+		for _, s := range decodeSentTitles(t, call).Sessions {
+			names = append(names, strings.TrimPrefix(s.Question, longTitleQuestion))
+		}
+		sent = append(sent, strings.Join(names, "+"))
+	}
+	require.ElementsMatch(t, []string{"甲1+甲2", "乙", "丙", "丁"}, sent)
+	require.Zero(t, f.svc.aiInflight.Load())
+}
+
+// Claude Code's auto mode can put many of its own checks before the first question.
+func TestSessionTitleModel_OpeningAfterManyClientRequests(t *testing.T) {
+	f := newTitleModelFixture(t)
+	th := f.thread("checks")
+	for i := range 15 {
+		f.ask(th, trace.KindUser, callSpec{at: time.Duration(i) * time.Second, body: ccSecurityCheckBody}, "")
+	}
+	require.Empty(t, f.refresh(f.ctx, th))
+	require.Zero(t, f.up.calls.Load())
+
+	f.ask(th, trace.KindUser, callSpec{at: time.Minute, body: titleQuestion(longTitleQuestion)}, "")
+	f.refresh(f.ctx, th)
+	require.EqualValues(t, 1, f.up.calls.Load())
+	require.Equal(t, longTitleQuestion, decodeSentTitles(t, f.up.sent[0]).Sessions[0].Question)
 }
 
 func TestSessionTitleModel_UsesThreadOpening(t *testing.T) {

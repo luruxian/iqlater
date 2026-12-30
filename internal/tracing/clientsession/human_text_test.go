@@ -59,3 +59,35 @@ func TestHumanTextDropsIDEContext(t *testing.T) {
 	_, ok = HumanText("<ide_selection>x</ide_selection>")
 	require.False(t, ok)
 }
+
+func TestHumanTextSkipsHarnessTimeNote(t *testing.T) {
+	note := "Time sampled while preparing turn 1, step 1: 2026-12-08T17:27:54+08:00[Asia/Shanghai]\nBrowser time zone for this request: Asia/Shanghai."
+	_, ok := HumanText(note)
+	require.False(t, ok)
+
+	got, ok := HumanText("Time sampled at noon looks wrong, why?")
+	require.True(t, ok)
+	require.Equal(t, "Time sampled at noon looks wrong, why?", got)
+
+	// The note must keep counting for session recognition, or existing conversations would get new ids.
+	require.Equal(t, note, cleanText(note))
+}
+
+func TestHumanTextDropsLocalCommands(t *testing.T) {
+	local := "<local-command-caveat>The command below was run directly in Claude Code.</local-command-caveat>\n\n" +
+		"<command-name>/model</command-name>\n            <command-message>model</command-message>\n            <command-args>default</command-args>\n\n" +
+		"<local-command-stdout>Set model to `claude-opus-5-6`</local-command-stdout>\n"
+
+	got, ok := HumanText(local + "\n修复登录超时")
+	require.True(t, ok)
+	require.Equal(t, "修复登录超时", got)
+
+	_, ok = HumanText(local)
+	require.False(t, ok)
+
+	// A command sent to the model carries the person's words.
+	skill := "<command-name>/plan</command-name>\n<command-args>修复登录超时</command-args>"
+	got, ok = HumanText(skill)
+	require.True(t, ok)
+	require.Equal(t, skill, got)
+}

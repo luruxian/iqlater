@@ -25,6 +25,12 @@ func TestIsTitleRequest(t *testing.T) {
 	require.False(t, IsTitleRequest(nil))
 }
 
+func TestIsSecurityCheck(t *testing.T) {
+	require.True(t, IsSecurityCheck([]byte(`{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2"},{"type":"text","text":"You are a security monitor for autonomous AI coding agents.\n\n## Context"}],"messages":[{"role":"user","content":"<transcript>\n"}]}`)))
+	require.False(t, IsSecurityCheck([]byte(`{"system":"You are Claude Code.","messages":[{"role":"user","content":"You are a security monitor for autonomous AI coding agents."}]}`)))
+	require.False(t, IsSecurityCheck(nil))
+}
+
 func TestTitleFromResponse(t *testing.T) {
 	for body, want := range map[string]string{
 		`{"content":[{"type":"thinking","thinking":"no"},{"type":"text","text":"代码审查"}]}`:                       "代码审查",

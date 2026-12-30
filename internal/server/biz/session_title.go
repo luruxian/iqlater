@@ -64,7 +64,7 @@ func (s *RoundInsightService) attachTitles(ctx context.Context, client *ent.Clie
 		}
 	}
 
-	threads, err := s.titleThreads(ctx, client, projectID, lo.Uniq(ids))
+	threads, _, err := s.titleThreads(ctx, client, projectID, lo.Uniq(ids))
 	if err != nil {
 		return err
 	}
@@ -91,13 +91,16 @@ func (s *RoundInsightService) attachTitles(ctx context.Context, client *ent.Clie
 	return nil
 }
 
-// titleThreads loads the title columns of the threads used by exactly one member. Callers authorize the threads first.
-func (s *RoundInsightService) titleThreads(ctx context.Context, client *ent.Client, projectID int, ids []int) (map[int]*ent.Thread, error) {
+// titleThreads loads the title columns of the threads used by exactly one member, and that member's user ID, which is 0
+// when unknown. Callers authorize the threads first.
+func (s *RoundInsightService) titleThreads(ctx context.Context, client *ent.Client, projectID int, ids []int) (map[int]*ent.Thread, map[int]int, error) {
 	if len(ids) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 
-	return authz.RunAsHost(ctx, client, "session-title-threads", func(host context.Context) (map[int]*ent.Thread, error) {
+	owners := make(map[int]int, len(ids))
+
+	threads, err := authz.RunAsHost(ctx, client, "session-title-threads", func(host context.Context) (map[int]*ent.Thread, error) {
 		rows, err := client.Thread.Query().Where(thread.IDIn(ids...), thread.ProjectIDEQ(projectID)).
 			Select(thread.FieldID, thread.FieldTitle, thread.FieldTitleSource, thread.FieldTitleCheckedAt).All(host)
 		if err != nil {
@@ -111,17 +114,19 @@ func (s *RoundInsightService) titleThreads(ctx context.Context, client *ent.Clie
 
 		out := make(map[int]*ent.Thread, len(rows))
 		for _, th := range rows {
-			if members[th.ID] == 1 {
-				out[th.ID] = th
+			if len(members[th.ID]) == 1 {
+				out[th.ID], owners[th.ID] = th, members[th.ID][0]
 			}
 		}
 
 		return out, nil
 	})
+
+	return threads, owners, err
 }
 
-// threadMembers counts the members with requests in each thread. Host context only.
-func (s *RoundInsightService) threadMembers(host context.Context, client *ent.Client, projectID int, threadIDs []int) (map[int]int, error) {
+// threadMembers lists the user IDs with requests in each thread; 0 stands for unknown senders. Host context only.
+func (s *RoundInsightService) threadMembers(host context.Context, client *ent.Client, projectID int, threadIDs []int) (map[int][]int, error) {
 	traces, err := client.Trace.Query().Where(trace.ThreadIDIn(threadIDs...), trace.ProjectIDEQ(projectID)).
 		Select(trace.FieldID, trace.FieldThreadID).All(host)
 	if err != nil {
@@ -166,8 +171,7 @@ func (s *RoundInsightService) threadMembers(host context.Context, client *ent.Cl
 		return nil, err
 	}
 
-	seen := make(map[[2]int]struct{}, len(senders))
-	counts := make(map[int]int, len(threadIDs))
+	members := make(map[int][]int, len(threadIDs))
 
 	for _, row := range senders {
 		member := lo.FromPtr(row.UserID)
@@ -175,14 +179,12 @@ func (s *RoundInsightService) threadMembers(host context.Context, client *ent.Cl
 			member = owners[lo.FromPtr(row.APIKeyID)]
 		}
 
-		key := [2]int{threadOf[row.TraceID], member}
-		if _, dup := seen[key]; !dup {
-			seen[key] = struct{}{}
-			counts[key[0]]++
+		if id := threadOf[row.TraceID]; !lo.Contains(members[id], member) {
+			members[id] = append(members[id], member)
 		}
 	}
 
-	return counts, nil
+	return members, nil
 }
 
 // RefreshSessionTitles looks for titles of the given threads and returns those that have one.
@@ -221,7 +223,7 @@ func (s *RoundInsightService) RefreshSessionTitles(ctx context.Context, threadID
 		}
 	}
 
-	threads, err := s.titleThreads(ctx, client, projectID, ids)
+	threads, _, err := s.titleThreads(ctx, client, projectID, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +245,7 @@ func (s *RoundInsightService) RefreshSessionTitles(ctx context.Context, threadID
 			continue
 		}
 
-		title, err := s.clientTitle(ctx, client, projectID, id)
+		title, err := s.clientTitle(ctx, client, projectID, id, th.Title == "")
 		if err != nil {
 			return nil, err
 		}
@@ -282,8 +284,9 @@ func (s *RoundInsightService) RefreshSessionTitles(ctx context.Context, threadID
 	return out, nil
 }
 
-// clientTitle returns the newest title a client generated for the thread, or "".
-func (s *RoundInsightService) clientTitle(ctx context.Context, client *ent.Client, projectID, threadID int) (string, error) {
+// clientTitle returns the newest title a client generated for the thread, or "". Without a stored title it also looks at
+// the start of the thread. With one it must not: the stored title may be newer than what is found there.
+func (s *RoundInsightService) clientTitle(ctx context.Context, client *ent.Client, projectID, threadID int, untitled bool) (string, error) {
 	return authz.RunAsHost(ctx, client, "session-client-title", func(host context.Context) (string, error) {
 		load := func(order request.OrderOption, limit int) ([]*ent.Request, error) {
 			// Title requests are small. Chunked bodies are whole conversations.
@@ -310,7 +313,7 @@ func (s *RoundInsightService) clientTitle(ctx context.Context, client *ent.Clien
 
 		rows := newest
 
-		if len(newest) == sessionTitleNewest {
+		if untitled && len(newest) == sessionTitleNewest {
 			oldest, err := load(ent.Asc(request.FieldID), sessionTitleOldest)
 			if err != nil {
 				return "", fmt.Errorf("failed to query title requests: %w", err)

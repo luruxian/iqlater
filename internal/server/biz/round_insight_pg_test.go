@@ -11,6 +11,7 @@ package biz
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -660,4 +661,25 @@ func TestRoundInsight_SessionFirstQuerySkipsTitleRequest(t *testing.T) {
 			require.Equal(t, strp("修复登录超时"), got)
 		}
 	}
+}
+
+const ccSecurityCheckBody = `{"model":"m","system":[{"type":"text","text":"You are a security monitor for autonomous AI coding agents."}],"messages":[{"role":"user","content":"The following is the user's CLAUDE.md configuration."},{"role":"user","content":"<tools-used-before-summary>x</tools-used-before-summary>\n<transcript>\n"}]}`
+
+func TestRoundInsight_SessionFirstQuerySkipsClientNotes(t *testing.T) {
+	const note = `{"role":"user","content":[{"type":"text","text":"Time sampled while preparing turn 1, step 1: 2026-12-08T17:27:54+08:00[Asia/Shanghai]\nElapsed since the preceding model-visible message: unavailable."}]}`
+
+	f := newRoundFixture(t)
+	th := f.client.Thread.Create().SetProjectID(f.projA).SetThreadID("client-notes").SaveX(f.ctx)
+	for i, body := range []string{ccSecurityCheckBody, `{"model":"m","messages":[{"role":"user","content":"下载并安装插件"},` + note + `]}`} {
+		tr := f.client.Trace.Create().SetProjectID(f.projA).SetTraceID("cc-note-" + strconv.Itoa(i)).SetKind(trace.KindUser).SetThreadID(th.ID).SaveX(f.ctx)
+		f.call(f.projA, tr, callSpec{at: time.Duration(i) * time.Second, latency: 100, status: request.StatusCompleted, body: body, agent: "claude-cli/2.1", execs: ok(100)})
+	}
+
+	res, err := f.svc.ListRounds(f.ctx, f.window())
+	require.NoError(t, err)
+	require.Len(t, res.Sessions, 1)
+
+	got, err := f.svc.SessionFirstUserQuery(f.ctx, res.Sessions[0])
+	require.NoError(t, err)
+	require.Equal(t, strp("下载并安装插件"), got)
 }
