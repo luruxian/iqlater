@@ -13,11 +13,13 @@ export function describeSession(session: RoundSession, members: Map<string, stri
   const { summary, userID: user, endedAt: latest } = session;
   const member = user ? members?.get(user) : undefined;
   const group: SessionGroup = session.auxiliary ? 'agent' : 'user';
-  const title = (session.auxiliary ? session.taskName : session.firstUserQuery)?.trim() || '';
+  const question = (session.auxiliary ? '' : session.firstUserQuery?.trim()) || '';
+  const title = (session.auxiliary ? session.taskName : session.title)?.trim() || question;
   return {
     session,
     group,
     title,
+    question,
     member,
     latest,
     recent: Date.parse(latest) || 0,
@@ -28,6 +30,12 @@ export function describeSession(session: RoundSession, members: Map<string, stri
   };
 }
 export type SessionRow = ReturnType<typeof describeSession>;
+
+/** Threads among the visible rows whose title the server should look for. */
+export function pendingTitleIDs(rows: SessionRow[]) {
+  const ids = rows.flatMap(({ session: s }) => (s.titlePending && !s.auxiliary && s.threadID ? [s.threadID] : []));
+  return [...new Set(ids)];
+}
 
 export function sessionCoverage(rows: SessionRow[]) {
   const coverage = { callCount: 0, callsWithUsage: 0, callsWithLatency: 0, truncated: false };
@@ -66,7 +74,8 @@ export function findSessions(rows: SessionRow[], search: string, sort: SessionSo
   const needle = search.trim().toLowerCase();
   return rows
     .filter(
-      ({ title, member, session }) => !needle || [title, member, session.key, session.client].some((v) => v?.toLowerCase().includes(needle))
+      ({ title, question, member, session }) =>
+        !needle || [title, question, member, session.key, session.client].some((v) => v?.toLowerCase().includes(needle))
     )
     .sort((a, b) => b[sort] - a[sort] || b.recent - a.recent);
 }

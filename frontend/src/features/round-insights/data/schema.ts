@@ -116,6 +116,9 @@ export const roundSessionSchema = z.object({
   durationMs: z.number(),
   userID: z.string().nullable(),
   firstUserQuery: z.string().nullable(),
+  threadID: z.string().nullable().default(null),
+  title: z.string().nullable().default(null),
+  titlePending: z.boolean().default(false),
   summary: summarySchema,
   rounds: z.array(roundInsightSchema).default([]),
 });

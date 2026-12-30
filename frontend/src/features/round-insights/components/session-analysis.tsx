@@ -1,6 +1,7 @@
 // 职责: 展示会话列表、累计指标、逐轮消耗趋势及可下钻的时间线。
 // 关联文件:
 //   frontend/src/features/round-insights/data/sessions.ts
+//   frontend/src/features/round-insights/data/round-insights.ts
 //   frontend/src/features/round-insights/components/rounds-table.tsx
 //   frontend/src/features/round-insights/components/coverage-strip.tsx
 //   frontend/src/features/round-insights/components/session-snapshots.tsx
@@ -20,11 +21,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateTime, formatDurationMs, formatTokenCount, shortId } from '../data/format';
+import { useRefreshSessionTitles } from '../data/round-insights';
 import type { RoundInsight, RoundInsightsResult } from '../data/schema';
 import {
   describeSession,
   findSessions,
   linkedTasks,
+  pendingTitleIDs,
   sessionCoverage,
   sessionGroups,
   sessionSorts,
@@ -157,6 +160,8 @@ export function SessionAnalysis({ data, isLoading, loadingRounds = false, member
   const tasks = useMemo(() => linkedTasks(rows, active?.session), [rows, active]);
   const last = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
   const current = Math.min(page, last);
+  const visible = filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  useRefreshSessionTitles(pendingTitleIDs(selected ? (active ? [active] : []) : visible));
   const title = (r: SessionRow) =>
     r.title ||
     (r.session.auxiliary ? t('roundInsights.session.agentTask') : t('roundInsights.table.noQuery', { id: shortId(r.session.key) }));
@@ -216,6 +221,11 @@ export function SessionAnalysis({ data, isLoading, loadingRounds = false, member
               <h2 className='line-clamp-2 text-lg font-semibold break-words' title={title(active)}>
                 {title(active)}
               </h2>
+              {active.question && active.question !== active.title && (
+                <p className='text-muted-foreground line-clamp-2 text-sm break-words' title={active.question}>
+                  {active.question}
+                </p>
+              )}
               <div className='text-muted-foreground flex flex-wrap items-center gap-3 text-sm'>
                 <Badge variant='secondary'>{client(active)}</Badge>
                 <Badge variant='outline'>{t(`roundInsights.session.group.${active.group}`)}</Badge>
@@ -374,13 +384,13 @@ export function SessionAnalysis({ data, isLoading, loadingRounds = false, member
                   </TableCell>
                 </TableRow>
               )}
-              {filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((row) => (
+              {visible.map((row) => (
                 <TableRow key={row.session.key} className='cursor-pointer tabular-nums' onClick={() => onSelect(row.session.key)}>
                   <TableCell>
                     <button
                       type='button'
                       className='block max-w-[min(28rem,55vw)] cursor-pointer truncate text-left font-medium hover:underline'
-                      title={title(row)}
+                      title={row.question || title(row)}
                     >
                       {title(row)}
                     </button>

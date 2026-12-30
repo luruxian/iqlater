@@ -6,7 +6,7 @@ import ts from 'typescript';
 const { outputText } = ts.transpileModule(readFileSync(new URL('./sessions.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
 });
-const { describeSession, findSessions, linkedTasks, sessionCoverage, sessionGroups } = await import(
+const { describeSession, findSessions, linkedTasks, pendingTitleIDs, sessionCoverage, sessionGroups } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 const session = {
@@ -116,8 +116,31 @@ test('list GraphQL selections omit rounds until drill-down and keep global ranki
   const { listQuery } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
   const list = listQuery(true, false);
   assert.doesNotMatch(list, /\brounds\s*\{/);
-  assert.match(list, /startedAt endedAt durationMs userID firstUserQuery/);
+  assert.match(list, /startedAt endedAt durationMs userID firstUserQuery threadID title titlePending/);
   assert.match(listQuery(true, true), /sessions\s*\{[\s\S]*\brounds\s*\{/);
   assert.doesNotMatch(listQuery(false, false), /\bsessions\s*\{/);
   assert.match(listQuery(false, false), /\brounds\s*\{/);
+});
+
+test('title replaces the opening question and both are searchable', () => {
+  const titled = describeSession({ ...session, title: '端口改为 3430', threadID: 't1', titlePending: false }, null);
+  assert.equal(titled.title, '端口改为 3430');
+  assert.equal(titled.question, 'Hello 世界');
+  assert.equal(findSessions([titled], '3430', 'recent').length, 1);
+  assert.equal(findSessions([titled], 'hello', 'recent').length, 1);
+  assert.equal(describeSession({ ...session, title: null }, null).title, 'Hello 世界');
+});
+
+test('only pending user sessions on the page are refreshed', () => {
+  const make = (extra) => describeSession({ ...session, title: null, titlePending: true, ...extra }, null);
+  assert.deepEqual(
+    pendingTitleIDs([
+      make({ threadID: 't1' }),
+      make({ threadID: 't1' }),
+      make({ threadID: null }),
+      make({ threadID: 't2', titlePending: false }),
+      make({ threadID: 't3', auxiliary: true }),
+    ]),
+    ['t1']
+  );
 });

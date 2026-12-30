@@ -641,7 +641,7 @@
   "system.aiAdvisor.loadFailed": "Failed to load the settings. Refresh and try again.",
   "system.aiAdvisor.saved": "Token diagnosis settings saved",
   "system.aiAdvisor.enabled.label": "Enable AI analysis",
-  "system.aiAdvisor.enabled.description": "When off, no model is called and employees' Token diagnostics pages only show rule-based suggestions. Choose a channel and a model and enter the context window before enabling. There is no daily limit, so cost grows with use. The switch saves at once; switching on also saves the other changes on this page.",
+  "system.aiAdvisor.enabled.description": "When off, no model is called and employees' Token diagnostics pages only show rule-based suggestions. Choose a channel and a model and enter the context window before enabling. There is no daily limit, so cost grows with use. The switch saves at once; switching on also saves the other changes on this page. When enabled, the opening question of a session is sent to the selected model to generate its title.",
   "system.aiAdvisor.model.label": "Model",
   "system.aiAdvisor.units.tokens": "tokens",
   "system.aiAdvisor.units.percent": "%",

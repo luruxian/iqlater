@@ -9,9 +9,11 @@
 // 注意事项:
 //   项目级页面，请求必须带 X-Project-ID。
 //   roundInsight 的参数使用 RoundInsight.id，可为 Trace 或分段首个请求的 GUID。
+//   补标题的 mutation 可能等待模型几十秒，只更新缓存里的标题，不重新拉取列表。
 //   首页只读取会话摘要；仅选中会话与全局排行请求轮次。禁止请求原始消息正文。
-
-import { hashKey, useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { z } from 'zod';
+import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import {
@@ -105,7 +107,7 @@ function listQuery(sessions: boolean, selected: boolean) {
     ? `sessionsTruncated
        sessions {
          key client auxiliary parentKey parentRoundID taskName
-         startedAt endedAt durationMs userID firstUserQuery
+         startedAt endedAt durationMs userID firstUserQuery threadID title titlePending
          summary {${SUMMARY_FIELDS}}
          ${selected ? `rounds {${ROUND_FIELDS}}` : ''}
        }`
@@ -215,7 +217,10 @@ export function useRoundInsights(filters: RoundInsightsFilters) {
     placeholderData: (previous, query) => {
       if (!filters.sessions || !filters.sessionKey || !previous || !query) return undefined;
       const [, project, scope] = query.queryKey as [string, string, RoundInsightsFilters];
-      if (project !== selectedProjectId || hashKey([{ ...scope, sessionKey: undefined }]) !== hashKey([{ ...filters, sessionKey: undefined }]))
+      if (
+        project !== selectedProjectId ||
+        hashKey([{ ...scope, sessionKey: undefined }]) !== hashKey([{ ...filters, sessionKey: undefined }])
+      )
         return undefined;
       if (!previous.sessions.some((session) => session.key === filters.sessionKey)) return undefined;
       return { ...previous, sessions: previous.sessions.map((session) => ({ ...session, rounds: [] })) };
@@ -233,11 +238,56 @@ export function useRoundInsights(filters: RoundInsightsFilters) {
         ...(filters.client ? { client: filters.client } : {}),
         ...(filters.modelIDs?.length ? { modelIDs: filters.modelIDs } : filters.modelID ? { modelID: filters.modelID } : {}),
       };
-      const data = await graphqlRequest<{ roundInsights: unknown }>(listQuery(filters.sessions, !!sessionKey), { input }, headers, { signal });
+      const data = await graphqlRequest<{ roundInsights: unknown }>(listQuery(filters.sessions, !!sessionKey), { input }, headers, {
+        signal,
+      });
       return roundInsightsResultSchema.parse(data?.roundInsights);
     },
     enabled: !!selectedProjectId,
   });
+}
+
+const refreshedTitlesSchema = z.array(z.object({ threadID: z.string(), title: z.string() }));
+
+/**
+ * Asks the server for missing or outdated titles and patches them into the cached lists.
+ * Each thread is asked once while the page is open. Failures are silent: the row keeps its opening question.
+ */
+export function useRefreshSessionTitles(threadIDs: string[]) {
+  const project = useSelectedProjectId();
+  const client = useQueryClient();
+  const asked = useRef(new Set<string>());
+  const key = threadIDs.join(',');
+
+  useEffect(() => {
+    if (!project) return;
+    const ids = key.split(',').filter((id) => id && !asked.current.has(`${project}:${id}`));
+    if (!ids.length) return;
+    ids.forEach((id) => asked.current.add(`${project}:${id}`));
+    graphqlRequest<{ refreshSessionTitles: unknown }>(
+      `mutation RefreshSessionTitles($threadIDs: [ID!]!) {
+        refreshSessionTitles(threadIDs: $threadIDs) { threadID title }
+      }`,
+      { threadIDs: ids },
+      { 'X-Project-ID': project }
+    )
+      .then((data) => {
+        const titles = new Map(refreshedTitlesSchema.parse(data?.refreshSessionTitles).map((item) => [item.threadID, item.title]));
+        if (!titles.size) return;
+        client.setQueriesData<RoundInsightsResult>(
+          { queryKey: ['round-insights', project] },
+          (old) =>
+            old && {
+              ...old,
+              sessions: old.sessions.map((session) => {
+                const title = session.threadID && !session.auxiliary ? titles.get(session.threadID) : undefined;
+                return title ? { ...session, title, titlePending: false } : session;
+              }),
+            }
+        );
+      })
+      .catch(() => undefined);
+  }, [client, key, project]);
 }
 
 export function useSessionSnapshots(roundID: string) {
@@ -266,7 +316,9 @@ export function useRoundInsight(traceID: string, snapshotRequest?: string) {
 
   // 返回 null 表示后端找不到这一轮（不是错误），页面显示“未找到”。
   return useQuery<RoundInsightDetail | null>({
-    queryKey: snapshotRequest ? ['round-insight', selectedProjectId, traceID, snapshotRequest] : ['round-insight', selectedProjectId, traceID],
+    queryKey: snapshotRequest
+      ? ['round-insight', selectedProjectId, traceID, snapshotRequest]
+      : ['round-insight', selectedProjectId, traceID],
     staleTime: snapshotRequest ? 0 : 15_000,
     refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
