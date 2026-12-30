@@ -210,6 +210,12 @@ func TestAIAdvisorCaller_Formats(t *testing.T) {
 		}},
 		{"anthropic", channel.TypeAnthropic, false, "application/json", advisorAnthropicReply, func(t *testing.T, body map[string]any) {
 			require.EqualValues(t, 1234, body["max_tokens"])
+			// This format does not carry the schema, so the structure reaches the model only through the system prompt.
+			require.NotContains(t, body, "response_format")
+			require.NotContains(t, body, "output_config")
+			system, err := json.Marshal(body["system"])
+			require.NoError(t, err)
+			require.Contains(t, string(system), "SYSTEM-MARK")
 		}},
 		{"stream_required", channel.TypeOpenai, true, "text/event-stream", advisorStreamReply, func(t *testing.T, body map[string]any) {
 			require.Equal(t, true, body["stream"])

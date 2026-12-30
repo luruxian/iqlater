@@ -703,7 +703,7 @@ func (s *RoundInsightService) generateAdvice(ctx context.Context, job riAIJob) (
 	if err != nil {
 		outcomeCode = riAIReasonInvalidOutput
 		st.noteResult(false)
-		log.Warn(ctx, "ai advisor output rejected", log.String("reason", riAIReasonInvalidOutput), log.Duration("duration", time.Since(start)))
+		log.Warn(ctx, "ai advisor output rejected", log.String("reason", riAIReasonInvalidOutput), log.Duration("duration", time.Since(start)), log.Cause(err))
 
 		return fail(riAIReasonInvalidOutput)
 	}
@@ -834,6 +834,7 @@ func riAIInvalidProse(s string) bool {
 }
 
 // riAIValidateOutput keeps the first valid action per reference in investigation order.
+// Its errors are logged: they name the failed rule and never quote the model's text.
 func riAIValidateOutput(content string, findings map[string]riAIFinding) (json.RawMessage, string, error) {
 	var out struct {
 		Summary string          `json:"summary"`
@@ -841,15 +842,26 @@ func riAIValidateOutput(content string, findings map[string]riAIFinding) (json.R
 	}
 
 	if err := json.Unmarshal([]byte(riAIStripFence(content)), &out); err != nil {
+		var typeErr *json.UnmarshalTypeError
+		if errors.As(err, &typeErr) {
+			return nil, "", errors.New("output JSON has the wrong structure")
+		}
+
 		return nil, "", errors.New("output is not valid JSON")
 	}
 
 	items := make([]riAIItem, 0, min(len(out.Items), len(findings)))
 	seen := map[string]bool{}
+	unknownRef, incomplete, forbidden := 0, 0, 0
 
 	for _, m := range out.Items {
 		f, ok := findings[strings.TrimSpace(m.Ref)]
-		if !ok || seen[f.ID] {
+		if !ok {
+			unknownRef++
+			continue
+		}
+
+		if seen[f.ID] {
 			continue
 		}
 
@@ -859,10 +871,12 @@ func riAIValidateOutput(content string, findings map[string]riAIFinding) (json.R
 		action := riAISanitizeText(m.Action, 300)
 
 		if confidence == "" || title == "" || action == "" {
+			incomplete++
 			continue
 		}
 
 		if riAIInvalidProse(title) || riAIInvalidProse(why) || riAIInvalidProse(action) {
+			forbidden++
 			continue
 		}
 
@@ -879,7 +893,8 @@ func riAIValidateOutput(content string, findings map[string]riAIFinding) (json.R
 	}
 
 	if len(items) == 0 {
-		return nil, "", errors.New("no valid items")
+		return nil, "", fmt.Errorf("no valid items: %d returned, %d with unknown ref, %d incomplete, %d with forbidden wording",
+			len(out.Items), unknownRef, incomplete, forbidden)
 	}
 
 	sort.SliceStable(items, func(i, j int) bool { return findings[items[i].ID].Order < findings[items[j].ID].Order })
@@ -975,6 +990,7 @@ func (s *RoundInsightService) TestAIAdvisor(ctx context.Context) (*AIAdvisorTest
 	_, _, invalid := riAIValidateOutput(resp.Content, digest.Findings)
 	if invalid != nil {
 		code, msg = riAIReasonInvalidOutput, "invalid output"
+		log.Warn(ctx, "ai advisor test output rejected", log.String("reason", code), log.Duration("duration", latency), log.Cause(invalid))
 	}
 
 	st.finishCall(s.index, latency, resp.PromptTokens, resp.CompletionTokens, code)

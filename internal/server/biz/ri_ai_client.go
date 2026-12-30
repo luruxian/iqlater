@@ -11,6 +11,7 @@
 //   返回的错误只含短码与状态码，绝不含上游响应体；调用方日志同样只记录状态码与耗时。
 //   strict json_schema 要求所有字段 required 且 additionalProperties=false；长度与条数上限写在提示词里并由服务端校验，
 //   因为部分兼容网关不接受 maxLength/maxItems。
+//   Anthropic 等渠道的转换会丢弃 response_format，所以提示词必须自带完整 Schema，不能只依赖请求字段。
 
 package biz
 
@@ -24,7 +25,7 @@ import (
 	"strings"
 )
 
-const riAIPromptVersion = "prompt-v4"
+const riAIPromptVersion = "prompt-v5"
 
 // Short failure codes; they are the only failure detail a customer ever sees.
 const (
@@ -55,7 +56,10 @@ RULES:
 1. In summary, give the first practical action in one short sentence. Select at most 8 distinct actions in finding order. Skip weak evidence and repeated points. Cite exactly one existing finding id in each "ref" and use it only once.
 2. Give a short title. In why, state the observed pattern using the cited evidence and timeline, not a guess about the client, file, intent or cause. In action, name a concrete next step, e.g. filter tool output before returning it, or inspect a flagged result before running another command.
 3. No prices are provided. Never claim costs, ratios, percentages, savings or predicted impact. Do not write token counts, step numbers, round ids, positions or other metrics in prose; the server attaches the evidence.
-4. confidence is high, medium or low. Keep summary, why and action under 300 characters each and title under 60. Output only JSON matching the schema. No markdown, links or HTML.`
+4. confidence is high, medium or low. Keep summary, why and action under 300 characters each and title under 60. No markdown, links or HTML.
+
+OUTPUT: Reply with one JSON object and nothing else, no text before or after it. Use exactly the field names in this JSON Schema:
+` + riAISchemaJSON
 
 const riAISchemaJSON = `{"type":"object","additionalProperties":false,"required":["summary","items"],"properties":{` +
 	`"summary":{"type":"string"},` +

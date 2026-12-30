@@ -2,7 +2,10 @@ package live
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -10,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/pkg/watcher"
 )
 
@@ -689,6 +693,42 @@ func TestIndexedCache_NegativeCacheWithTTL(t *testing.T) {
 	_, err = cache.Get(context.Background(), "notfound")
 	assert.ErrorIs(t, err, ErrKeyNotFound)
 	assert.Equal(t, int32(2), atomic.LoadInt32(&loadCount))
+}
+
+// A missing key is a normal answer; only a failed load deserves a warning.
+func TestIndexedCache_WarnsOnlyWhenLoadFails(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "cache.log")
+	log.SetGlobalConfig(log.Config{Output: "file", File: log.FileConfig{Path: path}})
+	t.Cleanup(func() { log.SetGlobalConfig(log.Config{}) })
+
+	errLoad := errors.New("database is down")
+	cache := NewIndexedCache(IndexedOptions[string, *testItem]{
+		Name:            "test_load_logs",
+		KeyFunc:         func(v *testItem) string { return v.Key },
+		RefreshInterval: time.Hour,
+		LoadOneFunc: func(_ context.Context, key string) (*testItem, error) {
+			if key == "broken" {
+				return nil, errLoad
+			}
+
+			return nil, ErrKeyNotFound
+		},
+		LoadSinceFunc: func(context.Context, time.Time) ([]*testItem, time.Time, error) {
+			return nil, time.Now(), nil
+		},
+	})
+	defer cache.Stop()
+
+	_, err := cache.Get(context.Background(), "missing")
+	require.ErrorIs(t, err, ErrKeyNotFound)
+	_, err = cache.Get(context.Background(), "broken")
+	require.ErrorIs(t, err, errLoad)
+
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Contains(t, string(raw), "indexed cache load failed")
+	require.Contains(t, string(raw), "broken")
+	require.NotContains(t, string(raw), "missing")
 }
 
 func TestIndexedCache_InvalidateDuringLoadDoesNotRepublish(t *testing.T) {

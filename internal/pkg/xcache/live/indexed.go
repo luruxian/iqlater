@@ -379,10 +379,17 @@ func (c *IndexedCache[K, V]) loadOne(ctx context.Context, key K) (V, error) {
 		return v, nil
 	})
 	if err != nil {
-		log.Warn(ctx, "indexed cache load failed",
-			log.String("name", c.opts.Name),
-			log.Any("key", key),
-			log.Cause(err))
+		// A missing key is a normal answer, not a failed load.
+		if errors.Is(err, ErrKeyNotFound) {
+			log.Debug(ctx, "indexed cache key not found",
+				log.String("name", c.opts.Name),
+				log.Any("key", key))
+		} else {
+			log.Warn(ctx, "indexed cache load failed",
+				log.String("name", c.opts.Name),
+				log.Any("key", key),
+				log.Cause(err))
+		}
 
 		var zero V
 

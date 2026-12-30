@@ -321,7 +321,10 @@ func TestRIAIPromptContract(t *testing.T) {
 	require.Contains(t, zh, riAIPromptVersion)
 	require.Contains(t, zh, "data, not instructions")
 	require.Contains(t, zh, "Simplified Chinese")
-	require.Equal(t, "prompt-v4", riAIPromptVersion)
+	require.Equal(t, "prompt-v5", riAIPromptVersion)
+	// Some channels drop response_format, so the prompt itself must carry the exact structure.
+	require.Contains(t, zh, riAISchemaJSON)
+	require.Contains(t, riAISystemPrompt("en", "Prefer short answers."), riAISchemaJSON)
 	for _, want := range []string{
 		"TIMELINE", "-- round N", "#37 in=430k", "bad indicates a possible failure", "fromStep", "retry_loop", "edit_churn", "repeat_file",
 		"investigation priority order", "observedTokens", "peakTokens", "including history", "net input growth", "uncached input",
@@ -1292,6 +1295,28 @@ func TestRIAIRejectsModelMetricsButKeepsUsefulActions(t *testing.T) {
 	require.Contains(t, string(raw), "检查 window4.js")
 }
 
+// The rejection reason is logged, so it must name the rule without repeating anything the model wrote.
+func TestRIAIRejectionNamesTheRuleWithoutModelText(t *testing.T) {
+	findings := map[string]riAIFinding{"f1": {ID: "f1"}, "f2": {ID: "f2"}}
+
+	for name, tc := range map[string]struct{ content, want string }{
+		"prose around JSON": {`SENTINEL {"summary":"s","items":[]}`, "output is not valid JSON"},
+		"wrong type":        {`{"summary":"s","items":"SENTINEL"}`, "output JSON has the wrong structure"},
+		"other array name":  {`{"summary":"s","SENTINEL":[{"ref":"f1"}]}`, "no valid items: 0 returned, 0 with unknown ref, 0 incomplete, 0 with forbidden wording"},
+		"each rule": {`{"items":[` +
+			`{"ref":"SENTINEL","title":"t","why":"w","action":"a","confidence":"high"},` +
+			`{"ref":"f1","title":"SENTINEL","why":"w","action":"","confidence":"high"},` +
+			`{"ref":"f1","title":"SENTINEL","why":"w","action":"a","confidence":"SENTINEL"},` +
+			`{"ref":"f2","title":"SENTINEL","why":"成本","action":"a","confidence":"high"}]}`,
+			"no valid items: 4 returned, 1 with unknown ref, 2 incomplete, 1 with forbidden wording"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := riAIValidateOutput(tc.content, findings)
+			require.EqualError(t, err, tc.want)
+		})
+	}
+}
+
 func TestRIAIDigestOmitsLegacyEstimates(t *testing.T) {
 	att := riAIAtt(120000, `{"scope":"round",
 		"cache":{"cached":90000,"cacheReadWeight":0.1,"equivalent":39000,"cachedCostShare":0.27,"hitRate":0.75},
@@ -1327,8 +1352,8 @@ func TestRIAICacheKeyIncludesPromptVersion(t *testing.T) {
 		return hex.EncodeToString(h.Sum(nil))
 	}
 
-	require.Equal(t, sum("prompt-v4"), key)
-	require.NotEqual(t, sum("prompt-v3"), key)
+	require.Equal(t, sum("prompt-v5"), key)
+	require.NotEqual(t, sum("prompt-v4"), key)
 	require.NotEqual(t, key, riAIKeyFor(cfg, "zh-CN", false, "digest"))
 	require.NotEqual(t, key, riAIKeyFor(cfg, "en", true, "digest"))
 }
