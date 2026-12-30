@@ -6,6 +6,7 @@
 package orchestrator
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -292,6 +293,60 @@ func TestAIAdvisorCaller_ErrorsAreSanitized(t *testing.T) {
 		_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
 		require.ErrorContains(t, err, "timeout")
 	})
+}
+
+// Only the connection test asks for the upstream's reason. It reaches the caller, but no log and no table.
+func TestAIAdvisorCaller_UpstreamDetail(t *testing.T) {
+	const reason = "The 'x' model is not supported"
+
+	body := `{"error":{"message":"` + reason + ` (test-key)","type":"invalid_request_error"}}`
+	cases := map[string]struct {
+		typ    channel.Type
+		stream bool
+		reply  http.HandlerFunc
+		want   string
+	}{
+		"json error":            {reply: advisorReply("application/json", http.StatusBadRequest, body), want: reason + " ([redacted])"},
+		"stream request":        {stream: true, reply: advisorReply("application/json", http.StatusBadRequest, body), want: reason + " ([redacted])"},
+		"error event in stream": {stream: true, reply: advisorReply("text/event-stream", http.StatusOK, "data: "+body+"\n\n"), want: reason + " ([redacted])"},
+		"anthropic json error":  {typ: channel.TypeAnthropic, reply: advisorReply("application/json", http.StatusBadRequest, body), want: reason + " ([redacted])"},
+		"anthropic plain text":  {typ: channel.TypeAnthropic, reply: advisorReply("text/plain", http.StatusBadGateway, "no accounts"), want: "no accounts"},
+		"anthropic html page":   {typ: channel.TypeAnthropic, reply: advisorReply("text/html", http.StatusBadGateway, "<html><body>nginx</body></html>")},
+		"openai plain text":     {reply: advisorReply("text/plain", http.StatusBadGateway, "no accounts")},
+		"openai html page":      {reply: advisorReply("text/html", http.StatusBadGateway, "<html><body>nginx</body></html>")},
+		"no reason":             {reply: advisorReply("application/json", http.StatusBadRequest, `{}`)},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := newAdvisorFixture(t, cmp.Or(tc.typ, channel.TypeOpenai), tc.stream, tc.reply)
+			logs := captureGlobalLogs(t)
+
+			_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+			require.Error(t, err)
+			require.Empty(t, biz.AIAdvisorErrorDetail(err), "a diagnosis never carries the reason")
+
+			f.call.UpstreamDetail = true
+			_, err = f.caller.CallAIAdvisor(f.ctx, f.call)
+			require.Error(t, err)
+			require.Equal(t, tc.want, biz.AIAdvisorErrorDetail(err))
+
+			if tc.want == "" {
+				return
+			}
+
+			require.NotContains(t, err.Error(), tc.want)
+			require.NotContains(t, logs(), "not supported")
+			require.NotContains(t, logs(), "no accounts")
+
+			executions := f.client.RequestExecution.Query().AllX(f.ctx)
+			require.Len(t, executions, 2)
+
+			for _, execution := range executions {
+				require.Equal(t, "upstream error", execution.ErrorMessage)
+			}
+		})
+	}
 }
 
 // captureGlobalLogs writes both the main module's logs and the llm module's slog output to a file, wired as in server.go.

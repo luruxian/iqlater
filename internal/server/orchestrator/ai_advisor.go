@@ -22,12 +22,14 @@ import (
 	"strings"
 
 	"github.com/samber/lo"
+	"github.com/tidwall/gjson"
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/xerrors"
 	"github.com/looplj/axonhub/internal/server/biz"
 	"github.com/looplj/axonhub/llm"
 	"github.com/looplj/axonhub/llm/httpclient"
@@ -77,24 +79,40 @@ func NewAIAdvisorCaller(
 	}
 }
 
-// CallAIAdvisor sends one diagnosis request. Errors carry only a short code and an HTTP status.
+// CallAIAdvisor sends one diagnosis request. Error texts carry only a short code and an HTTP status; the upstream's
+// reason is attached separately when the call asks for it.
 func (c *AIAdvisorCaller) CallAIAdvisor(ctx context.Context, call biz.AIAdvisorCall) (*biz.AIAdvisorReply, error) {
 	ctx, cancel := context.WithTimeout(ctx, call.Timeout)
 	defer cancel()
+
+	var (
+		detail  string
+		secrets []string
+	)
 
 	result, err := authz.RunAsHost(ctx, ent.FromContext(ctx), "ai-advisor-call", func(hostCtx context.Context) (*advisorOutput, error) {
 		hostCtx = contexts.WithCompany(hostCtx, contexts.CompanyScope{CompanyID: call.CompanyID})
 		hostCtx = contexts.WithSource(hostCtx, request.SourceAiAdvisor)
 		hostCtx = contexts.WithoutBodyStorage(hostCtx)
 
-		return c.process(hostCtx, call)
+		output, err := c.process(hostCtx, call)
+		if err != nil && call.UpstreamDetail {
+			detail, secrets = c.upstreamDetail(hostCtx, call.ChannelID, err)
+		}
+
+		return output, err
 	})
 	if err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			err = context.DeadlineExceeded
 		}
 
-		return nil, biz.NewAIAdvisorCallError(ExtractStatusCodeFromError(err), err)
+		callErr := biz.NewAIAdvisorCallError(ExtractStatusCodeFromError(err), err)
+		if detail != "" {
+			callErr = biz.WithAIAdvisorErrorDetail(callErr, detail, secrets)
+		}
+
+		return nil, callErr
 	}
 
 	if result.finishReason == "length" || strings.TrimSpace(result.content) == "" {
@@ -108,6 +126,54 @@ func (c *AIAdvisorCaller) CallAIAdvisor(ctx context.Context, call biz.AIAdvisorC
 	}
 
 	return reply, nil
+}
+
+// upstreamDetail returns the upstream's own message and the credentials to remove from it. Errors of the gateway itself
+// give no message, and neither does a channel whose credentials cannot be read.
+func (c *AIAdvisorCaller) upstreamDetail(ctx context.Context, channelID int, err error) (string, []string) {
+	var message string
+
+	if httpErr, ok := xerrors.As[*httpclient.Error](err); ok {
+		// ExtractErrorMessage falls back to the request line, which only repeats the address and status.
+		if message = ExtractErrorMessage(err); message == httpErr.Error() {
+			message = ""
+		}
+	} else if respErr, ok := xerrors.As[*llm.ResponseError](err); ok {
+		message = respErr.Detail.Message
+	}
+
+	// Transformers put the standard status text in place of a body they cannot parse; the status code already says that.
+	if message == "" || message == http.StatusText(ExtractStatusCodeFromError(err)) {
+		return "", nil
+	}
+
+	channel, err := c.channelService.GetChannel(ctx, channelID)
+	if err != nil {
+		return "", nil
+	}
+
+	raw, err := json.Marshal(channel.Credentials)
+	if err != nil {
+		return "", nil
+	}
+
+	return message, jsonStrings(gjson.ParseBytes(raw), nil)
+}
+
+// jsonStrings appends every string value inside value to out.
+func jsonStrings(value gjson.Result, out []string) []string {
+	if value.Type == gjson.String {
+		return append(out, value.String())
+	}
+
+	if value.IsObject() || value.IsArray() {
+		value.ForEach(func(_, item gjson.Result) bool {
+			out = jsonStrings(item, out)
+			return true
+		})
+	}
+
+	return out
 }
 
 type advisorOutput struct {

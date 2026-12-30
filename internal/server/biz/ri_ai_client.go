@@ -127,6 +127,8 @@ func riAIJSON(v any) string {
 type riAICallError struct {
 	Reason string
 	Status int
+	// detail is the upstream's cleaned reason, for the connection test only. Error() must not include it.
+	detail string
 }
 
 func (e *riAICallError) Error() string {

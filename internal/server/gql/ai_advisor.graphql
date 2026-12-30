@@ -91,7 +91,7 @@ type AIAdvisorTestResult {
   promptTokens: Int!
   completionTokens: Int!
   outputValid: Boolean!
-  """Sanitized, never contains the raw upstream body."""
+  """On failure, a short code plus the upstream's reason, truncated and without keys or addresses. Never stored or logged."""
   message: String!
 }
 

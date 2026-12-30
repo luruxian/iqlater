@@ -945,7 +945,10 @@ func (s *RoundInsightService) TestAIAdvisor(ctx context.Context) (*AIAdvisorTest
 
 	start := time.Now()
 
-	resp, err := s.aiCaller.CallAIAdvisor(ctx, cfg.call(companyID, riAISystemPrompt("en", cfg.PromptSuffix), riAIUserMessage("en", digest.Text)))
+	call := cfg.call(companyID, riAISystemPrompt("en", cfg.PromptSuffix), riAIUserMessage("en", digest.Text))
+	call.UpstreamDetail = true
+
+	resp, err := s.aiCaller.CallAIAdvisor(ctx, call)
 	latency := time.Since(start)
 
 	if err != nil {
@@ -954,7 +957,12 @@ func (s *RoundInsightService) TestAIAdvisor(ctx context.Context) (*AIAdvisorTest
 		st.finishCall(s.index, latency, 0, 0, code)
 		log.Warn(ctx, "ai advisor test failed", log.String("reason", code), log.Int("status", status), log.Duration("duration", latency))
 
-		return &AIAdvisorTestResult{LatencyMs: int(latency.Milliseconds()), Message: (&riAICallError{Reason: code, Status: status}).shortMessage()}, nil
+		message := (&riAICallError{Reason: code, Status: status}).shortMessage()
+		if detail := AIAdvisorErrorDetail(err); detail != "" {
+			message += ": " + detail
+		}
+
+		return &AIAdvisorTestResult{LatencyMs: int(latency.Milliseconds()), Message: message}, nil
 	}
 
 	code, msg := "", "ok"

@@ -1162,6 +1162,19 @@ func TestRIAIConnectionTest(t *testing.T) {
 	require.False(t, res.Success)
 	require.Equal(t, "timeout", res.Message)
 
+	// The test's input is synthetic, so the admin sees why the upstream refused it.
+	up.handle = func(call AIAdvisorCall) (*AIAdvisorReply, error) {
+		require.True(t, call.UpstreamDetail)
+
+		return nil, WithAIAdvisorErrorDetail(NewAIAdvisorCallError(400, nil), "model 'x' is not supported, key "+riAISentinelKey, nil)
+	}
+
+	res, err = svc.TestAIAdvisor(ctx)
+	require.NoError(t, err)
+	require.False(t, res.Success)
+	require.Equal(t, "http 400: model 'x' is not supported, key [redacted]", res.Message)
+	require.NotContains(t, fmt.Sprint(svc.aiState(1).usageView(svc.index)), "not supported")
+
 	fresh := &RoundInsightService{}
 	fresh.aiStore = &riAIMemStore{}
 	res, err = fresh.TestAIAdvisor(ctx)
