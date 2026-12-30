@@ -749,6 +749,7 @@ var pluginMutationFieldSnapshot = []string{
 	"pluginTableOperation",
 	"previewPromptProtectionRule",
 	"purgeAIAdvice",
+	"refreshSessionTitles",
 	"removeUserFromProject",
 	"resetChannelQuotaNow",
 	"resetClaudeCodeSafeguardsSettings",
