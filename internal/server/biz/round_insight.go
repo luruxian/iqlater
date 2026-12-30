@@ -306,6 +306,9 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 			}
 		}
 	}
+	if err := s.attachTitles(ctx, client, projectID, sessions); err != nil {
+		return nil, err
+	}
 	return &RoundInsightsResult{Summary: summary, Rounds: rounds, ModelOptions: options, Sessions: sessions, SessionsTruncated: cut}, nil
 }
 

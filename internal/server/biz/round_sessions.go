@@ -22,6 +22,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/requestbodychunk"
 	"github.com/looplj/axonhub/internal/ent/requestbodychunkref"
+	"github.com/looplj/axonhub/internal/objects"
 )
 
 type turnCacheKey struct {
@@ -220,6 +221,9 @@ func sessionFor(groups map[string]*RoundSession, tr riTrace, seg harnessSegment)
 		return g
 	}
 	g := &RoundSession{Key: key, Client: roundClient(seg.calls[0].req.UserAgent, tr.traceID), Auxiliary: seg.auxiliary, Summary: &RoundInsightSummary{Coverage: &RoundInsightCoverage{}}}
+	if !seg.auxiliary && tr.threadID != 0 {
+		g.ThreadID = &objects.GUID{Type: ent.TypeThread, ID: tr.threadID}
+	}
 	groups[key] = g
 	return g
 }

@@ -162,8 +162,13 @@ type RoundSession struct {
 	Key           string
 	Client        string
 	Auxiliary     bool
-	Summary       *RoundInsightSummary
-	Rounds        []*RoundInsight
+	// ThreadID is set for user sessions that belong to a thread; only these have titles.
+	ThreadID *objects.GUID
+	Title    *string
+	// TitlePending asks the page to call RefreshSessionTitles for this thread.
+	TitlePending bool
+	Summary      *RoundInsightSummary
+	Rounds       []*RoundInsight
 }
 
 // RoundInsightsResult is the answer of the roundInsights query.
