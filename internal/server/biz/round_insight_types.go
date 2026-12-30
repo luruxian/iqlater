@@ -153,16 +153,17 @@ type RoundSession struct {
 	DurationMs     int
 	UserID         *objects.GUID
 	FirstUserQuery *string
-	OpeningID      objects.GUID
-	ParentKey      *string
-	ParentRoundID  *objects.GUID
-	TaskName       *string
-	TestKind       *string // Legacy nullable field for cached clients; never inferred from message content.
-	Key            string
-	Client         string
-	Auxiliary      bool
-	Summary        *RoundInsightSummary
-	Rounds         []*RoundInsight
+	// openingIDs are the earliest rounds, tried in order for the opening question.
+	openingIDs    []objects.GUID
+	ParentKey     *string
+	ParentRoundID *objects.GUID
+	TaskName      *string
+	TestKind      *string // Legacy nullable field for cached clients; never inferred from message content.
+	Key           string
+	Client        string
+	Auxiliary     bool
+	Summary       *RoundInsightSummary
+	Rounds        []*RoundInsight
 }
 
 // RoundInsightsResult is the answer of the roundInsights query.

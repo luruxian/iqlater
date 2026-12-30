@@ -96,6 +96,11 @@ func harnessTurn(body []byte) harnessTurnInfo {
 			return true
 		})
 	}
+	// Claude Code's own title request quotes the session; it is not a question. Harness title requests carry the
+	// opening question and were handled above.
+	if !info.title && clientsession.IsTitleRequest(body) {
+		info.title, info.query = true, ""
+	}
 	// An inherited parent question is not a new question for the child.
 	if info.auxiliary {
 		info.query = ""

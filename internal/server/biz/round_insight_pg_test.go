@@ -625,3 +625,39 @@ func TestRoundInsight_FirstUserQueryUnwrapsClientContext(t *testing.T) {
 	require.NotNil(t, query)
 	require.Equal(t, "我的管理员账号密码是多少", *query)
 }
+
+const ccTitleRequestBody = `{"model":"m","messages":[{"role":"user","content":[{"type":"text","text":"<tools-used-before-summary>x</tools-used-before-summary>\n<session>\nhi\n</session>"}]}],
+ "output_config":{"format":{"type":"json_schema","schema":{"type":"object","required":["title"],"properties":{"title":{"type":"string"}}}}}}`
+
+func TestRoundInsight_SessionFirstQuerySkipsTitleRequest(t *testing.T) {
+	f := newRoundFixture(t)
+	for _, onlyTitle := range []bool{false, true} {
+		id := "claude-title-" + map[bool]string{false: "a", true: "b"}[onlyTitle]
+		th := f.client.Thread.Create().SetProjectID(f.projA).SetThreadID(id).SaveX(f.ctx)
+		add := func(name, body string, at time.Duration) {
+			tr := f.client.Trace.Create().SetProjectID(f.projA).SetTraceID("cc-" + id + name).SetKind(trace.KindUser).SetThreadID(th.ID).SaveX(f.ctx)
+			f.call(f.projA, tr, callSpec{at: at, latency: 100, status: request.StatusCompleted, body: body, agent: "claude-cli/2.1", execs: ok(100)})
+		}
+		add("title", ccTitleRequestBody, 0)
+		if !onlyTitle {
+			add("question", `{"model":"m","messages":[{"role":"user","content":"修复登录超时"}]}`, time.Second)
+		}
+	}
+
+	res, err := f.svc.ListRounds(f.ctx, f.window())
+	require.NoError(t, err)
+	require.Len(t, res.Sessions, 2)
+
+	for _, sess := range res.Sessions {
+		got, err := f.svc.SessionFirstUserQuery(f.ctx, sess)
+		require.NoError(t, err)
+
+		if sess.Summary.RoundCount == 1 {
+			require.Nil(t, got)
+		} else {
+			// Counting is out of scope: the title round is still counted.
+			require.Equal(t, 2, sess.Summary.RoundCount)
+			require.Equal(t, strp("修复登录超时"), got)
+		}
+	}
+}

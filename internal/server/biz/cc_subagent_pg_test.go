@@ -408,10 +408,10 @@ func TestCCTurnCache_IgnoresHarnessRecord(t *testing.T) {
 	dir := t.TempDir() + "/index"
 	require.NoError(t, f.svc.enableIndex(dir))
 	main, parent := f.ccLinkedPair()
-	// FirstUserQuery parses any client's body with the Harness parser and saves a turn-v1 record.
+	// FirstUserQuery parses any client's body with the Harness parser and saves a turn-v2 record.
 	_, _, err := f.svc.turnInfos(f.ctx, f.client, []*riCall{{req: parent}})
 	require.NoError(t, err)
-	harness := ccIndexFiles(t, dir, "turn-v1-")
+	harness := ccIndexFiles(t, dir, "turn-v2-")
 	require.Len(t, harness, 1)
 	before, err := os.ReadFile(dir + "/" + harness[0])
 	require.NoError(t, err)
@@ -443,16 +443,17 @@ func TestCCTurnCache_PruneRemovesExpired(t *testing.T) {
 	dir := t.TempDir() + "/index"
 	require.NoError(t, svc.enableIndex(dir))
 	old := time.Now().Add(-9 * 24 * time.Hour)
-	for _, name := range []string{"cc-turn-v1-1-1-1.idx", "cc-turn-v1-1-2-1.idx", "turn-v1-1-3-1.idx", "other.idx"} {
+	for _, name := range []string{"cc-turn-v1-1-1-1.idx", "cc-turn-v1-1-2-1.idx", "turn-v1-1-3-1.idx", "turn-v2-1-4-1.idx", "other.idx"} {
 		require.NoError(t, os.WriteFile(dir+"/"+name, []byte("x"), 0600))
 	}
-	for _, name := range []string{"cc-turn-v1-1-1-1.idx", "turn-v1-1-3-1.idx", "other.idx"} {
+	for _, name := range []string{"cc-turn-v1-1-1-1.idx", "turn-v1-1-3-1.idx", "turn-v2-1-4-1.idx", "other.idx"} {
 		require.NoError(t, os.Chtimes(dir+"/"+name, old, old))
 	}
 
 	svc.index.prune()
 	require.Equal(t, []string{"cc-turn-v1-1-2-1.idx"}, ccIndexFiles(t, dir, "cc-turn-v1-"))
 	require.Empty(t, ccIndexFiles(t, dir, "turn-v1-"), "harness pruning unchanged")
+	require.Empty(t, ccIndexFiles(t, dir, "turn-v2-"))
 	require.Len(t, ccIndexFiles(t, dir, "other.idx"), 1, "unknown files are left alone")
 }
 

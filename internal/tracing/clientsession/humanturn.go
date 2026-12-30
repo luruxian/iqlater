@@ -27,14 +27,18 @@ var systemReminderPattern = regexp.MustCompile(`(?s)<system-reminder>.*?</system
 // systemReminderPattern must stay as it is because it feeds the thread and turn hashes.
 var displayReminderPattern = regexp.MustCompile(`(?s)<system-reminder(?:\s[^>]*)?>.*?</system-reminder>`)
 
+// ideContextPattern matches what an IDE extension puts in front of the words a person typed. Display only, like the above.
+var ideContextPattern = regexp.MustCompile(`(?s)<ide_opened_file>.*?</ide_opened_file>|<ide_selection>.*?</ide_selection>`)
+
 // userQueryPattern matches the wrapper some clients put around the words a person typed.
 var userQueryPattern = regexp.MustCompile(`(?s)<user_query>(.*?)</user_query>`)
 
 // HumanText returns what a person actually wrote in one user message, for display.
-// It drops <system-reminder> blocks, unwraps <user_query>, and reports false for messages a client injected
+// It drops <system-reminder> blocks and IDE context, unwraps <user_query>, and reports false for messages a client injected
 // (reminders only, environment context, task notifications) so the caller can look at an earlier message.
 func HumanText(raw string) (string, bool) {
-	text := strings.TrimSpace(displayReminderPattern.ReplaceAllString(raw, ""))
+	text := displayReminderPattern.ReplaceAllString(raw, "")
+	text = strings.TrimSpace(ideContextPattern.ReplaceAllString(text, ""))
 
 	if found := userQueryPattern.FindAllStringSubmatch(text, -1); len(found) > 0 {
 		parts := make([]string, 0, len(found))

@@ -50,3 +50,12 @@ func TestHumanTextDoesNotChangeTurnDerivation(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "hello", text)
 }
+
+func TestHumanTextDropsIDEContext(t *testing.T) {
+	got, ok := HumanText("<ide_opened_file>The user opened a.md</ide_opened_file> hi")
+	require.True(t, ok)
+	require.Equal(t, "hi", got)
+
+	_, ok = HumanText("<ide_selection>x</ide_selection>")
+	require.False(t, ok)
+}

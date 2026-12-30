@@ -63,10 +63,7 @@ func (r *roundInsightResolver) FirstUserQuery(ctx context.Context, obj *biz.Roun
 
 // FirstUserQuery is the resolver for the firstUserQuery field.
 func (r *roundSessionResolver) FirstUserQuery(ctx context.Context, obj *biz.RoundSession) (*string, error) {
-	if obj.Auxiliary || obj.FirstUserQuery != nil {
-		return obj.FirstUserQuery, nil
-	}
-	return r.roundInsightService.FirstUserQuery(ctx, obj.OpeningID)
+	return r.roundInsightService.SessionFirstUserQuery(ctx, obj)
 }
 
 // RoundInsight returns RoundInsightResolver implementation.

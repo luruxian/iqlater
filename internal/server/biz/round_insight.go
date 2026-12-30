@@ -53,6 +53,7 @@ const (
 	// trace for a whole session; the time a person spent away is not part of any round.
 	roundInsightIdleSplit    = 30 * time.Minute
 	roundQueryMaxRunes       = 300
+	roundOpeningTries        = 10
 	roundInsightDefaultLimit = 50
 	roundInsightMaxLimit     = 200
 )
@@ -285,7 +286,10 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	cxl.resolve(sessions)
 	for _, group := range sessions {
 		first := group.Rounds[0]
-		group.UserID, group.StartedAt, group.EndedAt, group.OpeningID = first.UserID, first.StartedAt, first.EndedAt, first.ID
+		group.UserID, group.StartedAt, group.EndedAt = first.UserID, first.StartedAt, first.EndedAt
+		for _, r := range group.Rounds[:min(len(group.Rounds), roundOpeningTries)] {
+			group.openingIDs = append(group.openingIDs, r.ID)
+		}
 		for _, r := range group.Rounds {
 			if r.EndedAt.After(group.EndedAt) {
 				group.EndedAt = r.EndedAt
@@ -1141,6 +1145,23 @@ func (s *RoundInsightService) FirstUserQuery(ctx context.Context, id objects.GUI
 	if q := infos[r.ID].query; q != "" {
 		return &q, nil
 	}
+	return nil, nil
+}
+
+// SessionFirstUserQuery returns the first question of the session in the window. Rounds that hold only a client's own
+// request, such as a title request, have no question and are skipped.
+func (s *RoundInsightService) SessionFirstUserQuery(ctx context.Context, sess *RoundSession) (*string, error) {
+	if sess.Auxiliary || sess.FirstUserQuery != nil {
+		return sess.FirstUserQuery, nil
+	}
+
+	for _, id := range sess.openingIDs {
+		query, err := s.FirstUserQuery(ctx, id)
+		if err != nil || query != nil {
+			return query, err
+		}
+	}
+
 	return nil, nil
 }
 

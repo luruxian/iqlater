@@ -4,8 +4,9 @@
 //   internal/server/biz/ri_preheat.go
 //   internal/server/biz/cc_links.go
 // 注意事项: 命中前仍按调用者权限查请求。索引只作可重建缓存，失败回退实时解析。
-//   Claude Code 委派记录用独立的 cc-turn-v1- 前缀和结构，不读写 turn-v1- 文件：
+//   Claude Code 委派记录用独立的 cc-turn-v1- 前缀和结构，不读写 turn-v2- 文件：
 //   后者可能已存有 Harness 解析器对同一请求的结果，里面没有委派信息。
+//   turn-v1- 是旧版本，可能把客户端的起标题请求存成首问，不再读取，只按期限清理。
 
 package biz
 
@@ -106,7 +107,7 @@ func (s *RoundInsightService) enableIndex(dir string) error {
 	return nil
 }
 func (k turnCacheKey) filename() string {
-	return fmt.Sprintf("turn-v1-%d-%d-%d.idx", k.project, k.id, k.updated)
+	return fmt.Sprintf("turn-v2-%d-%d-%d.idx", k.project, k.id, k.updated)
 }
 func (d *riDiskIndex) load(k turnCacheKey) (harnessTurnInfo, bool) {
 	var zero harnessTurnInfo
@@ -343,7 +344,7 @@ func (d *riDiskIndex) prune() {
 	}
 	for _, e := range entries {
 		blob := strings.HasPrefix(e.Name(), "blob-")
-		indexed := blob || strings.HasPrefix(e.Name(), "turn-v1-") || strings.HasPrefix(e.Name(), "cc-turn-v1-")
+		indexed := blob || strings.HasPrefix(e.Name(), "turn-v1-") || strings.HasPrefix(e.Name(), "turn-v2-") || strings.HasPrefix(e.Name(), "cc-turn-v1-")
 		if !indexed || !strings.HasSuffix(e.Name(), ".idx") || !e.Type().IsRegular() {
 			continue
 		}
