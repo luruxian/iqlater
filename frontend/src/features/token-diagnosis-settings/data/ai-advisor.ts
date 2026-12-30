@@ -121,13 +121,14 @@ function serverMessage(error: unknown) {
 export function useUpdateAIAdvisorSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: UpdateInput) => {
+    mutationFn: async (input: Partial<UpdateInput>) => {
       const data = await graphqlRequest<{ updateAIAdvisorSettings: boolean }>(UPDATE_MUTATION, { input });
       return data.updateAIAdvisorSettings;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: KEY });
       toast.success(i18n.t('system.aiAdvisor.saved'));
+      // Stay pending until the saved settings are reloaded, so that a late reload cannot undo the next change.
+      return queryClient.invalidateQueries({ queryKey: KEY });
     },
     onError: (error) => {
       toast.error(serverMessage(error) || i18n.t('common.errors.systemUpdateFailed'));

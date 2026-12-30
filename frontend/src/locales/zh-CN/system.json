@@ -640,7 +640,7 @@
   "system.aiAdvisor.loadFailed": "加载设置失败，请刷新后重试。",
   "system.aiAdvisor.saved": "Token 诊断设置已保存",
   "system.aiAdvisor.enabled.label": "启用 AI 分析",
-  "system.aiAdvisor.enabled.description": "关闭后不再调用模型，员工的 Token 诊断页面只显示规则建议。启用前需要选择渠道和模型，并填写上下文窗口。没有每日上限，费用随使用量增长。",
+  "system.aiAdvisor.enabled.description": "关闭后不再调用模型，员工的 Token 诊断页面只显示规则建议。启用前需要选择渠道和模型，并填写上下文窗口。没有每日上限，费用随使用量增长。开关会立即保存，打开时会一并保存页面上的其他修改。",
   "system.aiAdvisor.model.label": "模型",
   "system.aiAdvisor.units.tokens": "Token",
   "system.aiAdvisor.units.percent": "%",

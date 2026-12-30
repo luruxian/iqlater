@@ -832,13 +832,49 @@ fixture('ai-advisor-problem','ai-advisor-problem',async p=>{
   await pick(p,'channelID','主渠道');
   await expect(p.getByTestId('ai-advisor-problem')).toHaveCount(0);
 });
+fixture('ai-advisor-toggle','ai-advisor-ready',async p=>{
+  const toggle=p.locator('#ai-advisor-enabled');
+  const saved=()=>p.evaluate(()=>window.__saved);
+  await pick(p,'channelID','备用渠道');
+  await pick(p,'model','big-model');
+  // Off: saved at once and alone; the unsaved model stays on the page.
+  await toggle.click();
+  await expect.poll(async()=>(await saved()).length).toBe(1);
+  assert.deepEqual((await saved())[0],{enabled:false});
+  await expect(toggle).not.toBeChecked();
+  await expect(p.locator('#ai-advisor-model')).toContainText('big-model');
+  // On: what the page shows is what gets enabled.
+  await toggle.click();
+  await expect.poll(async()=>(await saved()).length).toBe(2);
+  const on=(await saved())[1];
+  assert.deepEqual([on.enabled,on.model,on.contextWindow],[true,'big-model',200000]);
+  await expect(toggle).toBeChecked();
+  await shot(p,'70-ai-advisor-toggle');
+});
+fixture('ai-advisor-togglefail','ai-advisor-togglefail',async p=>{
+  const toggle=p.locator('#ai-advisor-enabled');
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect.poll(()=>p.evaluate(()=>window.__attempts)).toBe(1);
+  await expect(toggle).toBeChecked();
+});
+fixture('company-costs','company-costs',async p=>{
+  const table=p.getByRole('table',{name:'公司本月费用'});
+  await expect(table.getByRole('columnheader')).toHaveText(['费用项','金额','未定价次数']);
+  await expect(table.locator('tbody tr')).toHaveCount(4);
+  await expect(table.locator('tbody tr').nth(2).locator('td')).toHaveText(['Token 诊断','$10.00','1']);
+  await expect(table.locator('tbody tr').nth(3).locator('td')).toHaveText(['测试渠道','$0.50','0']);
+  await expect(table.locator('tfoot tr').locator('td')).toHaveText(['公司本月合计','$43.50','2']);
+  await shot(p,'71-company-costs');
+});
 fixture('ai-advisor-nochannel','ai-advisor-nochannel',async p=>{
   await expect(p.getByTestId('ai-advisor-form')).toContainText('本公司没有已启用的渠道');
   await expect(p.locator('#ai-advisor-model')).toBeDisabled();
 });
 fixture('ai-advisor-new','ai-advisor-new&lang=en',async p=>{
+  // Without a channel the switch goes back off and says what is missing.
   await p.getByRole('switch').first().click();
-  await click(p,'Save');
+  await expect(p.locator('#ai-advisor-enabled')).not.toBeChecked();
   await expect(p.locator('[data-field-error=channelID]')).toContainText('Required before enabling.');
   await expect(p.locator('[data-field-error=contextWindow]')).toBeVisible();
   await expect(p.locator('body')).not.toContainText('system.aiAdvisor');

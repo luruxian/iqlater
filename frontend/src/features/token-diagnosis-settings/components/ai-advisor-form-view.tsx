@@ -15,7 +15,7 @@
 //   已保存的渠道可能已停用或删除，不在可选列表里，此时必须显示原因，不能显示成“未选择”。
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -193,7 +193,7 @@ type ViewProps = {
   saving: boolean;
   testing: boolean;
   testResult?: AIAdvisorTestResult;
-  onSave: (input: UpdateInput) => Promise<unknown>;
+  onSave: (input: Partial<UpdateInput>) => Promise<unknown>;
   onTest: () => void;
   /** Deletes every saved advice entry and resolves to the number deleted. */
   onPurge: () => Promise<number>;
@@ -210,8 +210,17 @@ function Form({ settings, channels, saving, testing, testResult, onSave, onTest,
 
   // Usage changes after every test; reset the form only when the saved settings themselves changed.
   const saved = useMemo(() => JSON.stringify(toFormValues(settings)), [settings]);
+  const lastSaved = useRef(saved);
   useEffect(() => {
-    setValues(JSON.parse(saved));
+    const next: FormValues = JSON.parse(saved);
+    const before: FormValues = JSON.parse(lastSaved.current);
+    lastSaved.current = saved;
+    // The switch saves itself, so it must not drop the other unsaved edits.
+    if (before.enabled !== next.enabled && JSON.stringify({ ...before, enabled: next.enabled }) === saved) {
+      setValues((current) => ({ ...current, enabled: next.enabled }));
+      return;
+    }
+    setValues(next);
     setErrors({});
     setSubmitted(false);
   }, [saved]);
@@ -222,16 +231,32 @@ function Form({ settings, channels, saving, testing, testResult, onSave, onTest,
   };
   const change = <K extends keyof FormValues>(name: K, value: FormValues[K]) => apply({ ...values, [name]: value });
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const found = validateForm(values);
+  const check = (next: FormValues) => {
+    const found = validateForm(next);
     setErrors(found);
     setSubmitted(true);
-    if (Object.keys(found).length) {
-      // An error inside the collapsed section would otherwise be invisible.
-      if (ADVANCED_NUMBERS.some((name) => found[name]) || found.promptSuffix) setAdvanced(true);
-      return;
+    // An error inside the collapsed section would otherwise be invisible.
+    if (ADVANCED_NUMBERS.some((name) => found[name]) || found.promptSuffix) setAdvanced(true);
+    return Object.keys(found).length === 0;
+  };
+
+  // Switching on saves the whole form, so that the choices on the page are the ones that get enabled. Switching off
+  // saves nothing else and needs no valid form.
+  const toggle = async (enabled: boolean) => {
+    const next = { ...values, enabled };
+    if (enabled && !check(next)) return;
+    setValues(next);
+    try {
+      await onSave(enabled ? buildInput(next) : { enabled });
+    } catch {
+      // The mutation's onError already shows the message.
+      setValues((current) => ({ ...current, enabled: !enabled }));
     }
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!check(values)) return;
     try {
       await onSave(buildInput(values));
     } catch {
@@ -279,7 +304,12 @@ function Form({ settings, channels, saving, testing, testResult, onSave, onTest,
           </Label>
           <div className='text-muted-foreground text-sm'>{t('system.aiAdvisor.enabled.description')}</div>
         </div>
-        <Switch id='ai-advisor-enabled' checked={values.enabled} onCheckedChange={(v) => change('enabled', v)} />
+        <Switch
+          id='ai-advisor-enabled'
+          checked={values.enabled}
+          disabled={saving || testing || locked}
+          onCheckedChange={(v) => void toggle(v)}
+        />
       </div>
 
       <Separator />

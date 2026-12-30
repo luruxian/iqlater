@@ -17,6 +17,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { ContextWorkbench } from '@/features/round-insights/components/context-workbench';
 import { SessionSnapshots } from '@/features/round-insights/components/session-snapshots';
 import { SessionAttribution } from '@/features/round-insights/components/attribution-view';
+import { CompanyMonthCostsTable } from '@/features/projects/components/company-month-costs';
 import { AIAdvisorView } from '@/features/token-diagnosis-settings/components/ai-advisor-form-view';
 import { useAuthStore } from '@/stores/authStore';
 import { RouterContextProvider, createMemoryHistory, createRootRoute, createRouter } from '@tanstack/react-router';
@@ -29,6 +30,8 @@ import zhSystem from '@/locales/zh-CN/system.json';
 import enSystem from '@/locales/en/system.json';
 import zhBase from '@/locales/zh-CN/base.json';
 import enBase from '@/locales/en/base.json';
+import zhProjects from '@/locales/zh-CN/projects.json';
+import enProjects from '@/locales/en/projects.json';
 import '@/index.css';
 import { fixture } from './fixture';
 
@@ -49,7 +52,7 @@ const advisorChannels=[
 const noCost={cost:0,calls:0,unpricedCalls:0};
 const advisorSettings={enabled:false,channelID:null as string|null,model:'',problem:'' as '' | 'channel_missing' | 'channel_disabled' | 'model_missing',contextWindow:0,maxOutputTokens:4096,inputBudgetPercent:70,timeoutSeconds:60,concurrency:2,minRequests:5,minInputTokens:20000,regenerateMinutes:30,sendNames:false,promptSuffix:'',usage:{callsToday:12,cacheHitsToday:30,failuresToday:1,promptTokens:48210,completionTokens:6120,avgLatencyMs:8400,lastError:'upstream timeout'},costToday:noCost,costLast30Days:noCost};
 const advisorReady={...advisorSettings,enabled:true,channelID:'gid://axonhub/Channel/1',model:'demo-model',contextWindow:128000,costToday:{cost:0.35,calls:12,unpricedCalls:2},costLast30Days:{cost:0,calls:4,unpricedCalls:4}};
-const advisorScenario=scenario==='ai-advisor-ready'?advisorReady:scenario==='ai-advisor-problem'?{...advisorReady,channelID:'gid://axonhub/Channel/9',problem:'channel_disabled' as const}:advisorSettings;
+const advisorScenario=scenario==='ai-advisor-ready'||scenario==='ai-advisor-togglefail'?advisorReady:scenario==='ai-advisor-problem'?{...advisorReady,channelID:'gid://axonhub/Channel/9',problem:'channel_disabled' as const}:advisorSettings;
 // The company admin sees the entry to the settings on the advice card.
 if(params.has('admin'))useAuthStore.setState(state=>({auth:{...state.auth,user:{isOwner:true} as typeof state.auth.user}}));
 const router=createRouter({routeTree:createRootRoute(),history:createMemoryHistory()});
@@ -60,7 +63,13 @@ function AIAdvisor() {
   const [settings,setSettings]=useState(advisorScenario);
   return <AIAdvisorView settings={settings} channels={scenario==='ai-advisor-nochannel'?[]:advisorChannels} saving={false} testing={false}
     testResult={tested?{success:true,latencyMs:1800,promptTokens:120,completionTokens:64,outputValid:true,message:'OK'}:undefined}
-    onSave={async(input)=>{setSaved(prev=>[...prev,input]);}} onTest={()=>{setTested(true);setSettings(prev=>({...prev,usage:{...prev.usage,callsToday:prev.usage.callsToday+1}}));}}
+    onSave={async(input)=>{
+      const w=window as any;w.__attempts=(w.__attempts||0)+1;
+      if(scenario==='ai-advisor-togglefail')throw new Error('save failed');
+      setSaved(prev=>[...prev,input]);
+      // The page reloads the settings after every save.
+      setSettings(prev=>({...prev,...input}));
+    }} onTest={()=>{setTested(true);setSettings(prev=>({...prev,usage:{...prev.usage,callsToday:prev.usage.callsToday+1}}));}}
     onPurge={async()=>{
       const w=window as any;w.__purged=(w.__purged||0)+1;
       if(scenario==='ai-advisor-purgefail')throw new Error('purge failed with secret detail');
@@ -96,9 +105,11 @@ function Technical() {
 const client = new QueryClient({ defaultOptions:{queries:{retry:false}} });
 const translations = import.meta.glob('../../src/locales/{zh-CN,en}/*context*.json',{eager:true,import:'default'});
 const merge = (lang:string) => Object.assign({},...Object.entries(translations).filter(([p])=>p.includes('/'+lang+'/')).map(([,v])=>v));
-i18n.use(initReactI18next).init({lng:params.get('lang')||'zh-CN',fallbackLng:'en',keySeparator:false,interpolation:{escapeValue:false},resources:{'zh-CN':{translation:{...zhBase,...zhSystem,...zh,...zhCurrency,...merge('zh-CN')}},en:{translation:{...enBase,...enSystem,...en,...enCurrency,...merge('en')}}}}).then(()=>{
+i18n.use(initReactI18next).init({lng:params.get('lang')||'zh-CN',fallbackLng:'en',keySeparator:false,interpolation:{escapeValue:false},resources:{'zh-CN':{translation:{...zhBase,...zhProjects,...zhSystem,...zh,...zhCurrency,...merge('zh-CN')}},en:{translation:{...enBase,...enProjects,...enSystem,...en,...enCurrency,...merge('en')}}}}).then(()=>{
   createRoot(document.getElementById('root')!).render(<RouterContextProvider router={router}><QueryClientProvider client={client}><TooltipProvider>
-    {scenario.startsWith('ai-advisor') ? <><AIAdvisor/><Toaster/></> : sessionAnalysis ? (
+    {scenario==='company-costs' ? <CompanyMonthCostsTable formatCurrency={v=>'$'+v.toFixed(2)} data={{totalCost:43.5,unpricedCount:2,lines:[
+      {kind:'departments',cost:30,unpricedCount:1},{kind:'archived_departments',cost:3,unpricedCount:0},{kind:'token_diagnosis',cost:10,unpricedCount:1},{kind:'channel_test',cost:0.5,unpricedCount:0}]}}/> :
+    scenario.startsWith('ai-advisor') ? <><AIAdvisor/><Toaster/></> : sessionAnalysis ? (
       <SessionAttribution roundID='sample-1' range={range} windowStats={windowStats} onLocate={(r)=>{document.body.dataset.evidence=`${r.roundID}:${r.step}`}}/>
     ) : sessionView ? <SessionSnapshots anchor='sample-1' openDetail={()=>null}/> : (
       <ContextWorkbench {...props} onTechnical={()=>{document.body.dataset.technical='opened'}}><Technical/></ContextWorkbench>
