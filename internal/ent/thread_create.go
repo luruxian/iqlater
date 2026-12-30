@@ -204,6 +204,48 @@ func (_c *ThreadCreate) SetNillableUsageRefreshedAt(v *time.Time) *ThreadCreate 
 	return _c
 }
 
+// SetTitle sets the "title" field.
+func (_c *ThreadCreate) SetTitle(v string) *ThreadCreate {
+	_c.mutation.SetTitle(v)
+	return _c
+}
+
+// SetNillableTitle sets the "title" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableTitle(v *string) *ThreadCreate {
+	if v != nil {
+		_c.SetTitle(*v)
+	}
+	return _c
+}
+
+// SetTitleSource sets the "title_source" field.
+func (_c *ThreadCreate) SetTitleSource(v thread.TitleSource) *ThreadCreate {
+	_c.mutation.SetTitleSource(v)
+	return _c
+}
+
+// SetNillableTitleSource sets the "title_source" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableTitleSource(v *thread.TitleSource) *ThreadCreate {
+	if v != nil {
+		_c.SetTitleSource(*v)
+	}
+	return _c
+}
+
+// SetTitleCheckedAt sets the "title_checked_at" field.
+func (_c *ThreadCreate) SetTitleCheckedAt(v time.Time) *ThreadCreate {
+	_c.mutation.SetTitleCheckedAt(v)
+	return _c
+}
+
+// SetNillableTitleCheckedAt sets the "title_checked_at" field if the given value is not nil.
+func (_c *ThreadCreate) SetNillableTitleCheckedAt(v *time.Time) *ThreadCreate {
+	if v != nil {
+		_c.SetTitleCheckedAt(*v)
+	}
+	return _c
+}
+
 // SetProject sets the "project" edge to the Project entity.
 func (_c *ThreadCreate) SetProject(v *Project) *ThreadCreate {
 	return _c.SetProjectID(v.ID)
@@ -307,6 +349,14 @@ func (_c *ThreadCreate) defaults() error {
 		v := thread.DefaultHighConsumption
 		_c.mutation.SetHighConsumption(v)
 	}
+	if _, ok := _c.mutation.Title(); !ok {
+		v := thread.DefaultTitle
+		_c.mutation.SetTitle(v)
+	}
+	if _, ok := _c.mutation.TitleSource(); !ok {
+		v := thread.DefaultTitleSource
+		_c.mutation.SetTitleSource(v)
+	}
 	return nil
 }
 
@@ -350,6 +400,22 @@ func (_c *ThreadCreate) check() error {
 	if v, ok := _c.mutation.HighConsumption(); ok {
 		if err := thread.HighConsumptionValidator(v); err != nil {
 			return &ValidationError{Name: "high_consumption", err: fmt.Errorf(`ent: validator failed for field "Thread.high_consumption": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Title(); !ok {
+		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "Thread.title"`)}
+	}
+	if v, ok := _c.mutation.Title(); ok {
+		if err := thread.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Thread.title": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.TitleSource(); !ok {
+		return &ValidationError{Name: "title_source", err: errors.New(`ent: missing required field "Thread.title_source"`)}
+	}
+	if v, ok := _c.mutation.TitleSource(); ok {
+		if err := thread.TitleSourceValidator(v); err != nil {
+			return &ValidationError{Name: "title_source", err: fmt.Errorf(`ent: validator failed for field "Thread.title_source": %w`, err)}
 		}
 	}
 	if len(_c.mutation.ProjectIDs()) == 0 {
@@ -433,6 +499,18 @@ func (_c *ThreadCreate) createSpec() (*Thread, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UsageRefreshedAt(); ok {
 		_spec.SetField(thread.FieldUsageRefreshedAt, field.TypeTime, value)
 		_node.UsageRefreshedAt = &value
+	}
+	if value, ok := _c.mutation.Title(); ok {
+		_spec.SetField(thread.FieldTitle, field.TypeString, value)
+		_node.Title = value
+	}
+	if value, ok := _c.mutation.TitleSource(); ok {
+		_spec.SetField(thread.FieldTitleSource, field.TypeEnum, value)
+		_node.TitleSource = value
+	}
+	if value, ok := _c.mutation.TitleCheckedAt(); ok {
+		_spec.SetField(thread.FieldTitleCheckedAt, field.TypeTime, value)
+		_node.TitleCheckedAt = &value
 	}
 	if nodes := _c.mutation.ProjectIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -711,6 +789,48 @@ func (u *ThreadUpsert) ClearUsageRefreshedAt() *ThreadUpsert {
 	return u
 }
 
+// SetTitle sets the "title" field.
+func (u *ThreadUpsert) SetTitle(v string) *ThreadUpsert {
+	u.Set(thread.FieldTitle, v)
+	return u
+}
+
+// UpdateTitle sets the "title" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateTitle() *ThreadUpsert {
+	u.SetExcluded(thread.FieldTitle)
+	return u
+}
+
+// SetTitleSource sets the "title_source" field.
+func (u *ThreadUpsert) SetTitleSource(v thread.TitleSource) *ThreadUpsert {
+	u.Set(thread.FieldTitleSource, v)
+	return u
+}
+
+// UpdateTitleSource sets the "title_source" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateTitleSource() *ThreadUpsert {
+	u.SetExcluded(thread.FieldTitleSource)
+	return u
+}
+
+// SetTitleCheckedAt sets the "title_checked_at" field.
+func (u *ThreadUpsert) SetTitleCheckedAt(v time.Time) *ThreadUpsert {
+	u.Set(thread.FieldTitleCheckedAt, v)
+	return u
+}
+
+// UpdateTitleCheckedAt sets the "title_checked_at" field to the value that was provided on create.
+func (u *ThreadUpsert) UpdateTitleCheckedAt() *ThreadUpsert {
+	u.SetExcluded(thread.FieldTitleCheckedAt)
+	return u
+}
+
+// ClearTitleCheckedAt clears the value of the "title_checked_at" field.
+func (u *ThreadUpsert) ClearTitleCheckedAt() *ThreadUpsert {
+	u.SetNull(thread.FieldTitleCheckedAt)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
 //
@@ -980,6 +1100,55 @@ func (u *ThreadUpsertOne) UpdateUsageRefreshedAt() *ThreadUpsertOne {
 func (u *ThreadUpsertOne) ClearUsageRefreshedAt() *ThreadUpsertOne {
 	return u.Update(func(s *ThreadUpsert) {
 		s.ClearUsageRefreshedAt()
+	})
+}
+
+// SetTitle sets the "title" field.
+func (u *ThreadUpsertOne) SetTitle(v string) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTitle(v)
+	})
+}
+
+// UpdateTitle sets the "title" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateTitle() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTitle()
+	})
+}
+
+// SetTitleSource sets the "title_source" field.
+func (u *ThreadUpsertOne) SetTitleSource(v thread.TitleSource) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTitleSource(v)
+	})
+}
+
+// UpdateTitleSource sets the "title_source" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateTitleSource() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTitleSource()
+	})
+}
+
+// SetTitleCheckedAt sets the "title_checked_at" field.
+func (u *ThreadUpsertOne) SetTitleCheckedAt(v time.Time) *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTitleCheckedAt(v)
+	})
+}
+
+// UpdateTitleCheckedAt sets the "title_checked_at" field to the value that was provided on create.
+func (u *ThreadUpsertOne) UpdateTitleCheckedAt() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTitleCheckedAt()
+	})
+}
+
+// ClearTitleCheckedAt clears the value of the "title_checked_at" field.
+func (u *ThreadUpsertOne) ClearTitleCheckedAt() *ThreadUpsertOne {
+	return u.Update(func(s *ThreadUpsert) {
+		s.ClearTitleCheckedAt()
 	})
 }
 
@@ -1418,6 +1587,55 @@ func (u *ThreadUpsertBulk) UpdateUsageRefreshedAt() *ThreadUpsertBulk {
 func (u *ThreadUpsertBulk) ClearUsageRefreshedAt() *ThreadUpsertBulk {
 	return u.Update(func(s *ThreadUpsert) {
 		s.ClearUsageRefreshedAt()
+	})
+}
+
+// SetTitle sets the "title" field.
+func (u *ThreadUpsertBulk) SetTitle(v string) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTitle(v)
+	})
+}
+
+// UpdateTitle sets the "title" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateTitle() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTitle()
+	})
+}
+
+// SetTitleSource sets the "title_source" field.
+func (u *ThreadUpsertBulk) SetTitleSource(v thread.TitleSource) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTitleSource(v)
+	})
+}
+
+// UpdateTitleSource sets the "title_source" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateTitleSource() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTitleSource()
+	})
+}
+
+// SetTitleCheckedAt sets the "title_checked_at" field.
+func (u *ThreadUpsertBulk) SetTitleCheckedAt(v time.Time) *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.SetTitleCheckedAt(v)
+	})
+}
+
+// UpdateTitleCheckedAt sets the "title_checked_at" field to the value that was provided on create.
+func (u *ThreadUpsertBulk) UpdateTitleCheckedAt() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.UpdateTitleCheckedAt()
+	})
+}
+
+// ClearTitleCheckedAt clears the value of the "title_checked_at" field.
+func (u *ThreadUpsertBulk) ClearTitleCheckedAt() *ThreadUpsertBulk {
+	return u.Update(func(s *ThreadUpsert) {
+		s.ClearTitleCheckedAt()
 	})
 }
 

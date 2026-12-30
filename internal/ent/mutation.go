@@ -51491,6 +51491,9 @@ type ThreadMutation struct {
 	last_usage_at          *time.Time
 	high_consumption       *thread.HighConsumption
 	usage_refreshed_at     *time.Time
+	title                  *string
+	title_source           *thread.TitleSource
+	title_checked_at       *time.Time
 	clearedFields          map[string]struct{}
 	project                *int
 	clearedproject         bool
@@ -52250,6 +52253,127 @@ func (m *ThreadMutation) ResetUsageRefreshedAt() {
 	delete(m.clearedFields, thread.FieldUsageRefreshedAt)
 }
 
+// SetTitle sets the "title" field.
+func (m *ThreadMutation) SetTitle(s string) {
+	m.title = &s
+}
+
+// Title returns the value of the "title" field in the mutation.
+func (m *ThreadMutation) Title() (r string, exists bool) {
+	v := m.title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitle returns the old "title" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
+	}
+	return oldValue.Title, nil
+}
+
+// ResetTitle resets all changes to the "title" field.
+func (m *ThreadMutation) ResetTitle() {
+	m.title = nil
+}
+
+// SetTitleSource sets the "title_source" field.
+func (m *ThreadMutation) SetTitleSource(ts thread.TitleSource) {
+	m.title_source = &ts
+}
+
+// TitleSource returns the value of the "title_source" field in the mutation.
+func (m *ThreadMutation) TitleSource() (r thread.TitleSource, exists bool) {
+	v := m.title_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitleSource returns the old "title_source" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldTitleSource(ctx context.Context) (v thread.TitleSource, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitleSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitleSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitleSource: %w", err)
+	}
+	return oldValue.TitleSource, nil
+}
+
+// ResetTitleSource resets all changes to the "title_source" field.
+func (m *ThreadMutation) ResetTitleSource() {
+	m.title_source = nil
+}
+
+// SetTitleCheckedAt sets the "title_checked_at" field.
+func (m *ThreadMutation) SetTitleCheckedAt(t time.Time) {
+	m.title_checked_at = &t
+}
+
+// TitleCheckedAt returns the value of the "title_checked_at" field in the mutation.
+func (m *ThreadMutation) TitleCheckedAt() (r time.Time, exists bool) {
+	v := m.title_checked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitleCheckedAt returns the old "title_checked_at" field's value of the Thread entity.
+// If the Thread object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ThreadMutation) OldTitleCheckedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitleCheckedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitleCheckedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitleCheckedAt: %w", err)
+	}
+	return oldValue.TitleCheckedAt, nil
+}
+
+// ClearTitleCheckedAt clears the value of the "title_checked_at" field.
+func (m *ThreadMutation) ClearTitleCheckedAt() {
+	m.title_checked_at = nil
+	m.clearedFields[thread.FieldTitleCheckedAt] = struct{}{}
+}
+
+// TitleCheckedAtCleared returns if the "title_checked_at" field was cleared in this mutation.
+func (m *ThreadMutation) TitleCheckedAtCleared() bool {
+	_, ok := m.clearedFields[thread.FieldTitleCheckedAt]
+	return ok
+}
+
+// ResetTitleCheckedAt resets all changes to the "title_checked_at" field.
+func (m *ThreadMutation) ResetTitleCheckedAt() {
+	m.title_checked_at = nil
+	delete(m.clearedFields, thread.FieldTitleCheckedAt)
+}
+
 // ClearProject clears the "project" edge to the Project entity.
 func (m *ThreadMutation) ClearProject() {
 	m.clearedproject = true
@@ -52365,7 +52489,7 @@ func (m *ThreadMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ThreadMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 17)
 	if m.created_at != nil {
 		fields = append(fields, thread.FieldCreatedAt)
 	}
@@ -52408,6 +52532,15 @@ func (m *ThreadMutation) Fields() []string {
 	if m.usage_refreshed_at != nil {
 		fields = append(fields, thread.FieldUsageRefreshedAt)
 	}
+	if m.title != nil {
+		fields = append(fields, thread.FieldTitle)
+	}
+	if m.title_source != nil {
+		fields = append(fields, thread.FieldTitleSource)
+	}
+	if m.title_checked_at != nil {
+		fields = append(fields, thread.FieldTitleCheckedAt)
+	}
 	return fields
 }
 
@@ -52444,6 +52577,12 @@ func (m *ThreadMutation) Field(name string) (ent.Value, bool) {
 		return m.HighConsumption()
 	case thread.FieldUsageRefreshedAt:
 		return m.UsageRefreshedAt()
+	case thread.FieldTitle:
+		return m.Title()
+	case thread.FieldTitleSource:
+		return m.TitleSource()
+	case thread.FieldTitleCheckedAt:
+		return m.TitleCheckedAt()
 	}
 	return nil, false
 }
@@ -52481,6 +52620,12 @@ func (m *ThreadMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldHighConsumption(ctx)
 	case thread.FieldUsageRefreshedAt:
 		return m.OldUsageRefreshedAt(ctx)
+	case thread.FieldTitle:
+		return m.OldTitle(ctx)
+	case thread.FieldTitleSource:
+		return m.OldTitleSource(ctx)
+	case thread.FieldTitleCheckedAt:
+		return m.OldTitleCheckedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown Thread field %s", name)
 }
@@ -52587,6 +52732,27 @@ func (m *ThreadMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUsageRefreshedAt(v)
+		return nil
+	case thread.FieldTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitle(v)
+		return nil
+	case thread.FieldTitleSource:
+		v, ok := value.(thread.TitleSource)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitleSource(v)
+		return nil
+	case thread.FieldTitleCheckedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitleCheckedAt(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Thread field %s", name)
@@ -52699,6 +52865,9 @@ func (m *ThreadMutation) ClearedFields() []string {
 	if m.FieldCleared(thread.FieldUsageRefreshedAt) {
 		fields = append(fields, thread.FieldUsageRefreshedAt)
 	}
+	if m.FieldCleared(thread.FieldTitleCheckedAt) {
+		fields = append(fields, thread.FieldTitleCheckedAt)
+	}
 	return fields
 }
 
@@ -52718,6 +52887,9 @@ func (m *ThreadMutation) ClearField(name string) error {
 		return nil
 	case thread.FieldUsageRefreshedAt:
 		m.ClearUsageRefreshedAt()
+		return nil
+	case thread.FieldTitleCheckedAt:
+		m.ClearTitleCheckedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Thread nullable field %s", name)
@@ -52768,6 +52940,15 @@ func (m *ThreadMutation) ResetField(name string) error {
 		return nil
 	case thread.FieldUsageRefreshedAt:
 		m.ResetUsageRefreshedAt()
+		return nil
+	case thread.FieldTitle:
+		m.ResetTitle()
+		return nil
+	case thread.FieldTitleSource:
+		m.ResetTitleSource()
+		return nil
+	case thread.FieldTitleCheckedAt:
+		m.ResetTitleCheckedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Thread field %s", name)

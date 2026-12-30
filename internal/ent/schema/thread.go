@@ -102,6 +102,16 @@ func (Thread) Fields() []ent.Field {
 			Annotations(
 				entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput),
 			),
+		// Titles are served only through round insights, which hides them on threads shared by several members.
+		field.String("title").MaxRuneLen(120).Default("").
+			Comment("会话标题，空表示没有").
+			Annotations(entgql.Skip(entgql.SkipAll)),
+		field.Enum("title_source").Values("none", "client", "model").Default("none").
+			Comment("标题来源：none / client（客户端生成）/ model（诊断模型生成）").
+			Annotations(entgql.Skip(entgql.SkipAll)),
+		field.Time("title_checked_at").Optional().Nillable().
+			Comment("最后一次成功检查标题的时间，之后有新请求时需要重新检查").
+			Annotations(entgql.Skip(entgql.SkipAll)),
 	}
 }
 

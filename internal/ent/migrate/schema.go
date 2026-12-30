@@ -1566,6 +1566,9 @@ var (
 		{Name: "last_usage_at", Type: field.TypeTime, Nullable: true},
 		{Name: "high_consumption", Type: field.TypeEnum, Enums: []string{"none", "cost", "tokens", "both"}, Default: "none"},
 		{Name: "usage_refreshed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "title", Type: field.TypeString, Size: 120, Default: ""},
+		{Name: "title_source", Type: field.TypeEnum, Enums: []string{"none", "client", "model"}, Default: "none"},
+		{Name: "title_checked_at", Type: field.TypeTime, Nullable: true},
 		{Name: "project_id", Type: field.TypeInt},
 	}
 	// ThreadsTable holds the schema information for the "threads" table.
@@ -1576,7 +1579,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "threads_projects_threads",
-				Columns:    []*schema.Column{ThreadsColumns[14]},
+				Columns:    []*schema.Column{ThreadsColumns[17]},
 				RefColumns: []*schema.Column{ProjectsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1585,7 +1588,7 @@ var (
 			{
 				Name:    "threads_by_project_id",
 				Unique:  false,
-				Columns: []*schema.Column{ThreadsColumns[14]},
+				Columns: []*schema.Column{ThreadsColumns[17]},
 			},
 			{
 				Name:    "threads_by_thread_id",
@@ -1595,17 +1598,17 @@ var (
 			{
 				Name:    "threads_by_project_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{ThreadsColumns[14], ThreadsColumns[4]},
+				Columns: []*schema.Column{ThreadsColumns[17], ThreadsColumns[4]},
 			},
 			{
 				Name:    "threads_by_project_id_last_usage_at",
 				Unique:  false,
-				Columns: []*schema.Column{ThreadsColumns[14], ThreadsColumns[11]},
+				Columns: []*schema.Column{ThreadsColumns[17], ThreadsColumns[11]},
 			},
 			{
 				Name:    "threads_by_project_id_high_consumption",
 				Unique:  false,
-				Columns: []*schema.Column{ThreadsColumns[14], ThreadsColumns[12]},
+				Columns: []*schema.Column{ThreadsColumns[17], ThreadsColumns[12]},
 			},
 		},
 	}

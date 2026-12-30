@@ -46,6 +46,12 @@ type Thread struct {
 	HighConsumption thread.HighConsumption `json:"high_consumption,omitempty"`
 	// 窗口内消耗汇总列最后刷新时间
 	UsageRefreshedAt *time.Time `json:"usage_refreshed_at,omitempty"`
+	// 会话标题，空表示没有
+	Title string `json:"title,omitempty"`
+	// 标题来源：none / client（客户端生成）/ model（诊断模型生成）
+	TitleSource thread.TitleSource `json:"title_source,omitempty"`
+	// 最后一次成功检查标题的时间，之后有新请求时需要重新检查
+	TitleCheckedAt *time.Time `json:"title_checked_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ThreadQuery when eager-loading is set.
 	Edges        ThreadEdges `json:"edges"`
@@ -96,9 +102,9 @@ func (*Thread) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case thread.FieldID, thread.FieldProjectID, thread.FieldUserTurnCount, thread.FieldTotalTokens, thread.FieldUnpricedCallCount:
 			values[i] = new(sql.NullInt64)
-		case thread.FieldThreadID, thread.FieldStatus, thread.FieldHighConsumption:
+		case thread.FieldThreadID, thread.FieldStatus, thread.FieldHighConsumption, thread.FieldTitle, thread.FieldTitleSource:
 			values[i] = new(sql.NullString)
-		case thread.FieldCreatedAt, thread.FieldUpdatedAt, thread.FieldLastUsageAt, thread.FieldUsageRefreshedAt:
+		case thread.FieldCreatedAt, thread.FieldUpdatedAt, thread.FieldLastUsageAt, thread.FieldUsageRefreshedAt, thread.FieldTitleCheckedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -207,6 +213,25 @@ func (_m *Thread) assignValues(columns []string, values []any) error {
 				_m.UsageRefreshedAt = new(time.Time)
 				*_m.UsageRefreshedAt = value.Time
 			}
+		case thread.FieldTitle:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field title", values[i])
+			} else if value.Valid {
+				_m.Title = value.String
+			}
+		case thread.FieldTitleSource:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field title_source", values[i])
+			} else if value.Valid {
+				_m.TitleSource = thread.TitleSource(value.String)
+			}
+		case thread.FieldTitleCheckedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field title_checked_at", values[i])
+			} else if value.Valid {
+				_m.TitleCheckedAt = new(time.Time)
+				*_m.TitleCheckedAt = value.Time
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -296,6 +321,17 @@ func (_m *Thread) String() string {
 	builder.WriteString(", ")
 	if v := _m.UsageRefreshedAt; v != nil {
 		builder.WriteString("usage_refreshed_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("title=")
+	builder.WriteString(_m.Title)
+	builder.WriteString(", ")
+	builder.WriteString("title_source=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TitleSource))
+	builder.WriteString(", ")
+	if v := _m.TitleCheckedAt; v != nil {
+		builder.WriteString("title_checked_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteByte(')')

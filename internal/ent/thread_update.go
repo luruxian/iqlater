@@ -244,6 +244,54 @@ func (_u *ThreadUpdate) ClearUsageRefreshedAt() *ThreadUpdate {
 	return _u
 }
 
+// SetTitle sets the "title" field.
+func (_u *ThreadUpdate) SetTitle(v string) *ThreadUpdate {
+	_u.mutation.SetTitle(v)
+	return _u
+}
+
+// SetNillableTitle sets the "title" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableTitle(v *string) *ThreadUpdate {
+	if v != nil {
+		_u.SetTitle(*v)
+	}
+	return _u
+}
+
+// SetTitleSource sets the "title_source" field.
+func (_u *ThreadUpdate) SetTitleSource(v thread.TitleSource) *ThreadUpdate {
+	_u.mutation.SetTitleSource(v)
+	return _u
+}
+
+// SetNillableTitleSource sets the "title_source" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableTitleSource(v *thread.TitleSource) *ThreadUpdate {
+	if v != nil {
+		_u.SetTitleSource(*v)
+	}
+	return _u
+}
+
+// SetTitleCheckedAt sets the "title_checked_at" field.
+func (_u *ThreadUpdate) SetTitleCheckedAt(v time.Time) *ThreadUpdate {
+	_u.mutation.SetTitleCheckedAt(v)
+	return _u
+}
+
+// SetNillableTitleCheckedAt sets the "title_checked_at" field if the given value is not nil.
+func (_u *ThreadUpdate) SetNillableTitleCheckedAt(v *time.Time) *ThreadUpdate {
+	if v != nil {
+		_u.SetTitleCheckedAt(*v)
+	}
+	return _u
+}
+
+// ClearTitleCheckedAt clears the value of the "title_checked_at" field.
+func (_u *ThreadUpdate) ClearTitleCheckedAt() *ThreadUpdate {
+	_u.mutation.ClearTitleCheckedAt()
+	return _u
+}
+
 // AddTraceIDs adds the "traces" edge to the Trace entity by IDs.
 func (_u *ThreadUpdate) AddTraceIDs(ids ...int) *ThreadUpdate {
 	_u.mutation.AddTraceIDs(ids...)
@@ -339,6 +387,16 @@ func (_u *ThreadUpdate) check() error {
 			return &ValidationError{Name: "high_consumption", err: fmt.Errorf(`ent: validator failed for field "Thread.high_consumption": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Title(); ok {
+		if err := thread.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Thread.title": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TitleSource(); ok {
+		if err := thread.TitleSourceValidator(v); err != nil {
+			return &ValidationError{Name: "title_source", err: fmt.Errorf(`ent: validator failed for field "Thread.title_source": %w`, err)}
+		}
+	}
 	if _u.mutation.ProjectCleared() && len(_u.mutation.ProjectIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Thread.project"`)
 	}
@@ -422,6 +480,18 @@ func (_u *ThreadUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.UsageRefreshedAtCleared() {
 		_spec.ClearField(thread.FieldUsageRefreshedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Title(); ok {
+		_spec.SetField(thread.FieldTitle, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TitleSource(); ok {
+		_spec.SetField(thread.FieldTitleSource, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.TitleCheckedAt(); ok {
+		_spec.SetField(thread.FieldTitleCheckedAt, field.TypeTime, value)
+	}
+	if _u.mutation.TitleCheckedAtCleared() {
+		_spec.ClearField(thread.FieldTitleCheckedAt, field.TypeTime)
 	}
 	if _u.mutation.TracesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -704,6 +774,54 @@ func (_u *ThreadUpdateOne) ClearUsageRefreshedAt() *ThreadUpdateOne {
 	return _u
 }
 
+// SetTitle sets the "title" field.
+func (_u *ThreadUpdateOne) SetTitle(v string) *ThreadUpdateOne {
+	_u.mutation.SetTitle(v)
+	return _u
+}
+
+// SetNillableTitle sets the "title" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableTitle(v *string) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetTitle(*v)
+	}
+	return _u
+}
+
+// SetTitleSource sets the "title_source" field.
+func (_u *ThreadUpdateOne) SetTitleSource(v thread.TitleSource) *ThreadUpdateOne {
+	_u.mutation.SetTitleSource(v)
+	return _u
+}
+
+// SetNillableTitleSource sets the "title_source" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableTitleSource(v *thread.TitleSource) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetTitleSource(*v)
+	}
+	return _u
+}
+
+// SetTitleCheckedAt sets the "title_checked_at" field.
+func (_u *ThreadUpdateOne) SetTitleCheckedAt(v time.Time) *ThreadUpdateOne {
+	_u.mutation.SetTitleCheckedAt(v)
+	return _u
+}
+
+// SetNillableTitleCheckedAt sets the "title_checked_at" field if the given value is not nil.
+func (_u *ThreadUpdateOne) SetNillableTitleCheckedAt(v *time.Time) *ThreadUpdateOne {
+	if v != nil {
+		_u.SetTitleCheckedAt(*v)
+	}
+	return _u
+}
+
+// ClearTitleCheckedAt clears the value of the "title_checked_at" field.
+func (_u *ThreadUpdateOne) ClearTitleCheckedAt() *ThreadUpdateOne {
+	_u.mutation.ClearTitleCheckedAt()
+	return _u
+}
+
 // AddTraceIDs adds the "traces" edge to the Trace entity by IDs.
 func (_u *ThreadUpdateOne) AddTraceIDs(ids ...int) *ThreadUpdateOne {
 	_u.mutation.AddTraceIDs(ids...)
@@ -812,6 +930,16 @@ func (_u *ThreadUpdateOne) check() error {
 			return &ValidationError{Name: "high_consumption", err: fmt.Errorf(`ent: validator failed for field "Thread.high_consumption": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Title(); ok {
+		if err := thread.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Thread.title": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TitleSource(); ok {
+		if err := thread.TitleSourceValidator(v); err != nil {
+			return &ValidationError{Name: "title_source", err: fmt.Errorf(`ent: validator failed for field "Thread.title_source": %w`, err)}
+		}
+	}
 	if _u.mutation.ProjectCleared() && len(_u.mutation.ProjectIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Thread.project"`)
 	}
@@ -912,6 +1040,18 @@ func (_u *ThreadUpdateOne) sqlSave(ctx context.Context) (_node *Thread, err erro
 	}
 	if _u.mutation.UsageRefreshedAtCleared() {
 		_spec.ClearField(thread.FieldUsageRefreshedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Title(); ok {
+		_spec.SetField(thread.FieldTitle, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TitleSource(); ok {
+		_spec.SetField(thread.FieldTitleSource, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.TitleCheckedAt(); ok {
+		_spec.SetField(thread.FieldTitleCheckedAt, field.TypeTime, value)
+	}
+	if _u.mutation.TitleCheckedAtCleared() {
+		_spec.ClearField(thread.FieldTitleCheckedAt, field.TypeTime)
 	}
 	if _u.mutation.TracesCleared() {
 		edge := &sqlgraph.EdgeSpec{

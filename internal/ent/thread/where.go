@@ -115,6 +115,16 @@ func UsageRefreshedAt(v time.Time) predicate.Thread {
 	return predicate.Thread(sql.FieldEQ(FieldUsageRefreshedAt, v))
 }
 
+// Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
+func Title(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTitle, v))
+}
+
+// TitleCheckedAt applies equality check predicate on the "title_checked_at" field. It's identical to TitleCheckedAtEQ.
+func TitleCheckedAt(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTitleCheckedAt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Thread {
 	return predicate.Thread(sql.FieldEQ(FieldCreatedAt, v))
@@ -658,6 +668,141 @@ func UsageRefreshedAtIsNil() predicate.Thread {
 // UsageRefreshedAtNotNil applies the NotNil predicate on the "usage_refreshed_at" field.
 func UsageRefreshedAtNotNil() predicate.Thread {
 	return predicate.Thread(sql.FieldNotNull(FieldUsageRefreshedAt))
+}
+
+// TitleEQ applies the EQ predicate on the "title" field.
+func TitleEQ(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTitle, v))
+}
+
+// TitleNEQ applies the NEQ predicate on the "title" field.
+func TitleNEQ(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldTitle, v))
+}
+
+// TitleIn applies the In predicate on the "title" field.
+func TitleIn(vs ...string) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldTitle, vs...))
+}
+
+// TitleNotIn applies the NotIn predicate on the "title" field.
+func TitleNotIn(vs ...string) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldTitle, vs...))
+}
+
+// TitleGT applies the GT predicate on the "title" field.
+func TitleGT(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldTitle, v))
+}
+
+// TitleGTE applies the GTE predicate on the "title" field.
+func TitleGTE(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldTitle, v))
+}
+
+// TitleLT applies the LT predicate on the "title" field.
+func TitleLT(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldTitle, v))
+}
+
+// TitleLTE applies the LTE predicate on the "title" field.
+func TitleLTE(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldTitle, v))
+}
+
+// TitleContains applies the Contains predicate on the "title" field.
+func TitleContains(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldContains(FieldTitle, v))
+}
+
+// TitleHasPrefix applies the HasPrefix predicate on the "title" field.
+func TitleHasPrefix(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldHasPrefix(FieldTitle, v))
+}
+
+// TitleHasSuffix applies the HasSuffix predicate on the "title" field.
+func TitleHasSuffix(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldHasSuffix(FieldTitle, v))
+}
+
+// TitleEqualFold applies the EqualFold predicate on the "title" field.
+func TitleEqualFold(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldEqualFold(FieldTitle, v))
+}
+
+// TitleContainsFold applies the ContainsFold predicate on the "title" field.
+func TitleContainsFold(v string) predicate.Thread {
+	return predicate.Thread(sql.FieldContainsFold(FieldTitle, v))
+}
+
+// TitleSourceEQ applies the EQ predicate on the "title_source" field.
+func TitleSourceEQ(v TitleSource) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTitleSource, v))
+}
+
+// TitleSourceNEQ applies the NEQ predicate on the "title_source" field.
+func TitleSourceNEQ(v TitleSource) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldTitleSource, v))
+}
+
+// TitleSourceIn applies the In predicate on the "title_source" field.
+func TitleSourceIn(vs ...TitleSource) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldTitleSource, vs...))
+}
+
+// TitleSourceNotIn applies the NotIn predicate on the "title_source" field.
+func TitleSourceNotIn(vs ...TitleSource) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldTitleSource, vs...))
+}
+
+// TitleCheckedAtEQ applies the EQ predicate on the "title_checked_at" field.
+func TitleCheckedAtEQ(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldEQ(FieldTitleCheckedAt, v))
+}
+
+// TitleCheckedAtNEQ applies the NEQ predicate on the "title_checked_at" field.
+func TitleCheckedAtNEQ(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldNEQ(FieldTitleCheckedAt, v))
+}
+
+// TitleCheckedAtIn applies the In predicate on the "title_checked_at" field.
+func TitleCheckedAtIn(vs ...time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldIn(FieldTitleCheckedAt, vs...))
+}
+
+// TitleCheckedAtNotIn applies the NotIn predicate on the "title_checked_at" field.
+func TitleCheckedAtNotIn(vs ...time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldNotIn(FieldTitleCheckedAt, vs...))
+}
+
+// TitleCheckedAtGT applies the GT predicate on the "title_checked_at" field.
+func TitleCheckedAtGT(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldGT(FieldTitleCheckedAt, v))
+}
+
+// TitleCheckedAtGTE applies the GTE predicate on the "title_checked_at" field.
+func TitleCheckedAtGTE(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldGTE(FieldTitleCheckedAt, v))
+}
+
+// TitleCheckedAtLT applies the LT predicate on the "title_checked_at" field.
+func TitleCheckedAtLT(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldLT(FieldTitleCheckedAt, v))
+}
+
+// TitleCheckedAtLTE applies the LTE predicate on the "title_checked_at" field.
+func TitleCheckedAtLTE(v time.Time) predicate.Thread {
+	return predicate.Thread(sql.FieldLTE(FieldTitleCheckedAt, v))
+}
+
+// TitleCheckedAtIsNil applies the IsNil predicate on the "title_checked_at" field.
+func TitleCheckedAtIsNil() predicate.Thread {
+	return predicate.Thread(sql.FieldIsNull(FieldTitleCheckedAt))
+}
+
+// TitleCheckedAtNotNil applies the NotNil predicate on the "title_checked_at" field.
+func TitleCheckedAtNotNil() predicate.Thread {
+	return predicate.Thread(sql.FieldNotNull(FieldTitleCheckedAt))
 }
 
 // HasProject applies the HasEdge predicate on the "project" edge.

@@ -2121,6 +2121,12 @@ func init() {
 	threadDescTokensPerTurn := threadFields[8].Descriptor()
 	// thread.DefaultTokensPerTurn holds the default value on creation for the tokens_per_turn field.
 	thread.DefaultTokensPerTurn = threadDescTokensPerTurn.Default.(float64)
+	// threadDescTitle is the schema descriptor for title field.
+	threadDescTitle := threadFields[12].Descriptor()
+	// thread.DefaultTitle holds the default value on creation for the title field.
+	thread.DefaultTitle = threadDescTitle.Default.(string)
+	// thread.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	thread.TitleValidator = threadDescTitle.Validators[0].(func(string) error)
 	traceMixin := schema.Trace{}.Mixin()
 	trace.Policy = privacy.NewPolicies(schema.Trace{})
 	trace.Hooks[0] = func(next ent.Mutator) ent.Mutator {

@@ -1030,6 +1030,9 @@ var schemaGraph = func() *sqlgraph.Schema {
 			thread.FieldLastUsageAt:       {Type: field.TypeTime, Column: thread.FieldLastUsageAt},
 			thread.FieldHighConsumption:   {Type: field.TypeEnum, Column: thread.FieldHighConsumption},
 			thread.FieldUsageRefreshedAt:  {Type: field.TypeTime, Column: thread.FieldUsageRefreshedAt},
+			thread.FieldTitle:             {Type: field.TypeString, Column: thread.FieldTitle},
+			thread.FieldTitleSource:       {Type: field.TypeEnum, Column: thread.FieldTitleSource},
+			thread.FieldTitleCheckedAt:    {Type: field.TypeTime, Column: thread.FieldTitleCheckedAt},
 		},
 	}
 	graph.Nodes[36] = &sqlgraph.Node{
@@ -7701,6 +7704,21 @@ func (f *ThreadFilter) WhereHighConsumption(p entql.StringP) {
 // WhereUsageRefreshedAt applies the entql time.Time predicate on the usage_refreshed_at field.
 func (f *ThreadFilter) WhereUsageRefreshedAt(p entql.TimeP) {
 	f.Where(p.Field(thread.FieldUsageRefreshedAt))
+}
+
+// WhereTitle applies the entql string predicate on the title field.
+func (f *ThreadFilter) WhereTitle(p entql.StringP) {
+	f.Where(p.Field(thread.FieldTitle))
+}
+
+// WhereTitleSource applies the entql string predicate on the title_source field.
+func (f *ThreadFilter) WhereTitleSource(p entql.StringP) {
+	f.Where(p.Field(thread.FieldTitleSource))
+}
+
+// WhereTitleCheckedAt applies the entql time.Time predicate on the title_checked_at field.
+func (f *ThreadFilter) WhereTitleCheckedAt(p entql.TimeP) {
+	f.Where(p.Field(thread.FieldTitleCheckedAt))
 }
 
 // WhereHasProject applies a predicate to check if query has an edge project.

@@ -46,6 +46,12 @@ const (
 	FieldHighConsumption = "high_consumption"
 	// FieldUsageRefreshedAt holds the string denoting the usage_refreshed_at field in the database.
 	FieldUsageRefreshedAt = "usage_refreshed_at"
+	// FieldTitle holds the string denoting the title field in the database.
+	FieldTitle = "title"
+	// FieldTitleSource holds the string denoting the title_source field in the database.
+	FieldTitleSource = "title_source"
+	// FieldTitleCheckedAt holds the string denoting the title_checked_at field in the database.
+	FieldTitleCheckedAt = "title_checked_at"
 	// EdgeProject holds the string denoting the project edge name in mutations.
 	EdgeProject = "project"
 	// EdgeTraces holds the string denoting the traces edge name in mutations.
@@ -85,6 +91,9 @@ var Columns = []string{
 	FieldLastUsageAt,
 	FieldHighConsumption,
 	FieldUsageRefreshedAt,
+	FieldTitle,
+	FieldTitleSource,
+	FieldTitleCheckedAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -124,6 +133,10 @@ var (
 	DefaultCostPerTurn float64
 	// DefaultTokensPerTurn holds the default value on creation for the "tokens_per_turn" field.
 	DefaultTokensPerTurn float64
+	// DefaultTitle holds the default value on creation for the "title" field.
+	DefaultTitle string
+	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	TitleValidator func(string) error
 )
 
 // Status defines the type for the "status" enum field.
@@ -178,6 +191,33 @@ func HighConsumptionValidator(hc HighConsumption) error {
 		return nil
 	default:
 		return fmt.Errorf("thread: invalid enum value for high_consumption field: %q", hc)
+	}
+}
+
+// TitleSource defines the type for the "title_source" enum field.
+type TitleSource string
+
+// TitleSourceNone is the default value of the TitleSource enum.
+const DefaultTitleSource = TitleSourceNone
+
+// TitleSource values.
+const (
+	TitleSourceNone   TitleSource = "none"
+	TitleSourceClient TitleSource = "client"
+	TitleSourceModel  TitleSource = "model"
+)
+
+func (ts TitleSource) String() string {
+	return string(ts)
+}
+
+// TitleSourceValidator is a validator for the "title_source" field enum values. It is called by the builders before save.
+func TitleSourceValidator(ts TitleSource) error {
+	switch ts {
+	case TitleSourceNone, TitleSourceClient, TitleSourceModel:
+		return nil
+	default:
+		return fmt.Errorf("thread: invalid enum value for title_source field: %q", ts)
 	}
 }
 
@@ -259,6 +299,21 @@ func ByUsageRefreshedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUsageRefreshedAt, opts...).ToFunc()
 }
 
+// ByTitle orders the results by the title field.
+func ByTitle(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitle, opts...).ToFunc()
+}
+
+// ByTitleSource orders the results by the title_source field.
+func ByTitleSource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitleSource, opts...).ToFunc()
+}
+
+// ByTitleCheckedAt orders the results by the title_checked_at field.
+func ByTitleCheckedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitleCheckedAt, opts...).ToFunc()
+}
+
 // ByProjectField orders the results by project field.
 func ByProjectField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -326,6 +381,24 @@ func (e *HighConsumption) UnmarshalGQL(val interface{}) error {
 	*e = HighConsumption(str)
 	if err := HighConsumptionValidator(*e); err != nil {
 		return fmt.Errorf("%s is not a valid HighConsumption", str)
+	}
+	return nil
+}
+
+// MarshalGQL implements graphql.Marshaler interface.
+func (e TitleSource) MarshalGQL(w io.Writer) {
+	io.WriteString(w, strconv.Quote(e.String()))
+}
+
+// UnmarshalGQL implements graphql.Unmarshaler interface.
+func (e *TitleSource) UnmarshalGQL(val interface{}) error {
+	str, ok := val.(string)
+	if !ok {
+		return fmt.Errorf("enum %T must be a string", val)
+	}
+	*e = TitleSource(str)
+	if err := TitleSourceValidator(*e); err != nil {
+		return fmt.Errorf("%s is not a valid TitleSource", str)
 	}
 	return nil
 }
