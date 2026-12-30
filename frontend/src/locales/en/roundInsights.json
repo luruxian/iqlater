@@ -497,6 +497,7 @@
   "roundInsights.advice.trimmed": "Based on a condensed summary",
   "roundInsights.advice.disclaimer": "AI uses statistics and the action timeline, not conversation text. These are leads to investigate, not savings estimates.",
   "roundInsights.advice.note.tooSmall": "This session is small, so AI analysis is not needed yet.",
+  "roundInsights.advice.note.unsuccessful": "No request succeeded, so there is no usage data for AI analysis.",
   "roundInsights.advice.note.digestTooLarge": "This session is too large for AI analysis. Rule-based suggestions are shown.",
   "roundInsights.advice.note.noFindings": "No obvious waste that needs attention was found.",
   "roundInsights.advice.disabled": "AI analysis is not enabled yet.",

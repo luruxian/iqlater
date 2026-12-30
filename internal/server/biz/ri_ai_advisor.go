@@ -437,6 +437,11 @@ func (s *RoundInsightService) advise(ctx context.Context, req riAIRequest, scope
 		return pending(), nil
 	}
 
+	// Size is not the problem when every request failed or was canceled without usage.
+	if att.Measured == 0 && att.Failed+att.Canceled == att.Total {
+		return with(&RoundAIAdvice{Status: RoundAIAdviceIneligible, Reason: riAIReasonUnsuccessful}), nil
+	}
+
 	if att.Total < cfg.MinRequests || att.CoveredInput < cfg.MinInputTokens {
 		return with(&RoundAIAdvice{Status: RoundAIAdviceIneligible, Reason: riAIReasonTooSmall}), nil
 	}

@@ -88,6 +88,7 @@ function adviceReply(mode,n,roundID){
     case 'stale-timeout':return {...ready,stale:true};
     case 'trimmed':return {...ready,trimmed:true};
     case 'toosmall':return {...base,status:'ineligible',reason:'too_small'};
+    case 'unsuccessful':return {...base,status:'ineligible',reason:'no_successful_requests'};
     case 'nofindings':return {...base,status:'ineligible',reason:'no_findings'};
     case 'large':return {...base,status:'ineligible',reason:'digest_too_large'};
     case 'failed':return {...base,status:'failed',reason:'upstream_error 502 sk-secret'};
@@ -690,7 +691,7 @@ fixture('advice-disabled-admin','advice-disabled&admin',async(p,requests,{advice
   await expect(ai(p).getByRole('link',{name:'前往 Token 诊断设置'})).toHaveAttribute('href','/token-diagnosis-settings');
   await shot(p,'53-advice-disabled-admin');
 });
-for(const [mode,note,text] of [['toosmall','tooSmall','会话较小，暂不需要 AI 分析'],['large','digestTooLarge','会话过大，已显示规则建议'],['nofindings','noFindings','未发现需要处理的明显浪费']]){
+for(const [mode,note,text] of [['toosmall','tooSmall','会话较小，暂不需要 AI 分析'],['unsuccessful','unsuccessful','请求均未成功，没有可供 AI 分析的用量数据'],['large','digestTooLarge','会话过大，已显示规则建议'],['nofindings','noFindings','未发现需要处理的明显浪费']]){
   fixture('advice-'+mode,'advice-'+mode,async(p,requests,{advice})=>{
     await expect(ai(p).locator('[data-ai-note='+note+']')).toHaveText(text);
     if(mode==='nofindings'){

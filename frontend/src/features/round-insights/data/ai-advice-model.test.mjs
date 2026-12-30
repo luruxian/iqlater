@@ -101,6 +101,7 @@ test('ineligible maps the reason to a fixed note', () => {
   const view = (reason) => adviceView(normalizeAdvice(raw({ status: 'ineligible', reason })), ctx());
   assert.deepEqual(view('too_small'), { kind: 'note', note: 'tooSmall' });
   assert.deepEqual(view('digest_too_large'), { kind: 'note', note: 'digestTooLarge' });
+  assert.deepEqual(view('no_successful_requests'), { kind: 'note', note: 'unsuccessful' });
   assert.deepEqual(view('no_findings'), { kind: 'note', note: 'noFindings' });
   assert.deepEqual(view('something else'), { kind: 'failed' });
 });

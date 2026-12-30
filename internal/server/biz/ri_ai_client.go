@@ -35,6 +35,7 @@ const (
 	riAIReasonTooSmall      = "too_small"
 	riAIReasonDigestTooBig  = "digest_too_large"
 	riAIReasonNoFindings    = "no_findings"
+	riAIReasonUnsuccessful  = "no_successful_requests"
 )
 
 const riAIBasePrompt = `You help users improve an LLM workflow using token diagnostics. (` + riAIPromptVersion + `)

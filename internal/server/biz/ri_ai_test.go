@@ -848,6 +848,34 @@ func TestRIAIAdviceEndToEnd(t *testing.T) {
 	require.Zero(t, usage.FailuresToday)
 }
 
+func TestRIAIUnsuccessfulRequests(t *testing.T) {
+	up := newRIAIUpstream(t)
+	svc, ctx := newRIAIService(t, up)
+	riAIPatch(t, svc, func(c *riAISettings) { c.MinRequests, c.MinInputTokens = 3, 50000 })
+
+	reason := func(total, failed, canceled, measured int) string {
+		att := riAISmallAtt(0)
+		att.Total, att.Processed, att.Failed, att.Canceled, att.Measured = total, total, failed, canceled, measured
+		a, err := riAIAdviseAtt(svc, ctx, riAITestScope, att)
+		require.NoError(t, err)
+		require.Equal(t, RoundAIAdviceIneligible, a.Status)
+
+		return a.Reason
+	}
+
+	require.Equal(t, "no_successful_requests", reason(4, 2, 2, 0))
+	// Fewer requests than the minimum: still not a matter of size.
+	require.Equal(t, "no_successful_requests", reason(1, 1, 0, 0))
+	// A completed request without usage, or a failed one with usage, is an ordinary small scope.
+	require.Equal(t, riAIReasonTooSmall, reason(4, 1, 2, 0))
+	require.Equal(t, riAIReasonTooSmall, reason(4, 2, 2, 1))
+
+	// Without a minimum there is still nothing to analyze.
+	riAIPatch(t, svc, func(c *riAISettings) { c.MinRequests, c.MinInputTokens = 1, 0 })
+	require.Equal(t, "no_successful_requests", reason(4, 2, 2, 0))
+	require.Zero(t, up.calls.Load())
+}
+
 func TestRIAIStatusGates(t *testing.T) {
 	up := newRIAIUpstream(t)
 	svc, ctx := newRIAIService(t, up)

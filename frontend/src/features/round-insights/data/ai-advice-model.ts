@@ -119,7 +119,7 @@ export function normalizeAdvice(raw: RawAdvice | null | undefined): Advice {
   };
 }
 
-export type NoteKey = 'tooSmall' | 'digestTooLarge' | 'noFindings' | 'unavailable';
+export type NoteKey = 'tooSmall' | 'digestTooLarge' | 'noFindings' | 'unsuccessful' | 'unavailable';
 export type AdviceView =
   | { kind: 'hidden' }
   | { kind: 'disabled' }
@@ -129,7 +129,18 @@ export type AdviceView =
   | { kind: 'ready'; summary: string; items: AdviceItem[]; stale: boolean; timedOut: boolean; trimmed: boolean };
 
 export function noteKey(reason: string): NoteKey {
-  return reason === 'too_small' ? 'tooSmall' : reason === 'digest_too_large' ? 'digestTooLarge' : reason === 'no_findings' ? 'noFindings' : 'unavailable';
+  switch (reason) {
+    case 'too_small':
+      return 'tooSmall';
+    case 'digest_too_large':
+      return 'digestTooLarge';
+    case 'no_findings':
+      return 'noFindings';
+    case 'no_successful_requests':
+      return 'unsuccessful';
+    default:
+      return 'unavailable';
+  }
 }
 
 export type AdviceContext = {
