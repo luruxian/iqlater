@@ -226,7 +226,10 @@ func (s *RoundInsightService) RefreshSessionTitles(ctx context.Context, threadID
 		return nil, err
 	}
 
-	titles := make(map[int]string, len(threads))
+	var (
+		titles   = make(map[int]string, len(threads))
+		untitled []int
+	)
 
 	for _, id := range ids {
 		th := threads[id]
@@ -251,6 +254,7 @@ func (s *RoundInsightService) RefreshSessionTitles(ctx context.Context, threadID
 		}
 
 		if title == "" {
+			untitled = append(untitled, id)
 			continue
 		}
 
@@ -259,6 +263,13 @@ func (s *RoundInsightService) RefreshSessionTitles(ctx context.Context, threadID
 		}
 
 		titles[id] = title
+	}
+
+	if len(untitled) > 0 {
+		// Keep a result that is already paid for when the person leaves the page.
+		for id, title := range s.generateTitles(context.WithoutCancel(ctx), client, projectID, untitled, checkedAt) {
+			titles[id] = title
+		}
 	}
 
 	out := make([]*SessionTitle, 0, len(ids))

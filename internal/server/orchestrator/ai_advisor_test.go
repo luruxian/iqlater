@@ -241,6 +241,18 @@ func TestAIAdvisorCaller_Formats(t *testing.T) {
 	}
 }
 
+func TestAIAdvisorCaller_ResponseFormat(t *testing.T) {
+	f := newAdvisorFixture(t, channel.TypeOpenai, false, advisorReply("application/json", http.StatusOK, advisorOpenAIReply))
+	f.call.ResponseFormat = &llm.ResponseFormat{Type: "json_schema", JSONSchema: json.RawMessage(`{"name":"custom","strict":true,"schema":{"type":"object"}}`)}
+
+	_, err := f.caller.CallAIAdvisor(f.ctx, f.call)
+	require.NoError(t, err)
+
+	format, _ := f.received()[0]["response_format"].(map[string]any)
+	schema, _ := format["json_schema"].(map[string]any)
+	require.Equal(t, "custom", schema["name"])
+}
+
 func TestAIAdvisorCaller_TruncatedOutput(t *testing.T) {
 	const (
 		plain  = `{"id":"test","model":"test-model","choices":[{"index":0,"message":{"role":"assistant","content":"half"},"finish_reason":"length"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`

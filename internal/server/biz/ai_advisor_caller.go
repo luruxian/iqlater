@@ -49,6 +49,8 @@ type AIAdvisorCall struct {
 	// UpstreamDetail asks for the upstream's reason on failure. Only the connection test sets it: its input is
 	// synthetic, while a diagnosis carries request data that an upstream may echo.
 	UpstreamDetail bool
+	// ResponseFormat is the structured output to ask for; nil means AIAdvisorResponseFormat.
+	ResponseFormat *llm.ResponseFormat
 }
 
 // AIAdvisorReply is the complete text of a successful call.
@@ -124,7 +126,7 @@ func NewAIAdvisorInvalidOutputError() error {
 	return &riAICallError{Reason: riAIReasonInvalidOutput}
 }
 
-// AIAdvisorResponseFormat is the structured output every diagnosis asks for.
+// AIAdvisorResponseFormat is the structured output of a diagnosis.
 func AIAdvisorResponseFormat() *llm.ResponseFormat {
 	return &llm.ResponseFormat{
 		Type:       "json_schema",

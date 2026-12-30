@@ -191,6 +191,11 @@ func (c *AIAdvisorCaller) process(ctx context.Context, call biz.AIAdvisorCall) (
 
 	useStream := channel.Policies.Stream == objects.CapabilityPolicyRequire || usesResponsesWebSocket(channel)
 
+	format := call.ResponseFormat
+	if format == nil {
+		format = biz.AIAdvisorResponseFormat()
+	}
+
 	body, err := json.Marshal(&llm.Request{
 		Model: call.Model,
 		Messages: []llm.Message{
@@ -198,7 +203,7 @@ func (c *AIAdvisorCaller) process(ctx context.Context, call biz.AIAdvisorCall) (
 			{Role: "user", Content: llm.MessageContent{Content: &call.User}},
 		},
 		MaxCompletionTokens: lo.ToPtr(int64(call.MaxOutputTokens)),
-		ResponseFormat:      biz.AIAdvisorResponseFormat(),
+		ResponseFormat:      format,
 		Stream:              &useStream,
 	})
 	if err != nil {
