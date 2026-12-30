@@ -118,6 +118,9 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
   return columns;
 };
 
+// px-4 gives the header the same right edge as the cells.
+const AMOUNT_CLASS = 'px-4 text-right tabular-nums';
+
 function createBudgetColumns(
   t: ReturnType<typeof useTranslation>['t'],
   { formatCurrency }: { formatCurrency: (val: number) => string }
@@ -126,6 +129,7 @@ function createBudgetColumns(
     {
       id: 'budget',
       header: t('projects.budget.budget'),
+      meta: { className: AMOUNT_CLASS },
       cell: ({ row }) => {
         const budget = row.original.budget;
         return budget ? <ProjectBudgetCell budget={budget} formatCurrency={formatCurrency} /> : null;
@@ -134,6 +138,7 @@ function createBudgetColumns(
     {
       id: 'monthSpent',
       header: t('projects.budget.monthSpent'),
+      meta: { className: AMOUNT_CLASS },
       cell: ({ row }) => {
         const budget = row.original.budget;
         if (!budget) return null;

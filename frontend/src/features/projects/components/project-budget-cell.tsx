@@ -59,7 +59,7 @@ export function ProjectBudgetCell({ budget, formatCurrency }: ProjectBudgetCellP
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <Button variant='ghost' size='sm' className='h-8 px-2 font-normal'>
+        <Button variant='ghost' size='sm' className='-mr-2 h-8 px-2 font-normal'>
           {budget.monthlyBudget === null ? (
             <span className='text-muted-foreground'>{t('projects.budget.unset')}</span>
           ) : (
@@ -67,7 +67,7 @@ export function ProjectBudgetCell({ budget, formatCurrency }: ProjectBudgetCellP
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align='start' className='w-64 space-y-3'>
+      <PopoverContent align='end' className='w-64 space-y-3'>
         <div className='space-y-1'>
           <Label>{t('projects.budget.budget')}</Label>
           <Input

@@ -39,13 +39,13 @@ export function CompanyMonthCostsTable({ data, formatCurrency }: { data: CostsDa
         data-cost-total={row.total || undefined}
       >
         <TableCell className={row.total ? cellClass : `${cellClass} font-medium`}>{t(row.labelKey)}</TableCell>
-        <TableCell className={`${cellClass} tabular-nums`}>{formatCurrency(row.cost)}</TableCell>
+        <TableCell className={`${cellClass} text-right tabular-nums`}>{formatCurrency(row.cost)}</TableCell>
         <TableCell className={`${cellClass} tabular-nums`}>{row.unpricedCount}</TableCell>
       </TableRow>
     );
   };
   return (
-    <section className='mt-4 flex-shrink-0' data-testid='company-month-costs'>
+    <section className='mt-4 w-full max-w-2xl flex-shrink-0' data-testid='company-month-costs'>
       <h3 id={titleId} className='px-2 text-sm font-semibold'>
         {t('projects.costs.title')}
       </h3>
@@ -55,7 +55,7 @@ export function CompanyMonthCostsTable({ data, formatCurrency }: { data: CostsDa
           <TableHeader className='sticky top-0 z-10 bg-[var(--table-header)] shadow-sm'>
             <TableRow className='border-0'>
               <TableHead className={headClass}>{t('projects.costs.columns.item')}</TableHead>
-              <TableHead className={headClass}>{t('projects.costs.columns.amount')}</TableHead>
+              <TableHead className={`${headClass} text-right`}>{t('projects.costs.columns.amount')}</TableHead>
               <TableHead className={headClass}>{t('projects.costs.columns.unpriced')}</TableHead>
             </TableRow>
           </TableHeader>
