@@ -16,11 +16,12 @@ import (
 
 func TestAIAdvisorTestSkipsTransaction(t *testing.T) {
 	for fields, skip := range map[string]bool{
-		"testAIAdvisor { success }":        true,
-		"probe: testAIAdvisor { success }": true,
-		"...Probe":                         true,
-		"updateAIAdvisorSettings":          false,
-		"purgeAIAdvice":                    false,
+		"testAIAdvisor { success }":                     true,
+		"probe: testAIAdvisor { success }":              true,
+		"...Probe":                                      true,
+		"refreshSessionTitles(threadIDs: []) { title }": true,
+		"updateAIAdvisorSettings":                       false,
+		"purgeAIAdvice":                                 false,
 	} {
 		doc, err := parser.ParseQuery(&ast.Source{Input: "mutation Any { " + fields + " } fragment Probe on Mutation { testAIAdvisor { success } }"})
 		require.NoError(t, err)

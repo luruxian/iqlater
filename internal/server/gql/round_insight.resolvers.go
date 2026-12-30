@@ -9,9 +9,16 @@ import (
 	"context"
 	"time"
 
+	"github.com/samber/lo"
+
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/server/biz"
 )
+
+// RefreshSessionTitles is the resolver for the refreshSessionTitles field.
+func (r *mutationResolver) RefreshSessionTitles(ctx context.Context, threadIDs []*objects.GUID) ([]*biz.SessionTitle, error) {
+	return r.roundInsightService.RefreshSessionTitles(ctx, lo.FromSlicePtr(threadIDs))
+}
 
 // RoundTokenAttribution is the resolver for the roundTokenAttribution field.
 func (r *queryResolver) RoundTokenAttribution(ctx context.Context, roundID objects.GUID, session bool, refresh bool, since *time.Time, until *time.Time) (*biz.RoundAttribution, error) {

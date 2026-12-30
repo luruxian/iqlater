@@ -208,7 +208,7 @@ func skipGraphqlTransaction(oc *graphql.OperationContext) bool {
 		switch f.Name {
 		case "bulkImportChannels", "applyCatalogImport", "checkProviderQuotas", "resetChannelQuotaNow":
 			return true
-		case "testAIAdvisor":
+		case "testAIAdvisor", "refreshSessionTitles":
 			// Waits for a model; the call writes its own request and usage rows.
 			return true
 		case "runPluginTask", "enablePlugin", "installPlugin", "installPluginFromMarket", "pluginTableOperation":

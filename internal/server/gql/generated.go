@@ -1325,6 +1325,7 @@ type ComplexityRoot struct {
 		PluginTableOperation                  func(childComplexity int, table string, operation PluginTableCommand, args []objects.JSONRawMessage) int
 		PreviewPromptProtectionRule           func(childComplexity int, input PromptProtectionRulePreviewInput) int
 		PurgeAIAdvice                         func(childComplexity int) int
+		RefreshSessionTitles                  func(childComplexity int, threadIDs []*objects.GUID) int
 		RemoveUserFromProject                 func(childComplexity int, input RemoveUserFromProjectInput) int
 		ResetChannelQuotaNow                  func(childComplexity int, channelID objects.GUID, resetID *string) int
 		ResetClaudeCodeSafeguardsSettings     func(childComplexity int) int
@@ -2423,6 +2424,9 @@ type ComplexityRoot struct {
 		Summary        func(childComplexity int) int
 		TaskName       func(childComplexity int) int
 		TestKind       func(childComplexity int) int
+		ThreadID       func(childComplexity int) int
+		Title          func(childComplexity int) int
+		TitlePending   func(childComplexity int) int
 		UserID         func(childComplexity int) int
 	}
 
@@ -2496,6 +2500,11 @@ type ComplexityRoot struct {
 		RequestSpans  func(childComplexity int) int
 		ResponseSpans func(childComplexity int) int
 		StartTime     func(childComplexity int) int
+	}
+
+	SessionTitle struct {
+		ThreadID func(childComplexity int) int
+		Title    func(childComplexity int) int
 	}
 
 	SignInPayload struct {
@@ -3265,6 +3274,7 @@ type MutationResolver interface {
 	SetCompanyStatus(ctx context.Context, id objects.GUID, status company.Status) (bool, error)
 	CreateCompanyAdminInvitation(ctx context.Context, companyID objects.GUID, expiresInHours *int) (*biz.CreatedInvitation, error)
 	UpdateHighConsumptionSettings(ctx context.Context, input UpdateHighConsumptionSettingsInput) (bool, error)
+	RefreshSessionTitles(ctx context.Context, threadIDs []*objects.GUID) ([]*biz.SessionTitle, error)
 	UpdateAIAdvisorSettings(ctx context.Context, input biz.UpdateAIAdvisorSettingsInput) (bool, error)
 	TestAIAdvisor(ctx context.Context) (*biz.AIAdvisorTestResult, error)
 	PurgeAIAdvice(ctx context.Context) (int, error)
@@ -8717,6 +8727,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.PurgeAIAdvice(childComplexity), true
+	case "Mutation.refreshSessionTitles":
+		if e.complexity.Mutation.RefreshSessionTitles == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_refreshSessionTitles_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.RefreshSessionTitles(childComplexity, args["threadIDs"].([]*objects.GUID)), true
 	case "Mutation.removeUserFromProject":
 		if e.complexity.Mutation.RemoveUserFromProject == nil {
 			break
@@ -14323,6 +14344,24 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RoundSession.TestKind(childComplexity), true
+	case "RoundSession.threadID":
+		if e.complexity.RoundSession.ThreadID == nil {
+			break
+		}
+
+		return e.complexity.RoundSession.ThreadID(childComplexity), true
+	case "RoundSession.title":
+		if e.complexity.RoundSession.Title == nil {
+			break
+		}
+
+		return e.complexity.RoundSession.Title(childComplexity), true
+	case "RoundSession.titlePending":
+		if e.complexity.RoundSession.TitlePending == nil {
+			break
+		}
+
+		return e.complexity.RoundSession.TitlePending(childComplexity), true
 	case "RoundSession.userID":
 		if e.complexity.RoundSession.UserID == nil {
 			break
@@ -14608,6 +14647,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Segment.StartTime(childComplexity), true
+
+	case "SessionTitle.threadID":
+		if e.complexity.SessionTitle.ThreadID == nil {
+			break
+		}
+
+		return e.complexity.SessionTitle.ThreadID(childComplexity), true
+	case "SessionTitle.title":
+		if e.complexity.SessionTitle.Title == nil {
+			break
+		}
+
+		return e.complexity.SessionTitle.Title(childComplexity), true
 
 	case "SignInPayload.token":
 		if e.complexity.SignInPayload.Token == nil {
@@ -18336,6 +18388,17 @@ func (ec *executionContext) field_Mutation_previewPromptProtectionRule_args(ctx 
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_refreshSessionTitles_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "threadIDs", ec.unmarshalNID2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUIDᚄ)
+	if err != nil {
+		return nil, err
+	}
+	args["threadIDs"] = arg0
 	return args, nil
 }
 
@@ -51780,6 +51843,53 @@ func (ec *executionContext) fieldContext_Mutation_updateHighConsumptionSettings(
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_refreshSessionTitles(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_refreshSessionTitles,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().RefreshSessionTitles(ctx, fc.Args["threadIDs"].([]*objects.GUID))
+		},
+		nil,
+		ec.marshalNSessionTitle2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐSessionTitleᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_refreshSessionTitles(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "threadID":
+				return ec.fieldContext_SessionTitle_threadID(ctx, field)
+			case "title":
+				return ec.fieldContext_SessionTitle_title(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type SessionTitle", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_refreshSessionTitles_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_updateAIAdvisorSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -76263,6 +76373,12 @@ func (ec *executionContext) fieldContext_RoundInsightsResult_sessions(_ context.
 				return ec.fieldContext_RoundSession_client(ctx, field)
 			case "auxiliary":
 				return ec.fieldContext_RoundSession_auxiliary(ctx, field)
+			case "threadID":
+				return ec.fieldContext_RoundSession_threadID(ctx, field)
+			case "title":
+				return ec.fieldContext_RoundSession_title(ctx, field)
+			case "titlePending":
+				return ec.fieldContext_RoundSession_titlePending(ctx, field)
 			case "summary":
 				return ec.fieldContext_RoundSession_summary(ctx, field)
 			case "rounds":
@@ -76892,6 +77008,93 @@ func (ec *executionContext) _RoundSession_auxiliary(ctx context.Context, field g
 }
 
 func (ec *executionContext) fieldContext_RoundSession_auxiliary(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundSession",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundSession_threadID(ctx context.Context, field graphql.CollectedField, obj *biz.RoundSession) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundSession_threadID,
+		func(ctx context.Context) (any, error) {
+			return obj.ThreadID, nil
+		},
+		nil,
+		ec.marshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundSession_threadID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundSession",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundSession_title(ctx context.Context, field graphql.CollectedField, obj *biz.RoundSession) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundSession_title,
+		func(ctx context.Context) (any, error) {
+			return obj.Title, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundSession_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundSession",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundSession_titlePending(ctx context.Context, field graphql.CollectedField, obj *biz.RoundSession) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundSession_titlePending,
+		func(ctx context.Context) (any, error) {
+			return obj.TitlePending, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundSession_titlePending(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "RoundSession",
 		Field:      field,
@@ -78432,6 +78635,64 @@ func (ec *executionContext) fieldContext_Segment_duration(_ context.Context, fie
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SessionTitle_threadID(ctx context.Context, field graphql.CollectedField, obj *biz.SessionTitle) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_SessionTitle_threadID,
+		func(ctx context.Context) (any, error) {
+			return obj.ThreadID, nil
+		},
+		nil,
+		ec.marshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_SessionTitle_threadID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SessionTitle",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SessionTitle_title(ctx context.Context, field graphql.CollectedField, obj *biz.SessionTitle) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_SessionTitle_title,
+		func(ctx context.Context) (any, error) {
+			return obj.Title, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_SessionTitle_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SessionTitle",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
 		},
 	}
 	return fc, nil
@@ -131098,6 +131359,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "refreshSessionTitles":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_refreshSessionTitles(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "updateAIAdvisorSettings":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateAIAdvisorSettings(ctx, field)
@@ -141569,6 +141837,15 @@ func (ec *executionContext) _RoundSession(ctx context.Context, sel ast.Selection
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "threadID":
+			out.Values[i] = ec._RoundSession_threadID(ctx, field, obj)
+		case "title":
+			out.Values[i] = ec._RoundSession_title(ctx, field, obj)
+		case "titlePending":
+			out.Values[i] = ec._RoundSession_titlePending(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
 		case "summary":
 			out.Values[i] = ec._RoundSession_summary(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -142129,6 +142406,50 @@ func (ec *executionContext) _Segment(ctx context.Context, sel ast.SelectionSet, 
 			out.Values[i] = ec._Segment_duration(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var sessionTitleImplementors = []string{"SessionTitle"}
+
+func (ec *executionContext) _SessionTitle(ctx context.Context, sel ast.SelectionSet, obj *biz.SessionTitle) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, sessionTitleImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SessionTitle")
+		case "threadID":
+			out.Values[i] = ec._SessionTitle_threadID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "title":
+			out.Values[i] = ec._SessionTitle_title(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -155047,6 +155368,60 @@ func (ec *executionContext) marshalNSegment2ᚖgithubᚗcomᚋloopljᚋaxonhub�
 		return graphql.Null
 	}
 	return ec._Segment(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNSessionTitle2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐSessionTitleᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.SessionTitle) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNSessionTitle2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐSessionTitle(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSessionTitle2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐSessionTitle(ctx context.Context, sel ast.SelectionSet, v *biz.SessionTitle) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._SessionTitle(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNSpan2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋbizᚐSpan(ctx context.Context, sel ast.SelectionSet, v biz.Span) graphql.Marshaler {
