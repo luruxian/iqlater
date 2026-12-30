@@ -2203,10 +2203,12 @@ type ComplexityRoot struct {
 	RoundAttribution struct {
 		Cached        func(childComplexity int) int
 		CanInspect    func(childComplexity int) int
+		Canceled      func(childComplexity int) int
 		Costed        func(childComplexity int) int
 		Covered       func(childComplexity int) int
 		CoveredInput  func(childComplexity int) int
 		Facts         func(childComplexity int) int
+		Failed        func(childComplexity int) int
 		First         func(childComplexity int) int
 		Input         func(childComplexity int) int
 		InputCost     func(childComplexity int) int
@@ -13256,6 +13258,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RoundAttribution.CanInspect(childComplexity), true
+	case "RoundAttribution.canceled":
+		if e.complexity.RoundAttribution.Canceled == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Canceled(childComplexity), true
 	case "RoundAttribution.costed":
 		if e.complexity.RoundAttribution.Costed == nil {
 			break
@@ -13280,6 +13288,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RoundAttribution.Facts(childComplexity), true
+	case "RoundAttribution.failed":
+		if e.complexity.RoundAttribution.Failed == nil {
+			break
+		}
+
+		return e.complexity.RoundAttribution.Failed(childComplexity), true
 	case "RoundAttribution.first":
 		if e.complexity.RoundAttribution.First == nil {
 			break
@@ -65682,6 +65696,10 @@ func (ec *executionContext) fieldContext_Query_roundTokenAttribution(ctx context
 				return ec.fieldContext_RoundAttribution_total(ctx, field)
 			case "processed":
 				return ec.fieldContext_RoundAttribution_processed(ctx, field)
+			case "failed":
+				return ec.fieldContext_RoundAttribution_failed(ctx, field)
+			case "canceled":
+				return ec.fieldContext_RoundAttribution_canceled(ctx, field)
 			case "rounds":
 				return ec.fieldContext_RoundAttribution_rounds(ctx, field)
 			case "measured":
@@ -71416,6 +71434,64 @@ func (ec *executionContext) _RoundAttribution_processed(ctx context.Context, fie
 }
 
 func (ec *executionContext) fieldContext_RoundAttribution_processed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_failed(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_failed,
+		func(ctx context.Context) (any, error) {
+			return obj.Failed, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_failed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundAttribution",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundAttribution_canceled(ctx context.Context, field graphql.CollectedField, obj *biz.RoundAttribution) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundAttribution_canceled,
+		func(ctx context.Context) (any, error) {
+			return obj.Canceled, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundAttribution_canceled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "RoundAttribution",
 		Field:      field,
@@ -140126,6 +140202,16 @@ func (ec *executionContext) _RoundAttribution(ctx context.Context, sel ast.Selec
 			}
 		case "processed":
 			out.Values[i] = ec._RoundAttribution_processed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "failed":
+			out.Values[i] = ec._RoundAttribution_failed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "canceled":
+			out.Values[i] = ec._RoundAttribution_canceled(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

@@ -22,6 +22,7 @@ import (
 
 	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/ent"
+	"github.com/looplj/axonhub/internal/ent/request"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/objects"
 )
@@ -292,6 +293,14 @@ func (s *RoundInsightService) tokenAttribution(ctx context.Context, anchor objec
 		}
 	}
 	out.SessionRounds, out.SessionTotal = sessionRounds, sessionTotal
+	for _, c := range calls {
+		switch c.call.req.Status {
+		case request.StatusFailed:
+			out.Failed++
+		case request.StatusCanceled:
+			out.Canceled++
+		}
+	}
 	out.Facts = job.engine.facts(out)
 	out.Timeline = job.engine.timeline(out)
 	if job.done == len(calls) {

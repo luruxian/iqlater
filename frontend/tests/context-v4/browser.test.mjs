@@ -159,6 +159,7 @@ function fixture(name,scenario,run,viewport={width:1536,height:980}){
               Object.assign(sample,{coveredInput:3,first:3,repeated:0});
               sample.rows=sample.rows.filter(r=>r.dimension==='detail').slice(0,3).map(r=>({...r,first:1,repeated:0}));
             }
+            if(/^scope-(unsuccessful|nousage)$/.test(base))Object.assign(sample,{total:4,processed:4,failed:base==='scope-nousage'?1:2,canceled:2,sessionTotal:v.since?9:4,measured:0,covered:0,priced:0,costed:0,input:0,cached:0,output:0,coveredInput:0,raw:0,first:0,repeated:0,inputCost:null,totalCost:null,rows:[],facts:null});
             if(base==='scope-gaps'){Object.assign(sample,{measured:14,covered:14,priced:0,costed:0,inputCost:null,totalCost:null});sample.rows=sample.rows.map(r=>({...r,cost:null}))}
           }
           return route.fulfill({json:{data:{roundTokenAttribution:sample}}});
@@ -857,6 +858,19 @@ fixture('ai-advisor-togglefail','ai-advisor-togglefail',async p=>{
   await toggle.click();
   await expect.poll(()=>p.evaluate(()=>window.__attempts)).toBe(1);
   await expect(toggle).toBeChecked();
+});
+fixture('scope-unsuccessful','scope-unsuccessful',async p=>{
+  const section=p.getByTestId('session-attribution');
+  await expect(section).toContainText('所选时间范围内的 4 个请求均未成功（失败 2、取消 2），上游没有返回用量，因此无法归因。');
+  await section.locator('[data-scope=session]').click();
+  await expect(section).toContainText('本会话的 4 个请求均未成功（失败 2、取消 2），上游没有返回用量，因此无法归因。');
+  await expect(section).not.toContainText('暂无同时具备用量');
+  await shot(p,'72-scope-unsuccessful');
+});
+fixture('scope-nousage','scope-nousage',async p=>{
+  const section=p.getByTestId('session-attribution');
+  await expect(section).toContainText('暂无同时具备用量和可估算内容的请求，无法归因。');
+  await expect(section).not.toContainText('均未成功');
 });
 fixture('company-costs','company-costs',async p=>{
   const table=p.getByRole('table',{name:'公司本月费用'});

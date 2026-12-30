@@ -11,7 +11,9 @@ import "github.com/looplj/axonhub/internal/objects"
 
 type RoundAttribution struct {
 	Total, Processed, Rounds, Measured, Covered, Priced, Costed int
-	Input, Cached, Output, CoveredInput, Raw, First, Repeated   int
+	// Failed and Canceled count the requests of Total by their final status, processed or not.
+	Failed, Canceled                                          int
+	Input, Cached, Output, CoveredInput, Raw, First, Repeated int
 	InputCost, TotalCost                                        *float64
 	Truncated, CanInspect                                       bool
 	Rows                                                        []*RoundAttributionRow

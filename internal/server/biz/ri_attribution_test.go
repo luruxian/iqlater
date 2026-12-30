@@ -168,3 +168,32 @@ func TestRIAttributionGapsAndAppend(t *testing.T) {
 	require.Equal(t, 123, v.First)
 	require.Equal(t, 50, v.Repeated)
 }
+
+func TestRIAttributionCountsUnsuccessfulRequests(t *testing.T) {
+	f := newRoundFixture(t)
+	tr := f.trace(f.projA, "unsuccessful", trace.KindUser)
+	add := func(at int, status request.Status, usage *[2]int64) {
+		f.call(f.projA, tr, callSpec{at: time.Duration(at) * time.Second, agent: "codex", status: status, usage: usage, body: `{"input":"demo"}`})
+	}
+	get := func(since *time.Time) *RoundAttribution {
+		v, err := f.svc.TokenAttribution(f.ctx, traceGUID(tr.ID), true, false, since, nil)
+		require.NoError(t, err)
+		require.NotNil(t, v)
+
+		return v
+	}
+
+	add(0, request.StatusFailed, nil)
+	add(1, request.StatusFailed, nil)
+	add(2, request.StatusCanceled, nil)
+	v := get(nil)
+	require.Equal(t, []int{3, 2, 1, 0}, []int{v.Total, v.Failed, v.Canceled, v.Measured})
+
+	add(3, request.StatusCompleted, tokens(50, 2))
+	v = get(nil)
+	require.Equal(t, []int{4, 2, 1, 1}, []int{v.Total, v.Failed, v.Canceled, v.Measured})
+
+	later := time.Now().AddDate(1, 0, 0)
+	v = get(&later)
+	require.Equal(t, []int{0, 0, 0}, []int{v.Total, v.Failed, v.Canceled})
+}

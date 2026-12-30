@@ -38,6 +38,8 @@ const summarySchema = z
     ...contribution,
     total: count,
     processed: count,
+    failed: count.nullish(),
+    canceled: count.nullish(),
     rounds: count,
     measured: count,
     covered: count,
@@ -59,6 +61,8 @@ const summarySchema = z
   .refine((v) => v.processed <= v.total && v.covered <= v.processed && v.first + v.repeated === v.coveredInput)
   .transform((v) => ({
     ...v,
+    failed: v.failed ?? 0,
+    canceled: v.canceled ?? 0,
     sessionRounds: v.sessionRounds ?? v.rounds,
     sessionTotal: v.sessionTotal ?? v.total,
     facts: parseFacts(v.facts),
@@ -69,7 +73,7 @@ export type TokenAttribution = z.infer<typeof summarySchema>;
 
 const query = `query RoundTokenAttribution($roundID: ID!, $session: Boolean!, $refresh: Boolean!, $since: Time, $until: Time) {
   roundTokenAttribution(roundID:$roundID, session:$session, refresh:$refresh, since:$since, until:$until) {
-    total processed rounds measured covered priced costed input cached output coveredInput raw first repeated
+    total processed failed canceled rounds measured covered priced costed input cached output coveredInput raw first repeated
     inputCost totalCost truncated canInspect sessionRounds sessionTotal facts
     rows {dimension kind name raw first repeated definitions arguments results calls occurrences tools cost unused roundID step position}
   }

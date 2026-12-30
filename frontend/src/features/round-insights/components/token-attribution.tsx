@@ -22,7 +22,7 @@ import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import type { AdviceScope } from '../data/ai-advice';
-import { coverageNotes } from '../data/attribution-scope';
+import { coverageNotes, unsuccessfulScope } from '../data/attribution-scope';
 import type { TokenAttribution, TokenAttributionRow } from '../data/token-attribution';
 import { useFormatCost } from '../hooks/use-format-cost';
 import { AIAnalysis, RuleFindings } from './ai-advice';
@@ -522,6 +522,7 @@ export function TokenAttributionPanel({ data, mode, onLocate, advice }: Props) {
   const title = mode === 'resources' ? 'resources' : overview ? 'overview' : 'title';
   const partial = data.covered < data.processed;
   const pending = data.processed < data.total;
+  const unsuccessful = unsuccessfulScope(data, mode);
   const showComposition = mode === 'session' || overview;
   const suggestions = (
     <Findings data={data} findings={findings.filter((f) => !showComposition || f.type !== 'main')} onLocate={onLocate} mode={mode} advice={advice} />
@@ -564,7 +565,13 @@ export function TokenAttributionPanel({ data, mode, onLocate, advice }: Props) {
       {!data.covered ? (
         !pending && (
           <p role='status' className='text-muted-foreground rounded-lg border border-dashed p-4 text-sm'>
-            {t(`${prefix}.noCoverage`)}
+            {unsuccessful
+              ? t(`${prefix}.unsuccessful.${unsuccessful}`, {
+                  total: num(data.total),
+                  failed: num(data.failed),
+                  canceled: num(data.canceled),
+                })
+              : t(`${prefix}.noCoverage`)}
           </p>
         )
       ) : (

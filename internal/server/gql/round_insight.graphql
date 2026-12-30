@@ -228,6 +228,9 @@ type RoundInsightDetail {
 type RoundAttribution {
   total: Int!
   processed: Int!
+  """Requests of total whose final status is failed or canceled, processed or not."""
+  failed: Int!
+  canceled: Int!
   rounds: Int!
   measured: Int!
   covered: Int!

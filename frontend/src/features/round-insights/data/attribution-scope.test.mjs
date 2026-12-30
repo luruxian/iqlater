@@ -3,7 +3,7 @@
 //   frontend/src/features/round-insights/data/attribution-scope.ts
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { coverageNotes, scopeNote, scopeRange } from './attribution-scope.ts';
+import { coverageNotes, scopeNote, scopeRange, unsuccessfulScope } from './attribution-scope.ts';
 
 const range = { since: '2026-12-21T00:00:00.000Z', until: '2026-12-28T00:00:00.000Z' };
 
@@ -41,4 +41,15 @@ test('a missing input cost is reported once something is attributable', () => {
   assert.equal(coverageNotes({ ...data, priced: 0, inputCost: 2 }, true).missingPrice, true);
   assert.equal(coverageNotes({ ...data, covered: 0 }, true).missingPrice, false);
   assert.equal(coverageNotes({ ...data, priced: 5, inputCost: 2 }, true).missingPrice, false);
+});
+
+test('the unsuccessful message needs every request to have failed or been canceled without usage', () => {
+  const data = { total: 4, failed: 2, canceled: 2, measured: 0, sessionTotal: 4 };
+  assert.equal(unsuccessfulScope(data, 'session'), 'session');
+  assert.equal(unsuccessfulScope({ ...data, sessionTotal: 9 }, 'session'), 'filter');
+  assert.equal(unsuccessfulScope({ ...data, sessionTotal: 9 }, 'tokens'), 'round');
+  // A completed or running request, or any usage, has another reason.
+  assert.equal(unsuccessfulScope({ ...data, failed: 1 }, 'session'), null);
+  assert.equal(unsuccessfulScope({ ...data, measured: 1 }, 'session'), null);
+  assert.equal(unsuccessfulScope({ total: 0, failed: 0, canceled: 0, measured: 0, sessionTotal: 4 }, 'session'), null);
 });

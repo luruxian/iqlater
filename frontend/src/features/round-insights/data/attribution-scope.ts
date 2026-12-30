@@ -1,4 +1,4 @@
-// 职责: 决定会话归因的统计范围参数、范围差异说明和用量、价格缺失提示。
+// 职责: 决定会话归因的统计范围参数、范围差异说明、用量和价格缺失提示，以及请求全部未成功时的说明范围。
 // 关联文件:
 //   frontend/src/features/round-insights/data/token-attribution.ts
 //   frontend/src/features/round-insights/components/attribution-view.tsx
@@ -35,4 +35,16 @@ export function coverageNotes(data: Coverage, ready: boolean) {
     missingUsage: ready && data.total > 0 && data.measured < data.total ? { measured: data.measured, total: data.total } : null,
     missingPrice: data.covered > 0 && (data.inputCost == null || data.priced === 0),
   };
+}
+
+type Outcome = { total: number; failed: number; canceled: number; measured: number; sessionTotal: number };
+
+/**
+ * Names the scope whose requests all failed or were canceled without usage. Null when attribution is missing for
+ * another reason.
+ */
+export function unsuccessfulScope(data: Outcome, mode: string): 'session' | 'filter' | 'round' | null {
+  if (!data.total || data.measured || data.failed + data.canceled !== data.total) return null;
+  if (mode !== 'session') return 'round';
+  return data.total < data.sessionTotal ? 'filter' : 'session';
 }
