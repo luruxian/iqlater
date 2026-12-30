@@ -209,3 +209,36 @@ func TestRIAIChannelProblemSkipsCall(t *testing.T) {
 	require.Error(t, f.svc.SetAIAdvisorSettings(f.admin[1], UpdateAIAdvisorSettingsInput{Concurrency: ptr(3)}))
 	require.NoError(t, f.svc.SetAIAdvisorSettings(f.admin[1], UpdateAIAdvisorSettingsInput{Enabled: ptr(false)}))
 }
+
+// Every way a saved channel can stop being usable is caught before a call, and the settings page says why.
+func TestRIAIChannelProblemReasons(t *testing.T) {
+	for name, tc := range map[string]struct {
+		breakIt func(f *advisorPG, ch *ent.Channel)
+		problem string
+	}{
+		"deleted": {func(f *advisorPG, ch *ent.Channel) { f.client.Channel.DeleteOne(ch).ExecX(f.seed[1]) }, "channel_missing"},
+		"model removed": {func(f *advisorPG, ch *ent.Channel) {
+			f.client.Channel.UpdateOne(ch).SetSupportedModels([]string{"other"}).SetDefaultTestModel("other").ExecX(f.seed[1])
+		}, "model_missing"},
+		"other company": {func(f *advisorPG, _ *ent.Channel) {
+			foreign := f.addChannel(2, "foreign", channel.StatusEnabled, nil, "m")
+			riAIPatch(t, f.svc, func(c *riAISettings) { c.ChannelID = foreign.ID })
+		}, "channel_missing"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newAdvisorPG(t)
+			ch := f.addChannel(1, "c", channel.StatusEnabled, nil, "m")
+			require.NoError(t, f.svc.SetAIAdvisorSettings(f.admin[1], advisorInput(ch, "m")))
+			tc.breakIt(f, ch)
+
+			got := riAIWait(t, f.svc, f.admin[1], riAITestScope, riAISmallAtt(100000))
+			require.Equal(t, RoundAIAdviceFailed, got.Status)
+			require.Equal(t, riAIReasonUnavailable, got.Reason)
+
+			view, err := f.svc.AIAdvisorSettings(f.admin[1])
+			require.NoError(t, err)
+			require.Equal(t, tc.problem, view.Problem)
+			require.Zero(t, f.up.calls.Load())
+		})
+	}
+}
