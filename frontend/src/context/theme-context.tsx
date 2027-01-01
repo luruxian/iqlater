@@ -4,8 +4,8 @@ type Theme = 'dark' | 'light' | 'system';
 
 // The only palette. The name is also sent to plugin pages, so keep it stable.
 const COLOR_SCHEME = 'claude' as const;
-// Older versions let each browser pick a palette under this key.
-const LEGACY_COLOR_SCHEME_STORAGE_KEY = 'axonhub-ui-color-scheme';
+// Older versions let each browser pick a palette and fonts under these keys.
+const LEGACY_STORAGE_KEYS = ['axonhub-ui-color-scheme', 'font-sans', 'font-serif', 'font-mono'];
 
 type ThemeProviderProps = {
   children: React.ReactNode;
@@ -36,7 +36,7 @@ export function ThemeProvider({
   const [theme, _setTheme] = useState<Theme>(() => (localStorage.getItem(storageKey) as Theme) || defaultTheme);
 
   useEffect(() => {
-    localStorage.removeItem(LEGACY_COLOR_SCHEME_STORAGE_KEY);
+    LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
   }, []);
 
   useEffect(() => {

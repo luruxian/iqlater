@@ -20,7 +20,6 @@ import { useAuthStore } from '@/stores/authStore';
 import { getBasePath } from '@/lib/app-path';
 import { getSafeRedirect, shouldRedirectUnauthorizedToSignIn } from '@/lib/auth-redirect';
 import { handleServerError } from '@/utils/handle-server-error';
-import { FontProvider } from './context/font-context';
 import { SearchProvider } from './context/search-context';
 import { ThemeProvider } from './context/theme-context';
 import './index.css';
@@ -138,11 +137,9 @@ if (!rootElement.innerHTML) {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme='system'>
-          <FontProvider>
-            <SearchProvider>
-              <RouterProvider router={router} />
-            </SearchProvider>
-          </FontProvider>
+          <SearchProvider>
+            <RouterProvider router={router} />
+          </SearchProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </StrictMode>
