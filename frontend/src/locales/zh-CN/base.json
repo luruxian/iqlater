@@ -24,6 +24,7 @@
   "sidebar.items.apiKeys": "API 密钥",
   "sidebar.items.usageStats": "用量统计",
   "usageStats.description": "项目内各用户的词元消耗与成本分布。",
+  "usageStats.totalCost": "累计费用",
   "usageStats.outcomes.failed": "失败",
   "usageStats.outcomes.failedHint": "所选时间内最终状态为失败的请求数。失败请求通常没有 Token 用量，所以不计入“请求数”。",
   "usageStats.outcomes.retries": "重试",

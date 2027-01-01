@@ -24,6 +24,7 @@
   "sidebar.items.apiKeys": "API Keys",
   "sidebar.items.usageStats": "Usage Statistics",
   "usageStats.description": "Token usage and cost distribution across users in the project.",
+  "usageStats.totalCost": "Total Cost",
   "usageStats.outcomes.failed": "Failed",
   "usageStats.outcomes.failedHint": "Requests whose final status is failed in the selected range. Failed requests usually have no token usage, so they are not included in Requests.",
   "usageStats.outcomes.retries": "Retries",

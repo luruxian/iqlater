@@ -202,7 +202,7 @@ export default function UsageStatisticsPage() {
                   <TableHead className='text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.user')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.requestCount')}</TableHead>
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.tokenCount')}</TableHead>
-                  <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('dashboard.stats.userCost')}</TableHead>
+                  <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.totalCost')}</TableHead>
                   <CountHead label={t('usageStats.outcomes.failed')} hint={t('usageStats.outcomes.failedHint')} />
                   <CountHead label={t('usageStats.outcomes.retries')} hint={t('usageStats.outcomes.retriesHint')} />
                   <TableHead className='text-right text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>{t('usageStats.budget.budget')}</TableHead>
