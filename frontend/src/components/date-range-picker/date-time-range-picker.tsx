@@ -196,7 +196,7 @@ export function DateTimeRangePicker(props: DateTimeRangePickerProps) {
           </button>
           <button
             type='button'
-            className='h-10 min-w-24 rounded-md bg-primary px-6 text-sm font-semibold text-white shadow-xl shadow-primary/20 transition-all active:scale-[0.98]'
+            className='h-10 min-w-24 rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-xl shadow-primary/20 transition-all active:scale-[0.98]'
             onClick={() => onConfirm?.(internal)}
           >
             {t('common.buttons.confirm')}

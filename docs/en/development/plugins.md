@@ -586,7 +586,7 @@ readFirstPage();
 
 Plugin pages run in sandboxed iframes and ship their own stylesheets. The host supplies computed theme variables only; it does not provide components or the console's CSS files.
 
-After the handshake and whenever the user changes the light/dark mode or color palette, `bridge.js` copies computed values from the parent page's `<html>` to the plugin page's `<html>`. It also sets `color-scheme` to match the current mode. Reference the same variable names in your CSS:
+After the handshake and whenever the user changes the light/dark mode, `bridge.js` copies computed values from the parent page's `<html>` to the plugin page's `<html>`. It also sets `color-scheme` to match the current mode. Reference the same variable names in your CSS:
 
 ```css
 body {
