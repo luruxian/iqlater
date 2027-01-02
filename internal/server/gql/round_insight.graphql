@@ -153,6 +153,8 @@ extend type Mutation {
 type RoundInsightsResult {
   sessions: [RoundSession!]!
   sessionsTruncated: Boolean!
+  """Sessions left out because one trace holds more calls than the analysis limit. A narrower time range does not help."""
+  oversizedTraces: Int!
   """Visible calls in the selected window, member and client before model selection."""
   modelOptions: [RoundModelOption!]!
   summary: RoundInsightSummary!

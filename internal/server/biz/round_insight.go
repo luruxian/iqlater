@@ -2,7 +2,7 @@
 // 关联文件:
 //   internal/server/biz/round_insight_types.go
 //   internal/server/biz/round_insight_classify.go
-//   internal/server/biz/trace.go
+//   internal/server/biz/round_load_limit.go
 //   internal/server/gql/round_insight.graphql
 //   internal/server/biz/ri_context_privacy.go
 // 遵循的 Rules:
@@ -14,6 +14,7 @@
 //   没有用量记录的调用不计入 Token（未知不是 0）；失败调用没有用量是常态。
 //   “间隔”是上一次调用结束到下一次开始，包含工具执行、客户端排队和用户确认，不是工具耗时；并行调用造成的负间隔按 0 处理。
 //   时间窗内调用数超过 roundInsightMaxCalls 时只分析最新的部分并在 Coverage.Truncated 标出。
+//   loadCalls 会读入 trace 的全部历史，调用前必须先经过 selectLoadableTraces；超大 trace 整个跳过，只加载一部分会改变轮次 ID。
 //   工具诊断的描述、命令与输出原文仅 riCanInspect 可见并记审计；其他人只拿到固定标签的失败摘要。
 //   工具信息来自本轮最后一条请求体里的历史，请求体被清理或续接（只带增量）时不可用或只能部分归属，此时返回 ToolAttribution=false。
 
@@ -176,6 +177,13 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 		return nil, err
 	}
 
+	selection, err := s.selectLoadableTraces(ctx, client, traceIDs, s.loadLimits.total)
+	if err != nil {
+		return nil, err
+	}
+	traceIDs = selection.ids
+	truncated = truncated || selection.cut || selection.oversized > 0
+
 	callsByTrace, err := s.loadCalls(ctx, client, traceIDs)
 	if err != nil {
 		return nil, err
@@ -312,7 +320,7 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 	if err := s.attachTitles(ctx, client, projectID, sessions); err != nil {
 		return nil, err
 	}
-	return &RoundInsightsResult{Summary: summary, Rounds: rounds, ModelOptions: options, Sessions: sessions, SessionsTruncated: cut}, nil
+	return &RoundInsightsResult{Summary: summary, Rounds: rounds, ModelOptions: options, Sessions: sessions, SessionsTruncated: cut, OversizedTraces: selection.oversized}, nil
 }
 
 // Shared Responses session headers do not distinguish Harness from Codex.
@@ -1073,6 +1081,14 @@ func (s *RoundInsightService) resolveRound(ctx context.Context, id objects.GUID)
 	tr, ok := traces[traceDBID]
 	if !ok {
 		return riTrace{}, nil, 0, nil
+	}
+
+	selection, err := s.selectLoadableTraces(ctx, client, []int{traceDBID}, s.loadLimits.perTrace)
+	if err != nil {
+		return riTrace{}, nil, 0, err
+	}
+	if selection.oversized > 0 {
+		return riTrace{}, nil, 0, xerrors.ValidationError("this session has too many calls to analyze")
 	}
 
 	callsByTrace, err := s.loadCalls(ctx, client, []int{traceDBID})

@@ -90,6 +90,17 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 			seen[row.TraceID] = true
 		}
 	}
+	// The anchor trace is already loaded, so its calls come out of the budget first.
+	budget := s.loadLimits.total
+	for _, part := range segments {
+		budget -= len(part.calls)
+	}
+	selection, err := s.selectLoadableTraces(ctx, client, ids, max(budget, 0))
+	if err != nil {
+		return nil, err
+	}
+	ids = selection.ids
+	out.Truncated = out.Truncated || selection.cut || selection.oversized > 0
 	traces, err := s.loadTraces(ctx, client, ids)
 	if err != nil {
 		return nil, err
