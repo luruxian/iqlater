@@ -6,7 +6,7 @@ import ts from 'typescript';
 const { outputText } = ts.transpileModule(readFileSync(new URL('./sessions.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
 });
-const { describeSession, findSessions, linkedTasks, pendingTitleIDs, sessionCoverage, sessionGroups } = await import(
+const { describeSession, findSessions, linkedTasks, oversizedCount, pendingTitleIDs, sessionCoverage, sessionGroups } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 const session = {
@@ -143,4 +143,10 @@ test('only pending user sessions on the page are refreshed', () => {
     ]),
     ['t1']
   );
+});
+
+test('the oversized notice needs at least one skipped session', () => {
+  assert.equal(oversizedCount(undefined), 0);
+  assert.equal(oversizedCount({ oversizedTraces: 0 }), 0);
+  assert.equal(oversizedCount({ oversizedTraces: 2 }), 2);
 });
