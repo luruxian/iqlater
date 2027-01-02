@@ -980,7 +980,9 @@ func TestComputeUsageCost_WriteCacheVariantRemainder(t *testing.T) {
 		{
 			"flat fee is not charged again",
 			objects.Pricing{Mode: objects.PricingModeFlatFee, FlatFee: mustDecimalPtr("5")},
-			nil, 100, 60, 0, []int64{60}, "5",
+			nil, 100, 60, 0,
+			[]int64{60},
+			"5",
 		},
 	}
 
