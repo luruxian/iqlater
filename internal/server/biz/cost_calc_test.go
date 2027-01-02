@@ -952,3 +952,61 @@ func mustDecimalPtr(s string) *decimal.Decimal {
 
 	return &d
 }
+
+func TestComputeUsageCost_WriteCacheVariantRemainder(t *testing.T) {
+	perUnit := func(price string) objects.Pricing {
+		return objects.Pricing{Mode: objects.PricingModeUsagePerUnit, UsagePerUnit: mustDecimalPtr(price)}
+	}
+	variants := []objects.PromptWriteCacheVariant{
+		{VariantCode: objects.PromptWriteCacheVariantCode5Min, Pricing: perUnit("2")},
+		{VariantCode: objects.PromptWriteCacheVariantCode1Hour, Pricing: perUnit("3")},
+	}
+
+	tests := []struct {
+		name           string
+		shared         objects.Pricing
+		variants       []objects.PromptWriteCacheVariant
+		total          int64
+		fiveMin        int64
+		oneHour        int64
+		wantQuantities []int64
+		wantTotal      string
+	}{
+		{"remainder uses the shared price", perUnit("1"), variants, 100, 60, 0, []int64{60, 40}, "0.00016"},
+		{"remainder after both variants", perUnit("1"), variants, 100, 60, 30, []int64{60, 30, 10}, "0.00022"},
+		{"complete split has no remainder", perUnit("1"), variants, 100, 60, 40, []int64{60, 40}, "0.00024"},
+		{"missing total has no remainder", perUnit("1"), variants, 0, 60, 0, []int64{60}, "0.00012"},
+		{"unpriced remainder stays visible", objects.Pricing{}, variants, 100, 60, 0, []int64{60, 40}, "0.00012"},
+		{
+			"flat fee is not charged again",
+			objects.Pricing{Mode: objects.PricingModeFlatFee, FlatFee: mustDecimalPtr("5")},
+			nil, 100, 60, 0, []int64{60}, "5",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			usage := &llm.Usage{PromptTokensDetails: &llm.PromptTokensDetails{
+				WriteCachedTokens:      tt.total,
+				WriteCached5MinTokens:  tt.fiveMin,
+				WriteCached1HourTokens: tt.oneHour,
+			}}
+			price := objects.ModelPrice{Items: []objects.ModelPriceItem{{
+				ItemCode:                 objects.PriceItemCodeWriteCachedTokens,
+				Pricing:                  tt.shared,
+				PromptWriteCacheVariants: tt.variants,
+			}}}
+
+			items, total := ComputeUsageCost(usage, price, time.Now())
+
+			quantities := make([]int64, 0, len(items))
+			for _, item := range items {
+				require.Equal(t, objects.PriceItemCodeWriteCachedTokens, item.ItemCode)
+				quantities = append(quantities, item.Quantity)
+			}
+
+			require.Equal(t, tt.wantQuantities, quantities)
+			require.Equal(t, tt.wantTotal, total.String())
+		})
+	}
+}

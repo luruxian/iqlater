@@ -208,7 +208,18 @@ func computeUsageCostWithItems(usage *llm.Usage, priceItems []objects.ModelPrice
 						total = total.Add(sub)
 					}
 
-					// Skip the shared pricing calculation
+					// Bill writes the provider counted but did not classify at the shared price.
+					// A flat fee covers the whole write, so it is not charged for the remainder.
+					remainder := usage.PromptTokensDetails.WriteCachedTokens -
+						usage.PromptTokensDetails.WriteCached5MinTokens -
+						usage.PromptTokensDetails.WriteCached1HourTokens
+					if remainder > 0 && it.Pricing.Mode != objects.PricingModeFlatFee {
+						item, sub := computeItemSubtotal(remainder, it.Pricing)
+						item.ItemCode = it.ItemCode
+						items = append(items, item)
+						total = total.Add(sub)
+					}
+
 					continue
 				}
 
