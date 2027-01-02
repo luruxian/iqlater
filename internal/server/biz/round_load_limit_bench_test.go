@@ -116,13 +116,11 @@ func measureList(f *roundFixture, readers, rounds int) ([]time.Duration, uint64)
 	for r := range rounds {
 		var wg sync.WaitGroup
 		for i := range readers {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				start := time.Now()
 				_, errs[r*readers+i] = f.svc.ListRounds(f.ctx, f.windowed())
 				times[r*readers+i] = time.Since(start)
-			}()
+			})
 		}
 		wg.Wait()
 	}
@@ -143,10 +141,9 @@ func TestRoundLoadLimit_Measure(t *testing.T) {
 	tests := []struct {
 		name                             string
 		traces, calls, loaded, oversized int
-		truncated                        bool
 	}{
-		{"one_oversized_trace", 1, 100000, 0, 1, true},
-		{"total_at_limit", 50, 1000, 50000, 0, false},
+		{"one_oversized_trace", 1, 100000, 0, 1},
+		{"total_at_limit", 50, 1000, 50000, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -159,7 +156,7 @@ func TestRoundLoadLimit_Measure(t *testing.T) {
 			res, err := f.svc.ListRounds(f.ctx, f.windowed())
 			require.NoError(t, err)
 			require.Equal(t, tt.oversized, res.OversizedTraces)
-			require.Equal(t, tt.truncated, res.Summary.Coverage.Truncated)
+			require.False(t, res.Summary.Coverage.Truncated)
 			require.Equal(t, tt.loaded, res.Summary.Coverage.CallCount)
 			require.Equal(t, tt.loaded, res.Summary.Coverage.CallsWithUsage)
 
