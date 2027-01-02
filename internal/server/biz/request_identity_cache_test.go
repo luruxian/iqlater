@@ -69,8 +69,9 @@ func TestRequestIdentityCache(t *testing.T) {
 	_, err = traces.ResolveTraceForRequest(ctx, 2, "trace", nil)
 	require.Error(t, err)
 	otherCtx := contexts.WithProjectID(authz.WithTestBypass(ent.NewContext(context.Background(), client)), 2)
-	_, err = traces.ResolveTraceForRequest(otherCtx, 2, "trace", nil)
-	require.Error(t, err, "must not return another project's globally unique trace")
+	other, err := traces.ResolveTraceForRequest(otherCtx, 2, "trace", nil)
+	require.NoError(t, err)
+	require.NotEqual(t, tr.ID, other.ID, "must not return another project's trace")
 	// Rename invalidates the old lookup, and deletion cannot leave a reused ID.
 	require.NoError(t, client.Trace.UpdateOneID(tr.ID).SetTraceID("renamed").Exec(ctx))
 	renamed, err := traces.ResolveTraceForRequest(ctx, 1, "renamed", nil)

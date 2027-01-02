@@ -28,8 +28,9 @@ func (Thread) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("project_id").
 			StorageKey("threads_by_project_id"),
-		index.Fields("thread_id").
-			StorageKey("threads_by_thread_id").
+		// Clients choose the ID, and one client session may continue with another project's key.
+		index.Fields("project_id", "thread_id").
+			StorageKey("threads_by_project_id_thread_id").
 			Unique(),
 		index.Fields("project_id", "status").
 			StorageKey("threads_by_project_id_status"),
@@ -47,8 +48,7 @@ func (Thread) Fields() []ent.Field {
 			Immutable().
 			Comment("Project ID that this thread belongs to"),
 		field.String("thread_id").
-			Unique().
-			Comment("Unique thread identifier for this thread"),
+			Comment("Thread identifier, unique within the project"),
 		field.Enum("status").
 			Values("active", "archived", "retained").
 			Default("active").

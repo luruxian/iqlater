@@ -31,8 +31,9 @@ func (Trace) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("project_id").
 			StorageKey("traces_by_project_id"),
-		index.Fields("trace_id").
-			StorageKey("traces_by_trace_id").
+		// Clients choose the ID, and one client session may continue with another project's key.
+		index.Fields("project_id", "trace_id").
+			StorageKey("traces_by_project_id_trace_id").
 			Unique(),
 		index.Fields("thread_id").
 			StorageKey("traces_by_thread_id"),
@@ -50,8 +51,7 @@ func (Trace) Fields() []ent.Field {
 			Immutable().
 			Comment("Project ID that this trace belongs to"),
 		field.String("trace_id").
-			Unique().
-			Comment("Unique trace identifier"),
+			Comment("Trace identifier, unique within the project"),
 		field.Int("thread_id").
 			Optional().
 			Immutable().

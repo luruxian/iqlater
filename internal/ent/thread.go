@@ -24,7 +24,7 @@ type Thread struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Project ID that this thread belongs to
 	ProjectID int `json:"project_id,omitempty"`
-	// Unique thread identifier for this thread
+	// Thread identifier, unique within the project
 	ThreadID string `json:"thread_id,omitempty"`
 	// Record status: active (default), archived (hidden), retained (protected from GC)
 	Status thread.Status `json:"status,omitempty"`
