@@ -52,6 +52,11 @@ export function sessionCoverage(rows: SessionRow[]) {
   return coverage;
 }
 
+/** Sessions the server left out because one record alone holds too many calls. */
+export function oversizedCount(result?: { oversizedTraces: number }): number {
+  return result?.oversizedTraces ?? 0;
+}
+
 // Never guess a missing or filtered round by timestamp. Keep such tasks at the session level.
 export function linkedTasks(rows: SessionRow[], parent?: RoundSession) {
   const byRound = new Map<string, SessionRow[]>();

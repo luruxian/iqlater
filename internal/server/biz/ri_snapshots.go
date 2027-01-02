@@ -3,6 +3,7 @@
 //   internal/server/biz/round_sessions.go
 //   internal/server/biz/round_insight.go
 //   internal/server/biz/ri_attribution.go
+//   internal/server/biz/round_load_limit.go
 //   internal/server/gql/round_insight.graphql
 // 注意事项: 会话按线程、客户端、成员及辅助任务分组；Codex 子代理再按自己的 thread_id 摘要区分；不能把客户端提供的会话键当作授权依据。
 
@@ -90,6 +91,17 @@ func (s *RoundInsightService) sessionIndex(ctx context.Context, anchor objects.G
 			seen[row.TraceID] = true
 		}
 	}
+	// The anchor trace is already loaded, so its calls come out of the budget first.
+	budget := s.loadLimits.total
+	for _, part := range segments {
+		budget -= len(part.calls)
+	}
+	selection, err := s.selectLoadableTraces(ctx, client, ids, max(budget, 0))
+	if err != nil {
+		return nil, err
+	}
+	ids = selection.ids
+	out.Truncated = out.Truncated || selection.cut || selection.oversized > 0
 	traces, err := s.loadTraces(ctx, client, ids)
 	if err != nil {
 		return nil, err

@@ -277,6 +277,8 @@
   "roundInsights.coverage.latency": "Calls with latency",
   "roundInsights.coverage.noCalls": "No calls in this range",
   "roundInsights.coverage.truncated": "The range holds more calls than the analysis limit, so only part of it was analyzed. Narrow the time range for complete figures.",
+  "roundInsights.coverage.oversized_one": "{{count}} session record has too many calls and was left out of the analysis. Narrowing the time range does not change this.",
+  "roundInsights.coverage.oversized_other": "{{count}} session records have too many calls and were left out of the analysis. Narrowing the time range does not change this.",
   "roundInsights.kpi.rounds": "Rounds",
   "roundInsights.kpi.roundsHint": "{{count}} model calls",
   "roundInsights.kpi.duration": "Duration P50 / P95",

@@ -277,6 +277,7 @@
   "roundInsights.coverage.latency": "有耗时记录的调用",
   "roundInsights.coverage.noCalls": "该时间范围内没有调用",
   "roundInsights.coverage.truncated": "该时间范围内的调用数超过分析上限，只分析了其中一部分。缩小时间范围可获得完整数据。",
+  "roundInsights.coverage.oversized_other": "有 {{count}} 个会话记录的调用数过多，未纳入分析。缩小时间范围不会改变这一点。",
   "roundInsights.kpi.rounds": "轮次数",
   "roundInsights.kpi.roundsHint": "共 {{count}} 次模型调用",
   "roundInsights.kpi.duration": "轮次时长 P50 / P95",

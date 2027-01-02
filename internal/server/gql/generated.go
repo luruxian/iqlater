@@ -2399,6 +2399,7 @@ type ComplexityRoot struct {
 
 	RoundInsightsResult struct {
 		ModelOptions      func(childComplexity int) int
+		OversizedTraces   func(childComplexity int) int
 		Rounds            func(childComplexity int) int
 		Sessions          func(childComplexity int) int
 		SessionsTruncated func(childComplexity int) int
@@ -14228,6 +14229,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RoundInsightsResult.ModelOptions(childComplexity), true
+	case "RoundInsightsResult.oversizedTraces":
+		if e.complexity.RoundInsightsResult.OversizedTraces == nil {
+			break
+		}
+
+		return e.complexity.RoundInsightsResult.OversizedTraces(childComplexity), true
 	case "RoundInsightsResult.rounds":
 		if e.complexity.RoundInsightsResult.Rounds == nil {
 			break
@@ -66044,6 +66051,8 @@ func (ec *executionContext) fieldContext_Query_roundInsights(ctx context.Context
 				return ec.fieldContext_RoundInsightsResult_sessions(ctx, field)
 			case "sessionsTruncated":
 				return ec.fieldContext_RoundInsightsResult_sessionsTruncated(ctx, field)
+			case "oversizedTraces":
+				return ec.fieldContext_RoundInsightsResult_oversizedTraces(ctx, field)
 			case "modelOptions":
 				return ec.fieldContext_RoundInsightsResult_modelOptions(ctx, field)
 			case "summary":
@@ -76414,6 +76423,35 @@ func (ec *executionContext) fieldContext_RoundInsightsResult_sessionsTruncated(_
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RoundInsightsResult_oversizedTraces(ctx context.Context, field graphql.CollectedField, obj *biz.RoundInsightsResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RoundInsightsResult_oversizedTraces,
+		func(ctx context.Context) (any, error) {
+			return obj.OversizedTraces, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RoundInsightsResult_oversizedTraces(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RoundInsightsResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -141668,6 +141706,11 @@ func (ec *executionContext) _RoundInsightsResult(ctx context.Context, sel ast.Se
 			}
 		case "sessionsTruncated":
 			out.Values[i] = ec._RoundInsightsResult_sessionsTruncated(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "oversizedTraces":
+			out.Values[i] = ec._RoundInsightsResult_oversizedTraces(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

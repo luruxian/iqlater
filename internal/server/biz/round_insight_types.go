@@ -175,9 +175,11 @@ type RoundSession struct {
 type RoundInsightsResult struct {
 	Sessions          []*RoundSession
 	SessionsTruncated bool
-	Summary           *RoundInsightSummary
-	Rounds            []*RoundInsight
-	ModelOptions      []*RoundModelOption
+	// OversizedTraces counts traces left out because one trace alone exceeds the load limit.
+	OversizedTraces int
+	Summary         *RoundInsightSummary
+	Rounds          []*RoundInsight
+	ModelOptions    []*RoundModelOption
 }
 
 // RoundFailure describes why one call or attempt failed.

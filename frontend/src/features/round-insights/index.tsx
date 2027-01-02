@@ -3,7 +3,7 @@
 //   frontend/src/features/round-insights/data/round-insights.ts
 //   frontend/src/features/round-insights/components/rounds-table.tsx
 //   frontend/src/features/round-insights/components/session-analysis.tsx
-//   frontend/src/features/round-insights/components/model-filter.tsx
+//   frontend/src/features/round-insights/data/sessions.ts
 //   frontend/src/features/proejct-users/data/users.ts
 //   frontend/src/locales/en/roundInsights.json
 //   frontend/src/locales/zh-CN/roundInsights.json
@@ -18,7 +18,7 @@
 //   当前时间窗口同时作为会话 Token 分析的默认范围（since/until），范围随筛选变化。
 import { useMemo, useState } from 'react';
 import { getRouteApi } from '@tanstack/react-router';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { formatUserName } from '@/lib/utils';
@@ -38,6 +38,7 @@ import { RoundsTable } from './components/rounds-table';
 import { SessionAnalysis } from './components/session-analysis';
 import { SummaryCards } from './components/summary-cards';
 import { useRoundInsights } from './data/round-insights';
+import { oversizedCount } from './data/sessions';
 
 const route = getRouteApi('/_authenticated/project/round-insights/');
 
@@ -195,6 +196,12 @@ function RoundInsightsContent() {
           {error && (
             <Alert variant='destructive'>
               <AlertDescription>{t('roundInsights.errors.loadFailed')}</AlertDescription>
+            </Alert>
+          )}
+          {oversizedCount(data) > 0 && (
+            <Alert>
+              <TriangleAlert className='size-4' />
+              <AlertDescription>{t('roundInsights.coverage.oversized', { count: oversizedCount(data) })}</AlertDescription>
             </Alert>
           )}
           {/* Keep local search, sort and pagination alive across tab changes without putting search text in the URL. */}

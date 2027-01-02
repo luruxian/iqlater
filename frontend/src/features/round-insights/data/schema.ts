@@ -128,6 +128,7 @@ export const roundInsightsResultSchema = z.object({
   rounds: z.array(roundInsightSchema).default([]),
   sessions: z.array(roundSessionSchema).default([]),
   sessionsTruncated: z.boolean().default(false),
+  oversizedTraces: z.number().int().nonnegative().default(0),
   modelOptions: z.array(z.object({ modelID: z.string(), callCount: z.number().int().nonnegative() })),
 });
 

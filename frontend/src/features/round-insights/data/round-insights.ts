@@ -116,6 +116,7 @@ function listQuery(sessions: boolean, selected: boolean) {
     roundInsights(input: $input) {
       summary {${SUMMARY_FIELDS}}
       ${fields}
+      oversizedTraces
       modelOptions { modelID callCount }
     }
   }`;
