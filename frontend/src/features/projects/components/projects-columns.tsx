@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BudgetRatioBar } from '@/components/budget-ratio-bar';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { budgetRatio } from '../data/project-budget-display';
 import { ProjectRow as Project } from '../data/schema';
 import { ProjectBudgetCell } from './project-budget-cell';
@@ -137,7 +138,14 @@ function createBudgetColumns(
     },
     {
       id: 'monthSpent',
-      header: t('projects.budget.monthSpent'),
+      header: () => (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className='cursor-help underline decoration-dotted underline-offset-4'>{t('projects.budget.monthSpent')}</span>
+          </TooltipTrigger>
+          <TooltipContent className='max-w-64 text-left normal-case tracking-normal'>{t('projects.budget.monthSpentHint')}</TooltipContent>
+        </Tooltip>
+      ),
       meta: { className: AMOUNT_CLASS },
       cell: ({ row }) => {
         const budget = row.original.budget;
