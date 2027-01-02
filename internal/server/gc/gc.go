@@ -185,17 +185,7 @@ func (w *Worker) runCleanup(ctx context.Context, manual bool, manualDays map[str
 						log.Int("cleanup_days", days))
 				}
 
-				err = w.cleanupThreads(ctx, days, manual)
-				if err != nil {
-					log.Error(ctx, "Failed to cleanup threads",
-						log.String("resource", "threads"),
-						log.Cause(err))
-				} else {
-					log.Info(ctx, "Successfully cleaned up threads",
-						log.String("resource", "threads"),
-						log.Int("cleanup_days", days))
-				}
-
+				// Traces go before threads, because a thread stays while it still has traces.
 				err = w.cleanupTraces(ctx, days, manual)
 				if err != nil {
 					log.Error(ctx, "Failed to cleanup traces",
@@ -204,6 +194,17 @@ func (w *Worker) runCleanup(ctx context.Context, manual bool, manualDays map[str
 				} else {
 					log.Info(ctx, "Successfully cleaned up traces",
 						log.String("resource", "traces"),
+						log.Int("cleanup_days", days))
+				}
+
+				err = w.cleanupThreads(ctx, days, manual)
+				if err != nil {
+					log.Error(ctx, "Failed to cleanup threads",
+						log.String("resource", "threads"),
+						log.Cause(err))
+				} else {
+					log.Info(ctx, "Successfully cleaned up threads",
+						log.String("resource", "threads"),
 						log.Int("cleanup_days", days))
 				}
 			case biz.CleanupResourceUsageLogs:
@@ -386,6 +387,8 @@ func (w *Worker) cleanupOldRequestsRecords(ctx context.Context, cutoffTime time.
 				request.IDGT(lastID),
 				request.CreatedAtLT(cutoffTime),
 				request.Not(request.HasTraceWith(trace.StatusEQ(trace.StatusRetained))),
+				// A late retry can be newer than the cutoff; its request goes in a later run.
+				request.Not(request.HasExecutions()),
 			).
 			Order(ent.Asc(request.FieldID)).
 			Limit(batchSize).
@@ -418,7 +421,11 @@ func (w *Worker) cleanupOldRequestsRecords(ctx context.Context, cutoffTime time.
 		}
 
 		deleted, err := w.Ent.Request.Delete().
-			Where(request.IDIn(ids...), request.Not(request.HasTraceWith(trace.StatusEQ(trace.StatusRetained)))).
+			Where(
+				request.IDIn(ids...),
+				request.Not(request.HasTraceWith(trace.StatusEQ(trace.StatusRetained))),
+				request.Not(request.HasExecutions()),
+			).
 			Exec(ctx)
 		if err != nil {
 			return totalDeleted, fmt.Errorf("failed to delete requests batch: %w", err)
@@ -587,7 +594,8 @@ func (w *Worker) cleanupUsageLogs(ctx context.Context, cleanupDays int, manual b
 	return nil
 }
 
-// cleanupThreads deletes threads older than the specified number of days.
+// cleanupThreads deletes threads older than the specified number of days that have no traces left.
+// A session can outlive the retention period, so its age alone does not mean it is unused.
 func (w *Worker) cleanupThreads(ctx context.Context, cleanupDays int, manual bool) error {
 	if cleanupDays <= 0 {
 		log.Debug(ctx, "No cleanup needed for threads")
@@ -602,6 +610,7 @@ func (w *Worker) cleanupThreads(ctx context.Context, cleanupDays int, manual boo
 			Where(
 				thread.CreatedAtLT(cutoffTime),
 				thread.StatusNEQ(thread.StatusRetained),
+				thread.Not(thread.HasTraces()),
 			).
 			Order(ent.Asc(thread.FieldID)).
 			Limit(batchSize).
@@ -613,7 +622,9 @@ func (w *Worker) cleanupThreads(ctx context.Context, cleanupDays int, manual boo
 			return 0, nil
 		}
 
-		return w.Ent.Thread.Delete().Where(thread.IDIn(ids...), thread.StatusNEQ(thread.StatusRetained)).Exec(ctx)
+		return w.Ent.Thread.Delete().
+			Where(thread.IDIn(ids...), thread.StatusNEQ(thread.StatusRetained), thread.Not(thread.HasTraces())).
+			Exec(ctx)
 	})
 	if err != nil {
 		return fmt.Errorf("failed to delete old threads: %w", err)
@@ -626,7 +637,7 @@ func (w *Worker) cleanupThreads(ctx context.Context, cleanupDays int, manual boo
 	return nil
 }
 
-// cleanupTraces deletes traces older than the specified number of days.
+// cleanupTraces deletes traces older than the specified number of days that have no requests left.
 func (w *Worker) cleanupTraces(ctx context.Context, cleanupDays int, manual bool) error {
 	if cleanupDays <= 0 {
 		log.Debug(ctx, "No cleanup needed for traces")
@@ -641,6 +652,7 @@ func (w *Worker) cleanupTraces(ctx context.Context, cleanupDays int, manual bool
 			Where(
 				trace.CreatedAtLT(cutoffTime),
 				trace.StatusNEQ(trace.StatusRetained),
+				trace.Not(trace.HasRequests()),
 			).
 			Order(ent.Asc(trace.FieldID)).
 			Limit(batchSize).
@@ -652,7 +664,9 @@ func (w *Worker) cleanupTraces(ctx context.Context, cleanupDays int, manual bool
 			return 0, nil
 		}
 
-		return w.Ent.Trace.Delete().Where(trace.IDIn(ids...), trace.StatusNEQ(trace.StatusRetained)).Exec(ctx)
+		return w.Ent.Trace.Delete().
+			Where(trace.IDIn(ids...), trace.StatusNEQ(trace.StatusRetained), trace.Not(trace.HasRequests())).
+			Exec(ctx)
 	})
 	if err != nil {
 		return fmt.Errorf("failed to delete old traces: %w", err)
