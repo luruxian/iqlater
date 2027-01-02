@@ -70,6 +70,8 @@ type RoundInsightService struct {
 	attribution    *riAttributionCache
 	index          *riDiskIndex
 	parsers        *lru.Cache[riCacheRound, *riParseCache]
+	// loadLimits bounds how many calls one query loads.
+	loadLimits roundLoadLimits
 	// system supplies the time zone of the advisor's usage day; nil means UTC.
 	system *SystemService
 	// aiStore holds the advisor settings of every company; nil disables the advisor.
@@ -98,6 +100,7 @@ func NewRoundInsightService(client *ent.Client, requestService *RequestService) 
 		ccTurns:         ccTurns,
 		AbstractService: &AbstractService{db: client},
 		requestService:  requestService,
+		loadLimits:      roundLoadLimits{perTrace: roundInsightMaxTraceCalls, total: roundInsightMaxLoadCalls},
 	}
 	s.configureIndex()
 	return s
