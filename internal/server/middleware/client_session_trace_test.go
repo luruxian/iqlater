@@ -41,6 +41,7 @@ type clientSessionHarness struct {
 	sessionID string
 	traceKind trace.Kind
 	apiKeyID  int
+	projectID int
 }
 
 func setupClientSessionHarness(t *testing.T, config tracing.Config) *clientSessionHarness {
@@ -75,12 +76,12 @@ func newClientSessionHarness(t *testing.T, config tracing.Config, router *gin.En
 		Save(ctx)
 	require.NoError(t, err)
 
-	h := &clientSessionHarness{router: router, client: client}
+	h := &clientSessionHarness{router: router, client: client, projectID: testProject.ID}
 
 	router.Use(func(c *gin.Context) {
 		ctx := authz.WithTestBypass(c.Request.Context())
 		ctx = ent.NewContext(ctx, client)
-		ctx = contexts.WithProjectID(ctx, testProject.ID)
+		ctx = contexts.WithProjectID(ctx, h.projectID)
 		if h.apiKeyID != 0 {
 			ctx = contexts.WithAPIKey(ctx, &ent.APIKey{ID: h.apiKeyID})
 		}
@@ -468,5 +469,41 @@ func TestClientSession_DshTitleJoinsConversationThread(t *testing.T) {
 
 	for _, tr := range traces {
 		require.Equal(t, threads[0].ID, tr.Edges.Thread.ID)
+	}
+}
+
+// The same client session continued with another department's key belongs to that department as well.
+func TestClientSession_SameSessionInTwoDepartments(t *testing.T) {
+	requests := map[string]func(*testing.T) *http.Request{
+		"claude code": func(t *testing.T) *http.Request {
+			return newClaudeCodeRequest(t, `[{"role":"user","content":"hello"}]`)
+		},
+		"codex": func(t *testing.T) *http.Request {
+			return newCodexRequest(t, map[string]string{"thread_id": csThread, "turn_id": csTurn1}, `{"input":"hello"}`)
+		},
+	}
+	for name, newRequest := range requests {
+		t.Run(name, func(t *testing.T) {
+			h := setupPGClientSessionHarness(t, onOff(true))
+			first := h.projectID
+			second := h.client.Project.Create().SetName("second").SaveX(authz.WithTestBypass(t.Context())).ID
+
+			h.do(t, newRequest(t))
+			h.projectID = second
+			h.do(t, newRequest(t))
+
+			threadProjects := map[int]int{}
+			for _, th := range h.threads(t) {
+				threadProjects[th.ID] = th.ProjectID
+			}
+			require.Len(t, threadProjects, 2)
+
+			var traceProjects []int
+			for _, tr := range h.traces(t) {
+				require.Equal(t, tr.ProjectID, threadProjects[tr.ThreadID])
+				traceProjects = append(traceProjects, tr.ProjectID)
+			}
+			require.ElementsMatch(t, []int{first, second}, traceProjects)
+		})
 	}
 }

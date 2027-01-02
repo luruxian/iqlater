@@ -8,12 +8,14 @@ import (
 
 	"github.com/samber/lo"
 
+	"github.com/looplj/axonhub/internal/authz"
 	"github.com/looplj/axonhub/internal/contexts"
 	"github.com/looplj/axonhub/internal/ent"
 	"github.com/looplj/axonhub/internal/ent/usagelog"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/metrics"
 	"github.com/looplj/axonhub/internal/objects"
+	"github.com/looplj/axonhub/internal/pkg/xtime"
 	"github.com/looplj/axonhub/llm"
 )
 
@@ -36,7 +38,12 @@ func (s *UsageLogService) computeUsageCost(ctx context.Context, channelID int, m
 
 	ch := s.ChannelService.GetEnabledChannel(channelID)
 	if ch == nil {
-		log.Warn(ctx, "channel not enabled for cost calculation",
+		// The channel may have been disabled after this request was routed to it; the call still costs money.
+		ch = s.ChannelService.loadChannelForBilling(ctx, channelID)
+	}
+
+	if ch == nil {
+		log.Warn(ctx, "channel not found for cost calculation",
 			log.Int("channel_id", channelID),
 			log.String("model_id", modelID),
 		)
@@ -143,7 +150,9 @@ func (s *UsageLogService) CreateUsageLog(ctx context.Context, params CreateUsage
 
 	client := s.entFromContext(ctx)
 
+	// saveUsageLog recognizes an already stored row by this exact time; PostgreSQL keeps microseconds.
 	mut := client.UsageLog.Create().
+		SetCreatedAt(xtime.UTCNow().Truncate(time.Microsecond)).
 		SetRequestID(params.RequestID).
 		SetProjectID(params.ProjectID).
 		SetModelID(params.ActualModelID).
@@ -202,7 +211,7 @@ func (s *UsageLogService) CreateUsageLog(ctx context.Context, params CreateUsage
 		mut = mut.SetCostPriceReferenceID(priceReferenceID)
 	}
 
-	usageLog, err := mut.Save(ctx)
+	usageLog, err := s.saveUsageLog(ctx, client, mut, params)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create usage log: %w", err)
 	}
@@ -221,6 +230,76 @@ func (s *UsageLogService) CreateUsageLog(ctx context.Context, params CreateUsage
 	}
 
 	return usageLog, nil
+}
+
+// usageLogRetryDelays are the waits before the second and third attempt to store a usage log.
+var usageLogRetryDelays = []time.Duration{100 * time.Millisecond, 300 * time.Millisecond}
+
+// saveUsageLog stores the row and retries transient failures, because a lost row understates spend and budgets.
+// A write can be stored although its reply was lost, so each retry first looks for the row.
+func (s *UsageLogService) saveUsageLog(ctx context.Context, client *ent.Client, mut *ent.UsageLogCreate, params CreateUsageLogParams) (*ent.UsageLog, error) {
+	createdAt, _ := mut.Mutation().CreatedAt()
+
+	usageLog, err := mut.Save(ctx)
+	for _, delay := range usageLogRetryDelays {
+		// A failed statement aborts the surrounding transaction, so retrying inside one cannot succeed.
+		if err == nil || ent.IsConstraintError(err) || ent.IsValidationError(err) || ent.TxFromContext(ctx) != nil {
+			return usageLog, err
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil, err
+		case <-time.After(delay):
+		}
+
+		stored, lookupErr := authz.RunAsHost(ctx, client, "usage-log-retry", func(hostCtx context.Context) (*ent.UsageLog, error) {
+			return client.UsageLog.Query().
+				Where(
+					usagelog.RequestIDEQ(params.RequestID),
+					usagelog.ModelIDEQ(params.ActualModelID),
+					usagelog.CreatedAtEQ(createdAt),
+				).
+				First(hostCtx)
+		})
+		if lookupErr == nil {
+			return stored, nil
+		}
+
+		if !ent.IsNotFound(lookupErr) {
+			// Inserting without knowing could count the call twice.
+			continue
+		}
+
+		usageLog, err = mut.Save(ctx)
+	}
+
+	return usageLog, err
+}
+
+// UsageLogFailureFields returns what is needed to restore a usage log that could not be stored.
+func UsageLogFailureFields(request *ent.Request, requestExec *ent.RequestExecution, usage *llm.Usage) []log.Field {
+	fields := []log.Field{log.Any("usage", usage)}
+	if request != nil {
+		fields = append(fields,
+			log.Int("request_row_id", request.ID),
+			log.Int("project_id", request.ProjectID),
+			log.Int("api_key_id", request.APIKeyID),
+			log.Int("user_id", lo.FromPtr(request.UserID)),
+			log.String("source", string(request.Source)),
+			log.String("api_format", request.Format),
+		)
+	}
+
+	if requestExec != nil {
+		fields = append(fields,
+			log.Int("execution_id", requestExec.ID),
+			log.Int("channel_id", requestExec.ChannelID),
+			log.String("model", requestExec.ModelID),
+		)
+	}
+
+	return fields
 }
 
 // CreateUsageLogFromRequest creates a usage log from request and response data.

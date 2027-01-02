@@ -239,9 +239,9 @@ func TestTraceService_GetOrCreateTrace_DifferentProjects(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	// Use different trace IDs for different projects (trace_id is globally unique)
-	traceID1 := "trace-project1-123"
-	traceID2 := "trace-project2-456"
+	// A client session may continue with another department's key, so both use the same trace ID.
+	traceID1 := "trace-shared-123"
+	traceID2 := traceID1
 
 	// Create trace in project 1
 	trace1, err := traceService.GetOrCreateTrace(ctx, project1.ID, traceID1, nil)
@@ -249,7 +249,7 @@ func TestTraceService_GetOrCreateTrace_DifferentProjects(t *testing.T) {
 	require.Equal(t, project1.ID, trace1.ProjectID)
 	require.Equal(t, traceID1, trace1.TraceID)
 
-	// Create trace in project 2 with different traceID
+	// Create trace in project 2 with the same traceID
 	trace2, err := traceService.GetOrCreateTrace(ctx, project2.ID, traceID2, nil)
 	require.NoError(t, err)
 	require.Equal(t, project2.ID, trace2.ProjectID)

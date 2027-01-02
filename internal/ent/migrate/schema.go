@@ -1555,7 +1555,7 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
-		{Name: "thread_id", Type: field.TypeString, Unique: true},
+		{Name: "thread_id", Type: field.TypeString},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "archived", "retained"}, Default: "active"},
 		{Name: "user_turn_count", Type: field.TypeInt64, Default: 0},
 		{Name: "total_tokens", Type: field.TypeInt64, Default: 0},
@@ -1591,9 +1591,9 @@ var (
 				Columns: []*schema.Column{ThreadsColumns[17]},
 			},
 			{
-				Name:    "threads_by_thread_id",
+				Name:    "threads_by_project_id_thread_id",
 				Unique:  true,
-				Columns: []*schema.Column{ThreadsColumns[3]},
+				Columns: []*schema.Column{ThreadsColumns[17], ThreadsColumns[3]},
 			},
 			{
 				Name:    "threads_by_project_id_status",
@@ -1617,7 +1617,7 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
-		{Name: "trace_id", Type: field.TypeString, Unique: true},
+		{Name: "trace_id", Type: field.TypeString},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "archived", "retained"}, Default: "active"},
 		{Name: "last_request_at", Type: field.TypeTime, Default: map[string]schema.Expr{"mysql": "'1970-01-02 00:00:00'", "postgres": "'1970-01-02 00:00:00+00'", "sqlite3": "'1970-01-02 00:00:00'"}},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"user", "auxiliary"}, Default: "user"},
@@ -1650,9 +1650,9 @@ var (
 				Columns: []*schema.Column{TracesColumns[7]},
 			},
 			{
-				Name:    "traces_by_trace_id",
+				Name:    "traces_by_project_id_trace_id",
 				Unique:  true,
-				Columns: []*schema.Column{TracesColumns[3]},
+				Columns: []*schema.Column{TracesColumns[7], TracesColumns[3]},
 			},
 			{
 				Name:    "traces_by_thread_id",

@@ -90,7 +90,7 @@ curl -H "X-Project-ID: proj_123" \
 
 ## Important Notes
 
-1. **Global Uniqueness**: Both `thread_id` and `trace_id` are globally unique across all projects (enforced by database schema)
+1. **Uniqueness per Project**: `thread_id` and `trace_id` are unique within a project (enforced by database schema). Different projects may use the same ID for separate entities, so always look them up together with the project ID
 
 2. **Project Requirement**: Both middleware require a project ID in the context. If no project ID is present, they skip entity creation.
 

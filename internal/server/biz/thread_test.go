@@ -107,9 +107,9 @@ func TestThreadService_GetOrCreateThread_DifferentProjects(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	// Use different thread IDs for different projects (thread_id is globally unique)
-	threadID1 := "thread-project1-123"
-	threadID2 := "thread-project2-456"
+	// A client session may continue with another department's key, so both use the same thread ID.
+	threadID1 := "thread-shared-123"
+	threadID2 := threadID1
 
 	// Create thread in project 1
 	thread1, err := threadService.GetOrCreateThread(ctx, project1.ID, threadID1)
@@ -117,7 +117,7 @@ func TestThreadService_GetOrCreateThread_DifferentProjects(t *testing.T) {
 	require.Equal(t, project1.ID, thread1.ProjectID)
 	require.Equal(t, threadID1, thread1.ThreadID)
 
-	// Create thread in project 2 with different threadID
+	// Create thread in project 2 with the same threadID
 	thread2, err := threadService.GetOrCreateThread(ctx, project2.ID, threadID2)
 	require.NoError(t, err)
 	require.Equal(t, project2.ID, thread2.ProjectID)

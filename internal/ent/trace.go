@@ -25,7 +25,7 @@ type Trace struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Project ID that this trace belongs to
 	ProjectID int `json:"project_id,omitempty"`
-	// Unique trace identifier
+	// Trace identifier, unique within the project
 	TraceID string `json:"trace_id,omitempty"`
 	// Thread ID that this trace belongs to
 	ThreadID int `json:"thread_id,omitempty"`

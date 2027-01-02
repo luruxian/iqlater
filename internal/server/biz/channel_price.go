@@ -34,6 +34,7 @@ import (
 	"github.com/looplj/axonhub/internal/ent/channelmodelprice"
 	"github.com/looplj/axonhub/internal/ent/channelmodelpriceversion"
 	"github.com/looplj/axonhub/internal/ent/model"
+	"github.com/looplj/axonhub/internal/ent/schema/schematype"
 	"github.com/looplj/axonhub/internal/log"
 	"github.com/looplj/axonhub/internal/objects"
 	"github.com/looplj/axonhub/internal/pkg/xtime"
@@ -188,6 +189,8 @@ var modelLibraryPriceSuffixes = []string{"-high", "-medium", "-low"}
 type modelLibraryPriceMemo struct {
 	mu      sync.RWMutex
 	entries map[string]modelLibraryPriceMemoEntry
+	// billingChannels holds the channels loadChannelForBilling read for this request.
+	billingChannels map[int]*Channel
 }
 
 type modelLibraryPriceMemoEntry struct {
@@ -904,4 +907,57 @@ func generateReferenceID() string {
 	}
 
 	return string(b)
+}
+
+// loadChannelForBilling loads a channel that is no longer enabled, with its prices, to bill a call already routed to it.
+// It returns nil when the channel cannot be read. The result has no transformers and must not serve requests.
+func (svc *ChannelService) loadChannelForBilling(ctx context.Context, channelID int) *Channel {
+	if channelID == 0 {
+		return nil
+	}
+
+	memo := modelLibraryPriceMemoFromContext(ctx)
+	if memo != nil {
+		memo.mu.RLock()
+		ch := memo.billingChannels[channelID]
+		memo.mu.RUnlock()
+
+		if ch != nil {
+			return ch
+		}
+	}
+
+	ch, err := authz.RunAsHost(ctx, svc.entFromContext(ctx), "disabled-channel-billing", func(hostCtx context.Context) (*Channel, error) {
+		row, err := ent.FromContext(hostCtx).Channel.Get(schematype.SkipSoftDelete(hostCtx), channelID)
+		if err != nil {
+			return nil, err
+		}
+
+		ch := &Channel{Channel: row}
+		svc.preloadModelPrices(hostCtx, ch)
+
+		if ch.cachedModelPrices == nil {
+			// Without the channel's own prices the library fallback could bill a wrong amount.
+			return nil, fmt.Errorf("load prices of channel %d", channelID)
+		}
+
+		return ch, nil
+	})
+	if err != nil {
+		log.Warn(ctx, "failed to load channel for billing", log.Int("channel_id", channelID), log.Cause(err))
+
+		return nil
+	}
+
+	if memo != nil {
+		memo.mu.Lock()
+		if memo.billingChannels == nil {
+			memo.billingChannels = make(map[int]*Channel)
+		}
+
+		memo.billingChannels[channelID] = ch
+		memo.mu.Unlock()
+	}
+
+	return ch
 }

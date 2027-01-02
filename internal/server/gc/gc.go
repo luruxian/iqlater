@@ -2,6 +2,7 @@ package gc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -267,9 +268,10 @@ func (w *Worker) cleanupRequests(ctx context.Context, cleanupDays int, manual bo
 
 	cutoffTime := time.Now().AddDate(0, 0, -cleanupDays)
 
-	execResult, err := w.cleanupOldRequestExecutions(ctx, cutoffTime)
-	if err != nil {
-		return fmt.Errorf("failed to cleanup request executions: %w", err)
+	// Rows whose external data could not be deleted stay for the next run; they must not block the other requests.
+	execResult, execErr := w.cleanupOldRequestExecutions(ctx, cutoffTime)
+	if execErr != nil {
+		execErr = fmt.Errorf("failed to cleanup request executions: %w", execErr)
 	}
 
 	log.Debug(ctx, "Deleted old request executions",
@@ -277,21 +279,23 @@ func (w *Worker) cleanupRequests(ctx context.Context, cleanupDays int, manual bo
 		log.Time("cutoff_time", cutoffTime),
 	)
 
-	reqResult, err := w.cleanupOldRequestsRecords(ctx, cutoffTime)
-	if err != nil {
-		return fmt.Errorf("failed to cleanup requests: %w", err)
+	reqResult, reqErr := w.cleanupOldRequestsRecords(ctx, cutoffTime)
+	if reqErr != nil {
+		reqErr = fmt.Errorf("failed to cleanup requests: %w", reqErr)
 	}
 
 	log.Debug(ctx, "Deleted old requests",
 		log.Int("deleted_requests_count", reqResult),
 		log.Time("cutoff_time", cutoffTime))
 
-	return nil
+	return errors.Join(execErr, reqErr)
 }
 
 func (w *Worker) cleanupOldRequestExecutions(ctx context.Context, cutoffTime time.Time) (int, error) {
 	batchSize := w.getBatchSize()
 	totalDeleted := 0
+	failed := 0
+	lastID := 0 // moves past rows kept because their external delete failed
 	cache := make(map[int]*ent.DataStorage)
 
 	for {
@@ -303,6 +307,7 @@ func (w *Worker) cleanupOldRequestExecutions(ctx context.Context, cutoffTime tim
 				requestexecution.FieldRequestID,
 			).
 			Where(
+				requestexecution.IDGT(lastID),
 				requestexecution.CreatedAtLT(cutoffTime),
 				requestexecution.Not(requestexecution.HasRequestWith(
 					request.HasTraceWith(trace.StatusEQ(trace.StatusRetained)),
@@ -319,11 +324,23 @@ func (w *Worker) cleanupOldRequestExecutions(ctx context.Context, cutoffTime tim
 			break
 		}
 
-		ids := make([]int, len(executions))
+		lastID = executions[len(executions)-1].ID
+		ids := make([]int, 0, len(executions))
 
-		for i, exec := range executions {
-			ids[i] = exec.ID
-			w.cleanupExecutionExternalStorage(ctx, exec, cache)
+		for _, exec := range executions {
+			if err := w.cleanupExecutionExternalStorage(ctx, exec, cache); err != nil {
+				log.Warn(ctx, "kept request execution because its external data could not be deleted",
+					log.Cause(err), log.Int("execution_id", exec.ID))
+				failed++
+
+				continue
+			}
+
+			ids = append(ids, exec.ID)
+		}
+
+		if len(ids) == 0 {
+			continue
 		}
 
 		deleted, err := w.Ent.RequestExecution.Delete().
@@ -344,12 +361,18 @@ func (w *Worker) cleanupOldRequestExecutions(ctx context.Context, cutoffTime tim
 		totalDeleted += deleted
 	}
 
+	if failed > 0 {
+		return totalDeleted, fmt.Errorf("external data delete failed for %d request executions", failed)
+	}
+
 	return totalDeleted, nil
 }
 
 func (w *Worker) cleanupOldRequestsRecords(ctx context.Context, cutoffTime time.Time) (int, error) {
 	batchSize := w.getBatchSize()
 	totalDeleted := 0
+	failed := 0
+	lastID := 0 // moves past rows kept because their external delete failed
 	cache := make(map[int]*ent.DataStorage)
 
 	for {
@@ -360,6 +383,7 @@ func (w *Worker) cleanupOldRequestsRecords(ctx context.Context, cutoffTime time.
 				request.FieldDataStorageID,
 			).
 			Where(
+				request.IDGT(lastID),
 				request.CreatedAtLT(cutoffTime),
 				request.Not(request.HasTraceWith(trace.StatusEQ(trace.StatusRetained))),
 			).
@@ -374,10 +398,23 @@ func (w *Worker) cleanupOldRequestsRecords(ctx context.Context, cutoffTime time.
 			break
 		}
 
-		ids := make([]int, len(reqs))
-		for i, req := range reqs {
-			ids[i] = req.ID
-			w.cleanupRequestExternalStorage(ctx, req, cache)
+		lastID = reqs[len(reqs)-1].ID
+		ids := make([]int, 0, len(reqs))
+
+		for _, req := range reqs {
+			if err := w.cleanupRequestExternalStorage(ctx, req, cache); err != nil {
+				log.Warn(ctx, "kept request because its external data could not be deleted",
+					log.Cause(err), log.Int("request_row_id", req.ID))
+				failed++
+
+				continue
+			}
+
+			ids = append(ids, req.ID)
+		}
+
+		if len(ids) == 0 {
+			continue
 		}
 
 		deleted, err := w.Ent.Request.Delete().
@@ -390,95 +427,94 @@ func (w *Worker) cleanupOldRequestsRecords(ctx context.Context, cutoffTime time.
 		totalDeleted += deleted
 	}
 
+	if failed > 0 {
+		return totalDeleted, fmt.Errorf("external data delete failed for %d requests", failed)
+	}
+
 	return totalDeleted, nil
 }
 
-func (w *Worker) cleanupExecutionExternalStorage(ctx context.Context, exec *ent.RequestExecution, cache map[int]*ent.DataStorage) {
-	if exec == nil || exec.DataStorageID == 0 || w.DataStorageService == nil {
-		return
+// cleanupExecutionExternalStorage deletes the external payloads of an execution.
+// The row must be kept when it returns an error, or nothing would point to the remaining objects.
+func (w *Worker) cleanupExecutionExternalStorage(ctx context.Context, exec *ent.RequestExecution, cache map[int]*ent.DataStorage) error {
+	if exec == nil {
+		return nil
 	}
 
-	ds, err := w.getDataStorageCached(ctx, exec.DataStorageID, cache)
-	if err != nil {
-		log.Warn(ctx, "Failed to load data storage for execution cleanup",
-			log.Cause(err),
-			log.Int("execution_id", exec.ID),
-		)
+	return w.deleteExternalData(ctx, exec.DataStorageID, cache,
+		[]string{
+			biz.GenerateExecutionRequestBodyKey(exec.ProjectID, exec.RequestID, exec.ID),
+			biz.GenerateExecutionResponseBodyKey(exec.ProjectID, exec.RequestID, exec.ID),
+			biz.GenerateExecutionResponseChunksKey(exec.ProjectID, exec.RequestID, exec.ID),
+		},
+		[]string{biz.GenerateExecutionRequestDirKey(exec.ProjectID, exec.RequestID, exec.ID)},
+	)
+}
 
-		return
+// cleanupRequestExternalStorage is cleanupExecutionExternalStorage for a request.
+func (w *Worker) cleanupRequestExternalStorage(ctx context.Context, req *ent.Request, cache map[int]*ent.DataStorage) error {
+	if req == nil {
+		return nil
+	}
+
+	return w.deleteExternalData(ctx, req.DataStorageID, cache,
+		[]string{
+			biz.GenerateRequestBodyKey(req.ProjectID, req.ID),
+			biz.GenerateResponseBodyKey(req.ProjectID, req.ID),
+			biz.GenerateResponseChunksKey(req.ProjectID, req.ID),
+		},
+		[]string{
+			biz.GenerateRequestExecutionsDirKey(req.ProjectID, req.ID),
+			biz.GenerateRequestDirKey(req.ProjectID, req.ID),
+		},
+	)
+}
+
+// deleteExternalData deletes the payload keys, then the directories that held them.
+func (w *Worker) deleteExternalData(ctx context.Context, storageID int, cache map[int]*ent.DataStorage, keys, dirKeys []string) error {
+	if storageID == 0 || w.DataStorageService == nil {
+		return nil
+	}
+
+	ds, err := w.getDataStorageCached(ctx, storageID, cache)
+	if ent.IsNotFound(err) {
+		// The storage is gone, so retrying can never succeed.
+		log.Warn(ctx, "skipped external cleanup because the data storage no longer exists", log.Int("data_storage_id", storageID))
+
+		cache[storageID] = nil
+
+		return nil
+	}
+
+	if err != nil {
+		return fmt.Errorf("load data storage %d: %w", storageID, err)
 	}
 
 	if ds == nil || ds.Primary {
-		return
+		return nil
 	}
 
-	keys := []string{
-		biz.GenerateExecutionRequestBodyKey(exec.ProjectID, exec.RequestID, exec.ID),
-		biz.GenerateExecutionResponseBodyKey(exec.ProjectID, exec.RequestID, exec.ID),
-		biz.GenerateExecutionResponseChunksKey(exec.ProjectID, exec.RequestID, exec.ID),
+	for _, key := range keys {
+		if err := w.DataStorageService.DeleteData(ctx, ds, key); err != nil {
+			return fmt.Errorf("delete %s: %w", key, err)
+		}
 	}
 
 	// Directory-marker keys only exist as real directories on filesystem-like
 	// backends. On object stores (S3/GCS) they were never created, so deleting
 	// them only wastes a ListObjectsV2 (Class A); skip them there.
-	if hasRealDirectories(ds.Type) {
-		keys = append(keys, biz.GenerateExecutionRequestDirKey(exec.ProjectID, exec.RequestID, exec.ID))
+	if !hasRealDirectories(ds.Type) {
+		return nil
 	}
 
-	for _, key := range keys {
+	for _, key := range dirKeys {
+		// A directory may still hold other files, such as generated audio; that must not keep the row.
 		if err := w.DataStorageService.DeleteData(ctx, ds, key); err != nil {
-			log.Warn(ctx, "Failed to delete execution external data",
-				log.Cause(err),
-				log.Int("execution_id", exec.ID),
-				log.String("key", key),
-			)
+			log.Warn(ctx, "failed to delete external data directory", log.Cause(err), log.String("key", key))
 		}
 	}
-}
 
-func (w *Worker) cleanupRequestExternalStorage(ctx context.Context, req *ent.Request, cache map[int]*ent.DataStorage) {
-	if req == nil || req.DataStorageID == 0 || w.DataStorageService == nil {
-		return
-	}
-
-	ds, err := w.getDataStorageCached(ctx, req.DataStorageID, cache)
-	if err != nil {
-		log.Warn(ctx, "Failed to load data storage for request cleanup",
-			log.Cause(err),
-			log.Int("request_id", req.ID),
-		)
-
-		return
-	}
-
-	if ds == nil || ds.Primary {
-		return
-	}
-
-	keys := []string{
-		biz.GenerateRequestBodyKey(req.ProjectID, req.ID),
-		biz.GenerateResponseBodyKey(req.ProjectID, req.ID),
-		biz.GenerateResponseChunksKey(req.ProjectID, req.ID),
-	}
-
-	// See cleanupExecutionExternalStorage: object stores have no real
-	// directories, so only attempt directory-marker deletes on FS/WebDAV.
-	if hasRealDirectories(ds.Type) {
-		keys = append(keys,
-			biz.GenerateRequestExecutionsDirKey(req.ProjectID, req.ID),
-			biz.GenerateRequestDirKey(req.ProjectID, req.ID),
-		)
-	}
-
-	for _, key := range keys {
-		if err := w.DataStorageService.DeleteData(ctx, ds, key); err != nil {
-			log.Warn(ctx, "Failed to delete request external data",
-				log.Cause(err),
-				log.Int("request_id", req.ID),
-				log.String("key", key),
-			)
-		}
-	}
+	return nil
 }
 
 // hasRealDirectories reports whether the storage backend materializes
@@ -533,7 +569,12 @@ func (w *Worker) cleanupUsageLogs(ctx context.Context, cleanupDays int, manual b
 			return 0, nil
 		}
 
-		return w.Ent.UsageLog.Delete().Where(usagelog.IDIn(ids...)).Exec(ctx)
+		return w.Ent.UsageLog.Delete().
+			Where(
+				usagelog.IDIn(ids...),
+				usagelog.Not(usagelog.HasRequestWith(request.HasTraceWith(trace.StatusEQ(trace.StatusRetained)))),
+			).
+			Exec(ctx)
 	})
 	if err != nil {
 		return fmt.Errorf("failed to delete old usage logs: %w", err)
@@ -572,7 +613,7 @@ func (w *Worker) cleanupThreads(ctx context.Context, cleanupDays int, manual boo
 			return 0, nil
 		}
 
-		return w.Ent.Thread.Delete().Where(thread.IDIn(ids...)).Exec(ctx)
+		return w.Ent.Thread.Delete().Where(thread.IDIn(ids...), thread.StatusNEQ(thread.StatusRetained)).Exec(ctx)
 	})
 	if err != nil {
 		return fmt.Errorf("failed to delete old threads: %w", err)
@@ -611,7 +652,7 @@ func (w *Worker) cleanupTraces(ctx context.Context, cleanupDays int, manual bool
 			return 0, nil
 		}
 
-		return w.Ent.Trace.Delete().Where(trace.IDIn(ids...)).Exec(ctx)
+		return w.Ent.Trace.Delete().Where(trace.IDIn(ids...), trace.StatusNEQ(trace.StatusRetained)).Exec(ctx)
 	})
 	if err != nil {
 		return fmt.Errorf("failed to delete old traces: %w", err)
