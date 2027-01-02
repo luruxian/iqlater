@@ -74,7 +74,7 @@ func TestWorker_cleanupRequestExternalStorageDeletesFsArtifacts(t *testing.T) {
 		createDirForKey(t, baseDir, key)
 	}
 
-	worker.cleanupRequestExternalStorage(ctx, req, make(map[int]*ent.DataStorage))
+	require.NoError(t, worker.cleanupRequestExternalStorage(ctx, req, make(map[int]*ent.DataStorage)))
 
 	for _, key := range append(fileKeys, dirKeys...) {
 		assertRemoved(t, baseDir, key)
@@ -115,7 +115,7 @@ func TestWorker_cleanupExecutionExternalStorageDeletesFsArtifacts(t *testing.T) 
 		createDirForKey(t, baseDir, key)
 	}
 
-	worker.cleanupExecutionExternalStorage(ctx, exec, make(map[int]*ent.DataStorage))
+	require.NoError(t, worker.cleanupExecutionExternalStorage(ctx, exec, make(map[int]*ent.DataStorage)))
 
 	for _, key := range append(fileKeys, dirKeys...) {
 		assertRemoved(t, baseDir, key)

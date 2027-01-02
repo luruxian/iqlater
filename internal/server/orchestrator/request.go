@@ -110,7 +110,8 @@ func (m *persistRequestMiddleware) OnOutboundLlmResponse(ctx context.Context, ll
 
 	usageLog, err := state.UsageLogService.CreateUsageLogFromRequest(persistCtx, state.Request, state.RequestExec, usageToLog)
 	if err != nil {
-		log.Warn(persistCtx, "Failed to create usage log from request", log.Cause(err))
+		log.Error(persistCtx, "failed to create usage log from request",
+			append(biz.UsageLogFailureFields(state.Request, state.RequestExec, usageToLog), log.Cause(err))...)
 	}
 	state.ChatHistory.SetUsageLog(usageLog)
 
