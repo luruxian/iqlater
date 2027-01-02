@@ -49,6 +49,7 @@ export function CompanyMonthCostsTable({ data, formatCurrency }: { data: CostsDa
       <h3 id={titleId} className='px-2 text-sm font-semibold'>
         {t('projects.costs.title')}
       </h3>
+      <p className='text-muted-foreground mt-1 px-2 text-xs'>{t('projects.budget.monthSpentHint')}</p>
       {/* The height limit keeps the department list above usable on short screens. */}
       <div className='shadow-soft mt-2 max-h-[40vh] overflow-auto rounded-2xl border border-[var(--table-border)]'>
         <Table aria-labelledby={titleId} className='table-fixed border-separate border-spacing-0 bg-[var(--table-background)]'>

@@ -60,6 +60,7 @@
   "projects.profiles.messages.updateSuccess": "项目配置已更新",
   "projects.budget.budget": "预算",
   "projects.budget.monthSpent": "本月已用",
+  "projects.budget.monthSpentHint": "本月所有已记录用量的调用费用之和，包括重试。调用明细的一条请求只显示最后一次计费，所以有重试时，这里可能更高。失败或中断的调用，上游返回了最终用量才计费；没有返回则不计入，供应商账单可能因此更高。",
   "projects.budget.ratio": "比例",
   "projects.budget.unset": "未设置",
   "projects.budget.unpriced": "另有 {{count}} 次未定价",

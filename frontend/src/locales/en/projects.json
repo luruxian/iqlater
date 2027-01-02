@@ -60,6 +60,7 @@
   "projects.profiles.messages.updateSuccess": "Project profiles updated successfully",
   "projects.budget.budget": "Budget",
   "projects.budget.monthSpent": "Spent this month",
+  "projects.budget.monthSpentHint": "Total cost of every call with recorded usage this month, including retries. Call details show only the last charge for each request, so this total can be higher when there are retries. Failed or interrupted calls are charged only if the provider returned final usage; otherwise they are left out, and the provider bill may be higher.",
   "projects.budget.ratio": "Used",
   "projects.budget.unset": "Not set",
   "projects.budget.unpriced": "{{count}} more requests unpriced",
