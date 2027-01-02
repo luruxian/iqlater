@@ -120,6 +120,9 @@ test('list GraphQL selections omit rounds until drill-down and keep global ranki
   assert.match(listQuery(true, true), /sessions\s*\{[\s\S]*\brounds\s*\{/);
   assert.doesNotMatch(listQuery(false, false), /\bsessions\s*\{/);
   assert.match(listQuery(false, false), /\brounds\s*\{/);
+  // The schema defaults a missing field to 0, which would silently hide the notice.
+  assert.match(list, /\boversizedTraces\b/);
+  assert.match(listQuery(false, false), /\boversizedTraces\b/);
 });
 
 test('title replaces the opening question and both are searchable', () => {

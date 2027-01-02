@@ -132,8 +132,9 @@ func TestListRounds_SkipsOversizedTrace(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []int{small.ID}, listedTraces(res))
 	require.Equal(t, 1, res.OversizedTraces)
-	require.True(t, res.Summary.Coverage.Truncated)
-	require.True(t, res.SessionsTruncated)
+	// Truncated tells people to narrow the time range, which cannot bring an oversized trace back.
+	require.False(t, res.Summary.Coverage.Truncated)
+	require.False(t, res.SessionsTruncated)
 }
 
 func TestListRounds_KeepsNewestTracesWithinTotal(t *testing.T) {
@@ -161,7 +162,7 @@ func TestListRounds_AllTracesOversized(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, res.Rounds)
 	require.Empty(t, res.Sessions)
-	require.True(t, res.SessionsTruncated)
+	require.False(t, res.SessionsTruncated)
 	require.Equal(t, 1, res.OversizedTraces)
 }
 

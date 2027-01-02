@@ -15,6 +15,7 @@
 //   “间隔”是上一次调用结束到下一次开始，包含工具执行、客户端排队和用户确认，不是工具耗时；并行调用造成的负间隔按 0 处理。
 //   时间窗内调用数超过 roundInsightMaxCalls 时只分析最新的部分并在 Coverage.Truncated 标出。
 //   loadCalls 会读入 trace 的全部历史，调用前必须先经过 selectLoadableTraces；超大 trace 整个跳过，只加载一部分会改变轮次 ID。
+//   列表跳过超大 trace 时只计入 OversizedTraces，不标 Truncated：后者的提示会建议缩小时间范围，对超大 trace 无效。
 //   工具诊断的描述、命令与输出原文仅 riCanInspect 可见并记审计；其他人只拿到固定标签的失败摘要。
 //   工具信息来自本轮最后一条请求体里的历史，请求体被清理或续接（只带增量）时不可用或只能部分归属，此时返回 ToolAttribution=false。
 
@@ -182,7 +183,8 @@ func (s *RoundInsightService) ListRounds(ctx context.Context, input RoundInsight
 		return nil, err
 	}
 	traceIDs = selection.ids
-	truncated = truncated || selection.cut || selection.oversized > 0
+	// Oversized traces are reported on their own: a narrower time range, the advice for truncated, cannot help them.
+	truncated = truncated || selection.cut
 
 	callsByTrace, err := s.loadCalls(ctx, client, traceIDs)
 	if err != nil {

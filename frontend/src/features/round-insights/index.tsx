@@ -3,7 +3,7 @@
 //   frontend/src/features/round-insights/data/round-insights.ts
 //   frontend/src/features/round-insights/components/rounds-table.tsx
 //   frontend/src/features/round-insights/components/session-analysis.tsx
-//   frontend/src/features/round-insights/components/model-filter.tsx
+//   frontend/src/features/round-insights/data/sessions.ts
 //   frontend/src/features/proejct-users/data/users.ts
 //   frontend/src/locales/en/roundInsights.json
 //   frontend/src/locales/zh-CN/roundInsights.json
