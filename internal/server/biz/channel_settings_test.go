@@ -225,7 +225,7 @@ func TestChannelService_UpdateChannelSettingsVersionGuard(t *testing.T) {
 	require.NoError(t, err)
 
 	// An update guarded by a stale version fails instead of committing.
-	stale := created.UpdatedAt.Add(-time.Nanosecond)
+	stale := created.UpdatedAt.Add(-time.Microsecond) // the smallest step PostgreSQL stores
 	_, err = svc.UpdateChannel(withChannelExpectedVersion(ctx, stale), created.ID, &ent.UpdateChannelInput{Name: lo.ToPtr("Renamed")})
 	require.ErrorIs(t, err, ErrChannelUpdatedConcurrently)
 }

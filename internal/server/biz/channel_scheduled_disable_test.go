@@ -348,8 +348,20 @@ func TestOppositeReenableExpiry(t *testing.T) {
 	}
 }
 
-func TestRunScheduledDisableSweepOppositeReenable(t *testing.T) {
+// nowWithinMinute returns the current time with at least 10 seconds left in its minute, so a sweep that reads
+// the clock itself still sees the minute the test built its cron for.
+func nowWithinMinute() time.Time {
 	now := time.Now().UTC()
+	if next := now.Truncate(time.Minute).Add(time.Minute); next.Sub(now) < 10*time.Second {
+		time.Sleep(time.Until(next))
+		now = time.Now().UTC()
+	}
+
+	return now
+}
+
+func TestRunScheduledDisableSweepOppositeReenable(t *testing.T) {
+	now := nowWithinMinute()
 	minute := now.Truncate(time.Minute)
 
 	client, ctx, svc, ch := withScheduledDisablePolicy(t, "opposite", &objects.ChannelScheduledDisable{
@@ -431,7 +443,7 @@ func TestRunScheduledDisableSweep(t *testing.T) {
 	t.Run("matching cron disables until reenable cron", func(t *testing.T) {
 		// The sweep evaluates the cron in UTC (empty timezone), so the matching
 		// minute must be computed in UTC, not the host's local zone.
-		now := time.Now().UTC()
+		now := nowWithinMinute()
 		minute := now.Truncate(time.Minute)
 
 		client, ctx, svc, ch := withScheduledDisablePolicy(t, "match", &objects.ChannelScheduledDisable{
@@ -670,7 +682,7 @@ func withScheduledDisabledChannel(t *testing.T, name string, sd *objects.Channel
 }
 
 func TestScheduledDisableNotOverwrittenByAPIKeyOperations(t *testing.T) {
-	expiresAt := time.Now().Add(time.Hour)
+	expiresAt := time.Now().Add(time.Hour).Truncate(time.Microsecond) // PostgreSQL keeps microseconds
 	client, ctx, svc, ch := withScheduledDisabledChannel(t, "key-takeover", &objects.ChannelScheduledDisable{
 		// A cron that cannot match the current minute, so the final sweep can
 		// only recover the channel, never re-disable it mid-test.
@@ -731,7 +743,7 @@ func TestScheduledDisableSurvivesQuotaReconcile(t *testing.T) {
 
 	// The channel is disabled by its schedule; the markers are exactly what
 	// the sweep would store.
-	expiresAt := time.Now().Add(time.Hour)
+	expiresAt := time.Now().Add(time.Hour).Truncate(time.Microsecond) // PostgreSQL keeps microseconds
 	_, err := env.client.Channel.UpdateOneID(ch.ID).
 		SetPolicies(objects.ChannelPolicies{ScheduledDisable: &objects.ChannelScheduledDisable{
 			DisableCron:  "0 0 1 1 *",
